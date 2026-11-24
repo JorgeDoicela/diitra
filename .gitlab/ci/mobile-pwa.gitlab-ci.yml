@@ -1,0 +1,43 @@
+# Módulo PWA: versión web de la app móvil (Expo web, Capacitor/Ionic, Flutter web, React...).
+# Se publica en IIS bajo /pwa<APP>. Se activa con MODULO_PWA: "true".
+#
+# test:mobile prueba la app móvil una sola vez, aunque estén activos PWA, Android o iOS.
+
+test:mobile:
+  extends: .componente
+  image: $PWA_IMAGEN
+  stage: test
+  variables:
+    COMPONENTE_DIR: $MOBILE_DIR
+    COMPONENTE_INSTALAR: $MOBILE_INSTALAR
+  rules:
+    - if: $MODULO_PWA == "true" || $MODULO_ANDROID == "true" || $MODULO_IOS == "true"
+  script:
+    - ejecutar "$MOBILE_PRUEBAS" ci:test
+
+paquete:pwa:
+  extends: .componente
+  image: $PWA_IMAGEN
+  tags: [iis]
+  stage: paquete
+  variables:
+    COMPONENTE_DIR: $MOBILE_DIR
+    COMPONENTE_INSTALAR: $MOBILE_INSTALAR
+    BASE_HREF: "/pwa${APP_NOMBRE}/"
+  rules:
+    - if: $MODULO_PWA != "true"
+      when: never
+    - if: $CI_COMMIT_BRANCH == "develop"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
+  script:
+    - ejecutar "$PWA_CONSTRUIR" ci:build
+    - set -- $PWA_SALIDA
+    - '[ -d "$1" ] || { echo "ERROR: PWA_SALIDA=$PWA_SALIDA no existe tras construir."; exit 1; }'
+    - mkdir -p "$CI_PROJECT_DIR/paquete/pwa"
+    - cp -r "$1"/. "$CI_PROJECT_DIR/paquete/pwa/"
+    - '[ -f "$CI_PROJECT_DIR/paquete/pwa/web.config" ] || cp "$CI_PROJECT_DIR/deploy/iis/web.config.app" "$CI_PROJECT_DIR/paquete/pwa/web.config"'
+  artifacts:
+    expire_in: 7 days
+    paths:
+      - paquete/pwa/

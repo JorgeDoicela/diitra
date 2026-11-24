@@ -66,7 +66,7 @@ export function getApiBaseUrl(): string {
     if (import.meta.env.VITE_API_BASE_URL) {
         return import.meta.env.VITE_API_BASE_URL;
     }
-    if (typeof window !== 'undefined' && window.location.pathname.startsWith('/diitra')) {
+    if (typeof window !== 'undefined' && (window.location.pathname.startsWith('/appDiitra') || window.location.pathname.startsWith('/diitra'))) {
         return '/apiDiitra/api';
     }
     return '/api';

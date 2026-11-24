@@ -1,0 +1,43 @@
+# Módulo WEB: portal web de cualquier framework (Angular, React, Vue, Svelte, Flutter web...).
+# Se publica en IIS bajo /app<APP>. Se activa con MODULO_WEB: "true".
+variables:
+  NODE_OPTIONS: "--max-old-space-size=1536"
+
+test:web:
+  extends: .componente
+  image: $WEB_IMAGEN
+  stage: test
+  variables:
+    COMPONENTE_DIR: $WEB_DIR
+    COMPONENTE_INSTALAR: $WEB_INSTALAR
+  rules:
+    - if: $MODULO_WEB == "true"
+  script:
+    - ejecutar "$WEB_PRUEBAS" ci:test
+
+paquete:web:
+  extends: .componente
+  image: $WEB_IMAGEN
+  tags: [iis]
+  stage: paquete
+  variables:
+    COMPONENTE_DIR: $WEB_DIR
+    COMPONENTE_INSTALAR: $WEB_INSTALAR
+    BASE_HREF: "/app${APP_NOMBRE}/"
+  rules:
+    - if: $MODULO_WEB != "true"
+      when: never
+    - if: $CI_COMMIT_BRANCH == "develop"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
+  script:
+    - ejecutar "$WEB_CONSTRUIR" ci:build
+    - set -- $WEB_SALIDA
+    - '[ -d "$1" ] || { echo "ERROR: WEB_SALIDA=$WEB_SALIDA no existe tras construir."; exit 1; }'
+    - mkdir -p "$CI_PROJECT_DIR/paquete/app"
+    - cp -r "$1"/. "$CI_PROJECT_DIR/paquete/app/"
+    - '[ -f "$CI_PROJECT_DIR/paquete/app/web.config" ] || cp "$CI_PROJECT_DIR/deploy/iis/web.config.app" "$CI_PROJECT_DIR/paquete/app/web.config"'
+  artifacts:
+    expire_in: 7 days
+    paths:
+      - paquete/app/

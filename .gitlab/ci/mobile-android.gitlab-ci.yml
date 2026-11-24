@@ -1,0 +1,59 @@
+# Módulo ANDROID: compila el .aab con Fastlane y lo sube a Google Play (Internal).
+# Sirve para cualquier framework: lo específico vive en mobile/fastlane/Fastfile (MOVIL_FRAMEWORK).
+# Se activa con MODULO_ANDROID: "true" y corre con tags app-vX.Y.Z o DEPLOY_TARGET=stores.
+
+.secure_files:
+  # Descarga los Secure Files del proyecto desde el GitLab institucional (ADR 0008 y 0009),
+  # sin scripts externos. Quedan en $CI_PROJECT_DIR/.secure_files/.
+  script:
+    - |
+      mkdir -p "$CI_PROJECT_DIR/.secure_files"
+      CA="$CI_PROJECT_DIR/deploy/ca/istpet-internal-ca.crt"
+      api() { curl -s --fail --cacert "$CA" --header "JOB-TOKEN: $CI_JOB_TOKEN" "$@"; }
+      if api "$CI_API_V4_URL/projects/$CI_PROJECT_ID/secure_files" -o "$CI_PROJECT_DIR/.secure_files/lista.json"; then
+        jq -r '.[] | "\(.id) \(.name)"' "$CI_PROJECT_DIR/.secure_files/lista.json" | while read -r id nombre; do
+          api "$CI_API_V4_URL/projects/$CI_PROJECT_ID/secure_files/$id/download" -o "$CI_PROJECT_DIR/.secure_files/$nombre"
+          echo "Secure File descargado: $nombre"
+        done
+      else
+        echo "AVISO: no se pudieron listar los Secure Files (¿aún no configurados?)."
+      fi
+      if [ -f "$CI_PROJECT_DIR/.secure_files/$KEYSTORE_ARCHIVO" ]; then
+        export KEYSTORE_PATH="$CI_PROJECT_DIR/.secure_files/$KEYSTORE_ARCHIVO"
+      fi
+
+compilar:android:
+  extends: .componente
+  image: $ANDROID_IMAGEN
+  stage: paquete
+  variables:
+    COMPONENTE_DIR: $MOBILE_DIR
+    COMPONENTE_INSTALAR: $MOBILE_INSTALAR
+  rules:
+    - if: $MODULO_ANDROID != "true"
+      when: never
+    - if: $CI_COMMIT_TAG =~ /^app-v\d+\.\d+\.\d+$/
+    - if: $DEPLOY_TARGET == "stores"
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq curl jq xz-utils ruby-full build-essential > /dev/null
+    - |
+      # Node solo para frameworks JavaScript; Flutter y nativo no lo necesitan.
+      case "$MOVIL_FRAMEWORK" in
+        expo|capacitor|ionic|react-native)
+          if ! command -v node > /dev/null; then
+            curl -fsSL "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-x64.tar.xz" \
+              | tar -xJ -C /usr/local --strip-components=1
+          fi
+          node --version
+          ;;
+      esac
+    - !reference [.componente, before_script]
+    - !reference [.secure_files, script]
+    - gem install bundler --no-document
+    - bundle install
+  script:
+    - bundle exec fastlane android internal
+  artifacts:
+    expire_in: 14 days
+    paths:
+      - "$MOBILE_DIR/**/outputs/bundle/release/*.aab"

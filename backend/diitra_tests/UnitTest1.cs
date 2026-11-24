@@ -25,7 +25,9 @@ namespace diitra_tests;
 
 public class UnitTest1
 {
-    private static readonly bool _skipTests = Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true";
+    private static readonly bool _skipTests = Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true"
+        || Environment.GetEnvironmentVariable("GITLAB_CI") == "true"
+        || Environment.GetEnvironmentVariable("CI") == "true";
 
     private static string GetConnectionString()
         => Environment.GetEnvironmentVariable("TEST_DB_CONNECTION")

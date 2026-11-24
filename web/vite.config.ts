@@ -5,7 +5,7 @@ import tailwindcss from '@tailwindcss/vite'
 // https://vite.dev/config/
 export default defineConfig(({ command }) => {
   return {
-    base: command === 'serve' ? '/' : '/diitra/',
+    base: command === 'serve' ? '/' : (process.env.BASE_HREF || '/appDiitra/'),
     plugins: [
       react(),
       tailwindcss()
