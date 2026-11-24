@@ -128,7 +128,10 @@ const Login = ({ currentTheme = 'dark', toggleTheme }: LoginProps) => {
             setShowMockModal(true);
         } else {
             // Redirect to real Microsoft OAuth page
-            const redirectUri = window.location.origin + '/auth/microsoft-callback';
+            const appBase = import.meta.env.BASE_URL && import.meta.env.BASE_URL !== '/'
+                ? window.location.origin + import.meta.env.BASE_URL.replace(/\/$/, '')
+                : window.location.origin;
+            const redirectUri = `${appBase}/#/auth/microsoft-callback`;
             const tenant = import.meta.env.VITE_MICROSOFT_TENANT_ID || 'common';
             const scope = encodeURIComponent('openid profile email');
             const responseMode = 'fragment';

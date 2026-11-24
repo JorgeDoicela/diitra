@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Loader2, CheckCircle, ArrowLeft, Sun, Moon } from 'lucide-react';
+import { getApiBaseUrl } from '../../api/axios_config';
 
 interface RecuperarContraseniaProps {
     currentTheme?: 'dark' | 'light';
@@ -36,7 +37,7 @@ const RecuperarContrasenia = ({ currentTheme = 'dark', toggleTheme }: RecuperarC
         setIsSubmitting(true);
         setError(null);
         try {
-            const res = await fetch(`${API_BASE}/api/auth/recuperar-contrasenia`, {
+            const res = await fetch(`${getApiBaseUrl()}/auth/recuperar-contrasenia`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ 

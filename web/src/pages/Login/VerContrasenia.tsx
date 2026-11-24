@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Loader2, Eye, EyeOff, AlertTriangle, ArrowLeft, ShieldCheck, Copy, CheckCheck, Sun, Moon } from 'lucide-react';
+import { getApiBaseUrl } from '../../api/axios_config';
 
 type Estado = 'validando' | 'valido' | 'hash_inaccesible' | 'invalido';
 
@@ -12,7 +13,7 @@ interface VerContraseniaProps {
 const VerContrasenia = ({ currentTheme = 'dark', toggleTheme }: VerContraseniaProps) => {
     const theme = currentTheme;
     const [searchParams] = useSearchParams();
-    const token = searchParams.get('token');
+    const token = searchParams.get('token') || new URLSearchParams(window.location.search).get('token');
 
     const [estado, setEstado] = useState<Estado>('validando');
     const [nombre, setNombre] = useState<string>('');
@@ -39,7 +40,7 @@ const VerContrasenia = ({ currentTheme = 'dark', toggleTheme }: VerContraseniaPr
 
     const validarToken = async (tok: string) => {
         try {
-            const res = await fetch(`${API_BASE}/api/auth/ver-contrasenia`, {
+            const res = await fetch(`${getApiBaseUrl()}/auth/ver-contrasenia`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ token: tok }),
@@ -91,7 +92,7 @@ const VerContrasenia = ({ currentTheme = 'dark', toggleTheme }: VerContraseniaPr
 
         setGuardando(true);
         try {
-            const res = await fetch(`${API_BASE}/api/auth/restablecer-contrasenia-recuperacion`, {
+            const res = await fetch(`${getApiBaseUrl()}/auth/restablecer-contrasenia-recuperacion`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ token, new_password: formPassword.newPassword }),

@@ -1,5 +1,5 @@
 import { useState, useEffect, lazy, Suspense } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, useLocation, Outlet, useParams } from 'react-router-dom';
+import { HashRouter, Routes, Route, Navigate, useLocation, Outlet, useParams } from 'react-router-dom';
 import { AuthProvider, useAuth } from './api/AuthContext';
 import { NotificationsProvider } from './api/NotificationsContext';
 import { ConfirmProvider } from './api/ConfirmContext';
@@ -234,7 +234,7 @@ function App() {
 
     return (
         <AuthProvider>
-            <BrowserRouter basename={import.meta.env.BASE_URL}>
+            <HashRouter>
                 <ConfirmProvider>
                     <NotificationsProvider>
                     <Suspense fallback={<PageLoader />}>
@@ -382,7 +382,7 @@ function App() {
                     </Suspense>
                 </NotificationsProvider>
                </ConfirmProvider>
-            </BrowserRouter>
+            </HashRouter>
         </AuthProvider>
     );
 }

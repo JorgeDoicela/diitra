@@ -11,7 +11,7 @@ const MagicLogin = ({ currentTheme = 'dark', toggleTheme }: { currentTheme?: 'da
     const { magicLogin, confirmMagicLogin } = useAuth();
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
-    const token = searchParams.get('token');
+    const token = searchParams.get('token') || new URLSearchParams(window.location.search).get('token');
 
     const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
     const [error, setError] = useState<string | null>(null);
@@ -41,7 +41,7 @@ const MagicLogin = ({ currentTheme = 'dark', toggleTheme }: { currentTheme?: 'da
         ? window.location.origin + import.meta.env.BASE_URL.replace(/\/$/, '')
         : window.location.origin;
 
-    const pinPageUrl = `${baseUrl}/auth/pin`;
+    const pinPageUrl = `${baseUrl}/#/auth/pin`;
 
     const handleAccess = async () => {
         if (!token) return;

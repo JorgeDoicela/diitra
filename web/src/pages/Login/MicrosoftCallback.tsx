@@ -11,21 +11,25 @@ const MicrosoftCallback = () => {
     useEffect(() => {
         const processCallback = async () => {
             try {
-                // Parse hash params (OIDC response_mode=fragment)
-                const hash = window.location.hash;
-                const search = window.location.search;
-                
+                // Parse tokens from search or hash parameters (supports HashRouter and fragment response_mode)
                 let idToken: string | null = null;
                 let errorDescription: string | null = null;
 
-                if (hash) {
-                    const params = new URLSearchParams(hash.substring(1));
-                    idToken = params.get('id_token');
-                    errorDescription = params.get('error_description') || params.get('error');
-                } else if (search) {
-                    const params = new URLSearchParams(search);
-                    idToken = params.get('id_token');
-                    errorDescription = params.get('error_description') || params.get('error');
+                const fullUrl = window.location.href;
+                const searchParams = new URLSearchParams(window.location.search);
+
+                if (searchParams.has('id_token')) {
+                    idToken = searchParams.get('id_token');
+                    errorDescription = searchParams.get('error_description') || searchParams.get('error');
+                } else {
+                    const matchToken = fullUrl.match(/[#&?]id_token=([^&]+)/);
+                    if (matchToken) {
+                        idToken = decodeURIComponent(matchToken[1]);
+                    }
+                    const matchError = fullUrl.match(/[#&?](error_description|error)=([^&]+)/);
+                    if (matchError) {
+                        errorDescription = decodeURIComponent(matchError[2]);
+                    }
                 }
 
                 if (errorDescription) {
