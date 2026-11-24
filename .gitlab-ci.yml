@@ -1,0 +1,231 @@
+# Pipeline institucional ISTPET: plantilla global (ADR 0009).
+# Backend .NET + web de cualquier framework + app móvil de cualquier framework (Expo, Capacitor/Ionic,
+# React Native, Flutter, Kotlin/Swift) con PWA en IIS y subida a Google Play / App Store vía Fastlane.
+#
+# Al incorporar una app SOLO se edita el bloque "Configuración por App". Los módulos de
+# .gitlab/ci/ no se tocan: se copian tal cual al actualizar la plantilla.
+
+include:
+  - project: istpet/demos/plantillas
+    ref: main
+    file:
+      - /ci/gitflow.yml
+      - /ci/gitleaks.yml
+  - local: .gitlab/ci/comun.gitlab-ci.yml
+  - local: .gitlab/ci/backend.gitlab-ci.yml
+  - local: .gitlab/ci/web.gitlab-ci.yml
+  - local: .gitlab/ci/mobile-pwa.gitlab-ci.yml
+  - local: .gitlab/ci/mobile-android.gitlab-ci.yml
+  - local: .gitlab/ci/mobile-ios.gitlab-ci.yml
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_BRANCH == "develop"
+    - if: $CI_COMMIT_TAG
+
+default:
+  tags: [ci]
+
+stages:
+  - validar
+  - test
+  - paquete
+  - desplegar
+
+variables:
+  # ===================== Configuración por App (cámbialos al incorporar una app) =====================
+  PLANTILLA_APPS_VERSION: "2.0.0"
+  APP_NOMBRE: "Diitra"                         # rutas IIS: /api<APP>, /app<APP>, /pwa<APP> (solo letras y números)
+  APP_IDENTIFIER: "ec.edu.istpet.diitra"       # paquete Android / bundle iOS
+
+  # --- Módulos activos ("true" / "false"). Desplegar en IIS requiere BACKEND y WEB. ---
+  MODULO_BACKEND: "true"
+  MODULO_WEB: "true"
+  MODULO_PWA: "false"
+  MODULO_ANDROID: "false"
+  MODULO_IOS: "false"                          # necesita runner [macos] (ADR 0007)
+
+  # --- Backend .NET ---
+  DOTNET_IMAGE: "mcr.microsoft.com/dotnet/sdk:8.0"
+  SOLUCION: "backend/Diitra.sln"
+  ARRANQUE: "backend/diitra_api"
+  API_DLL: "diitra_api.dll"
+  BACKEND_FILTRO_PRUEBAS: ""                   # p. ej. "Categoria!=Integracion"; vacío = todas
+  BACKEND_ARGS_BUILD: ""
+
+  # --- Web (portal /app<APP>). Contrato: scripts ci:test y ci:build en package.json ---
+  WEB_DIR: "web"
+  WEB_IMAGEN: "node:24-bookworm-slim"
+  WEB_SALIDA: "dist"                           # carpeta que genera ci:build (admite comodín)
+  WEB_INSTALAR: ""                             # vacío = detecta pnpm / yarn / npm
+  WEB_PRUEBAS: ""                              # vacío = <gestor> run ci:test
+  WEB_CONSTRUIR: ""                            # vacío = <gestor> run ci:build
+
+  # --- Móvil y PWA (/pwa<APP>). Contrato: scripts ci:test y ci:build en package.json ---
+  MOBILE_DIR: "mobile"
+  MOVIL_FRAMEWORK: "expo"                      # expo | capacitor | react-native | flutter | nativo
+  MOBILE_INSTALAR: ""                          # p. ej. "flutter pub get"
+  MOBILE_PRUEBAS: ""                           # p. ej. "flutter test"
+  PWA_IMAGEN: "node:24-bookworm-slim"          # Flutter: ghcr.io/cirruslabs/flutter:stable
+  PWA_SALIDA: "dist"                           # Flutter: build/web; Capacitor: carpeta webDir
+  PWA_CONSTRUIR: ""                            # p. ej. "flutter build web --base-href $BASE_HREF"
+  ANDROID_IMAGEN: "ghcr.io/cirruslabs/android-sdk:34"
+  NODE_VERSION: "22.21.1"                      # Node que se instala en la imagen de Android si falta
+  KEYSTORE_ARCHIVO: "release-keystore.jks"     # nombre del Secure File de firma (ADR 0008)
+  ESCRIBIR_CONFIG_SPA: "false"
+
+  # --- Entornos IIS. Obligatorios si se despliega: sin valores de otra app (ADR 0009) ---
+  SITIO_RAIZ_DEV: ""                           # p. ej. 'C:\inetpub\sitios\<app>-dev'
+  URL_BASE_DEV: ""                             # p. ej. "http://127.0.0.1:8091"
+  SITIO_RAIZ_STG: ""
+  URL_BASE_STG: ""
+  SITIO_RAIZ_PROD: 'C:\inetpub\wwwroot'
+  URL_BASE_PROD: "http://localhost"
+  # ===================================================================================================
+  NUGET_PACKAGES: "$CI_PROJECT_DIR/.nuget/packages"
+  NPM_CONFIG_CACHE: "$CI_PROJECT_DIR/.npm"
+
+# ---------------------------------------------------------------------------
+# Validación del destino de Merge Requests (desarrollo e integración)
+# ---------------------------------------------------------------------------
+gitflow:destino:
+  image: $GITFLOW_IMAGE
+  stage: validar
+  interruptible: true
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  script:
+    - |
+      set -eu
+      origen="$CI_MERGE_REQUEST_SOURCE_BRANCH_NAME"
+      destino="$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+      case "$destino" in
+        "$CI_DEFAULT_BRANCH")
+          case "$origen" in
+            release/*|hotfix/*) ;;
+            *) echo "ERROR: a '$CI_DEFAULT_BRANCH' solo entran release/* y hotfix/*."; exit 1;;
+          esac
+          ;;
+        develop)
+          case "$origen" in
+            feature/*|bugfix/*|chore/*) ;;
+            *) echo "ERROR: a develop solo entran feature/*, bugfix/* y chore/*."; exit 1;;
+          esac
+          ;;
+      esac
+
+# ---------------------------------------------------------------------------
+# Despliegue a IIS por SSH (Develop, Staging y Producción)
+# ---------------------------------------------------------------------------
+.desplegar:
+  tags: [iis]
+  stage: desplegar
+  image: alpine:3.20
+  resource_group: $ENTORNO
+  needs:
+    - job: "paquete:backend"
+      optional: true
+    - job: "paquete:web"
+      optional: true
+    - job: "paquete:pwa"
+      optional: true
+  before_script:
+    - |
+      if [ -z "$SITIO_RAIZ" ] || [ -z "$URL_BASE" ]; then
+        echo "ERROR: falta SITIO_RAIZ o URL_BASE para el entorno '$ENTORNO'."
+        echo "Define SITIO_RAIZ_<ENTORNO> y URL_BASE_<ENTORNO> en .gitlab-ci.yml o en Settings > CI/CD > Variables."
+        exit 1
+      fi
+    - apk add --no-cache openssh-client zip
+    - install -d -m 700 ~/.ssh
+    - cp "$DEPLOY_SSH_KEY" ~/.ssh/deploy
+    - chmod 600 ~/.ssh/deploy
+    - |
+      PUERTO="${DEPLOY_PORT:-22}"
+      if [ "$PUERTO" = "22" ]; then
+        printf '%s %s\n' "$DEPLOY_HOST" "$DEPLOY_HOST_KEY" > ~/.ssh/known_hosts
+      else
+        printf '[%s]:%s %s\n' "$DEPLOY_HOST" "$PUERTO" "$DEPLOY_HOST_KEY" > ~/.ssh/known_hosts
+      fi
+  script:
+    - PROYECTO="${APP_NOMBRE}"
+    - EXTRA="${DESPLEGAR_EXTRA:-}"
+    - if [ "${ESCRIBIR_CONFIG_SPA:-false}" = "true" ]; then EXTRA="$EXTRA -EscribirConfigSpa"; fi
+    - PUERTO="${DEPLOY_PORT:-22}"
+    - TRABAJO="${PROYECTO}-${ENTORNO}"
+    - |
+      # Arma el zip unificado con los componentes que se hayan empaquetado (api, app, pwa).
+      if [ ! -f release.zip ]; then
+        cd paquete
+        partes=""
+        for d in api app pwa; do [ -d "$d" ] && partes="$partes $d"; done
+        [ -n "$partes" ] || { echo "ERROR: no hay nada empaquetado en paquete/."; exit 1; }
+        zip -qr ../release.zip $partes
+        cd ..
+      fi
+    - sha256sum release.zip
+    - SSH_OPTS="-i $HOME/.ssh/deploy -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes"
+    - ssh -p $PUERTO $SSH_OPTS "${DEPLOY_USER}@${DEPLOY_HOST}" "mkdir -p C:/despliegue/${TRABAJO}" || true
+    - scp -P $PUERTO $SSH_OPTS release.zip "${DEPLOY_USER}@${DEPLOY_HOST}:C:/despliegue/${TRABAJO}/release.zip"
+    - scp -P $PUERTO $SSH_OPTS deploy/iis/desplegar.ps1 "${DEPLOY_USER}@${DEPLOY_HOST}:C:/despliegue/${TRABAJO}/desplegar.ps1"
+    - >
+      ssh -p $PUERTO $SSH_OPTS "${DEPLOY_USER}@${DEPLOY_HOST}"
+      "powershell -NoProfile -ExecutionPolicy Bypass -File C:\\despliegue\\${TRABAJO}\\desplegar.ps1
+      -Proyecto ${PROYECTO} -Entorno ${ENTORNO} -Raiz ${SITIO_RAIZ} -UrlBase ${URL_BASE} -ApiDll ${API_DLL}
+      -Zip C:\\despliegue\\${TRABAJO}\\release.zip ${EXTRA}"
+  after_script:
+    - rm -f ~/.ssh/deploy
+
+desplegar:develop:
+  extends: .desplegar
+  variables:
+    ENTORNO: "dev"
+    SITIO_RAIZ: $SITIO_RAIZ_DEV
+    URL_BASE: $URL_BASE_DEV
+  environment: { name: desarrollo }
+  rules:
+    - if: $CI_COMMIT_BRANCH == "develop" && $DEPLOY_HOST
+
+desplegar:staging:
+  extends: .desplegar
+  variables:
+    ENTORNO: "stg"
+    SITIO_RAIZ: $SITIO_RAIZ_STG
+    URL_BASE: $URL_BASE_STG
+  environment: { name: staging }
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $DEPLOY_HOST
+
+etiquetar:release:
+  tags: [iis]
+  stage: desplegar
+  image: alpine:3.20
+  needs: ["desplegar:staging"]
+  interruptible: false
+  resource_group: etiquetar
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_COMMIT_TITLE =~ /^Merge branch '(release|hotfix)\// && $TAG_TOKEN && $DEPLOY_HOST
+  script:
+    - apk add --no-cache curl jq
+    - |
+      set -eu
+      CA=deploy/ca/istpet-internal-ca.crt
+      PROY="${CI_API_V4_URL}/projects/${CI_PROJECT_ID}"
+      api() { curl -s --fail --cacert "$CA" --header "PRIVATE-TOKEN: $TAG_TOKEN" "$@"; }
+      VERSION="$(sed -n '/^## \[[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\]/{s/^## \[\([^]]*\)\].*/\1/p;q}' CHANGELOG.md)"
+      TAG="v$VERSION"
+      api --data-urlencode "tag_name=$TAG" --data-urlencode "ref=$CI_COMMIT_SHA" --data-urlencode "message=Version $VERSION" "${PROY}/repository/tags" >/dev/null
+      echo "Tag $TAG creado sobre ${CI_COMMIT_SHA}."
+
+desplegar:production:
+  extends: .desplegar
+  variables:
+    ENTORNO: "prod"
+    DESPLEGAR_EXTRA: "-SinPurgar"
+    SITIO_RAIZ: $SITIO_RAIZ_PROD
+    URL_BASE: $URL_BASE_PROD
+  environment: { name: produccion }
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/ && $DEPLOY_HOST

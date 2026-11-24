@@ -1,0 +1,59 @@
+# Base común de los componentes web, PWA y móvil (ADR 0009).
+#
+# El CI no conoce el framework. Cada componente cumple este contrato dentro de su carpeta:
+#   - instala dependencias: se detecta solo (pnpm-lock.yaml, yarn.lock, package-lock.json,
+#     package.json) o se define <COMPONENTE>_INSTALAR (p. ej. "flutter pub get").
+#   - pruebas:   script `ci:test`  o <COMPONENTE>_PRUEBAS.
+#   - construir: script `ci:build` o <COMPONENTE>_CONSTRUIR. La ruta pública llega en BASE_HREF.
+#
+# Los jobs que extienden .componente definen COMPONENTE_DIR y COMPONENTE_INSTALAR, y llaman a
+# `ejecutar "<comando propio>" <script por defecto>`.
+
+.componente:
+  tags: [ci]
+  interruptible: true
+  cache:
+    key: "deps-${APP_NOMBRE}-${CI_JOB_STAGE}"
+    paths:
+      - .npm/
+      - .pnpm-store/
+      - .yarn-cache/
+  before_script:
+    - cd "$CI_PROJECT_DIR/$COMPONENTE_DIR"
+    - |
+      GESTOR=""
+      if [ -n "${COMPONENTE_INSTALAR:-}" ]; then
+        echo "Instalación propia: $COMPONENTE_INSTALAR"
+        eval "$COMPONENTE_INSTALAR"
+        [ -f package.json ] && GESTOR=npm
+      elif [ -f pnpm-lock.yaml ]; then
+        GESTOR=pnpm
+        corepack enable
+        pnpm config set store-dir "$CI_PROJECT_DIR/.pnpm-store"
+        pnpm install --frozen-lockfile
+      elif [ -f yarn.lock ]; then
+        GESTOR=yarn
+        corepack enable
+        YARN_CACHE_FOLDER="$CI_PROJECT_DIR/.yarn-cache" yarn install --frozen-lockfile
+      elif [ -f package-lock.json ]; then
+        GESTOR=npm
+        npm ci --no-audit --no-fund
+      elif [ -f package.json ]; then
+        GESTOR=npm
+        npm install --no-audit --no-fund
+      fi
+    - |
+      # ejecutar "<comando propio>" <script npm por defecto>
+      ejecutar() {
+        if [ -n "$1" ]; then
+          echo "Comando propio: $1"
+          eval "$1"
+        elif [ -n "$GESTOR" ] && grep -q "\"$2\"" package.json; then
+          $GESTOR run "$2"
+        else
+          echo "ERROR: $COMPONENTE_DIR/ no define el script '$2' en package.json ni un comando propio."
+          echo "Contrato de la plantilla 2.0: agrega \"$2\" a package.json o define la variable"
+          echo "del componente (ver docs/incorporar-una-app-movil.md)."
+          exit 1
+        fi
+      }

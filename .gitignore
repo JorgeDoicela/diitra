@@ -18,6 +18,7 @@
 *.pem
 *.key
 *.crt
+!deploy/ca/istpet-internal-ca.crt
 
 # ==============================
 # Editores y Entornos ESP / IDEs

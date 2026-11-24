@@ -1,0 +1,11 @@
+# Configuración de gitleaks para este proyecto.
+#
+# El job gitflow:secretos del pipeline (heredado de istpet/plantillas) usa
+# este archivo si existe. Aquí se justifican los falsos positivos, uno por
+# uno y por escrito.
+
+[extend]
+useDefault = true
+
+# No hay cadenas de conexión ni secretos de desarrollo en esta plantilla:
+# el catálogo vive en memoria y el SPA no usa Entra ID.
