@@ -7,5 +7,11 @@
 [extend]
 useDefault = true
 
-# No hay cadenas de conexión ni secretos de desarrollo en esta plantilla:
-# el catálogo vive en memoria y el SPA no usa Entra ID.
+[allowlist]
+description = "VAPID Public Key para suscripcion a notificaciones Web Push (RFC 8292). Clave publica, no confidencial."
+fingerprints = [
+    "c1272dfb1e52a4f9f61fd1e06adc8e1f5bf03c5d:diitra_web/src/components/Layout/DashboardLayout.tsx:generic-api-key:79"
+]
+regexes = [
+    '''VAPID_PUBLIC_KEY'''
+]
