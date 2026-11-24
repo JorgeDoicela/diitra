@@ -1,0 +1,121 @@
+# Fastfile - Contrato universal de compilación y subida a tiendas (ADR 0005 y 0009).
+#
+# El CI siempre llama a los mismos lanes (`android internal`, `ios beta`). Lo que cambia
+# entre frameworks está aquí, en `preparar`, y se elige con variables del CI:
+#
+#   MOVIL_FRAMEWORK   expo | capacitor | react-native | flutter | nativo   (por defecto: expo)
+#                     ionic usa capacitor; Kotlin y Swift puros usan nativo.
+#   MOVIL_PREPARAR    comando propio que reemplaza el paso del framework (opcional).
+#   ANDROID_PROYECTO  carpeta con gradlew (por defecto: android). Kotlin puro: "."
+#   ANDROID_AAB       ruta del .aab si no es la estándar de Gradle (opcional).
+#   IOS_WORKSPACE     .xcworkspace (por defecto: el primero en ios/).
+#   IOS_ESQUEMA       esquema de Xcode (por defecto: nombre del workspace).
+#
+# Firma Android (ADR 0008): KEYSTORE_PATH (Secure File), KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD.
+default_platform(:android)
+
+RAIZ = File.expand_path("..", __dir__)
+
+def framework
+  (ENV["MOVIL_FRAMEWORK"] || "expo").strip.downcase
+end
+
+def en_raiz(comando)
+  sh("cd \"#{RAIZ}\" && #{comando}")
+end
+
+def preparar(plataforma)
+  personalizado = ENV["MOVIL_PREPARAR"].to_s.strip
+  return en_raiz(personalizado) unless personalizado.empty?
+
+  case framework
+  when "expo"
+    en_raiz("npx expo prebuild --platform #{plataforma} --clean --no-install")
+    en_raiz("cd ios && pod install") if plataforma == "ios"
+  when "capacitor", "ionic"
+    en_raiz("npm run ci:build")
+    en_raiz("npx cap sync #{plataforma}")
+  when "react-native", "nativo", "flutter"
+    UI.message("#{framework}: sin preparación previa")
+  else
+    UI.user_error!("MOVIL_FRAMEWORK desconocido: '#{framework}'. Usa expo, capacitor, react-native, flutter o nativo, o define MOVIL_PREPARAR.")
+  end
+end
+
+def propiedades_firma
+  return {} if ENV["KEYSTORE_PATH"].to_s.empty?
+
+  {
+    "android.injected.signing.store.file" => File.expand_path(ENV["KEYSTORE_PATH"], RAIZ),
+    "android.injected.signing.store.password" => ENV["KEYSTORE_PASSWORD"],
+    "android.injected.signing.key.alias" => ENV["KEY_ALIAS"],
+    "android.injected.signing.key.password" => ENV["KEY_PASSWORD"]
+  }
+end
+
+platform :android do
+  desc "Compilar Android App Bundle (.aab) y subir a Google Play Internal Track"
+  lane :internal do
+    preparar("android")
+
+    if framework == "flutter"
+      en_raiz("flutter build appbundle --release")
+      aab = ENV["ANDROID_AAB"] || "build/app/outputs/bundle/release/app-release.aab"
+    else
+      proyecto = ENV["ANDROID_PROYECTO"] || "android"
+      gradle(
+        task: "bundle",
+        build_type: "Release",
+        project_dir: File.join(RAIZ, proyecto),
+        properties: propiedades_firma
+      )
+      aab = ENV["ANDROID_AAB"] || File.join(proyecto, "app/build/outputs/bundle/release/app-release.aab")
+    end
+
+    upload_to_play_store(
+      track: "internal",
+      aab: File.expand_path(aab, RAIZ),
+      skip_upload_metadata: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true,
+      release_status: "draft"
+    )
+  end
+
+  desc "Promover la versión de Internal a Alfa (prueba cerrada)"
+  lane :promote_to_alpha do
+    upload_to_play_store(
+      track: "internal",
+      track_promote_to: "alpha",
+      skip_upload_changelogs: false
+    )
+  end
+end
+
+platform :ios do
+  desc "Compilar IPA y enviar a Apple TestFlight (requiere runner macOS, ADR 0007)"
+  lane :beta do
+    preparar("ios")
+
+    if framework == "flutter"
+      en_raiz("flutter build ipa --release --export-method app-store")
+      ipa = Dir.glob(File.join(RAIZ, "build/ios/ipa/*.ipa")).first
+    else
+      workspace = ENV["IOS_WORKSPACE"] || Dir.glob(File.join(RAIZ, "ios/*.xcworkspace")).first
+      UI.user_error!("No se encontró ningún .xcworkspace en ios/; define IOS_WORKSPACE.") unless workspace
+      build_app(
+        workspace: workspace,
+        scheme: ENV["IOS_ESQUEMA"] || File.basename(workspace, ".xcworkspace"),
+        export_method: "app-store",
+        output_directory: File.join(RAIZ, "build/ios")
+      )
+      ipa = lane_context[SharedValues::IPA_OUTPUT_PATH]
+    end
+
+    upload_to_testflight(
+      ipa: ipa,
+      api_key_content: ENV["APP_STORE_CONNECT_API_KEY_KEY"],
+      skip_waiting_for_build_processing: true
+    )
+  end
+end

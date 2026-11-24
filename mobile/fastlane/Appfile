@@ -1,0 +1,11 @@
+# Configuración de Identificadores para Tiendas (ISTPET)
+app_identifier(ENV["APP_IDENTIFIER"] || "ec.edu.istpet.app")
+package_name(ENV["SUPPLY_PACKAGE_NAME"] || ENV["APP_IDENTIFIER"] || "ec.edu.istpet.app")
+
+# Google Play (GitLab inyecta automáticamente SUPPLY_JSON_KEY_DATA desde la integración)
+json_key_data(ENV["SUPPLY_JSON_KEY_DATA"])
+
+# Apple App Store Connect (GitLab inyecta automáticamente las variables)
+apple_id(ENV["APPLE_DEVELOPER_EMAIL"] || "desarrollo@istpet.edu.ec")
+itc_team_id(ENV["APP_STORE_CONNECT_TEAM_ID"])
+team_id(ENV["APPLE_TEAM_ID"])

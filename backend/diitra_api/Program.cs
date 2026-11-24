@@ -361,6 +361,7 @@ builder.Services.AddSwaggerGen(c =>
 });
 
 builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddHealthChecks();
 builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
@@ -401,6 +402,11 @@ using (var scope = app.Services.CreateScope())
 
     app.UseAuthentication();
     app.UseAuthorization();
+
+    // Contrato de Salud Institucional ISTPET (GET /health/live y /health/ready)
+    app.MapHealthChecks("/health/live", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();
+    app.MapHealthChecks("/health/ready", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();
+
     app.MapControllers();
 
     // SignalR Hubs (Unificado)

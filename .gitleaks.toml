@@ -1,0 +1,17 @@
+# Configuración de gitleaks para este proyecto.
+#
+# El job gitflow:secretos del pipeline (heredado de istpet/plantillas) usa
+# este archivo si existe. Aquí se justifican los falsos positivos, uno por
+# uno y por escrito.
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "VAPID Public Key para suscripcion a notificaciones Web Push (RFC 8292). Clave publica, no confidencial."
+commits = [
+    "c1272dfb1e52a4f9f61fd1e06adc8e1f5bf03c5d"
+]
+paths = [
+    '''DashboardLayout\.tsx'''
+]
