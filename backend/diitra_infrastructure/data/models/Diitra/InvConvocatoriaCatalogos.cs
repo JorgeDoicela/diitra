@@ -9,10 +9,3 @@ public partial class InvTipoConvocatoria
     public string Nombre { get; set; } = null!;
     public string? Descripcion { get; set; }
 }
-
-public partial class InvAgendaZonal
-{
-    public int IdAgendaZonal { get; set; }
-    public string Nombre { get; set; } = null!;
-    public string? Descripcion { get; set; }
-}

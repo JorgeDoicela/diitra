@@ -143,11 +143,7 @@ namespace diitra_infrastructure.Research.Subservices
                 .Include(p => p.InvObjetivosProyecto)
                 .Include(p => p.InvPresupuestoItems)
                 .Include(p => p.InvCronogramas)
-                .Include(p => p.InvBibliografiasProyecto)
-                .Include(p => p.InvImpactosProyecto)
                 .Include(p => p.InvProductos).ThenInclude(pr => pr.IdTipoProductoNavigation)
-                .Include(p => p.MatrizMarcoLogico)
-                .Include(p => p.InvRecursosDisponibles)
                 .Include(p => p.InvGastos).ThenInclude(g => g.IdItemNavigation)
                 .FirstOrDefaultAsync(p => p.Uuid == canonicalUuid);
 
@@ -577,26 +573,18 @@ namespace diitra_infrastructure.Research.Subservices
                 IdPartida = i.IdPartida,
                 EsGastoCapital = i.EsGastoCapital
             }).ToList();
-            dto.RecursosDisponibles = p.InvRecursosDisponibles.Select(r => new RecursoDisponibleDto
-            {
-                Descripcion = r.Detalle,
-                Cantidad = r.Cantidad.ToString(),
-                Fuente = r.Fuente
-            }).ToList();
+            var jsonOpts = new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+            dto.RecursosDisponibles = !string.IsNullOrWhiteSpace(p.RecursosDisponiblesJson)
+                ? System.Text.Json.JsonSerializer.Deserialize<List<RecursoDisponibleDto>>(p.RecursosDisponiblesJson, jsonOpts) ?? new List<RecursoDisponibleDto>()
+                : new List<RecursoDisponibleDto>();
             dto.ProductosEsperados = p.InvProductos.Select(pr => new ProductoEsperadoDto
             {
                 Tipo = pr.IdTipoProductoNavigation != null ? pr.IdTipoProductoNavigation.Nombre : pr.Titulo,
                 Cantidad = pr.Cantidad.ToString()
             }).ToList();
-            dto.Impacto = new ImpactoProyectoDto
-            {
-                Social = p.InvImpactosProyecto.FirstOrDefault(i => i.IdCatImpacto == 1)?.Descripcion,
-                Cientifico = p.InvImpactosProyecto.FirstOrDefault(i => i.IdCatImpacto == 2)?.Descripcion,
-                Economico = p.InvImpactosProyecto.FirstOrDefault(i => i.IdCatImpacto == 3)?.Descripcion,
-                Politico = p.InvImpactosProyecto.FirstOrDefault(i => i.IdCatImpacto == 4)?.Descripcion,
-                Ambiental = p.InvImpactosProyecto.FirstOrDefault(i => i.IdCatImpacto == 5)?.Descripcion,
-                Otro = p.InvImpactosProyecto.FirstOrDefault(i => i.IdCatImpacto == 6)?.Descripcion
-            };
+            dto.Impacto = !string.IsNullOrWhiteSpace(p.ImpactosJson)
+                ? System.Text.Json.JsonSerializer.Deserialize<ImpactoProyectoDto>(p.ImpactosJson, jsonOpts) ?? new ImpactoProyectoDto()
+                : new ImpactoProyectoDto();
             var specificObjetivoIds = p.InvObjetivosProyecto
                 .Where(o => !o.EsGeneral)
                 .OrderBy(o => o.Orden)
@@ -617,15 +605,12 @@ namespace diitra_infrastructure.Research.Subservices
                 FechaFinPrevista = c.FechaFinPrevista?.ToString("yyyy-MM-dd"),
                 Semanas = ProjectHelper.GetSemanasCalculadas(p.FechaInicio, p.FechaFin, c.FechaInicioPrevista, c.FechaFinPrevista)
             }).ToList();
-            dto.Bibliografia = p.InvBibliografiasProyecto.Select(b => b.CitaApa).ToList();
-            dto.MatrizMarcoLogico = p.MatrizMarcoLogico.Select(m => new MmlRowDto
-            {
-                Nivel = m.Nivel,
-                Resumen = m.ResumenNarrativo,
-                Indicadores = m.Indicadores,
-                Medios = m.MediosVerificacion,
-                Supuestos = m.Supuestos
-            }).ToList();
+            dto.Bibliografia = !string.IsNullOrWhiteSpace(p.BibliografiaJson)
+                ? System.Text.Json.JsonSerializer.Deserialize<List<string>>(p.BibliografiaJson, jsonOpts) ?? new List<string>()
+                : new List<string>();
+            dto.MatrizMarcoLogico = !string.IsNullOrWhiteSpace(p.MmlJson)
+                ? System.Text.Json.JsonSerializer.Deserialize<List<MmlRowDto>>(p.MmlJson, jsonOpts) ?? new List<MmlRowDto>()
+                : new List<MmlRowDto>();
 
             dto.Gastos = p.InvGastos.Select(g => new GastoDto
             {
@@ -657,8 +642,8 @@ namespace diitra_infrastructure.Research.Subservices
 
         private async Task<int> GetResearchSubcatIdAsync()
         {
-            var researchSubcatId = await _context.SubcategoriasActividades
-                .Where(s => s.Subcategoria == "INVESTIGACION")
+            var researchSubcatId = await _context.SubcategoriasActividades.AsNoTracking()
+                .Where(s => s.Subcategoria != null && (s.Subcategoria.ToLower().Contains("investiga") || s.Subcategoria.ToLower().Contains("i+d")))
                 .Select(s => s.IdSubcategoria)
                 .FirstOrDefaultAsync();
             if (researchSubcatId == 0) researchSubcatId = 7;

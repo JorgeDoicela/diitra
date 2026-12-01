@@ -209,11 +209,7 @@ namespace diitra_infrastructure.Research.Subservices
                 .Include(p => p.InvObjetivosProyecto)
                 .Include(p => p.InvPresupuestoItems)
                 .Include(p => p.InvCronogramas)
-                .Include(p => p.InvBibliografiasProyecto)
-                .Include(p => p.InvImpactosProyecto)
                 .Include(p => p.InvProductos)
-                .Include(p => p.MatrizMarcoLogico)
-                .Include(p => p.InvRecursosDisponibles)
                 .FirstOrDefaultAsync(p => p.Uuid == uuid);
 
             if (project == null)
@@ -240,11 +236,7 @@ namespace diitra_infrastructure.Research.Subservices
                 _context.InvPresupuestoItems.RemoveRange(project.InvPresupuestoItems);
 
                 _context.InvCronogramas.RemoveRange(project.InvCronogramas);
-                _context.InvBibliografiasProyecto.RemoveRange(project.InvBibliografiasProyecto);
-                _context.InvImpactosProyecto.RemoveRange(project.InvImpactosProyecto);
                 _context.InvProductos.RemoveRange(project.InvProductos);
-                _context.InvProyectosMml.RemoveRange(project.MatrizMarcoLogico);
-                _context.InvRecursosDisponibles.RemoveRange(project.InvRecursosDisponibles);
 
                 var trazabilidadLogs = await _context.InvTrazabilidadProyectos
                     .Where(t => t.IdProyecto == project.IdProyecto)

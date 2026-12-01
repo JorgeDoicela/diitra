@@ -336,8 +336,18 @@ public class AuthController : ControllerBase
             if (dbUser != null)
             {
                 idUsuario = dbUser.IdUsuario;
-                aceptoLopdp = await _context.InvLopdpConsentimientos
-                    .AnyAsync(c => c.IdUsuario == dbUser.IdUsuario && c.VersionPolitica == "LOPDP_GENERAL" && c.Estado == "Otorgado");
+                var idTerminoVigente = await _context.PdTerminosCondiciones
+                    .AsNoTracking()
+                    .Where(t => t.EsVigente == 1)
+                    .OrderByDescending(t => t.IdTermino)
+                    .Select(t => t.IdTermino)
+                    .FirstOrDefaultAsync();
+                if (idTerminoVigente <= 0) idTerminoVigente = 1;
+
+                var cedulaLopdp = dbUser.IdSigafi?.Trim() ?? "";
+                aceptoLopdp = await _context.PdAceptacionesUsuarios
+                    .AsNoTracking()
+                    .AnyAsync(a => a.IdUsuario == cedulaLopdp && a.IdTermino == idTerminoVigente);
 
                 totalRevisiones = await _context.Set<InvRevisionesPares>()
                     .CountAsync(r => r.IdRevisor == dbUser.IdUsuario);

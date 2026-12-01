@@ -51,23 +51,6 @@ public class InvDominioConfiguration : IEntityTypeConfiguration<InvDominio>
     }
 }
 
-public class InvDominioCarreraConfiguration : IEntityTypeConfiguration<InvDominioCarrera>
-{
-    public void Configure(EntityTypeBuilder<InvDominioCarrera> entity)
-    {
-        entity.HasKey(e => e.IdDominioCarrera).HasName("PRIMARY");
-        entity.ToTable("inv_dominios_carrera");
-        entity.Property(e => e.IdDominioCarrera).HasColumnName("idDominioCarrera");
-        entity.Property(e => e.IdDominio).HasColumnName("idDominio");
-        entity.Property(e => e.IdCarrera).HasColumnName("idCarrera");
-
-        entity.HasOne(d => d.IdDominioNavigation).WithMany(p => p.InvDominiosCarreras)
-            .HasForeignKey(d => d.IdDominio).OnDelete(DeleteBehavior.Cascade).HasConstraintName("fk_idc_dominio");
-        entity.HasOne(d => d.IdCarreraNavigation).WithMany()
-            .HasForeignKey(d => d.IdCarrera).OnDelete(DeleteBehavior.Cascade).HasConstraintName("fk_idc_carrera");
-    }
-}
-
 public class InvSublineaConfiguration : IEntityTypeConfiguration<InvSublinea>
 {
     public void Configure(EntityTypeBuilder<InvSublinea> entity)
@@ -116,29 +99,6 @@ public class InvTipoConvocatoriaConfiguration : IEntityTypeConfiguration<InvTipo
     }
 }
 
-public class InvAgendaZonalConfiguration : IEntityTypeConfiguration<InvAgendaZonal>
-{
-    public void Configure(EntityTypeBuilder<InvAgendaZonal> entity)
-    {
-        entity.HasKey(e => e.IdAgendaZonal).HasName("PRIMARY");
-        entity.ToTable("inv_agendas_zonales");
-        entity.Property(e => e.IdAgendaZonal).HasColumnName("idAgendaZonal");
-        entity.Property(e => e.Nombre).HasColumnName("nombre").HasMaxLength(150).IsRequired();
-        entity.Property(e => e.Descripcion).HasColumnName("descripcion").HasMaxLength(255);
-    }
-}
-
-public class InvOdsEjeConfiguration : IEntityTypeConfiguration<InvOdsEje>
-{
-    public void Configure(EntityTypeBuilder<InvOdsEje> entity)
-    {
-        entity.HasKey(e => e.IdEje).HasName("PRIMARY");
-        entity.ToTable("inv_ods_ejes");
-        entity.Property(e => e.IdEje).HasColumnName("idEje");
-        entity.Property(e => e.Nombre).HasColumnName("nombre").HasMaxLength(100).IsRequired();
-    }
-}
-
 public class InvOdsConfiguration : IEntityTypeConfiguration<InvOds>
 {
     public void Configure(EntityTypeBuilder<InvOds> entity)
@@ -146,22 +106,9 @@ public class InvOdsConfiguration : IEntityTypeConfiguration<InvOds>
         entity.HasKey(e => e.IdOds).HasName("PRIMARY");
         entity.ToTable("inv_ods");
         entity.Property(e => e.IdOds).HasColumnName("idOds");
-        entity.Property(e => e.IdEje).HasColumnName("idEje");
+        entity.Property(e => e.Eje).HasColumnName("eje").HasMaxLength(50).IsRequired();
         entity.Property(e => e.NumeroOds).HasColumnName("numeroOds");
         entity.Property(e => e.Titulo).HasColumnName("titulo").HasMaxLength(255).IsRequired();
-
-        entity.HasOne(d => d.IdEjeNavigation).WithMany(p => p.InvOds).HasForeignKey(d => d.IdEje).OnDelete(DeleteBehavior.Cascade).HasConstraintName("fk_ods_eje");
-    }
-}
-
-public class InvCatImpactoConfiguration : IEntityTypeConfiguration<InvCatImpacto>
-{
-    public void Configure(EntityTypeBuilder<InvCatImpacto> entity)
-    {
-        entity.HasKey(e => e.IdCatImpacto).HasName("PRIMARY");
-        entity.ToTable("inv_cat_impactos");
-        entity.Property(e => e.IdCatImpacto).HasColumnName("idCatImpacto");
-        entity.Property(e => e.Nombre).HasColumnName("nombre").HasMaxLength(100).IsRequired();
     }
 }
 

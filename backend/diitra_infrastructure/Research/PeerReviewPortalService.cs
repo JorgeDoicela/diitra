@@ -79,7 +79,6 @@ namespace diitra_infrastructure.Research
         {
             var revision = await _context.Set<InvRevisionesPares>()
                 .AsSplitQuery()
-                .Include(r => r.Detalles)
                 .Include(r => r.Proyecto)
                     .ThenInclude(p => p.IdConvocatoriaNavigation)
                 .Include(r => r.Proyecto)
@@ -129,38 +128,39 @@ namespace diitra_infrastructure.Research
             if (conv != null && conv.IdRubrica.HasValue)
             {
                 rubrica = await _context.InvRubricas
-                    .Include(r => r.InvRubricaCriterios)
+                    .AsNoTracking()
                     .FirstOrDefaultAsync(r => r.IdRubrica == conv.IdRubrica.Value);
             }
 
             if (rubrica == null)
             {
                 rubrica = await _context.InvRubricas
-                    .Include(r => r.InvRubricaCriterios)
+                    .AsNoTracking()
                     .FirstOrDefaultAsync(r => r.Activo == true);
             }
 
             if (rubrica == null)
             {
                 rubrica = await _context.InvRubricas
-                    .Include(r => r.InvRubricaCriterios)
+                    .AsNoTracking()
                     .FirstOrDefaultAsync();
             }
 
-            if (rubrica == null || !rubrica.InvRubricaCriterios.Any())
+            var rubricaCriterios = rubrica?.GetCriterios() ?? new List<RubricaCriterioItem>();
+            if (rubrica == null || rubricaCriterios.Count == 0)
             {
                 throw new InvalidOperationException("No se encontró ninguna rúbrica de evaluación con criterios configurada en la base de datos.");
             }
 
-            List<CriterioRubricaDto> criterios = rubrica.InvRubricaCriterios
-                .OrderBy(c => c.Orden ?? 99)
+            List<CriterioRubricaDto> criterios = rubricaCriterios
+                .OrderBy(c => c.Orden)
                 .Select(c => new CriterioRubricaDto
                 {
                     IdCriterio = c.IdCriterio,
                     Nombre = c.Nombre,
                     Descripcion = c.Descripcion,
                     PesoPorcentaje = c.PesoPorcentaje,
-                    Orden = c.Orden ?? 0
+                    Orden = c.Orden
                 }).ToList();
 
             string nombreRubrica = rubrica.Nombre;
@@ -235,11 +235,12 @@ namespace diitra_infrastructure.Research
 
             var revisionCompletada = revision.Estado == "Completada";
 
-            if (revisionCompletada && revision.Detalles != null)
+            var revisionDetalles = revision.GetDetalles();
+            if (revisionCompletada && revisionDetalles.Count > 0)
             {
                 foreach (var crit in criterios)
                 {
-                    var det = revision.Detalles.FirstOrDefault(d => 
+                    var det = revisionDetalles.FirstOrDefault(d => 
                         d.Criterio.Equals(crit.Nombre, StringComparison.OrdinalIgnoreCase));
                     if (det != null)
                     {
@@ -280,7 +281,6 @@ namespace diitra_infrastructure.Research
         public async Task<bool> SubmitEvaluationAsync(EvaluationDto dto)
         {
             var revision = await _context.Set<InvRevisionesPares>()
-                .Include(r => r.Detalles)
                 .FirstOrDefaultAsync(r => r.Uuid == dto.RevisionUuid);
 
             if (revision == null) return false;
@@ -306,15 +306,12 @@ namespace diitra_infrastructure.Research
             revision.FechaCompletado = DateTime.Now;
             revision.ObservacionesGral = dto.ObservacionesGral;
 
-            foreach (var detail in dto.Detalles)
+            revision.SetDetalles(dto.Detalles.Select(detail => new EvaluacionDetalleItem
             {
-                revision.Detalles.Add(new InvEvaluacionesDetalle
-                {
-                    Criterio = detail.Criterio,
-                    Puntaje = detail.Puntaje,
-                    Observaciones = detail.Observaciones
-                });
-            }
+                Criterio = detail.Criterio,
+                Puntaje = detail.Puntaje,
+                Observaciones = detail.Observaciones
+            }));
 
             var totalScore = dto.Detalles.Sum(d => d.Puntaje);
             revision.PuntajeTotal = totalScore;

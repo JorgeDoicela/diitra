@@ -62,7 +62,6 @@ namespace diitra_api.Controllers
             var query = _context.InvProductos
                 .Include(p => p.IdTipoProductoNavigation)
                 .Include(p => p.IdProyectoNavigation)
-                .Include(p => p.InvTransferencias)
                 .AsNoTracking();
 
             if (!string.IsNullOrEmpty(tipo))
@@ -95,7 +94,7 @@ namespace diitra_api.Controllers
                     CategoriaProducto = p.IdTipoProductoNavigation != null ? p.IdTipoProductoNavigation.Categoria : "Académico",
                     ProyectoTitulo = p.IdProyectoNavigation.Titulo,
                     ProyectoUuid = p.IdProyectoNavigation.Uuid,
-                    TotalTransferencias = p.InvTransferencias.Count,
+                    TotalTransferencias = 0,
                     p.MetadataJson
                 })
                 .ToListAsync();
@@ -116,7 +115,6 @@ namespace diitra_api.Controllers
                         .ThenInclude(sub => sub!.IdLineaNavigation)
                 .Include(p => p.IdProyectoNavigation)
                     .ThenInclude(proj => proj!.IdGrupoNavigation)
-                .Include(p => p.InvTransferencias)
                 .FirstOrDefaultAsync(p => p.Uuid == assetUuid);
 
             if (product == null)
@@ -155,20 +153,7 @@ namespace diitra_api.Controllers
                 DirectorNombre = directorNombre,
                 LineaInvestigacion = product.IdProyectoNavigation?.IdSublineaNavigation?.IdLineaNavigation?.NombreLinea ?? "Línea Institucional",
                 GrupoInvestigacion = product.IdProyectoNavigation?.IdGrupoNavigation?.Nombre ?? "Grupo de Investigación",
-                Transferencias = product.InvTransferencias.Select(t => new
-                {
-                    t.IdTransferencia,
-                    t.Uuid,
-                    t.EntidadReceptora,
-                    t.RucEntidad,
-                    t.NumeroConvenio,
-                    t.FechaConvenio,
-                    t.Modalidad,
-                    t.ValorMonetario,
-                    t.BeneficiariosDirectos,
-                    t.UrlActaFirmada,
-                    t.Descripcion
-                }).ToList(),
+                Transferencias = Array.Empty<object>(),
                 product.MetadataJson
             };
 

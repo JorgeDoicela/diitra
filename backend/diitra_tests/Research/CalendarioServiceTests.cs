@@ -327,10 +327,10 @@ public class CalendarioServiceTests
         Assert.NotEmpty(token);
         Assert.True(token.Length >= 20, "El token iCal debe ser lo suficientemente largo para ser seguro");
 
-        // Verificar que se guardó en la tabla InvIcalTokens
-        var savedToken = context.InvIcalTokens.FirstOrDefault(t => t.IdUsuario == 7);
-        Assert.NotNull(savedToken);
-        Assert.Equal(token, savedToken!.Token);
+        // Verificar que se guardó en InvUsuariosMetadata
+        var savedMeta = context.InvUsuariosMetadata.FirstOrDefault(t => t.IdUsuario == 7);
+        Assert.NotNull(savedMeta);
+        Assert.Equal(token, savedMeta!.IcalToken);
     }
 
     [Fact]
@@ -343,14 +343,14 @@ public class CalendarioServiceTests
         await using var context = CreateInMemoryContext(dbName);
 
         context.Users.Add(new User { IdUsuario = 8, IdSigafi = "sigafi-ical2", Nombre = "Usuario iCal 2" });
-        context.InvIcalTokens.Add(new InvIcalToken
+        context.InvUsuariosMetadata.Add(new InvUsuarioMetadata
         {
-            IdToken = 1,
-            Uuid = Guid.NewGuid().ToString(),
+            IdMetadata = 1,
+            Uuid = Guid.NewGuid(),
             IdUsuario = 8,
-            Token = "token-viejo-12345",
-            Activo = true,
-            FechaGenerado = DateTime.UtcNow.AddDays(-30)
+            IcalToken = "token-viejo-12345",
+            IcalTokenActivo = true,
+            IcalFechaGenerado = DateTime.UtcNow.AddDays(-30)
         });
         await context.SaveChangesAsync();
 

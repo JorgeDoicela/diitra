@@ -33,7 +33,6 @@ namespace diitra_infrastructure.Research
                 .AsNoTracking()
                 .Include(p => p.InvPresupuestoItems)
                     .ThenInclude(i => i.InvGastos)
-                .Include(p => p.InvFinanciamientos)
                 .FirstOrDefaultAsync(p => p.Uuid == projectUuid);
 
             if (project == null)
@@ -103,15 +102,7 @@ namespace diitra_infrastructure.Research
                     IdEvidencia = x.Gasto.IdEvidencia
                 }).ToList();
 
-            var financiamientosDto = project.InvFinanciamientos.Select(f => new FinanciamientoItemDto
-            {
-                IdFinanciamiento = f.IdFinanciamiento,
-                IdProyecto = f.IdProyecto,
-                EsIstpet = f.EsIstpet,
-                NombreEmpresa = f.NombreEmpresa,
-                OtrasFuentes = f.OtrasFuentes,
-                Monto = f.Monto
-            }).ToList();
+            var financiamientosDto = DeserializeFinanciamientos(project.FinanciamientosJson, project.IdProyecto);
 
             decimal totalPlanificado = itemsDto.Sum(i => i.ValorTotal);
             decimal totalEjecutadoGlobal = gastosDto.Sum(g => g.Monto);
@@ -512,46 +503,40 @@ namespace diitra_infrastructure.Research
                 return new ExpenseOperationResult<FinanciamientoItemDto> { Success = false, StatusCode = 403, Message = "No tienes permisos para modificar el financiamiento." };
             }
 
-            InvFinanciamiento? financiamiento;
+            var list = DeserializeFinanciamientos(project.FinanciamientosJson, project.IdProyecto);
+            FinanciamientoItemDto dto;
+
             if (request.IdFinanciamiento.HasValue && request.IdFinanciamiento.Value > 0)
             {
-                financiamiento = await _context.InvFinanciamientos
-                    .FirstOrDefaultAsync(f => f.IdFinanciamiento == request.IdFinanciamiento.Value && f.IdProyecto == project.IdProyecto);
-
-                if (financiamiento == null)
+                var existing = list.FirstOrDefault(f => f.IdFinanciamiento == request.IdFinanciamiento.Value);
+                if (existing == null)
                 {
                     return new ExpenseOperationResult<FinanciamientoItemDto> { Success = false, StatusCode = 404, Message = "Registro de financiamiento no encontrado." };
                 }
 
-                financiamiento.EsIstpet = request.EsIstpet;
-                financiamiento.NombreEmpresa = request.NombreEmpresa;
-                financiamiento.OtrasFuentes = request.OtrasFuentes;
-                financiamiento.Monto = request.Monto;
+                existing.EsIstpet = request.EsIstpet;
+                existing.NombreEmpresa = request.NombreEmpresa;
+                existing.OtrasFuentes = request.OtrasFuentes;
+                existing.Monto = request.Monto;
+                dto = existing;
             }
             else
             {
-                financiamiento = new InvFinanciamiento
+                var nextId = list.Count > 0 ? list.Max(x => x.IdFinanciamiento) + 1 : 1;
+                dto = new FinanciamientoItemDto
                 {
+                    IdFinanciamiento = nextId,
                     IdProyecto = project.IdProyecto,
                     EsIstpet = request.EsIstpet,
                     NombreEmpresa = request.NombreEmpresa,
                     OtrasFuentes = request.OtrasFuentes,
                     Monto = request.Monto
                 };
-                _context.InvFinanciamientos.Add(financiamiento);
+                list.Add(dto);
             }
 
+            project.FinanciamientosJson = System.Text.Json.JsonSerializer.Serialize(list);
             await _context.SaveChangesAsync();
-
-            var dto = new FinanciamientoItemDto
-            {
-                IdFinanciamiento = financiamiento.IdFinanciamiento,
-                IdProyecto = financiamiento.IdProyecto,
-                EsIstpet = financiamiento.EsIstpet,
-                NombreEmpresa = financiamiento.NombreEmpresa,
-                OtrasFuentes = financiamiento.OtrasFuentes,
-                Monto = financiamiento.Monto
-            };
 
             return new ExpenseOperationResult<FinanciamientoItemDto> { Success = true, StatusCode = 200, Data = dto };
         }
@@ -573,18 +558,37 @@ namespace diitra_infrastructure.Research
                 return new ExpenseOperationResult<bool> { Success = false, StatusCode = 403, Message = "No tienes permisos para modificar el financiamiento." };
             }
 
-            var f = await _context.InvFinanciamientos
-                .FirstOrDefaultAsync(fin => fin.IdFinanciamiento == financiamientoId && fin.IdProyecto == project.IdProyecto);
+            var list = DeserializeFinanciamientos(project.FinanciamientosJson, project.IdProyecto);
+            var item = list.FirstOrDefault(fin => fin.IdFinanciamiento == financiamientoId);
 
-            if (f == null)
+            if (item == null)
             {
                 return new ExpenseOperationResult<bool> { Success = false, StatusCode = 404, Message = "Registro no encontrado." };
             }
 
-            _context.InvFinanciamientos.Remove(f);
+            list.Remove(item);
+            project.FinanciamientosJson = list.Count > 0 ? System.Text.Json.JsonSerializer.Serialize(list) : null;
             await _context.SaveChangesAsync();
 
             return new ExpenseOperationResult<bool> { Success = true, StatusCode = 200, Data = true };
+        }
+
+        private static List<FinanciamientoItemDto> DeserializeFinanciamientos(string? json, int idProyecto)
+        {
+            if (string.IsNullOrWhiteSpace(json)) return new List<FinanciamientoItemDto>();
+            try
+            {
+                var items = System.Text.Json.JsonSerializer.Deserialize<List<FinanciamientoItemDto>>(
+                    json,
+                    new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true }
+                ) ?? new List<FinanciamientoItemDto>();
+                foreach (var i in items) i.IdProyecto = idProyecto;
+                return items;
+            }
+            catch
+            {
+                return new List<FinanciamientoItemDto>();
+            }
         }
 
         public async Task<ExpenseOperationResult<LiquidacionFinancieraDto>> ObtenerLiquidacionFinancieraAsync(

@@ -7,6 +7,15 @@ public class RegistrarConsentimientoRequest
     public string VersionPolitica { get; set; } = null!;
 }
 
+public class TerminoVigenteDto
+{
+    public int IdTermino { get; set; }
+    public string VersionTermino { get; set; } = "1.0";
+    public string? Contenido { get; set; }
+    public DateOnly? FechaPublicacion { get; set; }
+    public bool EsVigente { get; set; }
+}
+
 public class SolicitudArcoRequest
 {
     public string TipoSolicitud { get; set; } = null!; // Acceso, Rectificacion, Eliminacion, Oposicion, Portabilidad, Limitacion

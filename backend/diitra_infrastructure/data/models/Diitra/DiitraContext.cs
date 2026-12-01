@@ -25,13 +25,11 @@ public partial class DiitraContext : DbContext
     public virtual DbSet<InvLineaInvestigacion> InvLineasInvestigacion { get; set; }
     public virtual DbSet<InvPrograma>           InvProgramas           { get; set; }
     public virtual DbSet<InvDominio>            InvDominios            { get; set; }
-    public virtual DbSet<InvDominioCarrera>     InvDominiosCarrera     { get; set; }
     public virtual DbSet<InvSublinea>           InvSublineas           { get; set; }
     public virtual DbSet<InvTipoInvestigacion>  InvTiposInvestigacion  { get; set; }
     public virtual DbSet<InvGrupoInvestigacion> InvGruposInvestigacion { get; set; }
     public virtual DbSet<InvGrupoMiembro>       InvGruposMiembros       { get; set; }
     public virtual DbSet<InvTipoConvocatoria>   InvTiposConvocatoria   { get; set; }
-    public virtual DbSet<InvAgendaZonal>        InvAgendasZonales      { get; set; }
     public virtual DbSet<InvRubrica>             InvRubricas            { get; set; }
     public virtual DbSet<InvConvocatoria>       InvConvocatorias       { get; set; }
     public virtual DbSet<InvProyecto>           InvProyectos           { get; set; }
@@ -39,39 +37,28 @@ public partial class DiitraContext : DbContext
     public virtual DbSet<InvProyectoDominio>    InvProyectosDominios    { get; set; }
     public virtual DbSet<InvProyectoParticipante> InvProyectoParticipantes { get; set; }
     public virtual DbSet<InvObjetivoProyecto>   InvObjetivosProyecto   { get; set; }
-    public virtual DbSet<InvOdsEje>             InvOdsEjes             { get; set; }
     public virtual DbSet<InvOds>                InvOds                 { get; set; }
-    public virtual DbSet<InvProyectoOds>        InvProyectosOds        { get; set; }
-    public virtual DbSet<InvRecursoDisponible>  InvRecursosDisponibles { get; set; }
     public virtual DbSet<InvPresupuestoItem>    InvPresupuestoItems    { get; set; }
-    public virtual DbSet<InvFinanciamiento>     InvFinanciamientos     { get; set; }
     public virtual DbSet<InvProducto>           InvProductos           { get; set; }
-    public virtual DbSet<InvCatImpacto>         InvCatImpactos         { get; set; }
-    public virtual DbSet<InvImpactoProyecto>    InvImpactosProyecto    { get; set; }
     public virtual DbSet<InvCronograma>         InvCronogramas         { get; set; }
-    public virtual DbSet<InvBibliografiaProyecto> InvBibliografiasProyecto { get; set; }
     public virtual DbSet<InvInformeAvance>      InvInformesAvance      { get; set; }
     public virtual DbSet<InvEvidencia>          InvEvidencias          { get; set; }
     public virtual DbSet<InvGasto>              InvGastos              { get; set; }
-    public virtual DbSet<InvTransferencia>      InvTransferencias      { get; set; }
     public virtual DbSet<InvTrazabilidadProyecto> InvTrazabilidadProyectos { get; set; }
     public virtual DbSet<InvConfigWorkflow> InvConfigWorkflows { get; set; }
     public virtual DbSet<InvDocumentoSeccionMetadata> InvDocumentosSeccionesMetadata { get; set; }
     public virtual DbSet<InvCollaborationComment> InvCollaborationComments { get; set; }
     public virtual DbSet<InvRevisionesPares>      InvRevisionesPares      { get; set; }
-    public virtual DbSet<InvEvaluacionesDetalle>  InvEvaluacionesDetalle  { get; set; }
     public virtual DbSet<InvPndObjetivo>               InvPndObjetivos              { get; set; }
-    public virtual DbSet<InvProyectoMml>               InvProyectosMml               { get; set; }
-    public virtual DbSet<InvProyectoDocumentoAdjunto>  InvProyectosDocumentosAdjuntos { get; set; }
 
     // --- Sistema y Seguridad ---
     public virtual DbSet<InvNotificacion>       InvNotificaciones      { get; set; }
     public virtual DbSet<InvEmailTemplate>     InvEmailTemplates      { get; set; }
     public virtual DbSet<InvEmailHistorial>    InvEmailHistorials     { get; set; }
-    public virtual DbSet<AccessToken>           InvTokensAcceso        { get; set; }
     public virtual DbSet<InvUsuarioMetadata>    InvUsuariosMetadata    { get; set; }
-    public virtual DbSet<InvLopdpConsentimiento> InvLopdpConsentimientos { get; set; }
     public virtual DbSet<InvLopdpAuditoriaDatos> InvLopdpAuditoriaDatos  { get; set; }
+    public virtual DbSet<PdTerminoCondicion>    PdTerminosCondiciones   { get; set; }
+    public virtual DbSet<PdAceptacionUsuario>   PdAceptacionesUsuarios  { get; set; }
     public virtual DbSet<InvAuditAdmin>       InvAuditAdmin          { get; set; }
     public virtual DbSet<InvDispositivoToken> InvDispositivosTokens   { get; set; }
     public virtual DbSet<InvMagicLink>        InvMagicLinks          { get; set; }
@@ -84,12 +71,9 @@ public partial class DiitraContext : DbContext
     public virtual DbSet<InvCatRol>            InvCatRoles            { get; set; }
     public virtual DbSet<InvEntidadExterna>    InvEntidadesExternas   { get; set; }
     public virtual DbSet<InvConfigIndicador>   InvConfigIndicadores   { get; set; }
-    public virtual DbSet<InvRubricaCriterio>   InvRubricaCriterios    { get; set; }
-    public virtual DbSet<InvProyectoExtension> InvProyectoExtensions { get; set; }
 
     // --- Módulo Calendario ---
     public virtual DbSet<InvCalendarioEventoNormativo>  InvCalendarioEventosNormativos  { get; set; }
-    public virtual DbSet<InvIcalToken>                  InvIcalTokens                   { get; set; }
     public virtual DbSet<InvCalendarioAlertaEnviada>    InvCalendarioAlertasEnviadas    { get; set; }
 
     // --- DIITRA Document Engine (Persistence & Audit) ---
@@ -99,7 +83,6 @@ public partial class DiitraContext : DbContext
 
     // --- DIITRA Firma (Módulo de Firma Digital Institucional) ---
     public virtual DbSet<InvDocumentoFirma>       InvDocumentoFirmas       { get; set; }
-    public virtual DbSet<InvUserSignaturePerfil>  InvUserSignaturePerfiles { get; set; }
     public virtual DbSet<CargoInstituto>          CargosInstituto          { get; set; }
 
     // --- DIITRA CoWork (Persistencia Colaborativa) ---

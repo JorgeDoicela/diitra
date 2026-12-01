@@ -11,14 +11,10 @@ public partial class DiitraContext
         modelBuilder.ApplyConfiguration(new InvLineaInvestigacionConfiguration());
         modelBuilder.ApplyConfiguration(new InvProgramaConfiguration());
         modelBuilder.ApplyConfiguration(new InvDominioConfiguration());
-        modelBuilder.ApplyConfiguration(new InvDominioCarreraConfiguration());
         modelBuilder.ApplyConfiguration(new InvSublineaConfiguration());
         modelBuilder.ApplyConfiguration(new InvTipoInvestigacionConfiguration());
         modelBuilder.ApplyConfiguration(new InvTipoConvocatoriaConfiguration());
-        modelBuilder.ApplyConfiguration(new InvAgendaZonalConfiguration());
-        modelBuilder.ApplyConfiguration(new InvOdsEjeConfiguration());
         modelBuilder.ApplyConfiguration(new InvOdsConfiguration());
-        modelBuilder.ApplyConfiguration(new InvCatImpactoConfiguration());
         modelBuilder.ApplyConfiguration(new InvCatTipoProductoConfiguration());
         modelBuilder.ApplyConfiguration(new InvCatTipoEvidenciaConfiguration());
         modelBuilder.ApplyConfiguration(new InvCatRolConfiguration());
@@ -32,29 +28,19 @@ public partial class DiitraContext
         modelBuilder.ApplyConfiguration(new InvProyectoDominioConfiguration());
         modelBuilder.ApplyConfiguration(new InvProyectoParticipanteConfiguration());
         modelBuilder.ApplyConfiguration(new InvObjetivoProyectoConfiguration());
-        modelBuilder.ApplyConfiguration(new InvProyectoOdsConfiguration());
-        modelBuilder.ApplyConfiguration(new InvRecursoDisponibleConfiguration());
         modelBuilder.ApplyConfiguration(new InvPresupuestoItemConfiguration());
-        modelBuilder.ApplyConfiguration(new InvFinanciamientoConfiguration());
         modelBuilder.ApplyConfiguration(new InvProductoConfiguration());
-        modelBuilder.ApplyConfiguration(new InvImpactoProyectoConfiguration());
         modelBuilder.ApplyConfiguration(new InvCronogramaConfiguration());
-        modelBuilder.ApplyConfiguration(new InvBibliografiaProyectoConfiguration());
         modelBuilder.ApplyConfiguration(new InvInformeAvanceConfiguration());
         modelBuilder.ApplyConfiguration(new InvEvidenciaConfiguration());
         modelBuilder.ApplyConfiguration(new InvGastoConfiguration());
-        modelBuilder.ApplyConfiguration(new InvTransferenciaConfiguration());
-        modelBuilder.ApplyConfiguration(new InvProyectoMmlConfiguration());
-        modelBuilder.ApplyConfiguration(new InvProyectoDocumentoAdjuntoConfiguration());
 
         // Convocatorias
         modelBuilder.ApplyConfiguration(new InvConvocatoriaConfiguration());
         modelBuilder.ApplyConfiguration(new InvRubricaConfiguration());
-        modelBuilder.ApplyConfiguration(new InvRubricaCriterioConfiguration());
 
         // Revisiones por Pares
         modelBuilder.ApplyConfiguration(new InvRevisionesParesConfiguration());
-        modelBuilder.ApplyConfiguration(new InvEvaluacionesDetalleConfiguration());
 
         // Motor de Documentos
         modelBuilder.ApplyConfiguration(new DocumentInstanceConfiguration());
@@ -70,7 +56,6 @@ public partial class DiitraContext
 
         // Calendario
         modelBuilder.ApplyConfiguration(new InvCalendarioEventoNormativoConfiguration());
-        modelBuilder.ApplyConfiguration(new InvIcalTokenConfiguration());
         modelBuilder.ApplyConfiguration(new InvCalendarioAlertaEnviadaConfiguration());
 
         // Grupos de Investigación

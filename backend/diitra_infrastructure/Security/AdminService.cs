@@ -48,7 +48,7 @@ public class AdminService : IAdminService
             .FirstOrDefaultAsync();
 
         var researchSubcatId = await _context.SubcategoriasActividades.AsNoTracking()
-            .Where(s => s.Subcategoria == "INVESTIGACION")
+            .Where(s => s.Subcategoria != null && (s.Subcategoria.ToLower().Contains("investiga") || s.Subcategoria.ToLower().Contains("i+d")))
             .Select(s => s.IdSubcategoria)
             .FirstOrDefaultAsync();
         if (researchSubcatId == 0) researchSubcatId = 7;

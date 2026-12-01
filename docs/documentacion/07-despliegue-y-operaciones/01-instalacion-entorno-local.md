@@ -24,11 +24,9 @@ graph TD
 
 ### Paso 1: Inicialización de la Base de Datos
 1. Inicie el servidor MariaDB/MySQL en el puerto local `3306`.
-2. Cree la base de datos vacía denominada `sigafi_es`.
-3. Ejecute los scripts SQL ubicados en la carpeta `scripts/base_datos/`:
-   * `Primera versión (formato proyecto de investigación) bien.sql`: Crea las tablas del esquema relacional.
-   * `seed_profesores_carreras.sql`: Poblado inicial de catálogos de carreras y docentes SIGAFI.
-   * `seed_real_data.sql`: Datos de prueba para desarrollo (plantillas documentales y catálogos PND/UNESCO).
+2. Restaure el esquema institucional `sigafi_es` (que ya incluye las tablas de solo lectura de SIGAFI: `periodos`, `carreras`, `profesores`, `profesores_carreras_periodos`, `usuarios`, etc.).
+3. Ejecute el script SQL ubicado en `scripts/base_datos/`:
+   * `Primera versión (formato proyecto de investigación) bien.sql`: Crea las tablas y catálogos base del módulo de investigación (`inv_*`) sin modificar tablas institucionales de SIGAFI.
 
 ### Paso 2: Configuración y Arranque del Backend (.NET 8.0)
 1. Navegue al directorio del controlador API:

@@ -133,14 +133,6 @@ CREATE TABLE inv_dominios (
     fechaRegistro TIMESTAMP    DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-CREATE TABLE inv_dominios_carrera (
-    idDominioCarrera INT      AUTO_INCREMENT PRIMARY KEY,
-    idDominio        INT      NOT NULL,
-    idCarrera        INT(11)  NOT NULL,
-    FOREIGN KEY (idDominio) REFERENCES inv_dominios(idDominio) ON DELETE RESTRICT,
-    FOREIGN KEY (idCarrera) REFERENCES carreras(idCarrera)     ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
 CREATE TABLE inv_sublineas (
     idSublinea    INT          AUTO_INCREMENT PRIMARY KEY,
     uuid          VARCHAR(36)     NOT NULL UNIQUE,
@@ -289,32 +281,14 @@ CREATE TABLE inv_tipos_convocatoria (
 
 -- Los tipos de convocatoria se insertan en la sección de datos semilla al final.
 
-CREATE TABLE inv_agendas_zonales (
-    idAgendaZonal INT AUTO_INCREMENT PRIMARY KEY,
-    nombre        VARCHAR(150) NOT NULL,
-    descripcion   VARCHAR(255)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
--- Las agendas zonales se insertan en la sección de datos semilla al final.
-
 CREATE TABLE inv_rubricas (
-    idRubrica    INT          AUTO_INCREMENT PRIMARY KEY,
-    nombre       VARCHAR(255) NOT NULL,
-    descripcion  TEXT,
-    version      VARCHAR(20)  DEFAULT '1.0',
-    activo       TINYINT(1)   DEFAULT 1,
-    fechaRegistro TIMESTAMP   DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
--- NÚCLEO PROFESIONAL: CRITERIOS DE RÚBRICA (Configuración Dinámica)
-CREATE TABLE inv_rubrica_criterios (
-    idCriterio    INT           AUTO_INCREMENT PRIMARY KEY,
-    idRubrica     INT           NOT NULL,
-    nombre        VARCHAR(255)  NOT NULL,
-    descripcion   TEXT,
-    pesoPorcentaje DECIMAL(5,2) NOT NULL COMMENT 'Ej: 20.00 para 20%',
-    orden         INT           DEFAULT 0,
-    FOREIGN KEY (idRubrica) REFERENCES inv_rubricas(idRubrica) ON DELETE CASCADE
+    idRubrica      INT          AUTO_INCREMENT PRIMARY KEY,
+    nombre         VARCHAR(255) NOT NULL,
+    descripcion    TEXT,
+    version        VARCHAR(20)  DEFAULT '1.0',
+    activo         TINYINT(1)   DEFAULT 1,
+    fechaRegistro  TIMESTAMP    DEFAULT CURRENT_TIMESTAMP,
+    criterios_json JSON         NULL COMMENT 'Criterios dinámicos de evaluación (IdCriterio, Nombre, Descripcion, PesoPorcentaje, Orden)'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- Las rúbricas se insertan en la sección de datos semilla al final.
@@ -410,32 +384,14 @@ CREATE TABLE inv_proyectos (
     firmadoPor           INT(11) NULL,
     idDspaceHandle       VARCHAR(255)  NULL COMMENT 'Handle del Repositorio Digital DSpace',
     metadataCacesJson    JSON          NULL COMMENT 'Snapshot de indicadores para acreditación',
+    impactos_json              JSON          NULL COMMENT 'Impactos del proyecto (Social, Científico, Económico, Político, Ambiental, Otro)',
+    recursos_disponibles_json  JSON          NULL COMMENT 'Recursos disponibles del proyecto (JSON)',
+    mml_json                   JSON          NULL COMMENT 'Matriz de Marco Lógico del proyecto (JSON)',
+    bibliografia_json          JSON          NULL COMMENT 'Bibliografía APA del proyecto (JSON)',
+    financiamientos_json       JSON          NULL COMMENT 'Fuentes de financiamiento del proyecto (JSON)',
     FOREIGN KEY (firmadoPor) REFERENCES usuarios(idUsuario) ON DELETE SET NULL,
     FOREIGN KEY (eliminadoPorUsuarioId) REFERENCES usuarios(idUsuario) ON DELETE SET NULL,
     KEY idx_proyectos_modalidad (modalidad)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
--- Matriz de Marco Lógico (MML) - Requisito SENESCYT
-CREATE TABLE inv_proyectos_mml (
-    idMml           INT          AUTO_INCREMENT PRIMARY KEY,
-    idProyecto      INT          NOT NULL,
-    nivel           ENUM('Fin','Propósito','Componente','Actividad') NOT NULL,
-    resumenNarrativo TEXT        NOT NULL,
-    indicadores     TEXT         NULL,
-    mediosVerificacion TEXT      NULL,
-    supuestos       TEXT         NULL,
-    FOREIGN KEY (idProyecto) REFERENCES inv_proyectos(idProyecto) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
--- Documentos Adjuntos del Proyecto (Checklist de Postulación)
-CREATE TABLE inv_proyectos_documentos_adjuntos (
-    idDocAdj        INT          AUTO_INCREMENT PRIMARY KEY,
-    uuid            VARCHAR(36)     NOT NULL UNIQUE,
-    idProyecto      INT          NOT NULL,
-    nombreArchivo   VARCHAR(255) NOT NULL,
-    rutaArchivo     VARCHAR(512) NOT NULL,
-    fechaSubida     TIMESTAMP    DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (idProyecto) REFERENCES inv_proyectos(idProyecto) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- Trazabilidad de Estados para Auditoría (CACES)
@@ -511,19 +467,6 @@ CREATE TABLE inv_proyecto_participantes (
     UNIQUE KEY uq_proyecto_usuario (idProyecto, idUsuario)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Participantes del proyecto: docentes, alumnos y externos unificados';
 
-
-CREATE TABLE inv_proyecto_extensiones (
-    idExtension      INT           AUTO_INCREMENT PRIMARY KEY,
-    uuid             VARCHAR(36)   NOT NULL UNIQUE,
-    idProyecto       INT           NOT NULL,
-    fechaAnterior    DATE          NOT NULL,
-    fechaNueva       DATE          NOT NULL,
-    motivo           TEXT          NULL,
-    resolucion       TEXT          NULL,
-    fechaRegistro    TIMESTAMP     DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (idProyecto) REFERENCES inv_proyectos(idProyecto) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
 -- #############################################################################
 -- SECCIÓN 3: OBJETIVOS Y ODS
 -- #############################################################################
@@ -537,40 +480,16 @@ CREATE TABLE inv_objetivos_proyecto (
     FOREIGN KEY (idProyecto) REFERENCES inv_proyectos(idProyecto) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-CREATE TABLE inv_ods_ejes (
-    idEje   INT         AUTO_INCREMENT PRIMARY KEY,
-    nombre  VARCHAR(50) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
 CREATE TABLE inv_ods (
     idOds     INT          AUTO_INCREMENT PRIMARY KEY,
-    idEje     INT          NOT NULL,
+    eje       VARCHAR(50)  NOT NULL,
     numeroOds INT          NOT NULL UNIQUE,
-    titulo    VARCHAR(255) NOT NULL,
-    FOREIGN KEY (idEje) REFERENCES inv_ods_ejes(idEje)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
-CREATE TABLE inv_proyectos_ods (
-    idProyectoOds         INT  AUTO_INCREMENT PRIMARY KEY,
-    idProyecto            INT  NOT NULL,
-    idOds                 INT  NOT NULL,
-    objetivoEspecificoODS TEXT NOT NULL,
-    FOREIGN KEY (idProyecto) REFERENCES inv_proyectos(idProyecto) ON DELETE CASCADE,
-    FOREIGN KEY (idOds)      REFERENCES inv_ods(idOds)            ON DELETE RESTRICT
+    titulo    VARCHAR(255) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- #############################################################################
 -- SECCIÓN 4: RECURSOS Y FINANCIAMIENTO
 -- #############################################################################
-
-CREATE TABLE inv_recursos_disponibles (
-    idRecurso     INT           AUTO_INCREMENT PRIMARY KEY,
-    idProyecto    INT           NOT NULL,
-    detalle       TEXT          NOT NULL,
-    cantidad      DECIMAL(10,2) NOT NULL DEFAULT 1,
-    fuente        VARCHAR(255),
-    FOREIGN KEY (idProyecto) REFERENCES inv_proyectos(idProyecto) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE inv_presupuesto_items (
     idItem        INT           AUTO_INCREMENT PRIMARY KEY,
@@ -582,16 +501,6 @@ CREATE TABLE inv_presupuesto_items (
     valorUnitario DECIMAL(12,2) NOT NULL,
     valorTotal    DECIMAL(12,2) GENERATED ALWAYS AS (cantidad * valorUnitario) STORED,
     esGastoCapital TINYINT(1)   DEFAULT 0 COMMENT 'Diferenciación para reportes SENESCYT',
-    FOREIGN KEY (idProyecto) REFERENCES inv_proyectos(idProyecto) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
-CREATE TABLE inv_financiamientos (
-    idFinanciamiento INT           AUTO_INCREMENT PRIMARY KEY,
-    idProyecto       INT           NOT NULL,
-    esIstpet         TINYINT(1)    DEFAULT 0,
-    nombreEmpresa    VARCHAR(255),
-    otrasFuentes     TINYINT(1)    DEFAULT 0,
-    monto            DECIMAL(12,2) NULL,
     FOREIGN KEY (idProyecto) REFERENCES inv_proyectos(idProyecto) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
@@ -620,20 +529,6 @@ CREATE TABLE inv_productos (
     FOREIGN KEY (idTipoProducto) REFERENCES inv_cat_tipo_producto(idTipoProducto)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-CREATE TABLE inv_cat_impactos (
-    idCatImpacto  INT          AUTO_INCREMENT PRIMARY KEY,
-    nombre        VARCHAR(100) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
-CREATE TABLE inv_impactos_proyecto (
-    idImpactoProyecto INT  AUTO_INCREMENT PRIMARY KEY,
-    idProyecto        INT  NOT NULL,
-    idCatImpacto      INT  NOT NULL,
-    descripcion       TEXT NOT NULL,
-    FOREIGN KEY (idProyecto)   REFERENCES inv_proyectos(idProyecto) ON DELETE CASCADE,
-    FOREIGN KEY (idCatImpacto) REFERENCES inv_cat_impactos(idCatImpacto) ON DELETE RESTRICT
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
 -- #############################################################################
 -- SECCIÓN 7: CRONOGRAMA MODERNO
 -- #############################################################################
@@ -659,24 +554,6 @@ CREATE TABLE inv_cronograma (
     FOREIGN KEY (idObjetivo) REFERENCES inv_objetivos_proyecto(idObjetivo) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-
--- #############################################################################
--- SECCIÓN 8: BIBLIOGRAFÍA ESTRUCTURADA
--- #############################################################################
-
-CREATE TABLE inv_bibliografia_proyecto (
-    idBibliografia INT          AUTO_INCREMENT PRIMARY KEY,
-    uuid           VARCHAR(36)     NOT NULL UNIQUE,
-    idProyecto     INT          NOT NULL,
-    citaAPA        TEXT         NOT NULL,
-    doi            VARCHAR(100),
-    isbn           VARCHAR(20),
-    autores        TEXT,
-    anioPublicacion INT,
-    tituloFuente   TEXT,
-    url            VARCHAR(512),
-    FOREIGN KEY (idProyecto) REFERENCES inv_proyectos(idProyecto) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- #############################################################################
 -- SECCIÓN 9: MONITOREO Y EJECUCIÓN (SISTEMA MODERNO)
@@ -732,25 +609,6 @@ CREATE TABLE inv_gastos (
     FOREIGN KEY (idEvidencia) REFERENCES inv_evidencias(idEvidencia)  ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- Transferencia Tecnológica y Convenios (CTT / CACES)
-CREATE TABLE inv_transferencias (
-    idTransferencia INT          AUTO_INCREMENT PRIMARY KEY,
-    uuid            VARCHAR(36)  NOT NULL UNIQUE,
-    idProyecto      INT          NOT NULL,
-    idProducto      INT          NULL COMMENT 'Activo tecnológico o producto específico transferido',
-    entidadReceptora VARCHAR(255) NOT NULL,
-    rucEntidad      VARCHAR(13)  NULL,
-    numeroConvenio  VARCHAR(100),
-    fechaConvenio   DATE,
-    modalidad       ENUM('Licencia', 'Cesion', 'ConvenioCooperacion', 'AsistenciaTecnica', 'Donacion') DEFAULT 'ConvenioCooperacion',
-    valorMonetario  DECIMAL(12,2) DEFAULT 0.00,
-    beneficiariosDirectos INT    DEFAULT 0 COMMENT 'Métrica auditada por el CACES',
-    urlActaFirmada  VARCHAR(512) NULL COMMENT 'Acta de entrega-recepción con firma electrónica',
-    descripcion     TEXT,
-    FOREIGN KEY (idProyecto) REFERENCES inv_proyectos(idProyecto) ON DELETE CASCADE,
-    FOREIGN KEY (idProducto) REFERENCES inv_productos(idProducto) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
 -- #############################################################################
 -- SECCIÓN 10: EVALUACIÓN POR PARES (DOBLE CIEGO)
 -- #############################################################################
@@ -769,17 +627,9 @@ CREATE TABLE inv_revisiones_pares (
     esDobleCiego      TINYINT(1)    DEFAULT 1 COMMENT 'Si es 1, el núcleo oculta identidades',
     puntajeTotal      DECIMAL(5,2)  NULL,
     observacionesGral TEXT,
+    detalles_json     JSON          NULL COMMENT 'Desglose por criterio de evaluación (Criterio, Puntaje, Observaciones)',
     FOREIGN KEY (idProyecto) REFERENCES inv_proyectos(idProyecto) ON DELETE CASCADE,
     FOREIGN KEY (idRevisor)  REFERENCES usuarios(idUsuario)      ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
-CREATE TABLE inv_evaluaciones_detalle (
-    idDetalle         INT           AUTO_INCREMENT PRIMARY KEY,
-    idRevision        INT           NOT NULL,
-    criterio          VARCHAR(255)  NOT NULL,
-    puntaje           DECIMAL(5,2)  NOT NULL,
-    observaciones     TEXT,
-    FOREIGN KEY (idRevision) REFERENCES inv_revisiones_pares(idRevision) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- #############################################################################
@@ -794,8 +644,6 @@ BEGIN IF NEW.uuid IS NULL OR NEW.uuid = '' THEN SET NEW.uuid = UUID(); END IF; E
 CREATE TRIGGER trg_lineas_uuid BEFORE INSERT ON inv_lineas_investigacion FOR EACH ROW
 BEGIN IF NEW.uuid IS NULL OR NEW.uuid = '' THEN SET NEW.uuid = UUID(); END IF; END$$
 CREATE TRIGGER trg_cronograma_uuid BEFORE INSERT ON inv_cronograma FOR EACH ROW
-BEGIN IF NEW.uuid IS NULL OR NEW.uuid = '' THEN SET NEW.uuid = UUID(); END IF; END$$
-CREATE TRIGGER trg_biblio_uuid BEFORE INSERT ON inv_bibliografia_proyecto FOR EACH ROW
 BEGIN IF NEW.uuid IS NULL OR NEW.uuid = '' THEN SET NEW.uuid = UUID(); END IF; END$$
 CREATE TRIGGER trg_infinforme_uuid BEFORE INSERT ON inv_informes_avance FOR EACH ROW
 BEGIN IF NEW.uuid IS NULL OR NEW.uuid = '' THEN SET NEW.uuid = UUID(); END IF; END$$
@@ -815,8 +663,6 @@ BEGIN IF NEW.uuid IS NULL OR NEW.uuid = '' THEN SET NEW.uuid = UUID(); END IF; E
 -- Triggers adicionales para asegurar la generación de UUIDs en todo el esquema
 CREATE TRIGGER trg_productos_uuid BEFORE INSERT ON inv_productos FOR EACH ROW
 BEGIN IF NEW.uuid IS NULL OR NEW.uuid = '' THEN SET NEW.uuid = UUID(); END IF; END$$
-CREATE TRIGGER trg_transferencias_uuid BEFORE INSERT ON inv_transferencias FOR EACH ROW
-BEGIN IF NEW.uuid IS NULL OR NEW.uuid = '' THEN SET NEW.uuid = UUID(); END IF; END$$
 CREATE TRIGGER trg_programas_uuid BEFORE INSERT ON inv_programas FOR EACH ROW
 BEGIN IF NEW.uuid IS NULL OR NEW.uuid = '' THEN SET NEW.uuid = UUID(); END IF; END$$
 CREATE TRIGGER trg_dominios_uuid BEFORE INSERT ON inv_dominios FOR EACH ROW
@@ -828,8 +674,6 @@ BEGIN IF NEW.uuid IS NULL OR NEW.uuid = '' THEN SET NEW.uuid = UUID(); END IF; E
 CREATE TRIGGER trg_grupos_uuid BEFORE INSERT ON inv_grupos_investigacion FOR EACH ROW
 BEGIN IF NEW.uuid IS NULL OR NEW.uuid = '' THEN SET NEW.uuid = UUID(); END IF; END$$
 CREATE TRIGGER trg_pnd_obj_uuid BEFORE INSERT ON inv_pnd_objetivos FOR EACH ROW
-BEGIN IF NEW.uuid IS NULL OR NEW.uuid = '' THEN SET NEW.uuid = UUID(); END IF; END$$
-CREATE TRIGGER trg_proy_docadj_uuid BEFORE INSERT ON inv_proyectos_documentos_adjuntos FOR EACH ROW
 BEGIN IF NEW.uuid IS NULL OR NEW.uuid = '' THEN SET NEW.uuid = UUID(); END IF; END$$
 CREATE TRIGGER trg_trazabilidad_uuid BEFORE INSERT ON inv_trazabilidad_proyectos FOR EACH ROW
 BEGIN IF NEW.uuid IS NULL OR NEW.uuid = '' THEN SET NEW.uuid = UUID(); END IF; END$$
@@ -847,23 +691,15 @@ INSERT INTO inv_tipos_investigacion (uuid, nombre, idTipoPadre, activo) VALUES
 (UUID(), 'Aplicada',                NULL, 1),
 (UUID(), 'Desarrollo Experimental', NULL, 1);
 
--- Ejes ODS (5 Ps de la Agenda 2030)
-INSERT INTO inv_ods_ejes (nombre) VALUES
-('Personas'), ('Planeta'), ('Prosperidad'), ('Paz'), ('Alianzas');
-
--- 17 ODS
-INSERT INTO inv_ods (idEje, numeroOds, titulo) VALUES
-(1,1,  'Fin de la pobreza'), (1,2,  'Hambre cero'), (1,3,  'Salud y bienestar'),
-(1,4,  'Educación de calidad'), (1,5,  'Igualdad de género'), (2,6,  'Agua limpia y saneamiento'),
-(3,7,  'Energía asequible y no contaminante'), (3,8,  'Trabajo decente y crecimiento económico'),
-(3,9,  'Industria, innovación e infraestructura'), (3,10, 'Reducción de las desigualdades'),
-(2,11, 'Ciudades y comunidades sostenibles'), (2,12, 'Producción y consumo responsables'),
-(2,13, 'Acción por el clima'), (2,14, 'Vida submarina'), (2,15, 'Vida de ecosistemas terrestres'),
-(4,16, 'Paz, justicia e instituciones sólidas'), (5,17, 'Alianzas para lograr los objetivos');
-
--- Categorías de impacto
-INSERT INTO inv_cat_impactos (nombre) VALUES
-('Social'), ('Científico'), ('Económico'), ('Político'), ('Ambiental'), ('Otro');
+-- 17 ODS (Agenda 2030 con eje integrado)
+INSERT INTO inv_ods (eje, numeroOds, titulo) VALUES
+('Personas', 1,  'Fin de la pobreza'), ('Personas', 2,  'Hambre cero'), ('Personas', 3,  'Salud y bienestar'),
+('Personas', 4,  'Educación de calidad'), ('Personas', 5,  'Igualdad de género'), ('Planeta', 6,  'Agua limpia y saneamiento'),
+('Prosperidad', 7,  'Energía asequible y no contaminante'), ('Prosperidad', 8,  'Trabajo decente y crecimiento económico'),
+('Prosperidad', 9,  'Industria, innovación e infraestructura'), ('Prosperidad', 10, 'Reducción de las desigualdades'),
+('Planeta', 11, 'Ciudades y comunidades sostenibles'), ('Planeta', 12, 'Producción y consumo responsables'),
+('Planeta', 13, 'Acción por el clima'), ('Planeta', 14, 'Vida submarina'), ('Planeta', 15, 'Vida de ecosistemas terrestres'),
+('Paz', 16, 'Paz, justicia e instituciones sólidas'), ('Alianzas', 17, 'Alianzas para lograr los objetivos');
 
 -- Índices básicos del núcleo V3
 -- Índices básicos del núcleo V3 (Se omiten los índices sobre claves foráneas que InnoDB crea automáticamente)
@@ -900,31 +736,6 @@ BEFORE INSERT ON inv_notificaciones FOR EACH ROW
 BEGIN IF NEW.uuid IS NULL OR NEW.uuid = '' THEN SET NEW.uuid = UUID(); END IF; END$$
 DELIMITER ;
 
-CREATE TABLE inv_tokens_acceso (
-    idToken         INT          AUTO_INCREMENT PRIMARY KEY,
-    uuid            VARCHAR(36)     NOT NULL,
-    idProyecto      INT          NULL,
-    token           VARCHAR(255) NOT NULL UNIQUE,
-    idReferencia    INT          NOT NULL,
-    tipoReferencia  VARCHAR(50)  NOT NULL DEFAULT 'Externo',
-    scopes          VARCHAR(255),
-    maxUsos         INT          DEFAULT 1,
-    usosActuales    INT          DEFAULT 0,
-    ipOrigen        VARCHAR(50)  NULL,
-    activo          TINYINT(1)   DEFAULT 1,
-    fechaRegistro   TIMESTAMP    DEFAULT CURRENT_TIMESTAMP,
-    fechaExpiracion TIMESTAMP    NULL,
-    version         INT          DEFAULT 1,
-    UNIQUE KEY uq_tokens_uuid (uuid),
-    FOREIGN KEY (idProyecto) REFERENCES inv_proyectos(idProyecto) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='[SISTEMA] Seguridad para Pares Ciegos (Control de IPs y usos)';
-
-DELIMITER $$
-CREATE TRIGGER trg_tokens_uuid
-BEFORE INSERT ON inv_tokens_acceso FOR EACH ROW
-BEGIN IF NEW.uuid IS NULL OR NEW.uuid = '' THEN SET NEW.uuid = UUID(); END IF; END$$
-DELIMITER ;
-
 CREATE TABLE inv_usuarios_metadata (
     idMetadata           INT          AUTO_INCREMENT PRIMARY KEY,
     uuid                 VARCHAR(36)     NOT NULL,
@@ -938,6 +749,16 @@ CREATE TABLE inv_usuarios_metadata (
     aceptoTerminosFirma  TINYINT(1)   DEFAULT 0 COMMENT 'Consentimiento explícito para el uso de la firma digital en memoria RAM',
     fechaConsentimientoFirma TIMESTAMP NULL,
     configuracion        JSON         NULL,
+    ical_token           VARCHAR(64)  NULL UNIQUE COMMENT 'Token seguro de suscripción iCal',
+    ical_token_activo    TINYINT(1)   NOT NULL DEFAULT 1,
+    ical_fecha_generado  DATETIME     NULL,
+    ical_fecha_ultimo_uso DATETIME    NULL,
+    firma_imagen_b64     VARCHAR(512) NULL COMMENT 'Ruta al archivo PNG de la firma institucional o Base64',
+    iniciales            VARCHAR(10)  NULL,
+    cargo                VARCHAR(200) NULL COMMENT 'Cargo institucional para estampar en documentos',
+    departamento         VARCHAR(200) NULL COMMENT 'Departamento o área del firmante',
+    firma_configurada    TINYINT(1)   NOT NULL DEFAULT 0,
+    firma_actualizado_en DATETIME     NULL,
     fechaRegistro        TIMESTAMP    DEFAULT CURRENT_TIMESTAMP,
     fechaUltimoAcceso    TIMESTAMP    NULL,
     version              INT          DEFAULT 1,
@@ -945,20 +766,7 @@ CREATE TABLE inv_usuarios_metadata (
     FOREIGN KEY (idUsuario) REFERENCES usuarios(idUsuario) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='[SISTEMA] Perfil CACES y SENESCYT';
 
-CREATE TABLE inv_lopdp_consentimientos (
-    idConsentimiento     INT          AUTO_INCREMENT PRIMARY KEY,
-    uuid                 VARCHAR(36)  NOT NULL UNIQUE,
-    idUsuario            INT(11)      NOT NULL,
-    versionPolitica      VARCHAR(20)  NOT NULL COMMENT 'Versión del documento de política de privacidad aceptado',
-    canal                ENUM('Web', 'Movil', 'Presencial') DEFAULT 'Web',
-    fechaConsentimiento  TIMESTAMP    DEFAULT CURRENT_TIMESTAMP,
-    ipDireccion          VARCHAR(45)  NULL,
-    userAgent            VARCHAR(255) NULL,
-    firmaHash            TEXT         NULL COMMENT 'Hash SHA-256 de los términos aceptados + identificación del usuario',
-    estado               ENUM('Otorgado', 'Revocado') DEFAULT 'Otorgado',
-    fechaRevocacion      TIMESTAMP    NULL,
-    FOREIGN KEY (idUsuario) REFERENCES usuarios(idUsuario) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='[LOPDP] Registro histórico e irrevocable del consentimiento del titular';
+-- Los consentimientos LOPDP se gestionan globalmente en SIGAFI (pd_terminos_condiciones y pd_aceptaciones_usuarios).
 
 CREATE TABLE inv_lopdp_auditoria_datos (
     idAuditoriaDatos     INT          AUTO_INCREMENT PRIMARY KEY,
@@ -1016,10 +824,6 @@ CREATE TABLE inv_feedback_reportes (
 DELIMITER $$
 CREATE TRIGGER trg_usermeta_uuid
 BEFORE INSERT ON inv_usuarios_metadata FOR EACH ROW
-BEGIN IF NEW.uuid IS NULL OR NEW.uuid = '' THEN SET NEW.uuid = UUID(); END IF; END$$
-CREATE TRIGGER trg_proy_ext_uuid BEFORE INSERT ON inv_proyecto_extensiones FOR EACH ROW
-BEGIN IF NEW.uuid IS NULL OR NEW.uuid = '' THEN SET NEW.uuid = UUID(); END IF; END$$
-CREATE TRIGGER trg_lopdp_consentimientos_uuid BEFORE INSERT ON inv_lopdp_consentimientos FOR EACH ROW
 BEGIN IF NEW.uuid IS NULL OR NEW.uuid = '' THEN SET NEW.uuid = UUID(); END IF; END$$
 CREATE TRIGGER trg_lopdp_auditoria_uuid BEFORE INSERT ON inv_lopdp_auditoria_datos FOR EACH ROW
 BEGIN IF NEW.uuid IS NULL OR NEW.uuid = '' THEN SET NEW.uuid = UUID(); END IF; END$$
@@ -1098,9 +902,7 @@ SET FOREIGN_KEY_CHECKS = 1;
 SET FOREIGN_KEY_CHECKS = 0;
 SET SQL_SAFE_UPDATES = 0;
 
-TRUNCATE TABLE inv_rubrica_criterios;
 TRUNCATE TABLE inv_rubricas;
-TRUNCATE TABLE inv_agendas_zonales;
 TRUNCATE TABLE inv_tipos_convocatoria;
 TRUNCATE TABLE inv_tipos_investigacion;
 TRUNCATE TABLE inv_lineas_investigacion;
@@ -1183,18 +985,6 @@ VALUES
 ('INN-1',   'Prototipos y transferencia tecnológica',            'Cantidad',      NULL,            NULL,           NULL,            NULL,             'prototipos',                    2024),
 ('IP-1',    'Registros de Propiedad Intelectual',                'Cantidad',      NULL,            NULL,           NULL,            NULL,             'registros SENADI',              2024);
 
--- 2. Agendas Zonales (Planificación Nacional)
-INSERT INTO inv_agendas_zonales (nombre, descripcion) VALUES
-('Zona 1: Norte', 'Imbabura, Esmeraldas, Carchi, Sucumbíos'),
-('Zona 2: Centro Norte', 'Pichincha (excepto Quito), Napo, Orellana'),
-('Zona 3: Centro', 'Cotopaxi, Tungurahua, Chimborazo, Pastaza'),
-('Zona 4: Pacífico', 'Manabí, Santo Domingo'),
-('Zona 5: Litoral', 'Guayas, Santa Elena, Bolívar, Los Ríos'),
-('Zona 6: Austro', 'Azuay, Cañar, Morona Santiago'),
-('Zona 7: Sur', 'Loja, El Oro, Zamora Chinchipe'),
-('Zona 8: Guayaquil', 'Guayaquil, Samborondón, Durán'),
-('Zona 9: Distrito Metropolitano de Quito', 'Quito');
-
 -- 3. Líneas de Investigación (Base IST)
 INSERT INTO inv_lineas_investigacion (idLinea, uuid, codigoLinea, nombreLinea, descripcion, activo) VALUES
 (1, UUID(), 'LIN-SOFT', 'Innovación Tecnológica y Desarrollo de Software', 'Desarrollo de aplicaciones, IA y sistemas embebidos.', 1),
@@ -1205,16 +995,15 @@ INSERT INTO inv_lineas_investigacion (idLinea, uuid, codigoLinea, nombreLinea, d
 (6, UUID(), 'LIN-GAS', 'Gastronomía, Patrimonio Alimentario e Innovación Culinaria', 'Investigación bromatológica, técnicas culinarias ancestrales y rescate de la soberanía alimentaria.', 1),
 (7, UUID(), 'LIN-MKT', 'Marketing Digital, Comercio Electrónico y Desarrollo Empresarial para MIPYMES', 'Estrategias de posicionamiento digital y reactivación comercial de emprendimientos.', 1);
 
--- 4. Rúbricas de Evaluación (Base)
-INSERT INTO inv_rubricas (idRubrica, nombre, descripcion, version, activo) VALUES
-(1, 'Rúbrica Estándar de Proyectos 2026', 'Evaluación basada en pertinencia, metodología y resultados esperados.', '1.0', 1);
-
--- 4.1 Criterios de Rúbricas
-INSERT INTO inv_rubrica_criterios (idRubrica, nombre, descripcion, pesoPorcentaje, orden) VALUES
-(1, 'Pertinencia Científica y Social', 'Vinculación con las líneas del IST Traversari y necesidades de desarrollo local en Quito.', 25.00, 1),
-(1, 'Metodología y Rigor Científico', 'Claridad metodológica, hipótesis, y coherencia en el diseño de experimentación.', 25.00, 2),
-(1, 'Viabilidad y Presupuesto', 'Coherencia de costos y recursos financieros y cronograma Gantt factible.', 25.00, 3),
-(1, 'Impacto Social y Tecnológico', 'Potencial de transferencia tecnológica, fomento de semilleros y aportes a indicadores CACES.', 25.00, 4);
+-- 4. Rúbricas de Evaluación (Base con criterios integrados en JSON)
+INSERT INTO inv_rubricas (idRubrica, nombre, descripcion, version, activo, criterios_json) VALUES
+(1, 'Rúbrica Estándar de Proyectos 2026', 'Evaluación basada en pertinencia, metodología y resultados esperados.', '1.0', 1,
+ '[
+   {"IdCriterio":1,"Nombre":"Pertinencia Científica y Social","Descripcion":"Vinculación con las líneas del IST Traversari y necesidades de desarrollo local en Quito.","PesoPorcentaje":25.00,"Orden":1},
+   {"IdCriterio":2,"Nombre":"Metodología y Rigor Científico","Descripcion":"Claridad metodológica, hipótesis, y coherencia en el diseño de experimentación.","PesoPorcentaje":25.00,"Orden":2},
+   {"IdCriterio":3,"Nombre":"Viabilidad y Presupuesto","Descripcion":"Coherencia de costos y recursos financieros y cronograma Gantt factible.","PesoPorcentaje":25.00,"Orden":3},
+   {"IdCriterio":4,"Nombre":"Impacto Social y Tecnológico","Descripcion":"Potencial de transferencia tecnológica, fomento de semilleros y aportes a indicadores CACES.","PesoPorcentaje":25.00,"Orden":4}
+ ]');
 
 -- 5. Tipos de Investigación (Catálogo CACES / SENESCYT con jerarquía)
 -- idTipoPadre permite anidar 'Básica Pura' y 'Básica Orientada' bajo 'Básica' (idTipo = 1)
@@ -1301,20 +1090,6 @@ CREATE TABLE inv_documentos_instancias (
     INDEX idx_instancias_regulatory_code (regulatory_code),
     CONSTRAINT fk_instancia_template FOREIGN KEY (template_code) REFERENCES inv_document_templates(code)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
-CREATE TABLE inv_user_signature_profiles (
-    idPerfil                INT           AUTO_INCREMENT PRIMARY KEY,
-    uuid                    VARCHAR(36)   NOT NULL UNIQUE,
-    idUsuario               INT(11)       NOT NULL UNIQUE,
-    firma_imagen_b64        VARCHAR(512)  NULL     COMMENT 'Ruta al archivo PNG de la firma en almacenamiento o Base64',
-    iniciales               VARCHAR(10)   NULL,
-    cargo                   VARCHAR(200)  NULL     COMMENT 'Cargo institucional para estampar',
-    departamento            VARCHAR(200)  NULL     COMMENT 'Departamento o área del firmante',
-    es_configurado          TINYINT(1)    NOT NULL DEFAULT 0,
-    creado_en               TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    actualizado_en          TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    FOREIGN KEY (idUsuario) REFERENCES usuarios(idUsuario) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='[FIRMA] Perfiles de firma institucional por usuario';
 
 CREATE TABLE inv_documentos_firmas (
     idFirma                 INT           AUTO_INCREMENT PRIMARY KEY,
@@ -1921,31 +1696,6 @@ CREATE TABLE inv_calendario_eventos_normativos (
   COMMENT 'Hitos normativos y académicos editables por el Admin sin redespliegue';
 
 -- =============================================================================
--- TOKENS iCAL: Suscripción al calendario desde Google Calendar / Outlook
--- =============================================================================
--- Cada usuario recibe un token único. Con él, puede suscribirse a la URL:
---   GET /api/calendario/feed/{token}/calendario.ics
--- y su app de calendario sincronizará automáticamente sin requerir login.
--- El token es regenerable por el usuario desde /configuracion.
-CREATE TABLE inv_ical_tokens (
-    idToken           INT           AUTO_INCREMENT PRIMARY KEY,
-    uuid              VARCHAR(36)   NOT NULL UNIQUE,
-    idUsuario         INT(11)       NOT NULL UNIQUE COMMENT 'Un token por usuario',
-    token             VARCHAR(64)   NOT NULL UNIQUE COMMENT 'Token seguro de 32 bytes en hex',
-    activo            TINYINT(1)    NOT NULL DEFAULT 1,
-    fechaGenerado     TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    fechaUltimoUso    TIMESTAMP     NULL     COMMENT 'Fecha de la última solicitud del feed .ics',
-    FOREIGN KEY (idUsuario) REFERENCES usuarios(idUsuario) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
-  COMMENT 'Tokens de suscripción iCal para Google Calendar / Outlook / iPhone';
-
-DELIMITER $$
-CREATE TRIGGER trg_ical_token_uuid
-BEFORE INSERT ON inv_ical_tokens FOR EACH ROW
-BEGIN IF NEW.uuid IS NULL OR NEW.uuid = '' THEN SET NEW.uuid = UUID(); END IF; END$$
-DELIMITER ;
-
--- =============================================================================
 -- TRAZABILIDAD DE ALERTAS: Evita alertas duplicadas del job diario
 -- =============================================================================
 -- Cada vez que el cron envía una alerta, registra aquí.
@@ -2544,18 +2294,6 @@ CREATE TABLE IF NOT EXISTS inv_feedback_reportes (
     INDEX idx_feedback_tipo (tipo),
     INDEX idx_feedback_estado (estado)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Módulo de Soporte e Incidencias DIITRA';
-
--- ATENCIÓN: ESTE BLOQUE DEBE IR SIEMPRE AL FINAL ABSOLUTO DEL SCRIPT SQL.
--- Registra la migración inicial de EF Core para que no intente recrear las tablas.
--- =================================================================================
-CREATE TABLE IF NOT EXISTS `__EFMigrationsHistory` (
-    `MigrationId` varchar(150) NOT NULL,
-    `ProductVersion` varchar(32) NOT NULL,
-    PRIMARY KEY (`MigrationId`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
-INSERT IGNORE INTO `__EFMigrationsHistory` (`MigrationId`, `ProductVersion`)
-VALUES ('20260720202138_InitialCreate', '9.0.0');
 
 -- Reactivación final de integridad referencial
 SET FOREIGN_KEY_CHECKS = 1;

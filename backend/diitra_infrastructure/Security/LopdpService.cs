@@ -26,23 +26,68 @@ public class LopdpService : ILopdpService
         _logger = logger;
     }
 
+    public async Task<TerminoVigenteDto?> GetTerminoVigenteAsync()
+    {
+        try
+        {
+            var termino = await _context.PdTerminosCondiciones
+                .AsNoTracking()
+                .Where(t => t.EsVigente == 1)
+                .OrderByDescending(t => t.IdTermino)
+                .FirstOrDefaultAsync()
+                ?? await _context.PdTerminosCondiciones
+                    .AsNoTracking()
+                    .OrderByDescending(t => t.IdTermino)
+                    .FirstOrDefaultAsync();
+
+            if (termino == null) return null;
+
+            return new TerminoVigenteDto
+            {
+                IdTermino = termino.IdTermino,
+                VersionTermino = termino.VersionTermino ?? "1.0",
+                Contenido = termino.Contenido,
+                FechaPublicacion = termino.FechaPublicacion,
+                EsVigente = termino.EsVigente == 1
+            };
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al obtener término vigente de LOPDP desde pd_terminos_condiciones");
+            return null;
+        }
+    }
+
     public async Task RegistrarConsentimientoAsync(int idUsuario, string versionPolitica, string? ip, string? userAgent)
     {
         await _semaphore.WaitAsync();
         try
         {
-            var consentimiento = new InvLopdpConsentimiento
-            {
-                IdUsuario = idUsuario,
-                VersionPolitica = versionPolitica,
-                Canal = "Web",
-                FechaConsentimiento = DateTime.Now,
-                IpDireccion = ip,
-                UserAgent = userAgent,
-                Estado = "Otorgado"
-            };
+            var user = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.IdUsuario == idUsuario);
+            var idSigafi = user?.IdSigafi?.Trim() ?? idUsuario.ToString();
 
-            _context.InvLopdpConsentimientos.Add(consentimiento);
+            var termino = await _context.PdTerminosCondiciones
+                .AsNoTracking()
+                .Where(t => t.EsVigente == 1)
+                .OrderByDescending(t => t.IdTermino)
+                .FirstOrDefaultAsync();
+            var idTermino = termino?.IdTermino ?? 1;
+
+            var yaAceptoEnSigafi = await _context.PdAceptacionesUsuarios
+                .AnyAsync(a => a.IdUsuario == idSigafi && a.IdTermino == idTermino && a.Sistema == "DIITRA");
+
+            if (!yaAceptoEnSigafi)
+            {
+                _context.PdAceptacionesUsuarios.Add(new PdAceptacionUsuario
+                {
+                    IdUsuario = idSigafi,
+                    IdTermino = idTermino,
+                    Sistema = "DIITRA",
+                    FechaRegistro = DateTime.Now,
+                    IpOrigen = ip,
+                    Dispositivo = userAgent != null && userAgent.Length > 200 ? userAgent[..200] : userAgent
+                });
+            }
 
             // Si es consentimiento para LOPDP general o firma electrónica, actualizamos la tabla de metadata del usuario
             if (versionPolitica.Equals("LOPDP_GENERAL", StringComparison.OrdinalIgnoreCase) ||
@@ -67,6 +112,7 @@ public class LopdpService : ILopdpService
             }
 
             await _context.SaveChangesAsync();
+            _logger.LogInformation("Consentimiento LOPDP registrado para Usuario={IdUsuario} (IdSigafi={IdSigafi}) en pd_aceptaciones_usuarios", idUsuario, idSigafi);
         }
         catch (Exception ex)
         {
@@ -84,26 +130,40 @@ public class LopdpService : ILopdpService
     {
         try
         {
-            return await _context.InvLopdpConsentimientos
-                .OrderByDescending(c => c.FechaConsentimiento)
-                .Select(c => new ConsentimientoResponse
-                {
-                    IdConsentimiento = c.IdConsentimiento,
-                    Uuid = c.Uuid,
-                    IdUsuario = c.IdUsuario,
-                    NombreUsuario = c.User != null ? (c.User.Nombre ?? "Usuario " + c.IdUsuario) : "Usuario " + c.IdUsuario,
-                    VersionPolitica = c.VersionPolitica,
-                    Canal = c.Canal,
-                    FechaConsentimiento = c.FechaConsentimiento,
-                    IpDireccion = c.IpDireccion,
-                    UserAgent = c.UserAgent,
-                    Estado = c.Estado
-                })
+            var usersMap = await _context.Users.AsNoTracking()
+                .Where(u => u.IdSigafi != null)
+                .Select(u => new { u.IdUsuario, IdSigafi = u.IdSigafi!.Trim(), u.Nombre })
+                .GroupBy(u => u.IdSigafi)
+                .ToDictionaryAsync(g => g.Key, g => g.First());
+
+            var query = await _context.PdAceptacionesUsuarios
+                .AsNoTracking()
+                .OrderByDescending(a => a.FechaRegistro)
+                .Take(500)
                 .ToListAsync();
+
+            return query.Select(a =>
+            {
+                var key = a.IdUsuario?.Trim();
+                var userInfo = key != null && usersMap.TryGetValue(key, out var u) ? u : null;
+                return new ConsentimientoResponse
+                {
+                    IdConsentimiento = a.IdAceptacionUsuario,
+                    Uuid = Guid.Empty,
+                    IdUsuario = userInfo?.IdUsuario ?? 0,
+                    NombreUsuario = userInfo?.Nombre ?? a.IdUsuario ?? "Sin identificar",
+                    VersionPolitica = a.Sistema ?? "SIGAFI",
+                    Canal = a.Sistema ?? "Web",
+                    FechaConsentimiento = a.FechaRegistro ?? DateTime.Now,
+                    IpDireccion = a.IpOrigen,
+                    UserAgent = a.Dispositivo,
+                    Estado = "Otorgado"
+                };
+            }).ToList();
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener todos los consentimientos LOPDP");
+            _logger.LogError(ex, "Error al obtener consentimientos desde pd_aceptaciones_usuarios");
             throw;
         }
     }
@@ -218,20 +278,14 @@ public class LopdpService : ILopdpService
         await _semaphore.WaitAsync();
         try
         {
-            var politicas = new[] { "LOPDP_GENERAL", "FIRMA_ELECTRONICA" };
-            foreach (var politica in politicas)
+            var user = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.IdUsuario == idUsuario);
+            if (user != null && !string.IsNullOrEmpty(user.IdSigafi))
             {
-                var consentimientoRevocado = new InvLopdpConsentimiento
-                {
-                    IdUsuario = idUsuario,
-                    VersionPolitica = politica,
-                    Canal = "Web",
-                    FechaConsentimiento = DateTime.Now,
-                    IpDireccion = ip,
-                    UserAgent = userAgent,
-                    Estado = "Revocado"
-                };
-                _context.InvLopdpConsentimientos.Add(consentimientoRevocado);
+                var idSigafi = user.IdSigafi.Trim();
+                var aceptaciones = await _context.PdAceptacionesUsuarios
+                    .Where(a => a.IdUsuario == idSigafi && a.Sistema == "DIITRA")
+                    .ToListAsync();
+                _context.PdAceptacionesUsuarios.RemoveRange(aceptaciones);
             }
 
             var metadata = await _context.InvUsuariosMetadata.FirstOrDefaultAsync(m => m.IdUsuario == idUsuario);
