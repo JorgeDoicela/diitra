@@ -48,7 +48,6 @@ namespace diitra_infrastructure.Research
                 ?? throw new ArgumentException($"Proyecto '{projectUuid}' no encontrado.");
 
             var revisiones = await _context.Set<InvRevisionesPares>()
-                .Include(r => r.Detalles)
                 .Where(r => r.IdProyecto == project.IdProyecto && r.Estado == "Completada")
                 .ToListAsync();
 
@@ -211,7 +210,6 @@ namespace diitra_infrastructure.Research
                     "El Acta de Dictamen aún no está disponible. El Director de Investigación debe ejecutar el cierre formal del arbitraje antes de descargar este documento.");
 
             var revisiones = await _context.Set<InvRevisionesPares>()
-                .Include(r => r.Detalles)
                 .Where(r => r.IdProyecto == project.IdProyecto && r.Estado == "Completada")
                 .ToListAsync();
 

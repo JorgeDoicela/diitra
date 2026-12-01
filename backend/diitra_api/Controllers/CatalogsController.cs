@@ -451,14 +451,12 @@ namespace diitra_api.Controllers
         {
             var data = await _context.InvOds
                 .AsNoTracking()
-                .Include(o => o.IdEjeNavigation)
                 .OrderBy(o => o.NumeroOds)
                 .Select(o => new {
                     idOds = o.IdOds,
                     numeroOds = o.NumeroOds,
                     titulo = o.Titulo,
-                    idEje = o.IdEje,
-                    eje = o.IdEjeNavigation != null ? o.IdEjeNavigation.Nombre : ""
+                    eje = o.Eje
                 })
                 .ToListAsync();
             return Ok(data);

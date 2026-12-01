@@ -188,7 +188,7 @@ namespace diitra_api.Controllers
                     if (convocatoria != null && convocatoria.IdRubrica.HasValue)
                     {
                         rubricaActiva = await _context.InvRubricas
-                            .Include(r => r.InvRubricaCriterios)
+                            .AsNoTracking()
                             .FirstOrDefaultAsync(r => r.IdRubrica == convocatoria.IdRubrica.Value, ct);
                     }
                 }
@@ -197,7 +197,7 @@ namespace diitra_api.Controllers
                 if (rubricaActiva == null && !string.IsNullOrEmpty(instance.EntityUuid) && int.TryParse(instance.EntityUuid, out int idRubrica))
                 {
                     rubricaActiva = await _context.InvRubricas
-                        .Include(r => r.InvRubricaCriterios)
+                        .AsNoTracking()
                         .FirstOrDefaultAsync(r => r.IdRubrica == idRubrica, ct);
                 }
 
@@ -205,7 +205,7 @@ namespace diitra_api.Controllers
                 if (rubricaActiva == null)
                 {
                     rubricaActiva = await _context.InvRubricas
-                        .Include(r => r.InvRubricaCriterios)
+                        .AsNoTracking()
                         .FirstOrDefaultAsync(r => r.Activo == true, ct);
                 }
 
@@ -213,11 +213,12 @@ namespace diitra_api.Controllers
                 if (rubricaActiva == null)
                 {
                     rubricaActiva = await _context.InvRubricas
-                        .Include(r => r.InvRubricaCriterios)
+                        .AsNoTracking()
                         .FirstOrDefaultAsync(ct);
                 }
 
-                if (rubricaActiva == null || !rubricaActiva.InvRubricaCriterios.Any())
+                var criteriosRubrica = rubricaActiva?.GetCriterios() ?? new List<diitra_infrastructure.data.models.RubricaCriterioItem>();
+                if (rubricaActiva == null || criteriosRubrica.Count == 0)
                 {
                     return BadRequest(new { message = "No se ha configurado ninguna rúbrica de evaluación con criterios en la base de datos." });
                 }
@@ -225,7 +226,7 @@ namespace diitra_api.Controllers
                 var schema = new Dictionary<string, object>();
                 var fieldsList = new List<object>();
 
-                foreach (var criterio in rubricaActiva.InvRubricaCriterios.OrderBy(c => c.Orden ?? 0))
+                foreach (var criterio in criteriosRubrica.OrderBy(c => c.Orden))
                 {
                     string keyName = $"Criterio_{criterio.IdCriterio}";
                     schema.Add(keyName, 0);

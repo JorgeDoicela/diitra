@@ -27,6 +27,20 @@ public partial class InvUsuarioMetadata
     
     // Preferencias y UI (JSON)
     public string? Configuracion { get; set; }
+
+    // Token de suscripción iCal (antes inv_ical_tokens)
+    public string? IcalToken { get; set; }
+    public bool IcalTokenActivo { get; set; } = true;
+    public DateTime? IcalFechaGenerado { get; set; }
+    public DateTime? IcalFechaUltimoUso { get; set; }
+
+    // Perfil de Firma Institucional (antes inv_user_signature_profiles)
+    public string? FirmaImagenB64 { get; set; }
+    public string? Iniciales { get; set; }
+    public string? Cargo { get; set; }
+    public string? Departamento { get; set; }
+    public bool FirmaConfigurada { get; set; } = false;
+    public DateTime? FirmaActualizadoEn { get; set; }
     
     public DateTime FechaRegistro { get; set; } = DateTime.UtcNow;
     public DateTime? FechaUltimoAcceso { get; set; }

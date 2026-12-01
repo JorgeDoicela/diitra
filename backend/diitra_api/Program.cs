@@ -174,7 +174,6 @@ builder.Services.AddSignalR(options =>
 // Infrastructure Services
 builder.Services.AddSingleton<diitra_application.Common.IAppUrlService, diitra_infrastructure.Common.AppUrlService>();
 builder.Services.AddScoped<diitra_infrastructure.Security.IFirmaElectronicaService, diitra_infrastructure.Security.FirmaElectronicaService>();
-builder.Services.AddScoped<IExternalAuthService, ExternalAuthService>();
 
 // DIITRA Firma
 builder.Services.AddSingleton<SignatureHashService>();

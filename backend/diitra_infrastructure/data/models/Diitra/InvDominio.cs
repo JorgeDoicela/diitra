@@ -11,6 +11,5 @@ public partial class InvDominio
     public bool? Activo { get; set; }
     public DateTime? FechaRegistro { get; set; }
 
-    public virtual ICollection<InvDominioCarrera> InvDominiosCarreras { get; set; } = new List<InvDominioCarrera>();
     public virtual ICollection<InvProyectoDominio> InvProyectosDominios { get; set; } = new List<InvProyectoDominio>();
 }

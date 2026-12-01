@@ -751,14 +751,6 @@ public class ConvocatoriaService : IConvocatoriaService
             .ToListAsync();
     }
 
-    public async Task<IEnumerable<object>> GetCatalogosAgendasAsync()
-    {
-        return await _context.InvAgendasZonales
-            .AsNoTracking()
-            .Select(a => new { id = a.IdAgendaZonal, nombre = a.Nombre })
-            .ToListAsync();
-    }
-
     public async Task<IEnumerable<object>> GetCatalogosRubricasAsync()
     {
         return await _context.Set<InvRubrica>()

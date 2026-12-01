@@ -129,8 +129,8 @@ namespace diitra_infrastructure.Research.Subservices
 
                 var periodId = currentPeriod?.IdPeriodo;
 
-                var researchSubcatId = await _context.SubcategoriasActividades
-                    .Where(s => s.Subcategoria == "INVESTIGACION")
+                var researchSubcatId = await _context.SubcategoriasActividades.AsNoTracking()
+                    .Where(s => s.Subcategoria != null && (s.Subcategoria.ToLower().Contains("investiga") || s.Subcategoria.ToLower().Contains("i+d")))
                     .Select(s => s.IdSubcategoria)
                     .FirstOrDefaultAsync();
                 if (researchSubcatId == 0) researchSubcatId = 7;

@@ -27,6 +27,18 @@ public class LopdpController : ControllerBase
     }
 
     /// <summary>
+    /// Devuelve el término y condiciones oficial vigente de SIGAFI (pd_terminos_condiciones).
+    /// </summary>
+    [HttpGet("termino-vigente")]
+    [AllowAnonymous]
+    public async Task<IActionResult> GetTerminoVigente()
+    {
+        var termino = await _lopdpService.GetTerminoVigenteAsync();
+        if (termino == null) return NotFound(new { error = "No se encontró un término vigente configurado." });
+        return Ok(termino);
+    }
+
+    /// <summary>
     /// Registra el consentimiento del usuario para una política de privacidad o firma digital.
     /// </summary>
     [HttpPost("consentimiento")]

@@ -38,19 +38,13 @@ namespace diitra_api.Controllers
 
             // 2. Criterios dinámicos desde la rúbrica activa
             var rubricaActiva = _context.InvRubricas
-                .Include(r => r.InvRubricaCriterios)
-                .FirstOrDefault(r => r.Activo == true);
-
-            if (rubricaActiva == null)
-            {
-                rubricaActiva = _context.InvRubricas
-                    .Include(r => r.InvRubricaCriterios)
-                    .FirstOrDefault();
-            }
+                .AsNoTracking()
+                .FirstOrDefault(r => r.Activo == true)
+                ?? _context.InvRubricas.AsNoTracking().FirstOrDefault();
 
             if (rubricaActiva != null)
             {
-                foreach (var criterion in rubricaActiva.InvRubricaCriterios)
+                foreach (var criterion in rubricaActiva.GetCriterios())
                 {
                     var fieldName = $"Criterio_{criterion.IdCriterio}";
                     schemaDict[fieldName] = 0;
@@ -74,16 +68,11 @@ namespace diitra_api.Controllers
             if (!sectionsList.Any(s => s.Id == "evaluacion"))
             {
                 var rubricaActiva = await dbContext.InvRubricas
-                    .Include(r => r.InvRubricaCriterios)
-                    .FirstOrDefaultAsync(r => r.Activo == true, ct);
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(r => r.Activo == true, ct)
+                    ?? await dbContext.InvRubricas.AsNoTracking().FirstOrDefaultAsync(ct);
 
-                if (rubricaActiva == null)
-                {
-                    rubricaActiva = await dbContext.InvRubricas
-                        .Include(r => r.InvRubricaCriterios)
-                        .FirstOrDefaultAsync(ct);
-                }
-
+                var criteriosActivos = rubricaActiva?.GetCriterios() ?? new List<RubricaCriterioItem>();
                 var rubricFields = new List<object>();
 
                 // A. Declaración formal de ausencia de conflicto de interés
@@ -99,9 +88,9 @@ namespace diitra_api.Controllers
                 });
 
                 // B. Criterios de evaluación dinámicos
-                if (rubricaActiva != null)
+                if (criteriosActivos.Count > 0)
                 {
-                    foreach (var criterion in rubricaActiva.InvRubricaCriterios.OrderBy(c => c.Orden ?? 0))
+                    foreach (var criterion in criteriosActivos.OrderBy(c => c.Orden))
                     {
                         var fieldName = $"Criterio_{criterion.IdCriterio}";
                         rubricFields.Add(new {
@@ -152,12 +141,9 @@ namespace diitra_api.Controllers
                 });
 
                 var completionList = new List<string>();
-                if (rubricaActiva != null)
+                foreach (var criterion in criteriosActivos)
                 {
-                    foreach (var criterion in rubricaActiva.InvRubricaCriterios)
-                    {
-                        completionList.Add($"Criterio_{criterion.IdCriterio}");
-                    }
+                    completionList.Add($"Criterio_{criterion.IdCriterio}");
                 }
                 completionList.Add("RecomendacionFinal");
 

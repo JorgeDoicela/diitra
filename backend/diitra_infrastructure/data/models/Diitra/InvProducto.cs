@@ -23,5 +23,4 @@ public partial class InvProducto
 
     public virtual InvProyecto IdProyectoNavigation { get; set; } = null!;
     public virtual InvCatTipoProducto IdTipoProductoNavigation { get; set; } = null!;
-    public virtual ICollection<InvTransferencia> InvTransferencias { get; set; } = new List<InvTransferencia>();
 }

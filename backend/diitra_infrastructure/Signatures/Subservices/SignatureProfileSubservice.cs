@@ -26,12 +26,12 @@ public class SignatureProfileSubservice : ISignatureProfileSubservice
 
     public async Task<UserSignatureProfileDto?> GetProfileAsync(int idUsuario)
     {
-        var perfil = await _context.InvUserSignaturePerfiles
+        var perfil = await _context.InvUsuariosMetadata
             .AsNoTracking()
             .FirstOrDefaultAsync(p => p.IdUsuario == idUsuario);
 
         UserSignatureProfileDto? dto = null;
-        if (perfil != null)
+        if (perfil != null && (perfil.FirmaConfigurada || !string.IsNullOrWhiteSpace(perfil.FirmaImagenB64) || !string.IsNullOrWhiteSpace(perfil.Cargo)))
         {
             dto = await MapToProfileDtoAsync(perfil);
             if (!string.IsNullOrWhiteSpace(dto.Cargo) && !string.IsNullOrWhiteSpace(dto.Departamento))
@@ -138,20 +138,20 @@ public class SignatureProfileSubservice : ISignatureProfileSubservice
             }
         }
 
-        var perfil = await _context.InvUserSignaturePerfiles
+        var perfil = await _context.InvUsuariosMetadata
             .FirstOrDefaultAsync(p => p.IdUsuario == idUsuario);
 
         bool isNew = perfil is null;
 
         if (isNew)
         {
-            perfil = new InvUserSignaturePerfil
+            perfil = new InvUsuarioMetadata
             {
-                Uuid = Guid.NewGuid().ToString(),
+                Uuid = Guid.NewGuid(),
                 IdUsuario = idUsuario,
-                CreadoEn = DateTime.UtcNow,
+                Version = 1
             };
-            _context.InvUserSignaturePerfiles.Add(perfil);
+            _context.InvUsuariosMetadata.Add(perfil);
         }
 
         if (!isNew && !string.IsNullOrWhiteSpace(perfil!.FirmaImagenB64)
@@ -172,17 +172,17 @@ public class SignatureProfileSubservice : ISignatureProfileSubservice
         perfil.Iniciales = dto.Iniciales?.Trim().ToUpper();
         perfil.Cargo = dto.Cargo?.Trim();
         perfil.Departamento = dto.Departamento?.Trim();
-        perfil.EsConfigurado = !string.IsNullOrWhiteSpace(dto.Cargo)
+        perfil.FirmaConfigurada = !string.IsNullOrWhiteSpace(dto.Cargo)
                               && !string.IsNullOrWhiteSpace(dto.Departamento)
                               && !string.IsNullOrWhiteSpace(firmaPath);
-        perfil.ActualizadoEn = DateTime.UtcNow;
+        perfil.FirmaActualizadoEn = DateTime.UtcNow;
 
         var audit = new InvLopdpAuditoriaDatos
         {
             Uuid = Guid.NewGuid(),
             IdUsuarioActor = idUsuario,
             IdUsuarioAfectado = idUsuario,
-            TablaAfectada = "inv_user_signature_profiles",
+            TablaAfectada = "inv_usuarios_metadata",
             ColumnaAfectada = "firma_imagen_b64",
             Operacion = "ESCRITURA",
             Motivo = isNew ? "Creación de perfil de firma institucional." : "Actualización de perfil de firma institucional.",
@@ -196,15 +196,15 @@ public class SignatureProfileSubservice : ISignatureProfileSubservice
         return await MapToProfileDtoAsync(perfil);
     }
 
-    private async Task<UserSignatureProfileDto> MapToProfileDtoAsync(InvUserSignaturePerfil p) => new()
+    private async Task<UserSignatureProfileDto> MapToProfileDtoAsync(InvUsuarioMetadata p) => new()
     {
         IdUsuario = p.IdUsuario,
-        EsConfigurado = p.EsConfigurado,
+        EsConfigurado = p.FirmaConfigurada,
         FirmaImagenB64 = await GetFirmaBase64Async(p.FirmaImagenB64),
         Iniciales = p.Iniciales,
         Cargo = p.Cargo,
         Departamento = p.Departamento,
-        ActualizadoEn = p.ActualizadoEn,
+        ActualizadoEn = p.FirmaActualizadoEn ?? p.FechaRegistro,
     };
 
     private async Task<string?> GetFirmaBase64Async(string? path)

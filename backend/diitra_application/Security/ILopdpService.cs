@@ -7,6 +7,7 @@ namespace diitra_application.Security;
 
 public interface ILopdpService
 {
+    Task<TerminoVigenteDto?> GetTerminoVigenteAsync();
     Task RegistrarConsentimientoAsync(int idUsuario, string versionPolitica, string? ip, string? userAgent);
     Task<List<ConsentimientoResponse>> GetAllConsentimientosAsync();
     Task AuditoriaAccesoDatosAsync(int? idUsuarioActor, int idUsuarioAfectado, string tablaAfectada, string? columnaAfectada, string operacion, string? motivo, string? ip, string? userAgent);

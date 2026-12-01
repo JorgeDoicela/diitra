@@ -166,76 +166,43 @@ namespace diitra_infrastructure.Research.Subservices
         {
             if (mml == null) return;
 
-            var existing = await _context.InvProyectosMml
-                .Where(m => m.IdProyecto == projectId)
-                .ToListAsync();
+            var project = await _context.InvProyectos.FirstOrDefaultAsync(p => p.IdProyecto == projectId);
+            if (project == null) return;
 
-            var newResumenes = mml
+            var cleaned = mml
                 .Where(r => !string.IsNullOrWhiteSpace(r.Resumen))
-                .Select(r => r.Resumen!.Trim())
-                .ToHashSet();
-
-            var toDelete = existing
-                .Where(e => !newResumenes.Contains(e.ResumenNarrativo.Trim()))
-                .ToList();
-            _context.InvProyectosMml.RemoveRange(toDelete);
-
-            var existingResumenes = existing
-                .Select(e => e.ResumenNarrativo.Trim())
-                .ToHashSet();
-
-            foreach (var row in mml)
-            {
-                if (string.IsNullOrWhiteSpace(row.Resumen)) continue;
-                if (existingResumenes.Contains(row.Resumen.Trim())) continue;
-                _context.InvProyectosMml.Add(new InvProyectoMml
+                .Select(r => new MmlRowDto
                 {
-                    IdProyecto = projectId,
-                    Nivel = row.Nivel ?? "Desconocido",
-                    ResumenNarrativo = row.Resumen,
-                    Indicadores = row.Indicadores,
-                    MediosVerificacion = row.Medios,
-                    Supuestos = row.Supuestos
-                });
-            }
+                    Nivel = r.Nivel ?? "Desconocido",
+                    Resumen = r.Resumen!.Trim(),
+                    Indicadores = r.Indicadores,
+                    Medios = r.Medios,
+                    Supuestos = r.Supuestos
+                })
+                .ToList();
+
+            project.MmlJson = cleaned.Count > 0
+                ? System.Text.Json.JsonSerializer.Serialize(cleaned)
+                : null;
         }
 
         public async Task SyncImpactosAsync(int projectId, ImpactoProyectoDto? impacto)
         {
             if (impacto == null) return;
 
-            var existing = await _context.InvImpactosProyecto
-                .Where(i => i.IdProyecto == projectId)
-                .ToListAsync();
+            var project = await _context.InvProyectos.FirstOrDefaultAsync(p => p.IdProyecto == projectId);
+            if (project == null) return;
 
-            var newImpactos = new Dictionary<int, string?>
-            {
-                { 1, impacto.Social },
-                { 2, impacto.Cientifico },
-                { 3, impacto.Economico },
-                { 4, impacto.Politico },
-                { 5, impacto.Ambiental },
-                { 6, impacto.Otro }
-            };
+            bool hasAny = !string.IsNullOrWhiteSpace(impacto.Social)
+                || !string.IsNullOrWhiteSpace(impacto.Cientifico)
+                || !string.IsNullOrWhiteSpace(impacto.Economico)
+                || !string.IsNullOrWhiteSpace(impacto.Politico)
+                || !string.IsNullOrWhiteSpace(impacto.Ambiental)
+                || !string.IsNullOrWhiteSpace(impacto.Otro);
 
-            foreach (var kvp in newImpactos)
-            {
-                var existingItem = existing.FirstOrDefault(e => e.IdCatImpacto == kvp.Key);
-                if (string.IsNullOrWhiteSpace(kvp.Value))
-                {
-                    if (existingItem != null) _context.InvImpactosProyecto.Remove(existingItem);
-                    continue;
-                }
-                if (existingItem != null)
-                    existingItem.Descripcion = kvp.Value;
-                else
-                    _context.InvImpactosProyecto.Add(new InvImpactoProyecto
-                    {
-                        IdProyecto = projectId,
-                        IdCatImpacto = kvp.Key,
-                        Descripcion = kvp.Value
-                    });
-            }
+            project.ImpactosJson = hasAny
+                ? System.Text.Json.JsonSerializer.Serialize(impacto)
+                : null;
         }
 
         public async Task SyncProductosAsync(int projectId, List<ProductoEsperadoDto>? productos)
@@ -321,58 +288,40 @@ namespace diitra_infrastructure.Research.Subservices
         {
             if (biblio == null) return;
 
-            var existing = await _context.InvBibliografiasProyecto
-                .Where(b => b.IdProyecto == projectId)
-                .ToListAsync();
+            var project = await _context.InvProyectos.FirstOrDefaultAsync(p => p.IdProyecto == projectId);
+            if (project == null) return;
 
-            var newCitas = biblio
+            var cleaned = biblio
                 .Where(b => !string.IsNullOrWhiteSpace(b))
                 .Select(b => b.Trim())
-                .ToHashSet();
+                .Distinct()
+                .ToList();
 
-            var toDelete = existing.Where(e => !newCitas.Contains(e.CitaApa.Trim())).ToList();
-            _context.InvBibliografiasProyecto.RemoveRange(toDelete);
-
-            var existingCitas = existing.Select(e => e.CitaApa.Trim()).ToHashSet();
-            foreach (var b in biblio)
-            {
-                if (string.IsNullOrWhiteSpace(b) || existingCitas.Contains(b.Trim())) continue;
-                _context.InvBibliografiasProyecto.Add(new InvBibliografiaProyecto
-                {
-                    IdProyecto = projectId,
-                    CitaApa = b
-                });
-            }
+            project.BibliografiaJson = cleaned.Count > 0
+                ? System.Text.Json.JsonSerializer.Serialize(cleaned)
+                : null;
         }
 
         public async Task SyncRecursosDisponiblesAsync(int projectId, List<RecursoDisponibleDto>? recursos)
         {
             if (recursos == null) return;
 
-            var existing = await _context.InvRecursosDisponibles
-                .Where(r => r.IdProyecto == projectId)
-                .ToListAsync();
+            var project = await _context.InvProyectos.FirstOrDefaultAsync(p => p.IdProyecto == projectId);
+            if (project == null) return;
 
-            var newDetalles = recursos
+            var cleaned = recursos
                 .Where(r => !string.IsNullOrWhiteSpace(r.Descripcion))
-                .Select(r => r.Descripcion!.Trim())
-                .ToHashSet();
-
-            var toDelete = existing.Where(e => !newDetalles.Contains(e.Detalle.Trim())).ToList();
-            _context.InvRecursosDisponibles.RemoveRange(toDelete);
-
-            var existingDetalles = existing.Select(e => e.Detalle.Trim()).ToHashSet();
-            foreach (var r in recursos)
-            {
-                if (string.IsNullOrWhiteSpace(r.Descripcion) || existingDetalles.Contains(r.Descripcion.Trim())) continue;
-                _context.InvRecursosDisponibles.Add(new InvRecursoDisponible
+                .Select(r => new RecursoDisponibleDto
                 {
-                    IdProyecto = projectId,
-                    Detalle = r.Descripcion,
-                    Cantidad = decimal.TryParse(r.Cantidad, out var cantRec) ? cantRec : 0,
+                    Descripcion = r.Descripcion!.Trim(),
+                    Cantidad = r.Cantidad,
                     Fuente = r.Fuente
-                });
-            }
+                })
+                .ToList();
+
+            project.RecursosDisponiblesJson = cleaned.Count > 0
+                ? System.Text.Json.JsonSerializer.Serialize(cleaned)
+                : null;
         }
     }
 }

@@ -88,7 +88,7 @@ namespace diitra_infrastructure.Research
             foreach (var (nombre, _) in criterios)
             {
                 var puntajesCriterio = revisiones
-                    .SelectMany(r => r.Detalles
+                    .SelectMany(r => r.GetDetalles()
                         .Where(d => CriterioCoincide(d.Criterio, nombre))
                         .Select(d => d.Puntaje))
                     .ToList();
@@ -122,7 +122,7 @@ namespace diitra_infrastructure.Research
                 if (convocatoria != null && convocatoria.IdRubrica.HasValue)
                 {
                     rubrica = await context.InvRubricas
-                        .Include(r => r.InvRubricaCriterios)
+                        .AsNoTracking()
                         .FirstOrDefaultAsync(r => r.IdRubrica == convocatoria.IdRubrica.Value);
                 }
             }
@@ -130,20 +130,21 @@ namespace diitra_infrastructure.Research
             if (rubrica == null)
             {
                 rubrica = await context.InvRubricas
-                    .Include(r => r.InvRubricaCriterios)
+                    .AsNoTracking()
                     .FirstOrDefaultAsync(r => r.Activo == true);
             }
 
             if (rubrica == null)
             {
                 rubrica = await context.InvRubricas
-                    .Include(r => r.InvRubricaCriterios)
+                    .AsNoTracking()
                     .FirstOrDefaultAsync();
             }
 
-            if (rubrica?.InvRubricaCriterios.Any() == true)
+            var criterios = rubrica?.GetCriterios();
+            if (criterios != null && criterios.Count > 0)
             {
-                return rubrica.InvRubricaCriterios
+                return criterios
                     .OrderBy(c => c.Orden)
                     .Select(c => (c.Nombre, c.PesoPorcentaje))
                     .ToList();

@@ -476,20 +476,8 @@ public class UnitTest1
             var presupuesto = context.Set<InvPresupuestoItem>().Where(p => p.IdProyecto == project.IdProyecto);
             context.Set<InvPresupuestoItem>().RemoveRange(presupuesto);
 
-            var mml = context.Set<InvProyectoMml>().Where(m => m.IdProyecto == project.IdProyecto);
-            context.Set<InvProyectoMml>().RemoveRange(mml);
-
-            var impactos = context.Set<InvImpactoProyecto>().Where(i => i.IdProyecto == project.IdProyecto);
-            context.Set<InvImpactoProyecto>().RemoveRange(impactos);
-
             var productos = context.Set<InvProducto>().Where(p => p.IdProyecto == project.IdProyecto);
             context.Set<InvProducto>().RemoveRange(productos);
-
-            var bibliografia = context.Set<InvBibliografiaProyecto>().Where(b => b.IdProyecto == project.IdProyecto);
-            context.Set<InvBibliografiaProyecto>().RemoveRange(bibliografia);
-
-            var recursos = context.Set<InvRecursoDisponible>().Where(r => r.IdProyecto == project.IdProyecto);
-            context.Set<InvRecursoDisponible>().RemoveRange(recursos);
 
             context.InvProyectos.Remove(project);
             await context.SaveChangesAsync();

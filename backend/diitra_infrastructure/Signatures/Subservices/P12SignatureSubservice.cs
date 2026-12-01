@@ -158,7 +158,7 @@ public class P12SignatureSubservice : IP12SignatureSubservice
         var firmanteIdStr = $"USR-{idUsuario}";
         var hmacHash = _hashService.GenerateHmac(docHash, firmanteIdStr, firmadoEn, firmaCode);
 
-        var signatureProfile = await _context.InvUserSignaturePerfiles
+        var signatureProfile = await _context.InvUsuariosMetadata
             .AsNoTracking()
             .FirstOrDefaultAsync(p => p.IdUsuario == idUsuario);
 

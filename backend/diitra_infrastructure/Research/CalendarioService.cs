@@ -454,12 +454,12 @@ public class CalendarioService : ICalendarioService
     // ─────────────────────────────────────────────────────────────────────────
     public async Task<string?> GenerarIcalFeedAsync(string token)
     {
-        var record = await _context.Set<InvIcalToken>()
-            .FirstOrDefaultAsync(t => t.Token == token && t.Activo);
+        var record = await _context.InvUsuariosMetadata
+            .FirstOrDefaultAsync(t => t.IcalToken == token && t.IcalTokenActivo);
         if (record == null) return null;
 
         // Actualizar timestamp de uso
-        record.FechaUltimoUso = DateTime.UtcNow;
+        record.IcalFechaUltimoUso = DateTime.UtcNow;
         await _context.SaveChangesAsync();
 
         // Obtener usuario para determinar su rol
@@ -516,26 +516,26 @@ public class CalendarioService : ICalendarioService
 
     public async Task<string> GenerarORegenerarTokenIcalAsync(int idUsuario)
     {
-        var existing = await _context.Set<InvIcalToken>()
+        var existing = await _context.InvUsuariosMetadata
             .FirstOrDefaultAsync(t => t.IdUsuario == idUsuario);
 
         var nuevoToken = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLower();
 
         if (existing != null)
         {
-            existing.Token = nuevoToken;
-            existing.FechaGenerado = DateTime.UtcNow;
-            existing.Activo = true;
+            existing.IcalToken = nuevoToken;
+            existing.IcalFechaGenerado = DateTime.UtcNow;
+            existing.IcalTokenActivo = true;
         }
         else
         {
-            _context.Set<InvIcalToken>().Add(new InvIcalToken
+            _context.InvUsuariosMetadata.Add(new InvUsuarioMetadata
             {
-                Uuid = Guid.NewGuid().ToString(),
+                Uuid = Guid.NewGuid(),
                 IdUsuario = idUsuario,
-                Token = nuevoToken,
-                Activo = true,
-                FechaGenerado = DateTime.UtcNow
+                IcalToken = nuevoToken,
+                IcalTokenActivo = true,
+                IcalFechaGenerado = DateTime.UtcNow
             });
         }
 

@@ -30,6 +30,7 @@ public class InvRevisionesPares
     public bool EsDobleCiego { get; set; } = true;
     public decimal? PuntajeTotal { get; set; }
     public string? ObservacionesGral { get; set; }
+    public string? DetallesJson { get; set; }
 
     [ForeignKey("IdProyecto")]
     public virtual InvProyecto Proyecto { get; set; } = null!;
@@ -37,21 +38,34 @@ public class InvRevisionesPares
     [ForeignKey("IdRevisor")]
     public virtual User? Revisor { get; set; }
 
-    public virtual ICollection<InvEvaluacionesDetalle> Detalles { get; set; } = new List<InvEvaluacionesDetalle>();
+    public List<EvaluacionDetalleItem> GetDetalles()
+    {
+        if (string.IsNullOrWhiteSpace(DetallesJson)) return new List<EvaluacionDetalleItem>();
+        try
+        {
+            return System.Text.Json.JsonSerializer.Deserialize<List<EvaluacionDetalleItem>>(
+                DetallesJson,
+                new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true }
+            ) ?? new List<EvaluacionDetalleItem>();
+        }
+        catch
+        {
+            return new List<EvaluacionDetalleItem>();
+        }
+    }
+
+    public void SetDetalles(IEnumerable<EvaluacionDetalleItem> items)
+    {
+        var list = items?.ToList() ?? new List<EvaluacionDetalleItem>();
+        DetallesJson = list.Count > 0 ? System.Text.Json.JsonSerializer.Serialize(list) : null;
+    }
 }
 
-[Table("inv_evaluaciones_detalle")]
-public class InvEvaluacionesDetalle
+public class EvaluacionDetalleItem
 {
-    [Key]
-    public int IdDetalle { get; set; }
-    public int IdRevision { get; set; }
-    public string Criterio { get; set; } = null!;
+    public string Criterio { get; set; } = string.Empty;
     public decimal Puntaje { get; set; }
     public string? Observaciones { get; set; }
-
-    [ForeignKey("IdRevision")]
-    public virtual InvRevisionesPares Revision { get; set; } = null!;
 }
 
 [Table("inv_magic_links")]

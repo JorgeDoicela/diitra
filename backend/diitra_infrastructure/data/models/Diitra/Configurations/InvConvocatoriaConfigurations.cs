@@ -46,22 +46,6 @@ public class InvRubricaConfiguration : IEntityTypeConfiguration<InvRubrica>
         entity.Property(e => e.Version).HasColumnName("version").HasMaxLength(20).HasDefaultValueSql("'1.0'");
         entity.Property(e => e.Activo).HasColumnName("activo").HasColumnType("tinyint(1)").HasDefaultValueSql("'1'").HasSentinel(true);
         entity.Property(e => e.FechaRegistro).HasColumnName("fechaRegistro").HasDefaultValueSql("CURRENT_TIMESTAMP");
-    }
-}
-
-public class InvRubricaCriterioConfiguration : IEntityTypeConfiguration<InvRubricaCriterio>
-{
-    public void Configure(EntityTypeBuilder<InvRubricaCriterio> entity)
-    {
-        entity.HasKey(e => e.IdCriterio).HasName("PRIMARY");
-        entity.ToTable("inv_rubrica_criterios");
-        entity.Property(e => e.IdCriterio).HasColumnName("idCriterio");
-        entity.Property(e => e.IdRubrica).HasColumnName("idRubrica");
-        entity.Property(e => e.Nombre).HasColumnName("nombre").HasMaxLength(255).IsRequired();
-        entity.Property(e => e.Descripcion).HasColumnType("text").HasColumnName("descripcion");
-        entity.Property(e => e.PesoPorcentaje).HasColumnName("pesoPorcentaje").HasPrecision(5, 2).IsRequired();
-        entity.Property(e => e.Orden).HasColumnName("orden").HasDefaultValueSql("'0'");
-
-        entity.HasOne(d => d.IdRubricaNavigation).WithMany(p => p.InvRubricaCriterios).HasForeignKey(d => d.IdRubrica).OnDelete(DeleteBehavior.Cascade).HasConstraintName("fk_crit_rubrica");
+        entity.Property(e => e.CriteriosJson).HasColumnName("criterios_json").HasColumnType("json");
     }
 }

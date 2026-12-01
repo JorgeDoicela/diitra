@@ -292,12 +292,18 @@ public class AuthService : IAuthService
 
         var systemsClaim = string.Join(",", sistemas);
 
-        var lastConsent = await _context.InvLopdpConsentimientos
-            .Where(c => c.IdUsuario == user.IdUsuario && c.VersionPolitica == "LOPDP_GENERAL")
-            .OrderByDescending(c => c.FechaConsentimiento)
+        var idTerminoVigente = await _context.PdTerminosCondiciones
+            .AsNoTracking()
+            .Where(t => t.EsVigente == 1)
+            .OrderByDescending(t => t.IdTermino)
+            .Select(t => t.IdTermino)
             .FirstOrDefaultAsync();
+        if (idTerminoVigente <= 0) idTerminoVigente = 1;
 
-        var hasAcceptedLopdp = lastConsent != null && lastConsent.Estado == "Otorgado";
+        var cedulaLopdp = user.IdSigafi.Trim();
+        var hasAcceptedLopdp = await _context.PdAceptacionesUsuarios
+            .AsNoTracking()
+            .AnyAsync(a => a.IdUsuario == cedulaLopdp && a.IdTermino == idTerminoVigente);
 
         var isSuperAdmin = (user.IdSigafi == _superAdminCedula) || roleCodes.Contains("DIITRA_SUPER_ADMIN");
         var isAdmin = isSuperAdmin || (user.IdSigafi == _masterAdminId) || user.Administrador || roleCodes.Contains("DIITRA_ADMIN");

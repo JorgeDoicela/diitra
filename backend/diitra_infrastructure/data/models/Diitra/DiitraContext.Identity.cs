@@ -145,30 +145,6 @@ public partial class DiitraContext
             entity.HasOne(d => d.DestinatarioNavigation).WithMany().HasForeignKey(d => d.Destinatario).OnDelete(DeleteBehavior.Restrict).HasConstraintName("fk_notif_usuario");
         });
 
-        modelBuilder.Entity<AccessToken>(entity =>
-        {
-            entity.HasKey(e => e.IdToken).HasName("PRIMARY");
-            entity.ToTable("inv_tokens_acceso");
-            entity.Property(e => e.IdToken).HasColumnName("idToken");
-            entity.Property(e => e.Uuid).HasColumnName("uuid").HasMaxLength(36).IsRequired();
-            entity.HasIndex(e => e.Uuid).IsUnique().HasDatabaseName("uq_tokens_uuid");
-            entity.Property(e => e.IdProyecto).HasColumnName("idProyecto");
-            entity.Property(e => e.Token).HasColumnName("token").HasMaxLength(255).IsRequired();
-            entity.HasIndex(e => e.Token).IsUnique();
-            entity.Property(e => e.IdReferencia).HasColumnName("idReferencia");
-            entity.Property(e => e.TipoReferencia).HasColumnName("tipoReferencia").HasMaxLength(50).HasDefaultValueSql("'Externo'");
-            entity.Property(e => e.Scopes).HasColumnName("scopes").HasMaxLength(255);
-            entity.Property(e => e.MaxUsos).HasColumnName("maxUsos").HasDefaultValueSql("'1'");
-            entity.Property(e => e.UsosActuales).HasColumnName("usosActuales").HasDefaultValueSql("'0'");
-            entity.Property(e => e.IpOrigen).HasColumnName("ipOrigen").HasMaxLength(50);
-            entity.Property(e => e.Activo).HasColumnType("tinyint(1)").HasDefaultValueSql("'1'").HasSentinel(true);
-            entity.Property(e => e.FechaRegistro).HasColumnName("fechaRegistro").HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.FechaExpiracion).HasColumnName("fechaExpiracion");
-            entity.Property(e => e.Version).HasColumnName("version").HasDefaultValueSql("'1'");
-
-            entity.HasOne(d => d.IdProyectoNavigation).WithMany().HasForeignKey(d => d.IdProyecto).OnDelete(DeleteBehavior.SetNull).HasConstraintName("fk_token_proyecto");
-        });
-
         modelBuilder.Entity<InvUsuarioMetadata>(entity =>
         {
             entity.HasKey(e => e.IdMetadata).HasName("PRIMARY");
@@ -186,6 +162,17 @@ public partial class DiitraContext
             entity.Property(e => e.AceptoTerminosFirma).HasColumnName("aceptoTerminosFirma").HasColumnType("tinyint(1)").HasDefaultValue(false);
             entity.Property(e => e.FechaConsentimientoFirma).HasColumnName("fechaConsentimientoFirma");
             entity.Property(e => e.Configuracion).HasColumnName("configuracion").HasColumnType("json");
+            entity.Property(e => e.IcalToken).HasColumnName("ical_token").HasMaxLength(64);
+            entity.HasIndex(e => e.IcalToken).IsUnique();
+            entity.Property(e => e.IcalTokenActivo).HasColumnName("ical_token_activo").HasColumnType("tinyint(1)").HasDefaultValue(true);
+            entity.Property(e => e.IcalFechaGenerado).HasColumnName("ical_fecha_generado");
+            entity.Property(e => e.IcalFechaUltimoUso).HasColumnName("ical_fecha_ultimo_uso");
+            entity.Property(e => e.FirmaImagenB64).HasColumnName("firma_imagen_b64").HasMaxLength(512);
+            entity.Property(e => e.Iniciales).HasColumnName("iniciales").HasMaxLength(10);
+            entity.Property(e => e.Cargo).HasColumnName("cargo").HasMaxLength(200);
+            entity.Property(e => e.Departamento).HasColumnName("departamento").HasMaxLength(200);
+            entity.Property(e => e.FirmaConfigurada).HasColumnName("firma_configurada").HasColumnType("tinyint(1)").HasDefaultValue(false);
+            entity.Property(e => e.FirmaActualizadoEn).HasColumnName("firma_actualizado_en");
             entity.Property(e => e.FechaRegistro).HasColumnName("fechaRegistro").HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.FechaUltimoAcceso).HasColumnName("fechaUltimoAcceso");
             entity.Property(e => e.Version).HasColumnName("version").HasDefaultValueSql("'1'");
@@ -196,25 +183,36 @@ public partial class DiitraContext
                 .HasConstraintName("fk_usermeta_usuario");
         });
 
-        modelBuilder.Entity<InvLopdpConsentimiento>(entity =>
+        modelBuilder.Entity<PdTerminoCondicion>(entity =>
         {
-            entity.HasKey(e => e.IdConsentimiento).HasName("PRIMARY");
-            entity.ToTable("inv_lopdp_consentimientos");
-            entity.Property(e => e.IdConsentimiento).HasColumnName("idConsentimiento");
-            entity.Property(e => e.Uuid).HasColumnName("uuid").HasMaxLength(36).IsRequired().HasConversion<string>();
-            entity.HasIndex(e => e.Uuid).IsUnique();
-            entity.Property(e => e.IdUsuario).HasColumnName("idUsuario");
-            entity.Property(e => e.VersionPolitica).HasColumnName("versionPolitica").HasMaxLength(20).IsRequired();
-            entity.Property(e => e.Canal).HasColumnName("canal").HasColumnType("enum('Web','Movil','Presencial')").HasDefaultValue("Web");
-            entity.Property(e => e.FechaConsentimiento).HasColumnName("fechaConsentimiento").HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.IpDireccion).HasColumnName("ipDireccion").HasMaxLength(45);
-            entity.Property(e => e.UserAgent).HasColumnName("userAgent").HasMaxLength(255);
-            entity.Property(e => e.FirmaHash).HasColumnName("firmaHash").HasColumnType("text");
-            entity.Property(e => e.Estado).HasColumnName("estado").HasColumnType("enum('Otorgado','Revocado')").HasDefaultValue("Otorgado");
-            entity.Property(e => e.FechaRevocacion).HasColumnName("fechaRevocacion");
+            entity.HasKey(e => e.IdTermino).HasName("PRIMARY");
+            entity.ToTable("pd_terminos_condiciones", t => t.ExcludeFromMigrations());
+            entity.Property(e => e.IdTermino).HasColumnName("idTermino");
+            entity.Property(e => e.IdCategoria).HasColumnName("idCategoria");
+            entity.Property(e => e.VersionTermino).HasMaxLength(20).HasColumnName("versionTermino");
+            entity.Property(e => e.Contenido).HasColumnType("text").HasColumnName("contenido");
+            entity.Property(e => e.FechaPublicacion).HasColumnName("fechaPublicacion");
+            entity.Property(e => e.FechaRegistro).HasColumnType("timestamp").HasColumnName("fechaRegistro");
+            entity.Property(e => e.ArchivoHtml).HasMaxLength(100).HasColumnName("archivoHtml");
+            entity.Property(e => e.EsVigente).HasColumnType("tinyint(4)").HasColumnName("esVigente");
+        });
 
-            entity.HasOne(d => d.User).WithMany()
-                .HasForeignKey(d => d.IdUsuario).OnDelete(DeleteBehavior.Cascade).HasConstraintName("fk_consentimiento_usuario");
+        modelBuilder.Entity<PdAceptacionUsuario>(entity =>
+        {
+            entity.HasKey(e => e.IdAceptacionUsuario).HasName("PRIMARY");
+            entity.ToTable("pd_aceptaciones_usuarios", t => t.ExcludeFromMigrations());
+            entity.Property(e => e.IdAceptacionUsuario).HasColumnName("idAceptacionUsuario");
+            entity.Property(e => e.IdUsuario).HasMaxLength(14).HasColumnName("idUsuario");
+            entity.Property(e => e.IdTermino).HasColumnName("idTermino");
+            entity.Property(e => e.Sistema).HasMaxLength(100).HasColumnName("sistema");
+            entity.Property(e => e.FechaRegistro).HasColumnType("datetime").HasColumnName("fechaRegistro");
+            entity.Property(e => e.IpOrigen).HasMaxLength(50).HasColumnName("ipOrigen");
+            entity.Property(e => e.Dispositivo).HasMaxLength(200).HasColumnName("dispositivo");
+
+            entity.HasOne(d => d.Termino)
+                .WithMany()
+                .HasForeignKey(d => d.IdTermino)
+                .HasConstraintName("fk_pd_aceptaciones_termino");
         });
 
         modelBuilder.Entity<InvLopdpAuditoriaDatos>(entity =>
