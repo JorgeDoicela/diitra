@@ -170,7 +170,7 @@ namespace diitra_api.Services
                                 await notifService.NotifyByRoleCodesAsync(
                                     title: notifTitle,
                                     body: notifBody,
-                                    roleCodes: new[] { "DIITRA_ADMIN", "ADMINISTRADOR" },
+                                    roleCodes: new[] { diitra_domain.Identity.Enums.RbacRoles.Admin },
                                     url: notifUrl,
                                     extraData: extraData
                                 );

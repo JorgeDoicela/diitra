@@ -174,7 +174,7 @@ public class FeedbackService : IFeedbackService
             await _notificationService.NotifyByRoleCodesAsync(
                 title: notifTitulo,
                 body: notifMensaje,
-                roleCodes: new[] { "DIITRA_SUPER_ADMIN", "SUPERADMIN" },
+                roleCodes: new[] { diitra_domain.Identity.Enums.RbacRoles.Admin },
                 url: notifUrl,
                 extraData: notifExtra,
                 excludeUserId: idUsuario
@@ -182,7 +182,7 @@ public class FeedbackService : IFeedbackService
         }
         catch (Exception exNotif)
         {
-            _logger.LogWarning(exNotif, "No se pudo despachar la notificación de incidencia al Super Administrador para el reporte {IdFeedback}", entidad.IdFeedback);
+            _logger.LogWarning(exNotif, "No se pudo despachar la notificación de incidencia al Administrador para el reporte {IdFeedback}", entidad.IdFeedback);
         }
 
         return MapToDto(entidad, adjuntos, dto.MetadataNavegador);
@@ -337,8 +337,8 @@ public class FeedbackService : IFeedbackService
             Id = Guid.NewGuid().ToString("N"),
             IdUsuario = idUsuario,
             EsAdmin = isSuperAdmin,
-            NombreAutor = isSuperAdmin ? "Superadministrador" : (string.IsNullOrWhiteSpace(nombreUsuario) ? "Usuario" : nombreUsuario.Trim()),
-            RolAutor = string.IsNullOrWhiteSpace(rolUsuario) ? (isSuperAdmin ? "DIITRA_SUPER_ADMIN" : "USUARIO") : rolUsuario.Trim().ToUpper(),
+            NombreAutor = isSuperAdmin ? "Administrador" : (string.IsNullOrWhiteSpace(nombreUsuario) ? "Usuario" : nombreUsuario.Trim()),
+            RolAutor = string.IsNullOrWhiteSpace(rolUsuario) ? (isSuperAdmin ? diitra_domain.Identity.Enums.RbacRoles.Admin : "usuario") : rolUsuario.Trim().ToLowerInvariant(),
             Mensaje = dto.Mensaje.Trim(),
             Fecha = DateTime.Now
         };
@@ -387,7 +387,7 @@ public class FeedbackService : IFeedbackService
                 await _notificationService.NotifyByRoleCodesAsync(
                     title: $"Nuevo mensaje en: {entidad.Titulo}",
                     body: $"{nuevoMensaje.NombreAutor} ({entidad.RolUsuario}): {nuevoMensaje.Mensaje}",
-                    roleCodes: new[] { "DIITRA_SUPER_ADMIN", "SUPERADMIN" },
+                    roleCodes: new[] { diitra_domain.Identity.Enums.RbacRoles.Admin },
                     url: $"/admin/incidencias?id={entidad.IdFeedback}",
                     extraData: notifExtra,
                     excludeUserId: idUsuario

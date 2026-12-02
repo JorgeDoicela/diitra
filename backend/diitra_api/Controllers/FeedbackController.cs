@@ -163,7 +163,7 @@ public class CreateFeedbackApiRequest
     public async Task<IActionResult> GetAllFeedback([FromQuery] string? tipo, [FromQuery] string? estado)
     {
         var roles = User.FindAll(ClaimTypes.Role).Select(c => c.Value).Union(User.FindAll("roles").Select(c => c.Value)).Distinct().ToList();
-        var isSuperAdmin = roles.Contains("DIITRA_SUPER_ADMIN") || User.FindFirst("es_super_admin")?.Value == "true" || User.FindFirst("es_superadmin")?.Value == "true";
+        var isSuperAdmin = roles.Any(diitra_domain.Identity.Enums.RbacRoles.IsAdminCode) || User.FindFirst("es_admin")?.Value == "true";
 
         if (!isSuperAdmin)
         {
@@ -182,7 +182,7 @@ public class CreateFeedbackApiRequest
     public async Task<IActionResult> UpdateStatus(int id, [FromBody] UpdateFeedbackStatusDto dto)
     {
         var roles = User.FindAll(ClaimTypes.Role).Select(c => c.Value).Union(User.FindAll("roles").Select(c => c.Value)).Distinct().ToList();
-        var isSuperAdmin = roles.Contains("DIITRA_SUPER_ADMIN") || User.FindFirst("es_super_admin")?.Value == "true" || User.FindFirst("es_superadmin")?.Value == "true";
+        var isSuperAdmin = roles.Any(diitra_domain.Identity.Enums.RbacRoles.IsAdminCode) || User.FindFirst("es_admin")?.Value == "true";
 
         if (!isSuperAdmin)
         {
@@ -218,7 +218,7 @@ public class CreateFeedbackApiRequest
 
         var cedula = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? User.FindFirst("sub")?.Value;
         var roles = User.FindAll(ClaimTypes.Role).Select(c => c.Value).Union(User.FindAll("roles").Select(c => c.Value)).Distinct().ToList();
-        var isSuperAdmin = roles.Contains("DIITRA_SUPER_ADMIN") || User.FindFirst("es_super_admin")?.Value == "true" || User.FindFirst("es_superadmin")?.Value == "true";
+        var isSuperAdmin = roles.Any(diitra_domain.Identity.Enums.RbacRoles.IsAdminCode) || User.FindFirst("es_admin")?.Value == "true";
 
         try
         {
@@ -258,13 +258,8 @@ public class CreateFeedbackApiRequest
 
         var cedula = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? User.FindFirst("sub")?.Value;
         var roles = User.FindAll(ClaimTypes.Role).Select(c => c.Value).Union(User.FindAll("roles").Select(c => c.Value)).Distinct().ToList();
-        var isSuperAdmin = roles.Contains("DIITRA_SUPER_ADMIN") 
-            || roles.Contains("SUPERADMIN") 
-            || roles.Contains("SUPER_ADMIN")
-            || roles.Contains("ADMINISTRADOR")
-            || roles.Contains("ADMIN")
-            || User.FindFirst("es_super_admin")?.Value == "true" 
-            || User.FindFirst("es_superadmin")?.Value == "true";
+        var isSuperAdmin = roles.Any(diitra_domain.Identity.Enums.RbacRoles.IsAdminCode)
+            || User.FindFirst("es_admin")?.Value == "true";
 
         try
         {
@@ -310,8 +305,8 @@ public class CreateFeedbackApiRequest
         var cedula = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? User.FindFirst("sub")?.Value;
         var nombre = User.FindFirst(ClaimTypes.Name)?.Value ?? User.FindFirst("nombre")?.Value ?? "Usuario";
         var roles = User.FindAll(ClaimTypes.Role).Select(c => c.Value).Union(User.FindAll("roles").Select(c => c.Value)).Distinct().ToList();
-        var isSuperAdmin = roles.Contains("DIITRA_SUPER_ADMIN") || User.FindFirst("es_super_admin")?.Value == "true" || User.FindFirst("es_superadmin")?.Value == "true";
-        var rolPrincipal = roles.FirstOrDefault() ?? (isSuperAdmin ? "DIITRA_SUPER_ADMIN" : "USUARIO");
+        var isSuperAdmin = roles.Any(diitra_domain.Identity.Enums.RbacRoles.IsAdminCode) || User.FindFirst("es_admin")?.Value == "true";
+        var rolPrincipal = roles.FirstOrDefault() ?? (isSuperAdmin ? diitra_domain.Identity.Enums.RbacRoles.Admin : "usuario");
 
         try
         {

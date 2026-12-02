@@ -105,5 +105,5 @@ public class ExternalUserDto
     [JsonPropertyName("orcid_id")]
     public string? OrcidId { get; set; }
 
-    public string DefaultRole { get; set; } = "DIITRA_REVISOR_EXTERNO";
+    public string DefaultRole { get; set; } = diitra_domain.Identity.Enums.RbacRoles.RevisorExterno;
 }

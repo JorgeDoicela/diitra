@@ -77,4 +77,5 @@ backend/diitra_api/uploads/signatures/*
 backend/diitra_api/backups/*
 !backend/diitra_api/backups/.gitkeep
 *.sql
+!scripts/base_datos/*.sql
 

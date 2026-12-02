@@ -46,7 +46,7 @@ namespace diitra_infrastructure.Collaboration
 
             // 1.1 SEGURIDAD: Control de Acceso por Defensa en Profundidad
             var isHubAdmin = Context.User?.FindFirst("es_admin")?.Value == "true" ||
-                             Context.User?.IsInRole("DIITRA_ADMIN") == true;
+                             Context.User?.IsInRole(diitra_domain.Identity.Enums.RbacRoles.Admin) == true;
 
             if (!isHubAdmin)
             {

@@ -151,7 +151,7 @@ namespace diitra_infrastructure.Common.Notifications
             var sendRequest = new EmailSendRequest
             {
                 TemplateCodigo = "PROYECTO_INCONCLUSO_DISPONIBLE",
-                TargetRole = "DIITRA_DOCENTE",
+                TargetRole = diitra_domain.Identity.Enums.RbacRoles.Docente,
                 EntityUuid = project.Uuid,
                 EntityType = "Proyecto",
                 TemplateData = new Dictionary<string, string>

@@ -267,7 +267,7 @@ namespace diitra_infrastructure.Research
 
                     DispatchNotificationsInBackground(sp =>
                         sp.GetRequiredService<INotificationService>()
-                            .NotifyByRoleCodesAsync(notifTitle, notifBody, new[] { "DIITRA_ADMIN" }, notifUrl, notifExtra));
+                            .NotifyByRoleCodesAsync(notifTitle, notifBody, new[] { diitra_domain.Identity.Enums.RbacRoles.Admin }, notifUrl, notifExtra));
                 }
                 catch (Exception ex)
                 {

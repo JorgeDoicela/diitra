@@ -42,10 +42,8 @@ namespace diitra_api.Controllers
 
         private bool IsAdminUser()
         {
-            return User.IsInRole("DIITRA_ADMIN") || 
-                   User.IsInRole("DIITRA_SUPER_ADMIN") || 
-                   User.FindFirst("es_admin")?.Value == "true" || 
-                   User.FindFirst("es_super_admin")?.Value == "true";
+            return User.IsInRole(diitra_domain.Identity.Enums.RbacRoles.Admin) ||
+                   User.FindFirst("es_admin")?.Value == "true";
         }
 
         /// <summary>

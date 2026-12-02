@@ -13,7 +13,7 @@ namespace diitra_infrastructure.Research.Subservices
 {
     public class ProjectWizardCoreSubservice : IProjectWizardCoreSubservice
     {
-        private static readonly string[] OversightRoleCodes = { "DIITRA_ADMIN" };
+        private static readonly string[] OversightRoleCodes = { diitra_domain.Identity.Enums.RbacRoles.Admin };
         private readonly DiitraContext _context;
         private readonly IAuditService _auditService;
         private readonly ILogger<ProjectWizardCoreSubservice> _logger;
@@ -304,14 +304,13 @@ namespace diitra_infrastructure.Research.Subservices
 
         public async Task<bool> IsOversightUserAsync(int idUsuario)
         {
-            if (await _context.Users.AsNoTracking().AnyAsync(u => u.IdUsuario == idUsuario && u.Administrador))
-            {
-                return true;
-            }
-
             return await _context.UserRoles.AsNoTracking()
                 .AnyAsync(ur => ur.IdUsuario == idUsuario
+                    && ur.User != null
+                    && ur.User.Activo
                     && (ur.EsActivo ?? true)
+                    && ur.Role != null
+                    && (ur.Role.EsActivo ?? true)
                     && OversightRoleCodes.Contains(ur.Role.CodigoRol));
         }
     }

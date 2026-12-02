@@ -20,8 +20,6 @@ public class AuthService : IAuthService
     private readonly IMagicLinkService _magicLinkService;
     private readonly IMicrosoftAuthService _microsoftAuthService;
     private readonly IPasswordRecoveryService _passwordRecoveryService;
-    private readonly string _masterAdminId;
-    private readonly string _superAdminCedula;
 
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, (int Attempts, DateTime? LockedUntil)> _userLockouts = new();
 
@@ -47,8 +45,6 @@ public class AuthService : IAuthService
         _magicLinkService = magicLinkService;
         _microsoftAuthService = microsoftAuthService;
         _passwordRecoveryService = passwordRecoveryService;
-        _masterAdminId = configuration["Security:MasterAdminId"] ?? "0302144159";
-        _superAdminCedula = configuration["Security:SuperAdminCedula"] ?? "1725555377";
     }
 
 
@@ -229,7 +225,7 @@ public class AuthService : IAuthService
             Nombre = name.Trim(),
             Contrasenia = contraseniaHash,
             Activo = true,
-            Administrador = (username == _masterAdminId),
+            Administrador = false,
             TablaSigafi = table,
             EmailInstitucional = email
         };
@@ -253,21 +249,7 @@ public class AuthService : IAuthService
         await _rbacService.SeedRbacStructureAsync();
         await _rbacService.SynchronizeUserRolesAsync(user);
 
-        var userRoles = await _context.UserRoles
-            .AsSplitQuery()
-            .Include(ur => ur.Role)
-                .ThenInclude(r => r.RoleModuleOperations).ThenInclude(rmo => rmo.ModuleOperation).ThenInclude(mo => mo.Module)
-            .Include(ur => ur.Role)
-                .ThenInclude(r => r.RoleModuleOperations).ThenInclude(rmo => rmo.ModuleOperation).ThenInclude(mo => mo.Operation)
-            .Where(ur => ur.IdUsuario == user.IdUsuario && (ur.EsActivo ?? true))
-            .ToListAsync();
-
-        var permissions = userRoles
-            .SelectMany(ur => ur.Role.RoleModuleOperations)
-            .Where(rmo => (rmo.EsActivo ?? true) && rmo.ModuleOperation != null && (rmo.ModuleOperation.EsActivo ?? true))
-            .Select(rmo => $"{rmo.ModuleOperation.Module.Nombre}:{rmo.ModuleOperation.Operation.NombreOperacion}".ToUpper())
-            .Distinct()
-            .ToList();
+        var rbac = await _rbacService.GetUserRbacContextAsync(user.IdUsuario);
 
         var metadata = await _context.InvUsuariosMetadata.FirstOrDefaultAsync(m => m.IdUsuario == user.IdUsuario);
         if (metadata != null)
@@ -276,21 +258,7 @@ public class AuthService : IAuthService
             await _context.SaveChangesAsync();
         }
 
-        var roleCodes = userRoles.Select(ur => ur.Role.CodigoRol).ToList();
-        var sistemas = await _context.RoleModuleOperations
-            .AsNoTracking()
-            .Include(rmo => rmo.Role)
-            .Include(rmo => rmo.ModuleOperation)
-                .ThenInclude(mo => mo.Module)
-                    .ThenInclude(m => m.Sistema)
-            .Where(rmo => rmo.EsActivo == true
-                       && roleCodes.Contains(rmo.Role.CodigoRol)
-                       && rmo.ModuleOperation.Module.Sistema != null)
-            .Select(rmo => rmo.ModuleOperation.Module.Sistema.Codigo)
-            .Distinct()
-            .ToListAsync();
-
-        var systemsClaim = string.Join(",", sistemas);
+        var systemsClaim = string.Join(",", rbac.Sistemas);
 
         var idTerminoVigente = await _context.PdTerminosCondiciones
             .AsNoTracking()
@@ -305,9 +273,6 @@ public class AuthService : IAuthService
             .AsNoTracking()
             .AnyAsync(a => a.IdUsuario == cedulaLopdp && a.IdTermino == idTerminoVigente);
 
-        var isSuperAdmin = (user.IdSigafi == _superAdminCedula) || roleCodes.Contains("DIITRA_SUPER_ADMIN");
-        var isAdmin = isSuperAdmin || (user.IdSigafi == _masterAdminId) || user.Administrador || roleCodes.Contains("DIITRA_ADMIN");
-
         var response = new AuthResponse
         {
             IdReferencia = user.IdSigafi.Trim(),
@@ -315,13 +280,12 @@ public class AuthService : IAuthService
             UserUuid = metadata?.Uuid.ToString() ?? "",
             Usuario = user.IdSigafi,
             NombreCompleto = user.Nombre ?? "",
-            Role = userRoles.FirstOrDefault()?.Role?.Nombre ?? "Usuario",
-            Roles = userRoles.Select(ur => ur.Role.Nombre).ToList(),
-            RoleCodes = roleCodes,
+            Role = rbac.PrimaryRoleName,
+            Roles = rbac.RoleNames,
+            RoleCodes = rbac.RoleCodes,
             TipoUsuario = user.TablaSigafi,
-            Permissions = permissions,
-            Administrador = isAdmin,
-            EsSuperAdmin = isSuperAdmin,
+            Permissions = rbac.Permissions,
+            Administrador = rbac.IsAdmin,
             Email = user.EmailInstitucional ?? "",
             Sistemas = systemsClaim,
             AceptoLopdp = hasAcceptedLopdp

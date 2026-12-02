@@ -321,39 +321,39 @@ export const useSidebar = ({ isCollapsed, onCollapse, onExpand }: UseSidebarProp
     const allMenuItems: MenuItem[] = [
         // ── Orientación y contexto personal ────────────────────────────────
         { name: 'Tablero', icon: Home, path: '/dashboard', roles: ['ANY'], group: 1 },
-        { name: 'Notificaciones', icon: Bell, path: '/notificaciones', roles: ['DIITRA_SUPER_ADMIN'], group: 1 },
+        { name: 'Notificaciones', icon: Bell, path: '/notificaciones', roles: ['diitra_admin'], group: 1 },
         { name: 'Calendario', icon: Calendar, path: '/calendario', roles: ['ANY'], group: 1 },
         // ── Ciclo de investigación e innovación (inicio → postulación → revisión → evaluación) ──
-        { name: 'Investigación', icon: ClipboardList, path: '/investigacion', roles: ['DIITRA_ADMIN'], group: 1, hasChevron: true },
-        { name: 'Investigación', icon: ClipboardList, path: '/investigacion/mis-proyectos', roles: ['DIITRA_DOCENTE', 'DIITRA_ESTUDIANTE'], group: 1, hasChevron: true },
+        { name: 'Investigación', icon: ClipboardList, path: '/investigacion', roles: ['diitra_admin'], group: 1, hasChevron: true },
+        { name: 'Investigación', icon: ClipboardList, path: '/investigacion/mis-proyectos', roles: ['diitra_docente', 'diitra_estudiante'], group: 1, hasChevron: true },
         { name: 'Innovación', icon: Sparkles, path: '/innovacion', roles: ['ANY'], group: 1, hasChevron: true },
         { name: 'Solicitudes', icon: Inbox, path: '/solicitudes', roles: ['ANY'], group: 1, hasChevron: true },
-        { name: 'Convocatorias', icon: PenTool, path: '/convocatorias', roles: ['DIITRA_ADMIN', 'DIITRA_DOCENTE'], group: 1 },
-        { name: 'Mis Revisiones', icon: ShieldCheck, path: '/revisiones', roles: ['DIITRA_ADMIN', 'DIITRA_DOCENTE', 'DIITRA_REVISOR_EXTERNO'], group: 1 },
-        { name: 'Evaluación', icon: Gavel || ShieldCheck, path: '/evaluacion-pares', roles: ['DIITRA_ADMIN'], group: 1 },
+        { name: 'Convocatorias', icon: PenTool, path: '/convocatorias', roles: ['diitra_admin', 'diitra_docente'], group: 1 },
+        { name: 'Mis Revisiones', icon: ShieldCheck, path: '/revisiones', roles: ['diitra_admin', 'diitra_docente', 'diitra_revisor_externo'], group: 1 },
+        { name: 'Evaluación', icon: Gavel || ShieldCheck, path: '/evaluacion-pares', roles: ['diitra_admin'], group: 1 },
         // ── Resultados, evidencias y observabilidad ─────────────────────────
         { name: 'Mis Certificados', icon: Award, path: '/mis-certificados', roles: ['ANY'], group: (isDocente || isEstudiante) ? 1 : 2 },
         { name: 'Verificación', icon: ShieldCheck, path: '/verificacion', roles: ['ANY'], group: (isDocente || isEstudiante) ? 1 : 2 },
-        { name: 'Analíticas', icon: BarChart3, path: '/analiticas', roles: ['DIITRA_ADMIN'], group: 2, hasChevron: true },
+        { name: 'Analíticas', icon: BarChart3, path: '/analiticas', roles: ['diitra_admin'], group: 2, hasChevron: true },
         // ── Administración del sistema ──────────────────────────────────────
-        { name: 'Usuarios', icon: Users, path: '/usuarios', permission: 'USUARIOS:VER', group: 3, hasChevron: true },
+        { name: 'Usuarios', icon: Users, path: '/usuarios', permission: 'usuarios:ver', group: 3, hasChevron: true },
         { name: (isDocente || isEstudiante) ? 'Formatos' : 'Plantillas', icon: (isDocente || isEstudiante) ? FileText : FileCode2, path: '/plantillas', roles: ['ANY'], group: (isDocente || isEstudiante) ? 1 : 3 },
-        { name: 'Correos', icon: Mail, path: '/emails', roles: ['DIITRA_ADMIN'], group: 3 },
-        { name: 'Auditoría', icon: Activity, path: '/auditoria', roles: ['DIITRA_SUPER_ADMIN'], group: 3 },
-        { name: 'Incidencias', icon: MessageSquarePlus, path: '/admin/incidencias', roles: ['DIITRA_SUPER_ADMIN'], group: 3 },
+        { name: 'Correos', icon: Mail, path: '/emails', roles: ['diitra_admin'], group: 3 },
+        { name: 'Auditoría', icon: Activity, path: '/auditoria', roles: ['diitra_admin'], group: 3 },
+        { name: 'Incidencias', icon: MessageSquarePlus, path: '/admin/incidencias', roles: ['diitra_admin'], group: 3 },
     ];
 
     const menuItems = allMenuItems.filter(item => {
         if (item.path === '/investigacion/mis-proyectos' && isAdmin) return false;
-        if ((item.path === '/admin/incidencias' || item.path === '/admin/feedback') && !isSuperAdmin) return false;
-        if (item.path === '/auditoria' && !isSuperAdmin) return false;
-        if (item.path === '/notificaciones' && !isSuperAdmin) return false;
+        if ((item.path === '/admin/incidencias' || item.path === '/admin/feedback') && !isAdmin) return false;
+        if (item.path === '/auditoria' && !isAdmin) return false;
+        if (item.path === '/notificaciones' && !isAdmin) return false;
 
-        // Ocultar Mis Revisiones si el usuario no es superadmin y no tiene ninguna revisión en su haber (aplica también a Admin)
-        if (item.path === '/revisiones' && !isSuperAdmin && !hasReviews) return false;
+        // Ocultar Mis Revisiones si el usuario no es admin y no tiene ninguna revisión en su haber
+        if (item.path === '/revisiones' && !isAdmin && !hasReviews) return false;
 
-        // Ocultar Mis Certificados si el usuario no es superadmin y no tiene ningún certificado emitido (aplica también a Admin)
-        if (item.path === '/mis-certificados' && !isSuperAdmin && !hasCertificates) return false;
+        // Ocultar Mis Certificados si el usuario no es admin y no tiene ningún certificado emitido
+        if (item.path === '/mis-certificados' && !isAdmin && !hasCertificates) return false;
 
         if (isAdmin) return true;
         if (item.permission) {
@@ -362,17 +362,17 @@ export const useSidebar = ({ isCollapsed, onCollapse, onExpand }: UseSidebarProp
         }
         if (item.roles) {
             if (item.roles.includes('ANY')) return true;
-            const checkRoles = item.roles.map(r => r.toUpperCase());
-            if (checkRoles.includes('DIITRA_DOCENTE')) {
+            const checkRoles = item.roles.map(r => r.toLowerCase());
+            if (checkRoles.includes('diitra_docente')) {
                 if (isDocente) return true;
             }
-            if (checkRoles.includes('DIITRA_ESTUDIANTE')) {
+            if (checkRoles.includes('diitra_estudiante')) {
                 if (isEstudiante) return true;
             }
-            if (checkRoles.includes('DIITRA_REVISOR_EXTERNO')) {
+            if (checkRoles.includes('diitra_revisor_externo')) {
                 if (isRevisor) return true;
             }
-            return item.roles.some(r => roles.includes(r.toUpperCase()));
+            return checkRoles.some(r => roles.includes(r));
         }
         return true;
     });

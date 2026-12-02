@@ -18,12 +18,14 @@ namespace diitra_api.Controllers;
 public class AuthController : ControllerBase
 {
     private readonly IAuthService _authService;
+    private readonly IRbacService _rbacService;
     private readonly IConfiguration _configuration;
     private readonly DiitraContext _context;
 
-    public AuthController(IAuthService authService, IConfiguration configuration, DiitraContext context)
+    public AuthController(IAuthService authService, IRbacService rbacService, IConfiguration configuration, DiitraContext context)
     {
         _authService = authService;
+        _rbacService = rbacService;
         _configuration = configuration;
         _context = context;
     }
@@ -323,11 +325,18 @@ public class AuthController : ControllerBase
             var nombre = User.FindFirst(ClaimTypes.Name)?.Value ?? User.FindFirst("nombre")?.Value;
             var roles = User.FindAll(ClaimTypes.Role).Select(c => c.Value).Union(User.FindAll("roles").Select(c => c.Value)).Distinct().ToList();
             var tipo = User.FindFirst("tipo_usuario")?.Value;
-            var isSuperAdmin = roles.Contains("DIITRA_SUPER_ADMIN") || User.FindFirst("es_super_admin")?.Value == "true";
-            var isAdmin = isSuperAdmin || User.FindFirst("es_admin")?.Value == "true" || tipo == "ADMIN" || roles.Contains("DIITRA_ADMIN");
+            var isAdmin = User.FindFirst("es_admin")?.Value == "true"
+                       || tipo == "ADMIN"
+                       || roles.Any(diitra_domain.Identity.Enums.RbacRoles.IsAdminCode);
             var permissions = User.FindAll("permission").Select(c => c.Value).ToList();
+            var sistemas = User.FindFirst("sistemas")?.Value ?? string.Empty;
 
-            var dbUser = await _context.Users.FirstOrDefaultAsync(u => u.IdSigafi == idReferencia);
+            var dbUser = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.IdSigafi == idReferencia);
+            if (dbUser != null && !dbUser.Activo)
+            {
+                return Unauthorized(new { message = "La cuenta institucional se encuentra inactiva." });
+            }
+
             bool aceptoLopdp = false;
             int? idUsuario = null;
             int totalRevisiones = 0;
@@ -336,6 +345,16 @@ public class AuthController : ControllerBase
             if (dbUser != null)
             {
                 idUsuario = dbUser.IdUsuario;
+                nombre = string.IsNullOrWhiteSpace(dbUser.Nombre) ? nombre : dbUser.Nombre;
+                tipo = dbUser.TablaSigafi;
+
+                // Consultar RBAC en vivo aislado al sistema DIITRA (SSOT en BD SIGAFI)
+                var rbac = await _rbacService.GetUserRbacContextAsync(dbUser.IdUsuario);
+                roles = rbac.RoleCodes;
+                permissions = rbac.Permissions;
+                isAdmin = rbac.IsAdmin;
+                sistemas = string.Join(",", rbac.Sistemas);
+
                 var idTerminoVigente = await _context.PdTerminosCondiciones
                     .AsNoTracking()
                     .Where(t => t.EsVigente == 1)
@@ -367,10 +386,11 @@ public class AuthController : ControllerBase
                 nombre_completo = nombre,
                 role = roles.FirstOrDefault(),
                 roles = roles,
+                role_codes = roles,
                 tipo_usuario = tipo,
                 administrador = isAdmin,
-                es_super_admin = isSuperAdmin,
                 permissions = permissions,
+                sistemas = sistemas,
                 acepto_lopdp = aceptoLopdp,
                 total_revisiones = totalRevisiones,
                 total_certificados = totalCertificados

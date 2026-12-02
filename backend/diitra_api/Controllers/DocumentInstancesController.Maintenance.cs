@@ -325,9 +325,8 @@ namespace diitra_api.Controllers
                 .Distinct()
                 .ToList();
 
-            return roles.Contains("DIITRA_SUPER_ADMIN") 
-                || User.FindFirst("es_super_admin")?.Value == "true" 
-                || User.FindFirst("es_superadmin")?.Value == "true";
+            return roles.Any(diitra_domain.Identity.Enums.RbacRoles.IsAdminCode)
+                || User.FindFirst("es_admin")?.Value == "true";
         }
 
         [HttpGet("maintenance/diagnose")]

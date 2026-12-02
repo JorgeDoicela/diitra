@@ -112,7 +112,7 @@ const Roles: React.FC = () => {
                         duration: '2d', 
                         startPercent: '0%', 
                         widthPercent: '30%', 
-                        permission: 'PROYECTOS:CREAR',
+                        permission: 'proyectos:crear',
                         desc: 'Creación del borrador inicial de la propuesta de investigación.',
                         colorClass: 'bg-success/10 border-l-2 border-success text-success shadow-[inset_1px_0_0_rgba(0,224,84,0.1)] hover:bg-success/20 cursor-pointer' 
                     },
@@ -121,7 +121,7 @@ const Roles: React.FC = () => {
                         duration: '3d', 
                         startPercent: '30%', 
                         widthPercent: '50%', 
-                        permission: 'PROYECTOS:GESTIONAR',
+                        permission: 'proyectos:gestionar',
                         desc: 'Desglose financiero de equipos, materiales y cronograma de hitos.',
                         colorClass: 'bg-brand/10 border-l-2 border-brand text-brand shadow-[inset_1px_0_0_rgba(0,112,243,0.1)] hover:bg-brand/20 cursor-pointer' 
                     },
@@ -132,7 +132,7 @@ const Roles: React.FC = () => {
                         duration: '1d', 
                         startPercent: '80%', 
                         widthPercent: `${(hitoProgress / 100) * 20}%`, 
-                        permission: 'PROYECTOS:EDITAR',
+                        permission: 'proyectos:editar',
                         desc: 'Carga de entregables semanales firmados digitalmente para validación.',
                         colorClass: hitoProgress === 100
                             ? 'bg-success/10 border-l-2 border-success text-success transition-all duration-300 hover:bg-success/20 cursor-pointer'
@@ -146,7 +146,7 @@ const Roles: React.FC = () => {
                         duration: '3d', 
                         startPercent: '0%', 
                         widthPercent: '42%', 
-                        permission: 'CONVOCATORIAS:CREAR',
+                        permission: 'convocatorias:crear',
                         desc: 'Configuración y publicación de bases para nuevos proyectos.',
                         colorClass: 'bg-success/10 border-l-2 border-success text-success hover:bg-success/20 cursor-pointer' 
                     },
@@ -155,7 +155,7 @@ const Roles: React.FC = () => {
                         duration: '2d', 
                         startPercent: '42%', 
                         widthPercent: '28%', 
-                        permission: 'CONFIGURACION:VER',
+                        permission: 'configuracion:ver',
                         desc: 'Validación horaria de distributivos docentes en SIGAFI.',
                         colorClass: 'bg-brand/10 border-l-2 border-brand text-brand hover:bg-brand/20 cursor-pointer' 
                     },
@@ -168,7 +168,7 @@ const Roles: React.FC = () => {
                         duration: '2d', 
                         startPercent: '70%', 
                         widthPercent: assignState === 'assigned' ? '30%' : '15%', 
-                        permission: 'PROYECTOS:ASIGNAR',
+                        permission: 'proyectos:asignar',
                         desc: 'Asignación anónima doble ciego por línea de investigación o carga.',
                         colorClass: assignState === 'assigned'
                             ? 'bg-success/10 border-l-2 border-success text-success transition-all duration-300 hover:bg-success/20 cursor-pointer'
@@ -184,7 +184,7 @@ const Roles: React.FC = () => {
                         duration: '5d', 
                         startPercent: '0%', 
                         widthPercent: '60%', 
-                        permission: 'PROYECTOS:VER',
+                        permission: 'proyectos:ver',
                         desc: 'Revisión ciega del protocolo científico sin datos de autoría.',
                         colorClass: 'bg-success/10 border-l-2 border-success text-success hover:bg-success/20 cursor-pointer' 
                     },
@@ -193,7 +193,7 @@ const Roles: React.FC = () => {
                         duration: '2d', 
                         startPercent: '60%', 
                         widthPercent: '25%', 
-                        permission: 'PROYECTOS:APROBAR',
+                        permission: 'proyectos:aprobar',
                         desc: 'Calificación metodológica y registro de dictamen en el acta.',
                         colorClass: 'bg-brand/10 border-l-2 border-brand text-brand hover:bg-brand/20 cursor-pointer' 
                     },
@@ -206,7 +206,7 @@ const Roles: React.FC = () => {
                         duration: '1d', 
                         startPercent: '85%', 
                         widthPercent: '15%', 
-                        permission: 'PROYECTOS:APROBAR',
+                        permission: 'proyectos:aprobar',
                         desc: 'Sello digital del acta mediante firmas criptográficas .p12.',
                         colorClass: voteState === 'approved'
                             ? 'bg-success/10 border-l-2 border-success text-success transition-all duration-300 hover:bg-success/20 cursor-pointer'
@@ -222,7 +222,7 @@ const Roles: React.FC = () => {
                         duration: '1d', 
                         startPercent: '0%', 
                         widthPercent: '25%', 
-                        permission: 'CONFIGURACION:EDITAR',
+                        permission: 'configuracion:editar',
                         desc: 'Habilitación de fechas de postulación e indicadores CACES.',
                         colorClass: 'bg-success/10 border-l-2 border-success text-success hover:bg-success/20 cursor-pointer' 
                     },
@@ -235,7 +235,7 @@ const Roles: React.FC = () => {
                         duration: '2d', 
                         startPercent: '25%', 
                         widthPercent: syncState === 'completed' ? '50%' : syncState === 'syncing' ? `${(syncProgress / 100) * 50}%` : '20%', 
-                        permission: 'CONFIGURACION:EDITAR',
+                        permission: 'configuracion:editar',
                         desc: 'Carga automática de metadatos del proyecto al repositorio.',
                         colorClass: syncState === 'completed'
                             ? 'bg-success/10 border-l-2 border-success text-success transition-all duration-300 hover:bg-success/20 cursor-pointer'
@@ -248,7 +248,7 @@ const Roles: React.FC = () => {
                         duration: '1d', 
                         startPercent: '75%', 
                         widthPercent: '25%', 
-                        permission: 'USUARIOS:VER',
+                        permission: 'usuarios:ver',
                         desc: 'Generación de reportes de cumplimiento de horas CACES.',
                         colorClass: syncState === 'completed'
                             ? 'bg-success/10 border-l-2 border-success text-success hover:bg-success/20 cursor-pointer'

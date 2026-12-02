@@ -265,7 +265,7 @@ public class P12SignatureSubservice : IP12SignatureSubservice
                     await notifService.NotifyByRoleCodesAsync(
                         "Informe Final Postulado",
                         $"El Director del proyecto '{project.Titulo}' ha firmado el Informe Final. Requiere revisión técnica y dictamen institucional de cierre.",
-                        new[] { "DIITRA_ADMIN" },
+                        new[] { diitra_domain.Identity.Enums.RbacRoles.Admin },
                         $"/investigacion/mis-proyectos/workspace/protocolo-investigacion/{project.Uuid}"
                     );
                 }

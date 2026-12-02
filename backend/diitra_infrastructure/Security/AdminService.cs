@@ -6,6 +6,7 @@ using diitra_application.Security;
 using diitra_application.Security.DTOs;
 using diitra_infrastructure.data.models;
 using diitra_domain.Identity.Entities;
+using diitra_domain.Identity.Enums;
 
 namespace diitra_infrastructure.Security;
 
@@ -13,11 +14,13 @@ public class AdminService : IAdminService
 {
     private readonly DiitraContext _context;
     private readonly IAuditService _auditService;
+    private readonly IRbacService _rbacService;
 
-    public AdminService(DiitraContext context, IAuditService auditService)
+    public AdminService(DiitraContext context, IAuditService auditService, IRbacService rbacService)
     {
         _context = context;
         _auditService = auditService;
+        _rbacService = rbacService;
     }
 
     public async Task<PagedResult<UserManagementDto>> GetUsersAsync(
@@ -193,14 +196,21 @@ public class AdminService : IAdminService
                 .ToListAsync();
 
             var userRoles = await _context.UserRoles.AsNoTracking()
-                .Where(ur => ur.User != null && ids.Contains(ur.User.IdSigafi) && (ur.EsActivo ?? true))
-                .Where(ur => ur.Role.RoleModuleOperations.Any(rmo => rmo.ModuleOperation.Module.Sistema.Codigo == "DIITRA"))
+                .Where(ur => ur.User != null && ids.Contains(ur.User.IdSigafi)
+                          && (ur.EsActivo ?? true)
+                          && (ur.Role.EsActivo ?? true))
+                .Where(ur => ur.Role.RoleModuleOperations.Any(rmo =>
+                    (rmo.EsActivo ?? true)
+                    && (rmo.ModuleOperation.EsActivo ?? true)
+                    && (rmo.ModuleOperation.Module.EsActivo ?? true)
+                    && rmo.ModuleOperation.Module.Sistema.Codigo.ToLower() == RbacRoles.SystemCode))
                 .Select(ur => new {
                     IdUsuario = ur.IdUsuario,
                     IdSigafi = ur.User!.IdSigafi.Trim(),
                     RoleNombre = ur.Role.Nombre,
-                    RoleCodigo = ur.Role.CodigoRol
+                    RoleCodigo = ur.Role.CodigoRol.ToLower()
                 })
+                .Distinct()
                 .ToListAsync();
 
             var linkedUsers = await _context.Users.AsNoTracking()
@@ -257,7 +267,7 @@ public class AdminService : IAdminService
         {
             // Verdaderos externos: no están en profesores ni en alumnos del instituto
             var query = _context.Users.AsNoTracking()
-                .Where(u => (u.TablaSigafi == "otros" || u.TablaSigafi == "externo" || _context.UserRoles.Any(ur => ur.IdUsuario == u.IdUsuario && ur.Role.CodigoRol == "DIITRA_REVISOR_EXTERNO"))
+                .Where(u => (u.TablaSigafi == "otros" || u.TablaSigafi == "externo" || _context.UserRoles.Any(ur => ur.IdUsuario == u.IdUsuario && ur.Role.CodigoRol.ToLower() == RbacRoles.RevisorExterno))
                     && !_context.Profesores.Any(p => p.IdProfesor == u.IdSigafi)
                     && !_context.Alumnos.Any(a => a.IdAlumno == u.IdSigafi));
 
@@ -285,13 +295,20 @@ public class AdminService : IAdminService
             var ids = externalUsers.Select(u => u.IdUsuario).ToList();
 
             var userRoles = await _context.UserRoles.AsNoTracking()
-                .Where(ur => ids.Contains(ur.IdUsuario) && (ur.EsActivo ?? true))
-                .Where(ur => ur.Role.RoleModuleOperations.Any(rmo => rmo.ModuleOperation.Module.Sistema.Codigo == "DIITRA"))
+                .Where(ur => ids.Contains(ur.IdUsuario)
+                          && (ur.EsActivo ?? true)
+                          && (ur.Role.EsActivo ?? true))
+                .Where(ur => ur.Role.RoleModuleOperations.Any(rmo =>
+                    (rmo.EsActivo ?? true)
+                    && (rmo.ModuleOperation.EsActivo ?? true)
+                    && (rmo.ModuleOperation.Module.EsActivo ?? true)
+                    && rmo.ModuleOperation.Module.Sistema.Codigo.ToLower() == RbacRoles.SystemCode))
                 .Select(ur => new {
                     IdUsuario = ur.IdUsuario,
                     RoleNombre = ur.Role.Nombre,
-                    RoleCodigo = ur.Role.CodigoRol
+                    RoleCodigo = ur.Role.CodigoRol.ToLower()
                 })
+                .Distinct()
                 .ToListAsync();
 
             var metadatas = await _context.InvUsuariosMetadata.AsNoTracking()
@@ -428,14 +445,21 @@ public class AdminService : IAdminService
                 .ToListAsync();
 
             var userRoles = await _context.UserRoles.AsNoTracking()
-                .Where(ur => ur.User != null && ids.Contains(ur.User.IdSigafi) && (ur.EsActivo ?? true))
-                .Where(ur => ur.Role.RoleModuleOperations.Any(rmo => rmo.ModuleOperation.Module.Sistema.Codigo == "DIITRA"))
+                .Where(ur => ur.User != null && ids.Contains(ur.User.IdSigafi)
+                          && (ur.EsActivo ?? true)
+                          && (ur.Role.EsActivo ?? true))
+                .Where(ur => ur.Role.RoleModuleOperations.Any(rmo =>
+                    (rmo.EsActivo ?? true)
+                    && (rmo.ModuleOperation.EsActivo ?? true)
+                    && (rmo.ModuleOperation.Module.EsActivo ?? true)
+                    && rmo.ModuleOperation.Module.Sistema.Codigo.ToLower() == RbacRoles.SystemCode))
                 .Select(ur => new {
                     IdUsuario = ur.IdUsuario,
                     IdSigafi = ur.User!.IdSigafi.Trim(),
                     RoleNombre = ur.Role.Nombre,
-                    RoleCodigo = ur.Role.CodigoRol
+                    RoleCodigo = ur.Role.CodigoRol.ToLower()
                 })
+                .Distinct()
                 .ToListAsync();
 
             var userIds = linkedUsers.Select(u => u.IdUsuario)
@@ -594,14 +618,21 @@ public class AdminService : IAdminService
                 .ToListAsync();
 
             var userRoles = await _context.UserRoles.AsNoTracking()
-                .Where(ur => ur.User != null && ids.Contains(ur.User.IdSigafi) && (ur.EsActivo ?? true))
-                .Where(ur => ur.Role.RoleModuleOperations.Any(rmo => rmo.ModuleOperation.Module.Sistema.Codigo == "DIITRA"))
+                .Where(ur => ur.User != null && ids.Contains(ur.User.IdSigafi)
+                          && (ur.EsActivo ?? true)
+                          && (ur.Role.EsActivo ?? true))
+                .Where(ur => ur.Role.RoleModuleOperations.Any(rmo =>
+                    (rmo.EsActivo ?? true)
+                    && (rmo.ModuleOperation.EsActivo ?? true)
+                    && (rmo.ModuleOperation.Module.EsActivo ?? true)
+                    && rmo.ModuleOperation.Module.Sistema.Codigo.ToLower() == RbacRoles.SystemCode))
                 .Select(ur => new {
                     IdUsuario = ur.IdUsuario,
                     IdSigafi = ur.User!.IdSigafi.Trim(),
                     RoleNombre = ur.Role.Nombre,
-                    RoleCodigo = ur.Role.CodigoRol
+                    RoleCodigo = ur.Role.CodigoRol.ToLower()
                 })
+                .Distinct()
                 .ToListAsync();
 
             var userIds = linkedUsers.Select(u => u.IdUsuario)
@@ -661,14 +692,24 @@ public class AdminService : IAdminService
 
     public async Task<List<RoleDto>> GetAvailableRolesAsync()
     {
-        return await _context.Roles.AsNoTracking()
-            .Where(r => r.RoleModuleOperations.Any(rmo => rmo.ModuleOperation.Module.Sistema.Codigo == "DIITRA"))
+        var roles = await _context.Roles.AsNoTracking()
+            .Where(r => (r.EsActivo ?? true)
+                     && r.RoleModuleOperations.Any(rmo =>
+                         (rmo.EsActivo ?? true)
+                         && (rmo.ModuleOperation.EsActivo ?? true)
+                         && (rmo.ModuleOperation.Module.EsActivo ?? true)
+                         && rmo.ModuleOperation.Module.Sistema.Codigo.ToLower() == RbacRoles.SystemCode))
             .Select(r => new RoleDto {
                 IdRol = r.IdRol,
                 Nombre = r.Nombre,
-                CodigoRol = r.CodigoRol
+                CodigoRol = r.CodigoRol.ToLower()
             })
             .ToListAsync();
+
+        return roles
+            .OrderBy(r => RbacRoles.GetPriority(r.CodigoRol))
+            .ThenBy(r => r.Nombre)
+            .ToList();
     }
 
     public async Task<List<string>> GetDepartmentsAsync()
@@ -791,26 +832,32 @@ public class AdminService : IAdminService
 
     public async Task<bool> AssignRoleAsync(string idUsuario, string roleCode, string userType = "DOCENTE")
     {
-        var role = await _context.Roles.FirstOrDefaultAsync(r => r.CodigoRol == roleCode || r.Nombre == roleCode);
+        await _rbacService.SeedRbacStructureAsync();
+
+        var normalizedRoleCode = RbacRoles.NormalizeCode(roleCode);
+        var role = await _context.Roles.FirstOrDefaultAsync(r => r.CodigoRol.ToLower() == normalizedRoleCode || r.Nombre == roleCode);
         if (role == null)
         {
             role = new Role
             {
-                CodigoRol = roleCode,
-                Nombre = roleCode == "DIITRA_ADMIN" ? "Administrador DIITRA" :
-                         roleCode == "DIITRA_DOCENTE" ? "Docente Investigador DIITRA" :
-                         roleCode == "DIITRA_ESTUDIANTE" ? "Estudiante DIITRA" : 
-                         roleCode == "DIITRA_REVISOR_EXTERNO" ? "Revisor Externo DIITRA" : roleCode,
+                CodigoRol = normalizedRoleCode,
+                Nombre = RbacRoles.GetDisplayName(normalizedRoleCode),
                 EsActivo = true
             };
             _context.Roles.Add(role);
             await _context.SaveChangesAsync();
+
+            await _rbacService.AssignDefaultPermissionsToRoleAsync(role);
+        }
+        else if (role.EsActivo == false)
+        {
+            return false;
         }
 
         var user = await _context.Users.FirstOrDefaultAsync(u => u.IdSigafi == idUsuario);
         if (user == null)
         {
-            if (userType == "DIITRA_ESTUDIANTE" || userType == "ESTUDIANTE")
+            if (userType.Equals(RbacRoles.Estudiante, StringComparison.OrdinalIgnoreCase) || userType.Equals("ESTUDIANTE", StringComparison.OrdinalIgnoreCase))
             {
                 var s = await _context.Alumnos.FirstOrDefaultAsync(a => a.IdAlumno == idUsuario);
                 if (s == null) return false;
@@ -846,27 +893,51 @@ public class AdminService : IAdminService
             await _context.SaveChangesAsync();
         }
 
-        var rolesBefore = await _context.UserRoles
-            .Where(ur => ur.IdUsuario == user.IdUsuario && (ur.EsActivo ?? true))
-            .Include(ur => ur.Role)
+        var rolesBefore = await _context.UserRoles.AsNoTracking()
+            .Where(ur => ur.IdUsuario == user.IdUsuario && (ur.EsActivo ?? true) && (ur.Role.EsActivo ?? true))
             .Select(ur => ur.Role.CodigoRol)
+            .Distinct()
             .ToListAsync();
         string beforeJson = System.Text.Json.JsonSerializer.Serialize(new { RolesActivos = rolesBefore });
 
-        var existing = await _context.UserRoles.FirstOrDefaultAsync(ur => ur.IdUsuario == user.IdUsuario && ur.IdRol == role.IdRol);
-        if (existing != null) {
-            existing.EsActivo = true;
-            existing.FechaModificacion = DateOnly.FromDateTime(DateTime.UtcNow);
-        } else {
-            _context.UserRoles.Add(new UserRole { IdUsuario = user.IdUsuario, IdRol = role.IdRol, EsActivo = true, FechaCreacion = DateOnly.FromDateTime(DateTime.UtcNow) });
+        var existingEntries = await _context.UserRoles
+            .Where(ur => ur.IdUsuario == user.IdUsuario && ur.IdRol == role.IdRol)
+            .OrderByDescending(ur => ur.IdUsuarioRol)
+            .ToListAsync();
+
+        if (existingEntries.Count > 0)
+        {
+            var primary = existingEntries[0];
+            primary.EsActivo = true;
+            primary.FechaModificacion = DateOnly.FromDateTime(DateTime.UtcNow);
+
+            // Desactivar posibles duplicados heredados para mantener 1 registro activo por (idUsuario, idRol)
+            for (int i = 1; i < existingEntries.Count; i++)
+            {
+                if (existingEntries[i].EsActivo != false)
+                {
+                    existingEntries[i].EsActivo = false;
+                    existingEntries[i].FechaModificacion = DateOnly.FromDateTime(DateTime.UtcNow);
+                }
+            }
+        }
+        else
+        {
+            _context.UserRoles.Add(new UserRole
+            {
+                IdUsuario = user.IdUsuario,
+                IdRol = role.IdRol,
+                EsActivo = true,
+                FechaCreacion = DateOnly.FromDateTime(DateTime.UtcNow)
+            });
         }
 
         await _context.SaveChangesAsync();
 
-        var rolesAfter = await _context.UserRoles
-            .Where(ur => ur.IdUsuario == user.IdUsuario && (ur.EsActivo ?? true))
-            .Include(ur => ur.Role)
+        var rolesAfter = await _context.UserRoles.AsNoTracking()
+            .Where(ur => ur.IdUsuario == user.IdUsuario && (ur.EsActivo ?? true) && (ur.Role.EsActivo ?? true))
             .Select(ur => ur.Role.CodigoRol)
+            .Distinct()
             .ToListAsync();
         string afterJson = System.Text.Json.JsonSerializer.Serialize(new { RolesActivos = rolesAfter, RolAsignado = role.CodigoRol });
 
@@ -877,34 +948,41 @@ public class AdminService : IAdminService
 
     public async Task<bool> RevokeRoleAsync(string idUsuario, string roleCode, string userType = "DOCENTE")
     {
-        var role = await _context.Roles.FirstOrDefaultAsync(r => r.CodigoRol == roleCode || r.Nombre == roleCode);
+        var normalizedRoleCode = RbacRoles.NormalizeCode(roleCode);
+        var role = await _context.Roles.FirstOrDefaultAsync(r => r.CodigoRol.ToLower() == normalizedRoleCode || r.Nombre == roleCode);
         if (role == null) return false;
 
-        var existing = await _context.UserRoles
+        var existingEntries = await _context.UserRoles
             .Include(ur => ur.User)
-            .FirstOrDefaultAsync(ur => ur.User.IdSigafi == idUsuario && ur.IdRol == role.IdRol);
+            .Where(ur => ur.User.IdSigafi == idUsuario && ur.IdRol == role.IdRol && (ur.EsActivo ?? true))
+            .ToListAsync();
 
-        if (existing != null)
+        if (existingEntries.Count > 0)
         {
-            var rolesBefore = await _context.UserRoles
-                .Where(ur => ur.IdUsuario == existing.IdUsuario && (ur.EsActivo ?? true))
-                .Include(ur => ur.Role)
+            var targetUserId = existingEntries[0].IdUsuario;
+            var rolesBefore = await _context.UserRoles.AsNoTracking()
+                .Where(ur => ur.IdUsuario == targetUserId && (ur.EsActivo ?? true) && (ur.Role.EsActivo ?? true))
                 .Select(ur => ur.Role.CodigoRol)
+                .Distinct()
                 .ToListAsync();
             string beforeJson = System.Text.Json.JsonSerializer.Serialize(new { RolesActivos = rolesBefore });
 
-            existing.EsActivo = false;
-            existing.FechaModificacion = DateOnly.FromDateTime(DateTime.UtcNow);
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            foreach (var entry in existingEntries)
+            {
+                entry.EsActivo = false;
+                entry.FechaModificacion = today;
+            }
             await _context.SaveChangesAsync();
 
-            var rolesAfter = await _context.UserRoles
-                .Where(ur => ur.IdUsuario == existing.IdUsuario && (ur.EsActivo ?? true))
-                .Include(ur => ur.Role)
+            var rolesAfter = await _context.UserRoles.AsNoTracking()
+                .Where(ur => ur.IdUsuario == targetUserId && (ur.EsActivo ?? true) && (ur.Role.EsActivo ?? true))
                 .Select(ur => ur.Role.CodigoRol)
+                .Distinct()
                 .ToListAsync();
             string afterJson = System.Text.Json.JsonSerializer.Serialize(new { RolesActivos = rolesAfter, RolRevocado = role.CodigoRol });
 
-            await _auditService.LogActionAsync(existing.IdUsuario, "REVOCAR_ROL", $"Revocación del rol {role.Nombre}", "SEGURIDAD", beforeJson, afterJson);
+            await _auditService.LogActionAsync(targetUserId, "REVOCAR_ROL", $"Revocación del rol {role.Nombre}", "SEGURIDAD", beforeJson, afterJson);
         }
 
         return true;
@@ -975,12 +1053,21 @@ public class AdminService : IAdminService
         });
         await _context.SaveChangesAsync();
 
-        var role = await _context.Roles.FirstOrDefaultAsync(r => r.CodigoRol == dto.DefaultRole);
+        await _rbacService.SeedRbacStructureAsync();
+        var defaultRoleCode = RbacRoles.NormalizeCode(string.IsNullOrWhiteSpace(dto.DefaultRole) ? RbacRoles.RevisorExterno : dto.DefaultRole);
+        var role = await _context.Roles.FirstOrDefaultAsync(r => r.CodigoRol.ToLower() == defaultRoleCode);
         if (role == null)
         {
-            role = new Role { CodigoRol = dto.DefaultRole, Nombre = dto.DefaultRole, EsActivo = true };
+            role = new Role
+            {
+                CodigoRol = defaultRoleCode,
+                Nombre = RbacRoles.GetDisplayName(defaultRoleCode),
+                EsActivo = true
+            };
             _context.Roles.Add(role);
             await _context.SaveChangesAsync();
+
+            await _rbacService.AssignDefaultPermissionsToRoleAsync(role);
         }
 
         _context.UserRoles.Add(new UserRole { IdUsuario = user.IdUsuario, IdRol = role.IdRol, EsActivo = true, FechaCreacion = DateOnly.FromDateTime(DateTime.UtcNow) });
