@@ -9,7 +9,7 @@ public partial class DiitraContext
     {
         modelBuilder.Entity<User>(entity =>
         {
-            entity.ToTable("usuarios");
+            entity.ToTable("usuarios", t => t.ExcludeFromMigrations());
 
             entity.HasKey(e => e.IdUsuario);
             entity.Property(e => e.IdUsuario).HasColumnName("idUsuario").ValueGeneratedOnAdd();
@@ -31,7 +31,7 @@ public partial class DiitraContext
         modelBuilder.Entity<Role>(entity =>
         {
             entity.HasKey(e => e.IdRol);
-            entity.ToTable("rbac_rol");
+            entity.ToTable("rbac_rol", t => t.ExcludeFromMigrations());
             entity.Property(e => e.IdRol).HasColumnName("idRol");
             entity.Property(e => e.Nombre).HasMaxLength(255).IsRequired().HasColumnName("Nombre");
             entity.Property(e => e.CodigoRol).HasMaxLength(25).HasColumnName("codigo_rol").IsRequired();
@@ -41,7 +41,7 @@ public partial class DiitraContext
         modelBuilder.Entity<UserRole>(entity =>
         {
             entity.HasKey(e => e.IdUsuarioRol);
-            entity.ToTable("rbac_usuario_rol");
+            entity.ToTable("rbac_usuario_rol", t => t.ExcludeFromMigrations());
             entity.Property(e => e.IdUsuarioRol).HasColumnName("idUsuarioRol");
             entity.Property(e => e.IdUsuario).HasColumnName("idUsuario");
             entity.Property(e => e.IdRol).HasColumnName("idRol");
@@ -59,16 +59,18 @@ public partial class DiitraContext
         modelBuilder.Entity<SystemEntity>(entity =>
         {
             entity.HasKey(e => e.IdSistema);
-            entity.ToTable("rbac_sistema");
+            entity.ToTable("rbac_sistema", t => t.ExcludeFromMigrations());
             entity.Property(e => e.IdSistema).HasColumnName("idSistema");
             entity.Property(e => e.Codigo).HasMaxLength(20).IsRequired().HasColumnName("codigo");
             entity.Property(e => e.Detalle).HasMaxLength(50).IsRequired().HasColumnName("detalle");
+            entity.Property(e => e.Url).HasMaxLength(500).HasColumnName("url");
+            entity.Property(e => e.Icono).HasMaxLength(50).HasColumnName("icono");
         });
 
         modelBuilder.Entity<IdentityModule>(entity =>
         {
             entity.HasKey(e => e.IdModulos);
-            entity.ToTable("rbac_modulos");
+            entity.ToTable("rbac_modulos", t => t.ExcludeFromMigrations());
             entity.Property(e => e.IdModulos).HasColumnName("idModulos");
             entity.Property(e => e.IdSistema).HasColumnName("id_sistema");
             entity.Property(e => e.Nombre).HasMaxLength(255).HasColumnName("Nombre");
@@ -81,7 +83,7 @@ public partial class DiitraContext
         modelBuilder.Entity<IdentityOperation>(entity =>
         {
             entity.HasKey(e => e.IdOperaciones);
-            entity.ToTable("rbac_operaciones");
+            entity.ToTable("rbac_operaciones", t => t.ExcludeFromMigrations());
             entity.Property(e => e.IdOperaciones).HasColumnName("idOperaciones");
             entity.Property(e => e.NombreOperacion).HasMaxLength(100).HasColumnName("NombreOperacion");
         });
@@ -89,7 +91,7 @@ public partial class DiitraContext
         modelBuilder.Entity<ModuleOperation>(entity =>
         {
             entity.HasKey(e => e.IdModulosOperaciones);
-            entity.ToTable("rbac_modulos_operaciones");
+            entity.ToTable("rbac_modulos_operaciones", t => t.ExcludeFromMigrations());
             entity.Property(e => e.IdModulosOperaciones).HasColumnName("idModulosOperaciones");
             entity.Property(e => e.IdModulos).HasColumnName("idModulos");
             entity.Property(e => e.IdOperaciones).HasColumnName("idOperaciones");
@@ -106,7 +108,7 @@ public partial class DiitraContext
         modelBuilder.Entity<RoleModuleOperation>(entity =>
         {
             entity.HasKey(e => e.IdRolModuloOperacion);
-            entity.ToTable("rbac_rol_modulo_operacion");
+            entity.ToTable("rbac_rol_modulo_operacion", t => t.ExcludeFromMigrations());
             entity.Property(e => e.IdRolModuloOperacion).HasColumnName("idRolModuloOperacion");
             entity.Property(e => e.IdModulosOperaciones).HasColumnName("idModulosOperaciones");
             entity.Property(e => e.IdRol).HasColumnName("idRol");

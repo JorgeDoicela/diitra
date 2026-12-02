@@ -107,7 +107,7 @@ public partial class GroupsController : ControllerBase
 
             var solicitanteNombre = User.FindFirst(ClaimTypes.Name)?.Value ?? User.FindFirst("nombre")?.Value;
 
-            var isAdmin = User.IsInRole("DIITRA_ADMIN");
+            var isAdmin = User.IsInRole(diitra_domain.Identity.Enums.RbacRoles.Admin);
             if (!isAdmin)
             {
                 dto.Estado = "Pendiente";
@@ -135,7 +135,7 @@ public partial class GroupsController : ControllerBase
         }
 
         var userIdRef = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        bool isAdmin = User.IsInRole("DIITRA_ADMIN");
+        bool isAdmin = User.IsInRole(diitra_domain.Identity.Enums.RbacRoles.Admin);
 
         if (isAdmin)
         {
@@ -188,7 +188,7 @@ public partial class GroupsController : ControllerBase
     }
 
     [HttpPatch("{uuid}/review")]
-    [Authorize(Roles = "DIITRA_ADMIN")]
+    [Authorize(Roles = diitra_domain.Identity.Enums.RbacRoles.AdminRoles)]
     public async Task<IActionResult> ReviewGroup(string uuid, [FromBody] ReviewGroupRequest request)
     {
         try
@@ -204,7 +204,7 @@ public partial class GroupsController : ControllerBase
     }
 
     [HttpPatch("{uuid}/start-review")]
-    [Authorize(Roles = "DIITRA_ADMIN")]
+    [Authorize(Roles = diitra_domain.Identity.Enums.RbacRoles.AdminRoles)]
     public async Task<IActionResult> StartReview(string uuid)
     {
         try
@@ -220,7 +220,7 @@ public partial class GroupsController : ControllerBase
     }
 
     [HttpPatch("{uuid}/cancel-review")]
-    [Authorize(Roles = "DIITRA_ADMIN")]
+    [Authorize(Roles = diitra_domain.Identity.Enums.RbacRoles.AdminRoles)]
     public async Task<IActionResult> CancelReview(string uuid)
     {
         try
@@ -298,15 +298,8 @@ public partial class GroupsController
         var roles = User.FindAll(ClaimTypes.Role).Select(c => c.Value)
             .Union(User.FindAll("roles").Select(c => c.Value)).Distinct().ToList();
 
-        return roles.Contains("DIITRA_SUPER_ADMIN")
-            || roles.Contains("SUPERADMIN")
-            || roles.Contains("SUPER_ADMIN")
-            || roles.Contains("DIITRA_ADMIN")
-            || roles.Contains("ADMINISTRADOR")
-            || roles.Contains("ADMIN")
-            || User.FindFirst("es_super_admin")?.Value == "true"
-            || User.FindFirst("es_superadmin")?.Value == "true"
-            || User.FindFirst("administrador")?.Value == "true";
+        return roles.Any(diitra_domain.Identity.Enums.RbacRoles.IsAdminCode)
+            || User.FindFirst("es_admin")?.Value == "true";
     }
 
     private bool IsStudentUser()
@@ -315,12 +308,12 @@ public partial class GroupsController
 
         var roles = User.FindAll(ClaimTypes.Role).Select(c => c.Value)
             .Union(User.FindAll("roles").Select(c => c.Value))
+            .Select(diitra_domain.Identity.Enums.RbacRoles.NormalizeCode)
             .Distinct()
-            .Select(r => r.ToUpperInvariant())
             .ToList();
 
         var tablaSigafi = User.FindFirst("tabla_sigafi")?.Value?.ToLowerInvariant();
-        return tablaSigafi == "alumno" || roles.Contains("DIITRA_ESTUDIANTE") || roles.Contains("ESTUDIANTE");
+        return tablaSigafi == "alumno" || roles.Contains(diitra_domain.Identity.Enums.RbacRoles.Estudiante);
     }
 
     private string? GetCurrentUserReference() =>

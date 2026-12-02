@@ -138,35 +138,26 @@ namespace diitra_infrastructure.Common.Notifications
 
         public async Task NotifyByRoleCodesAsync(string title, string body, IEnumerable<string> roleCodes, string? url = null, Dictionary<string, string>? extraData = null, int? excludeUserId = null)
         {
-            var roleCodesList = roleCodes.ToList();
+            var roleCodesList = roleCodes
+                .Select(diitra_domain.Identity.Enums.RbacRoles.NormalizeCode)
+                .Where(c => !string.IsNullOrEmpty(c))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
 
             _logger.LogInformation("Iniciando NotifyByRoleCodes: {Title} (Roles: {Roles}, ExcludeUserId: {ExcludeUserId})", title, string.Join(", ", roleCodesList), excludeUserId?.ToString() ?? "Ninguno");
 
-            var query = _context.UserRoles
+            var recipients = await _context.UserRoles
+                .AsNoTracking()
                 .Include(ur => ur.User)
                 .Include(ur => ur.Role)
-                .Where(ur => roleCodesList.Contains(ur.Role.CodigoRol) && (ur.EsActivo ?? true))
-                .Where(ur => ur.User != null && ur.User.Activo)
-                .Select(ur => ur.User);
-
-            List<User> recipients;
-            var isLookingForAdmins = roleCodesList.Any(r => r.Contains("ADMIN", StringComparison.OrdinalIgnoreCase) || r.Contains("SUPER", StringComparison.OrdinalIgnoreCase));
-            if (isLookingForAdmins)
-            {
-                var superCedula = _configuration?["Security:SuperAdminCedula"] ?? "1725555377";
-                var masterId = _configuration?["Security:MasterAdminId"] ?? "0302144159";
-
-                var adminUsers = await _context.Users
-                    .Where(u => u.Activo && (u.Administrador || u.IdSigafi == superCedula || u.IdSigafi == masterId))
-                    .ToListAsync();
-
-                var roleUsers = await query.ToListAsync();
-                recipients = roleUsers.UnionBy(adminUsers, u => u.IdUsuario).ToList();
-            }
-            else
-            {
-                recipients = await query.Distinct().ToListAsync();
-            }
+                .Where(ur => roleCodesList.Contains(ur.Role.CodigoRol.ToLower())
+                          && (ur.EsActivo ?? true)
+                          && (ur.Role.EsActivo ?? true)
+                          && ur.User != null
+                          && ur.User.Activo)
+                .Select(ur => ur.User)
+                .Distinct()
+                .ToListAsync();
 
             if (excludeUserId.HasValue)
             {

@@ -433,7 +433,7 @@ namespace diitra_infrastructure.Research
                     await _notificationService.NotifyByRoleCodesAsync(
                         "Evaluación de Par Completada",
                         $"El evaluador {nombreRevisor} ha completado la revisión del proyecto '{project.Titulo}'.",
-                        new[] { "DIITRA_ADMIN" },
+                        new[] { diitra_domain.Identity.Enums.RbacRoles.Admin },
                         $"/evaluacion-pares/proyecto/{project.Uuid}"
                     );
 
@@ -447,7 +447,7 @@ namespace diitra_infrastructure.Research
                         await _notificationService.NotifyByRoleCodesAsync(
                             "Desempate pendiente",
                             $"\"{project.Titulo}\" tiene dictámenes divididos. Se requiere un tercer árbitro.",
-                            new[] { "DIITRA_ADMIN" },
+                            new[] { diitra_domain.Identity.Enums.RbacRoles.Admin },
                             $"/evaluacion-pares/proyecto/{project.Uuid}"
                         );
                     }

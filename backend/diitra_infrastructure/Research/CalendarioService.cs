@@ -38,7 +38,9 @@ public class CalendarioService : ICalendarioService
             .AsNoTracking()
             .Where(p => (p.Activo ?? true) && (p.Eliminado != true));
 
-        if (rolUsuario != "DIITRA_ADMIN")
+        var esAdmin = diitra_domain.Identity.Enums.RbacRoles.IsAdminCode(rolUsuario);
+
+        if (!esAdmin)
         {
             var misGruposMiembro = await _context.Set<InvGrupoMiembro>()
                 .Where(m => m.IdUsuario == idUsuario && (m.Activo ?? true))
@@ -82,14 +84,14 @@ public class CalendarioService : ICalendarioService
                 p.FechaLimiteSubsanacion.Value <= hasta &&
                 (p.Estado == "En Corrección" || p.Estado == "En Correccion"))
             {
-                var urlAccion = rolUsuario == "DIITRA_ADMIN"
+                var urlAccion = esAdmin
                     ? $"/investigacion/revision-tecnica/{p.Uuid}"
                     : $"/investigacion/mis-proyectos/workspace/protocolo-investigacion/{p.Uuid}";
 
                 resultado.Add(new CalendarioEventoDto(
                     $"SUB-PROT-{p.IdProyecto}",
                     p.Uuid,
-                    rolUsuario == "DIITRA_ADMIN" ? $"Subsanación: {p.Titulo}" : $"Plazo de Subsanación: {p.Titulo}",
+                    esAdmin ? $"Subsanación: {p.Titulo}" : $"Plazo de Subsanación: {p.Titulo}",
                     "Fecha límite para corregir y reenviar el protocolo de investigación.",
                     "Proyecto",
                     "SubsanacionProtocolo",
@@ -132,7 +134,7 @@ public class CalendarioService : ICalendarioService
                     p.Uuid,
                     "PROYECTO",
                     $"/investigacion/workspace/protocolo-investigacion/{p.Uuid}",
-                    "DIITRA_ADMIN",
+                    diitra_domain.Identity.Enums.RbacRoles.Admin,
                     false,
                     "Media",
                     "Pendiente",
@@ -180,7 +182,7 @@ public class CalendarioService : ICalendarioService
                 fechaInformeFinal.Value <= hasta &&
                 p.Estado == "En Ejecución")
             {
-                var urlAccion = rolUsuario == "DIITRA_ADMIN"
+                var urlAccion = esAdmin
                     ? $"/investigacion/revision-informe-final/{p.Uuid}"
                     : $"/investigacion/mis-proyectos/workspace/informe-final-investigacion/{p.Uuid}";
 
@@ -283,7 +285,7 @@ public class CalendarioService : ICalendarioService
         }
 
         // 3. INFORMES DE AVANCE
-        var projectIdsPermitidos = rolUsuario == "DIITRA_ADMIN" ? null : proyectos.Select(p => p.IdProyecto).ToHashSet();
+        var projectIdsPermitidos = esAdmin ? null : proyectos.Select(p => p.IdProyecto).ToHashSet();
         var informesAvance = await _context.InvInformesAvance
             .AsNoTracking()
             .Include(ia => ia.IdProyectoNavigation)
@@ -325,7 +327,7 @@ public class CalendarioService : ICalendarioService
             .Include(r => r.Proyecto)
             .Where(r => r.Estado == "Pendiente");
 
-        if (rolUsuario != "DIITRA_ADMIN")
+        if (!esAdmin)
         {
             revisionesQuery = revisionesQuery.Where(r => r.IdRevisor.HasValue && r.IdRevisor.Value == idUsuario);
         }
@@ -350,10 +352,10 @@ public class CalendarioService : ICalendarioService
                     r.IdProyecto,
                     r.Proyecto?.Uuid,
                     "PEER_REVIEW",
-                    rolUsuario == "DIITRA_ADMIN"
+                    esAdmin
                         ? (r.Proyecto != null ? $"/evaluacion-pares/proyecto/{r.Proyecto.Uuid}" : null)
                         : $"/revisiones/{r.Uuid}",
-                    "DIITRA_ADMIN,DIITRA_REVISOR_EXTERNO",
+                    $"{diitra_domain.Identity.Enums.RbacRoles.Admin},{diitra_domain.Identity.Enums.RbacRoles.RevisorExterno}",
                     false,
                     "Alta",
                     "Pendiente",
@@ -462,18 +464,34 @@ public class CalendarioService : ICalendarioService
         record.IcalFechaUltimoUso = DateTime.UtcNow;
         await _context.SaveChangesAsync();
 
-        // Obtener usuario para determinar su rol
-        var usuario = await _context.Users.FindAsync(record.IdUsuario);
-        var rol = "DIITRA_DOCENTE"; // fallback
+        // Obtener usuario para determinar su rol dentro de DIITRA
+        var usuario = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.IdUsuario == record.IdUsuario && u.Activo);
+        var rol = diitra_domain.Identity.Enums.RbacRoles.Docente; // fallback
         if (usuario != null)
         {
-            var userRole = await _context.UserRoles
-                .Include(ur => ur.Role)
-                .Where(ur => ur.IdUsuario == usuario.IdUsuario && (ur.EsActivo ?? true))
-                .FirstOrDefaultAsync();
-            if (userRole?.Role != null)
+            var diitraRoleCodes = await _context.UserRoles
+                .AsNoTracking()
+                .Where(ur => ur.IdUsuario == usuario.IdUsuario
+                          && (ur.EsActivo ?? true)
+                          && ur.Role != null
+                          && (ur.Role.EsActivo ?? true)
+                          && (ur.Role.CodigoRol.ToLower().StartsWith("diitra_")
+                              || ur.Role.RoleModuleOperations.Any(rmo =>
+                                  (rmo.EsActivo ?? true)
+                                  && (rmo.ModuleOperation.EsActivo ?? true)
+                                  && (rmo.ModuleOperation.Module.EsActivo ?? true)
+                                  && rmo.ModuleOperation.Module.Sistema.Codigo.ToLower() == diitra_domain.Identity.Enums.RbacRoles.SystemCode)))
+                .Select(ur => ur.Role.CodigoRol.ToLower())
+                .Distinct()
+                .ToListAsync();
+
+            var primary = diitraRoleCodes
+                .OrderBy(diitra_domain.Identity.Enums.RbacRoles.GetPriority)
+                .FirstOrDefault();
+
+            if (!string.IsNullOrEmpty(primary))
             {
-                rol = userRole.Role.CodigoRol;
+                rol = primary;
             }
         }
 
@@ -647,12 +665,30 @@ public class CalendarioService : ICalendarioService
 
         foreach (var usuario in usuarios)
         {
-            // Determinar rol del usuario
-            var userRole = await _context.UserRoles
-                .Include(ur => ur.Role)
-                .Where(ur => ur.IdUsuario == usuario.IdUsuario && (ur.EsActivo ?? true))
-                .FirstOrDefaultAsync();
-            var rol = userRole?.Role?.CodigoRol ?? "DIITRA_DOCENTE";
+            // Determinar rol del usuario dentro del sistema DIITRA
+            var diitraRoleCodes = await _context.UserRoles
+                .AsNoTracking()
+                .Where(ur => ur.IdUsuario == usuario.IdUsuario
+                          && (ur.EsActivo ?? true)
+                          && ur.Role != null
+                          && (ur.Role.EsActivo ?? true)
+                          && (ur.Role.CodigoRol.ToLower().StartsWith("diitra_")
+                              || ur.Role.RoleModuleOperations.Any(rmo =>
+                                  (rmo.EsActivo ?? true)
+                                  && (rmo.ModuleOperation.EsActivo ?? true)
+                                  && (rmo.ModuleOperation.Module.EsActivo ?? true)
+                                  && rmo.ModuleOperation.Module.Sistema.Codigo.ToLower() == diitra_domain.Identity.Enums.RbacRoles.SystemCode)))
+                .Select(ur => ur.Role.CodigoRol.ToLower())
+                .Distinct()
+                .ToListAsync();
+
+            var primary = diitraRoleCodes
+                .OrderBy(diitra_domain.Identity.Enums.RbacRoles.GetPriority)
+                .FirstOrDefault();
+
+            var rol = string.IsNullOrEmpty(primary)
+                ? diitra_domain.Identity.Enums.RbacRoles.Docente
+                : primary;
 
             try
             {

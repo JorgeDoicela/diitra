@@ -8,6 +8,8 @@ public class SystemEntity
     public int IdSistema { get; set; }
     public string Codigo { get; set; } = string.Empty;
     public string Detalle { get; set; } = string.Empty;
+    public string? Url { get; set; }
+    public string? Icono { get; set; }
     public ICollection<IdentityModule> Modulos { get; set; } = new List<IdentityModule>();
 }
 

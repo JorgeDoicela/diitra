@@ -253,7 +253,7 @@ namespace diitra_api.Controllers
             if (string.IsNullOrEmpty(userIdRef)) return false;
 
             var isAdmin = User.FindFirst("es_admin")?.Value == "true" ||
-                          User.IsInRole("DIITRA_ADMIN");
+                          User.IsInRole(diitra_domain.Identity.Enums.RbacRoles.Admin);
 
             if (isAdmin) return true;
 

@@ -360,7 +360,7 @@ namespace Diitra.Infrastructure.Research
                     await _notificationService.NotifyByRoleCodesAsync(
                         "Proyecto Postulado",
                         $"El proyecto '{proyecto.Titulo}' (Autores: {participantes}) ha sido postulado y requiere revisión.",
-                        new[] { "DIITRA_ADMIN" },
+                        new[] { diitra_domain.Identity.Enums.RbacRoles.Admin },
                         actionUrl
                     );
                 }
@@ -384,7 +384,7 @@ namespace Diitra.Infrastructure.Research
                     await _notificationService.NotifyByRoleCodesAsync(
                         "Prepropuesta Registrada",
                         $"La prepropuesta del proyecto '{proyecto.Titulo}' (Autores: {participantes}) ha sido registrada/reenviada y está pendiente de aprobación de idea.",
-                        new[] { "DIITRA_ADMIN" },
+                        new[] { diitra_domain.Identity.Enums.RbacRoles.Admin },
                         actionUrl
                     );
                 }

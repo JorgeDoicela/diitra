@@ -75,7 +75,7 @@ namespace diitra_api.Controllers
         {
             try 
             {
-                var isAdmin = User.IsInRole("DIITRA_ADMIN") || User.FindFirst("es_admin")?.Value == "true";
+                var isAdmin = User.IsInRole(diitra_domain.Identity.Enums.RbacRoles.Admin) || User.FindFirst("es_admin")?.Value == "true";
                 if (!isAdmin)
                 {
                     var username = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value?.Trim();
@@ -262,7 +262,7 @@ namespace diitra_api.Controllers
 
             try
             {
-                var isAdmin = User.IsInRole("DIITRA_ADMIN") || User.FindFirst("es_admin")?.Value == "true";
+                var isAdmin = User.IsInRole(diitra_domain.Identity.Enums.RbacRoles.Admin) || User.FindFirst("es_admin")?.Value == "true";
                 if (!isAdmin)
                 {
                     var username = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value?.Trim();
@@ -341,7 +341,7 @@ namespace diitra_api.Controllers
                     return NotFound(new { message = "Comentario no encontrado." });
 
                 var userUuid = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "0";
-                var isAdmin = User.IsInRole("DIITRA_ADMIN") || User.FindFirst("es_admin")?.Value == "true";
+                var isAdmin = User.IsInRole(diitra_domain.Identity.Enums.RbacRoles.Admin) || User.FindFirst("es_admin")?.Value == "true";
 
                 if (comment.UsuarioUuid != userUuid && !isAdmin)
                 {
@@ -381,7 +381,7 @@ namespace diitra_api.Controllers
                     return NotFound(new { message = "Comentario no encontrado." });
 
                 var userUuid = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "0";
-                var isAdmin = User.IsInRole("DIITRA_ADMIN") || User.FindFirst("es_admin")?.Value == "true";
+                var isAdmin = User.IsInRole(diitra_domain.Identity.Enums.RbacRoles.Admin) || User.FindFirst("es_admin")?.Value == "true";
 
                 if (comment.UsuarioUuid != userUuid && !isAdmin)
                 {

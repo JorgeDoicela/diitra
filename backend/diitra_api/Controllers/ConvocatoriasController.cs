@@ -62,7 +62,7 @@ public class ConvocatoriasController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize(Roles = "DIITRA_ADMIN")]
+    [Authorize(Roles = diitra_domain.Identity.Enums.RbacRoles.AdminRoles)]
     public async Task<IActionResult> Create([FromBody] CreateConvocatoriaDto dto)
     {
         try
@@ -77,7 +77,7 @@ public class ConvocatoriasController : ControllerBase
     }
 
     [HttpPut("{uuid}")]
-    [Authorize(Roles = "DIITRA_ADMIN")]
+    [Authorize(Roles = diitra_domain.Identity.Enums.RbacRoles.AdminRoles)]
     public async Task<IActionResult> Update(string uuid, [FromBody] CreateConvocatoriaDto dto)
     {
         try
@@ -93,7 +93,7 @@ public class ConvocatoriasController : ControllerBase
     }
 
     [HttpPatch("{uuid}/status")]
-    [Authorize(Roles = "DIITRA_ADMIN")]
+    [Authorize(Roles = diitra_domain.Identity.Enums.RbacRoles.AdminRoles)]
     public async Task<IActionResult> ChangeStatus(string uuid, [FromQuery] string status)
     {
         try
@@ -109,7 +109,7 @@ public class ConvocatoriasController : ControllerBase
     }
 
     [HttpPost("{uuid}/publish")]
-    [Authorize(Roles = "DIITRA_ADMIN")]
+    [Authorize(Roles = diitra_domain.Identity.Enums.RbacRoles.AdminRoles)]
     public async Task<IActionResult> Publish(string uuid, [FromBody] PublishConvocatoriaRequest request)
     {
         try
@@ -125,7 +125,7 @@ public class ConvocatoriasController : ControllerBase
     }
 
     [HttpDelete("{uuid}")]
-    [Authorize(Roles = "DIITRA_ADMIN")]
+    [Authorize(Roles = diitra_domain.Identity.Enums.RbacRoles.AdminRoles)]
     public async Task<IActionResult> Delete(string uuid)
     {
         try

@@ -44,7 +44,7 @@ namespace diitra_api.Controllers
 
         private bool IsAdmin()
         {
-            return User.IsInRole("DIITRA_ADMIN");
+            return User.IsInRole(diitra_domain.Identity.Enums.RbacRoles.Admin);
         }
 
         private static string CleanDeletedSuffix(string? code)
@@ -101,7 +101,7 @@ namespace diitra_api.Controllers
         }
 
         [HttpGet("convocatorias")]
-        [Authorize(Roles = "DIITRA_ADMIN")]
+        [Authorize(Roles = diitra_domain.Identity.Enums.RbacRoles.AdminRoles)]
         public async Task<IActionResult> GetDeletedConvocatorias()
         {
             var rawConvocatorias = await _context.InvConvocatorias

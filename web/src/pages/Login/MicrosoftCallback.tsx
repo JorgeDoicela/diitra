@@ -45,9 +45,9 @@ const MicrosoftCallback = () => {
                 
                 // Redirect user based on role
                 let target = '/dashboard';
-                const roles = (user.roles || [user.role] || []).map((r: string) => r.toUpperCase());
-                const isAdmin = user.administrador || roles.includes('DIITRA_ADMIN');
-                const isDocente = roles.includes('DIITRA_DOCENTE');
+                const roles = (user.roles || [user.role] || []).map((r: string) => r.toLowerCase());
+                const isAdmin = user.administrador || roles.includes('diitra_admin');
+                const isDocente = roles.includes('diitra_docente');
 
                 if (isAdmin) target = '/usuarios';
                 else if (isDocente) target = '/investigacion/mis-proyectos';

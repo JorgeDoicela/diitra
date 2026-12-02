@@ -103,7 +103,7 @@ namespace diitra_infrastructure.Common.Notifications
                     usersQuery = _context.UserRoles
                         .Include(ur => ur.User)
                         .Include(ur => ur.Role)
-                        .Where(ur => roleCodes.Contains(ur.Role.CodigoRol) && (ur.EsActivo ?? true))
+                        .Where(ur => roleCodes.Contains(ur.Role.CodigoRol) && (ur.EsActivo ?? true) && (ur.Role.EsActivo ?? true))
                         .Select(ur => ur.User)
                         .Where(u => u != null && u.Activo);
                 }
@@ -608,7 +608,12 @@ namespace diitra_infrastructure.Common.Notifications
             }
 
             var director = await _context.Users
-                .FirstOrDefaultAsync(u => _context.UserRoles.Any(ur => ur.IdUsuario == u.IdUsuario && ur.Role.CodigoRol == "DIITRA_ADMIN" && (ur.EsActivo ?? true)));
+                .AsNoTracking()
+                .FirstOrDefaultAsync(u => u.Activo && _context.UserRoles.Any(ur =>
+                    ur.IdUsuario == u.IdUsuario
+                    && ur.Role.CodigoRol.ToLower() == diitra_domain.Identity.Enums.RbacRoles.Admin
+                    && (ur.EsActivo ?? true)
+                    && (ur.Role.EsActivo ?? true)));
 
             return new Dictionary<string, object?>
             {

@@ -54,9 +54,8 @@ namespace diitra_api.Controllers
                 .Distinct()
                 .ToList();
 
-            return roles.Contains("DIITRA_SUPER_ADMIN")
-                || User.FindFirst("es_super_admin")?.Value == "true"
-                || User.FindFirst("es_superadmin")?.Value == "true";
+            return roles.Any(diitra_domain.Identity.Enums.RbacRoles.IsAdminCode)
+                || User.FindFirst("es_admin")?.Value == "true";
         }
 
         private bool IsCurrentUserStudent()
@@ -70,16 +69,16 @@ namespace diitra_api.Controllers
                 .Select(c => c.Value)
                 .Union(User.FindAll("roles").Select(c => c.Value))
                 .Union(User.FindAll("role").Select(c => c.Value))
+                .Select(diitra_domain.Identity.Enums.RbacRoles.NormalizeCode)
                 .Distinct()
                 .ToList();
 
-            if (roles.Contains("DIITRA_DOCENTE") || roles.Contains("DIITRA_ADMIN"))
+            if (roles.Contains(diitra_domain.Identity.Enums.RbacRoles.Docente) || roles.Contains(diitra_domain.Identity.Enums.RbacRoles.Admin))
                 return false;
 
             var tablaSigafi = User.FindFirst("tabla_sigafi")?.Value?.ToLowerInvariant();
             return tablaSigafi == "alumno"
-                || roles.Contains("DIITRA_ESTUDIANTE")
-                || roles.Contains("ESTUDIANTE")
+                || roles.Contains(diitra_domain.Identity.Enums.RbacRoles.Estudiante)
                 || User.FindFirst("tipo_usuario")?.Value?.ToUpper() == "ESTUDIANTE";
         }
 
@@ -356,11 +355,8 @@ namespace diitra_api.Controllers
             if (!string.IsNullOrEmpty(userIdRef))
             {
                 var isSystemAdmin = await _projectOrchestrator.IsSystemAdminAsync(userIdRef);
-                var isRoleAdmin = User.IsInRole("DIITRA_ADMIN") ||
-                                  User.IsInRole("DIITRA_SUPER_ADMIN") ||
-                                  User.FindFirst("es_super_admin")?.Value == "true" ||
-                                  User.FindFirst("es_admin")?.Value == "true" ||
-                                  User.FindFirst("administrador")?.Value == "true";
+                var isRoleAdmin = User.IsInRole(diitra_domain.Identity.Enums.RbacRoles.Admin) ||
+                                  User.FindFirst("es_admin")?.Value == "true";
 
                 if (!isSystemAdmin && !isRoleAdmin)
                 {
@@ -416,7 +412,7 @@ namespace diitra_api.Controllers
             var userIdRef = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (string.IsNullOrEmpty(userIdRef)) return Unauthorized();
 
-            var isAdmin = User.FindFirst("es_admin")?.Value == "true" || User.IsInRole("DIITRA_ADMIN");
+            var isAdmin = User.FindFirst("es_admin")?.Value == "true" || User.IsInRole(diitra_domain.Identity.Enums.RbacRoles.Admin);
             var stats = await _projectOrchestrator.GetDashboardStatsAsync(userIdRef, isAdmin);
             return Ok(stats);
         }
@@ -499,7 +495,7 @@ namespace diitra_api.Controllers
         }
 
         [HttpPatch("{uuid}/team-change-requests/{requestUuid}/review")]
-        [Authorize(Roles = "DIITRA_ADMIN")]
+        [Authorize(Roles = diitra_domain.Identity.Enums.RbacRoles.AdminRoles)]
         public async Task<IActionResult> ReviewTeamChangeRequest(string uuid, string requestUuid, [FromBody] TeamChangeReviewDto review)
         {
             var reviewerSigafiId = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -780,7 +776,7 @@ namespace diitra_api.Controllers
             if (await _projectOrchestrator.IsSystemAdminAsync(userIdRef)) return true;
 
             var isAdmin = User.FindFirst("es_admin")?.Value == "true" ||
-                          User.IsInRole("DIITRA_ADMIN");
+                          User.IsInRole(diitra_domain.Identity.Enums.RbacRoles.Admin);
 
             if (isAdmin) return true;
 

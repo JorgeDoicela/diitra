@@ -313,7 +313,11 @@ public class BackupBackgroundService : BackgroundService
         try
         {
             var adminUserIds = await context.Users
-                .Where(u => u.UserRoles.Any(r => r.Role.CodigoRol == "DIITRA_ADMIN"))
+                .AsNoTracking()
+                .Where(u => u.Activo && u.UserRoles.Any(r =>
+                    (r.EsActivo ?? true)
+                    && (r.Role.EsActivo ?? true)
+                    && r.Role.CodigoRol.ToLower() == diitra_domain.Identity.Enums.RbacRoles.Admin))
                 .Select(u => u.IdUsuario)
                 .ToListAsync(cancellationToken);
 

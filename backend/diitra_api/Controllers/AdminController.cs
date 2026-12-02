@@ -38,9 +38,8 @@ public class AdminController : ControllerBase
             .Distinct()
             .ToList();
 
-        return roles.Contains("DIITRA_SUPER_ADMIN") 
-            || User.FindFirst("es_super_admin")?.Value == "true" 
-            || User.FindFirst("es_superadmin")?.Value == "true";
+        return roles.Any(RbacRoles.IsAdminCode)
+            || User.FindFirst("es_admin")?.Value == "true";
     }
 
     [HttpGet("users")]
@@ -83,7 +82,7 @@ public class AdminController : ControllerBase
     }
 
     [HttpPut("metadata/{uuid}")]
-    [Authorize(Roles = "DIITRA_ADMIN")]
+    [Authorize(Roles = RbacRoles.AdminRoles)]
     public async Task<IActionResult> UpdateMetadata(string uuid, [FromBody] UserMetadataDto dto)
     {
         try
@@ -99,7 +98,7 @@ public class AdminController : ControllerBase
     }
 
     [HttpPost("roles/assign")]
-    [Authorize(Roles = "DIITRA_ADMIN")]
+    [Authorize(Roles = RbacRoles.AdminRoles)]
     public async Task<IActionResult> AssignRole([FromBody] RoleActionRequest request)
     {
         var roleIdentifier = !string.IsNullOrEmpty(request.RoleCode) ? request.RoleCode : request.RoleName;
@@ -116,7 +115,7 @@ public class AdminController : ControllerBase
     }
 
     [HttpPost("roles/revoke")]
-    [Authorize(Roles = "DIITRA_ADMIN")]
+    [Authorize(Roles = RbacRoles.AdminRoles)]
     public async Task<IActionResult> RevokeRole([FromBody] RoleActionRequest request)
     {
         var roleIdentifier = !string.IsNullOrEmpty(request.RoleCode) ? request.RoleCode : request.RoleName;
@@ -133,7 +132,7 @@ public class AdminController : ControllerBase
     }
 
     [HttpPost("external")]
-    [Authorize(Roles = "DIITRA_ADMIN")]
+    [Authorize(Roles = RbacRoles.AdminRoles)]
     public async Task<IActionResult> RegisterExternal([FromBody] ExternalUserDto dto)
     {
         try

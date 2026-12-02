@@ -73,7 +73,7 @@ export function useProjectTeam(
     const [lines, setLines] = useState<any[]>([]);
 
     const approvedGroups = availableGroups.filter(g => g.activo && g.estado === 'Aprobado');
-    const canReviewTeamChanges = isAdmin || roles?.includes('DIITRA_ADMIN');
+    const canReviewTeamChanges = isAdmin || roles?.some(r => r.toLowerCase() === 'diitra_admin');
 
     const handleOpenGroupDetail = async (groupUuid: string) => {
         const group = approvedGroups.find(g => g.uuid === groupUuid);

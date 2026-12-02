@@ -93,7 +93,7 @@ export const SidebarFooter: React.FC<SidebarFooterProps> = ({
                             <Settings size={14} />
                             <span>Configuración</span>
                         </Link>
-                        {(isAdmin || user?.roles?.includes('DIITRA_DOCENTE')) && (
+                        {(isAdmin || user?.roles?.some(r => r.toLowerCase() === 'diitra_docente')) && (
                             <Link
                                 to="/papelera"
                                 onClick={() => {

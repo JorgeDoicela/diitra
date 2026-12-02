@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import api from './axios_config';
+import { RBAC_ROLES, normalizeRoleCode } from '../core/auth/rbacRoles';
 
 interface User {
     id_referencia: string;
@@ -58,8 +59,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         try {
             const response = await api.get('/auth/me');
             const data = response.data;
+            const normalizedRoles = data.role_codes || data.roleCodes || data.roles || [];
             const normalized: User = {
                 ...data,
+                roles: normalizedRoles,
+                role: normalizedRoles[0] || data.role,
+                permissions: Array.isArray(data.permissions) ? data.permissions : [],
                 acepto_lopdp: data.acepto_lopdp !== undefined ? data.acepto_lopdp : data.aceptoLopdp,
                 total_revisiones: data.total_revisiones ?? 0,
                 total_certificados: data.total_certificados ?? 0
@@ -193,45 +198,43 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const hasPermission = useCallback((module: string, operation: string): boolean => {
         if (!user || !user.permissions) return false;
-        const target = `${module}:${operation}`.toUpperCase();
-        return user.permissions.includes(target);
+        const target = `${module}:${operation}`.toLowerCase();
+        return user.permissions.some(p => p.toLowerCase() === target);
     }, [user]);
 
     const roles = React.useMemo(() => {
         if (!user) return [];
         const rawRoles = user.roles || (user.role ? [user.role] : []);
-        return rawRoles.map(r => r.toUpperCase());
+        return rawRoles.map(normalizeRoleCode).filter(Boolean);
     }, [user]);
 
-    const isSuperAdmin = React.useMemo(() => {
-        return Boolean(user?.es_super_admin || roles.includes('DIITRA_SUPER_ADMIN'));
+    const isAdmin = React.useMemo(() => {
+        return Boolean(user?.administrador || roles.includes(RBAC_ROLES.ADMIN));
     }, [user, roles]);
 
-    const isAdmin = React.useMemo(() => {
-        return isSuperAdmin || user?.administrador || roles.includes('DIITRA_ADMIN');
-    }, [user, roles, isSuperAdmin]);
+    // En SIGAFI existe un único rol de administración por sistema (diitra_admin).
+    const isSuperAdmin = isAdmin;
 
     const isDocente = React.useMemo(() => {
-        return roles.includes('DIITRA_DOCENTE');
+        return roles.includes(RBAC_ROLES.DOCENTE);
     }, [roles]);
 
     const isEstudiante = React.useMemo(() => {
-        if (isSuperAdmin || isAdmin) return false;
-        return roles.includes('DIITRA_ESTUDIANTE') || roles.includes('ESTUDIANTE');
-    }, [roles, isSuperAdmin, isAdmin]);
+        if (isAdmin) return false;
+        return roles.includes(RBAC_ROLES.ESTUDIANTE) || roles.includes('estudiante');
+    }, [roles, isAdmin]);
 
     const isRevisor = React.useMemo(() => {
-        return roles.includes('DIITRA_REVISOR_EXTERNO') || roles.includes('DIITRA_REVISOR') || roles.includes('DIITRA_EXTERNO');
+        return roles.includes(RBAC_ROLES.REVISOR_EXTERNO) || roles.includes('diitra_revisor') || roles.includes('diitra_externo');
     }, [roles]);
 
     const roleDisplayName = React.useMemo(() => {
-        if (isSuperAdmin) return 'Super Administrador';
         if (isAdmin) return 'Administrador';
         if (isDocente) return 'Investigador';
         if (isEstudiante) return 'Estudiante';
         if (isRevisor) return 'Revisor';
         return 'Usuario';
-    }, [isSuperAdmin, isAdmin, isDocente, isEstudiante, isRevisor]);
+    }, [isAdmin, isDocente, isEstudiante, isRevisor]);
 
     return (
         <AuthContext.Provider value={{

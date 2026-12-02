@@ -36,14 +36,15 @@ public class TokenService : ITokenService
             new Claim("sistemas", systemsClaim ?? ""),
             new Claim("id_usuario", user.IdUsuario.ToString()),
             new Claim("user_uuid", user.UserUuid ?? ""),
-            new Claim("es_admin", user.Administrador.ToString().ToLower()),
-            new Claim("es_super_admin", user.EsSuperAdmin.ToString().ToLower())
+            new Claim("es_admin", user.Administrador.ToString().ToLower())
         };
 
         foreach (var roleCode in user.RoleCodes)
         {
-            claims.Add(new Claim(ClaimTypes.Role, roleCode));
-            claims.Add(new Claim("roles", roleCode));
+            var normalizedRole = diitra_domain.Identity.Enums.RbacRoles.NormalizeCode(roleCode);
+            if (string.IsNullOrEmpty(normalizedRole)) continue;
+            claims.Add(new Claim(ClaimTypes.Role, normalizedRole));
+            claims.Add(new Claim("roles", normalizedRole));
         }
         foreach (var permission in user.Permissions)
         {

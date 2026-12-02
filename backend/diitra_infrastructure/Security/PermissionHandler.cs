@@ -1,48 +1,30 @@
-using System.Linq;
 using System.Security.Claims;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.EntityFrameworkCore;
-using diitra_infrastructure.data.models;
+using diitra_application.Security;
 
 namespace diitra_infrastructure.Security;
 
 public class PermissionHandler : AuthorizationHandler<PermissionRequirement>
 {
-    private readonly DiitraContext _context;
+    private readonly IRbacService _rbacService;
 
-    public PermissionHandler(DiitraContext context)
+    public PermissionHandler(IRbacService rbacService)
     {
-        _context = context;
+        _rbacService = rbacService;
     }
 
     protected override async Task HandleRequirementAsync(AuthorizationHandlerContext context, PermissionRequirement requirement)
     {
-        if (context.User == null) return;
+        if (context.User?.Identity?.IsAuthenticated != true) return;
 
-        var username = context.User.Identity?.Name ?? 
-                      context.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        // Priorizar NameIdentifier / sub (contienen IdSigafi/cédula); ClaimTypes.Name contiene el nombre completo.
+        var idSigafi = context.User.FindFirst(ClaimTypes.NameIdentifier)?.Value
+                    ?? context.User.FindFirst("sub")?.Value;
 
-        if (string.IsNullOrEmpty(username)) return;
+        if (string.IsNullOrWhiteSpace(idSigafi)) return;
 
-        // Validar Permiso Modular: Buscamos si existe la relación modular para el usuario
-        var hasPermission = await _context.UserRoles
-            .Include(ur => ur.User)
-            .Include(ur => ur.Role)
-                .ThenInclude(r => r.RoleModuleOperations)
-                    .ThenInclude(rmo => rmo.ModuleOperation)
-                        .ThenInclude(mo => mo.Module)
-            .Include(ur => ur.Role)
-                .ThenInclude(r => r.RoleModuleOperations)
-                    .ThenInclude(rmo => rmo.ModuleOperation)
-                        .ThenInclude(mo => mo.Operation)
-            .Where(ur => ur.User.IdSigafi == username && (ur.EsActivo ?? true))
-            .SelectMany(ur => ur.Role.RoleModuleOperations)
-            .Where(rmo => (rmo.EsActivo ?? true) && rmo.ModuleOperation != null && (rmo.ModuleOperation.EsActivo ?? true))
-            .AnyAsync(rmo => 
-                (rmo.ModuleOperation.Module.Nombre + ":" + rmo.ModuleOperation.Operation.NombreOperacion).ToUpper() == requirement.Permission.ToUpper());
-
-        if (hasPermission)
+        if (await _rbacService.HasPermissionAsync(idSigafi, requirement.Permission))
         {
             context.Succeed(requirement);
         }

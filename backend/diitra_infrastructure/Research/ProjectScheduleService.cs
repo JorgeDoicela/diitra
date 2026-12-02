@@ -427,9 +427,8 @@ namespace diitra_infrastructure.Research
                 .Distinct()
                 .ToList();
 
-            if (roles.Contains("DIITRA_SUPER_ADMIN") ||
-                user.FindFirst("es_super_admin")?.Value == "true" ||
-                user.FindFirst("es_superadmin")?.Value == "true")
+            if (roles.Any(diitra_domain.Identity.Enums.RbacRoles.IsAdminCode) ||
+                user.FindFirst("es_admin")?.Value == "true")
             {
                 return true;
             }

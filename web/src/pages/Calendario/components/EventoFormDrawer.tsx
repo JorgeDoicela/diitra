@@ -181,9 +181,9 @@ export const EventoFormDrawer: React.FC<EventoFormDrawerProps> = ({
                                         onChange={(v) => setFormRolesVisibles(v === 'TODOS' ? '' : String(v))}
                                         options={[
                                             { value: 'TODOS', label: 'Toda la Comunidad (Docentes, Revisores, Estudiantes)' },
-                                            { value: 'DIITRA_DOCENTE', label: 'Solo Docentes Investigadores' },
-                                            { value: 'DIITRA_REVISOR_EXTERNO', label: 'Solo Evaluadores y Revisores Pares' },
-                                            { value: 'DIITRA_ESTUDIANTE', label: 'Solo Estudiantes / Semilleristas' },
+                                            { value: 'diitra_docente', label: 'Solo Docentes Investigadores' },
+                                            { value: 'diitra_revisor_externo', label: 'Solo Evaluadores y Revisores Pares' },
+                                            { value: 'diitra_estudiante', label: 'Solo Estudiantes / Semilleristas' },
                                         ]}
                                     />
                                 </div>
