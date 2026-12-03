@@ -2,6 +2,7 @@ using System.Threading.Tasks;
 using Xunit;
 using Moq;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Diitra.Application.Research;
 using diitra_infrastructure.Research;
 using diitra_infrastructure.data.models;
@@ -279,6 +280,76 @@ public class ProjectSecurityServiceTests
 
         // Act
         var result = await sut.IsSystemAdminAsync("sigafi-fantasma");
+
+        // Assert
+        Assert.False(result);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    [Trait("Feature", "ProjectSecurity")]
+    public async Task IsSystemAdminAsync_SuperAdminConfiguradoSinRolEnBd_RetornaTrue()
+    {
+        // Arrange
+        var dbName = nameof(IsSystemAdminAsync_SuperAdminConfiguradoSinRolEnBd_RetornaTrue);
+        await using var context = CreateInMemoryContext(dbName);
+
+        context.Users.Add(new User
+        {
+            IdUsuario = 55,
+            IdSigafi = "1700000099",
+            Nombre = "SuperAdmin Ejemplo",
+            Administrador = false,
+            Activo = true
+        });
+        await context.SaveChangesAsync();
+
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new System.Collections.Generic.Dictionary<string, string?>
+            {
+                ["Security:SuperAdminCedula"] = "1700000099"
+            })
+            .Build();
+        var mockQuery = new Mock<IProjectQueryService>();
+        var sut = new ProjectSecurityService(context, mockQuery.Object, config);
+
+        // Act
+        var result = await sut.IsSystemAdminAsync("1700000099");
+
+        // Assert
+        Assert.True(result);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    [Trait("Feature", "ProjectSecurity")]
+    public async Task IsSystemAdminAsync_SuperAdminConfiguradoInactivo_RetornaFalse()
+    {
+        // Arrange
+        var dbName = nameof(IsSystemAdminAsync_SuperAdminConfiguradoInactivo_RetornaFalse);
+        await using var context = CreateInMemoryContext(dbName);
+
+        context.Users.Add(new User
+        {
+            IdUsuario = 56,
+            IdSigafi = "1700000098",
+            Nombre = "SuperAdmin Inactivo Ejemplo",
+            Administrador = false,
+            Activo = false
+        });
+        await context.SaveChangesAsync();
+
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new System.Collections.Generic.Dictionary<string, string?>
+            {
+                ["Security:SuperAdminCedula"] = "1700000098"
+            })
+            .Build();
+        var mockQuery = new Mock<IProjectQueryService>();
+        var sut = new ProjectSecurityService(context, mockQuery.Object, config);
+
+        // Act
+        var result = await sut.IsSystemAdminAsync("1700000098");
 
         // Assert
         Assert.False(result);

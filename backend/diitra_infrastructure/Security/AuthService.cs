@@ -20,6 +20,7 @@ public class AuthService : IAuthService
     private readonly IMagicLinkService _magicLinkService;
     private readonly IMicrosoftAuthService _microsoftAuthService;
     private readonly IPasswordRecoveryService _passwordRecoveryService;
+    private readonly string _superAdminCedula;
 
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, (int Attempts, DateTime? LockedUntil)> _userLockouts = new();
 
@@ -45,6 +46,7 @@ public class AuthService : IAuthService
         _magicLinkService = magicLinkService;
         _microsoftAuthService = microsoftAuthService;
         _passwordRecoveryService = passwordRecoveryService;
+        _superAdminCedula = (configuration["Security:SuperAdminCedula"] ?? string.Empty).Trim();
     }
 
 
@@ -273,19 +275,29 @@ public class AuthService : IAuthService
             .AsNoTracking()
             .AnyAsync(a => a.IdUsuario == cedulaLopdp && a.IdTermino == idTerminoVigente);
 
+        var isSuperAdmin = !string.IsNullOrEmpty(_superAdminCedula)
+            && string.Equals(cedulaLopdp, _superAdminCedula, StringComparison.OrdinalIgnoreCase);
+        var isAdmin = isSuperAdmin || rbac.IsAdmin;
+        var roleCodes = rbac.RoleCodes.ToList();
+        if (isSuperAdmin && !roleCodes.Any(diitra_domain.Identity.Enums.RbacRoles.IsAdminCode))
+        {
+            roleCodes.Insert(0, diitra_domain.Identity.Enums.RbacRoles.Admin);
+        }
+
         var response = new AuthResponse
         {
-            IdReferencia = user.IdSigafi.Trim(),
+            IdReferencia = cedulaLopdp,
             IdUsuario = user.IdUsuario,
             UserUuid = metadata?.Uuid.ToString() ?? "",
             Usuario = user.IdSigafi,
             NombreCompleto = user.Nombre ?? "",
-            Role = rbac.PrimaryRoleName,
+            Role = isSuperAdmin ? "Super Administrador" : rbac.PrimaryRoleName,
             Roles = rbac.RoleNames,
-            RoleCodes = rbac.RoleCodes,
+            RoleCodes = roleCodes,
             TipoUsuario = user.TablaSigafi,
             Permissions = rbac.Permissions,
-            Administrador = rbac.IsAdmin,
+            Administrador = isAdmin,
+            EsSuperAdmin = isSuperAdmin,
             Email = user.EmailInstitucional ?? "",
             Sistemas = systemsClaim,
             AceptoLopdp = hasAcceptedLopdp

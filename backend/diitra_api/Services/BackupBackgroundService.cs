@@ -312,13 +312,17 @@ public class BackupBackgroundService : BackgroundService
     {
         try
         {
+            var superAdminCedula = (_configuration["Security:SuperAdminCedula"] ?? string.Empty).Trim();
             var adminUserIds = await context.Users
                 .AsNoTracking()
-                .Where(u => u.Activo && u.UserRoles.Any(r =>
-                    (r.EsActivo ?? true)
-                    && (r.Role.EsActivo ?? true)
-                    && r.Role.CodigoRol.ToLower() == diitra_domain.Identity.Enums.RbacRoles.Admin))
+                .Where(u => u.Activo && (
+                    (!string.IsNullOrEmpty(superAdminCedula) && u.IdSigafi == superAdminCedula)
+                    || u.UserRoles.Any(r =>
+                        (r.EsActivo ?? true)
+                        && (r.Role.EsActivo ?? true)
+                        && r.Role.CodigoRol.ToLower() == diitra_domain.Identity.Enums.RbacRoles.Admin)))
                 .Select(u => u.IdUsuario)
+                .Distinct()
                 .ToListAsync(cancellationToken);
 
             foreach (var userId in adminUserIds)

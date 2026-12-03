@@ -325,7 +325,12 @@ public class AuthController : ControllerBase
             var nombre = User.FindFirst(ClaimTypes.Name)?.Value ?? User.FindFirst("nombre")?.Value;
             var roles = User.FindAll(ClaimTypes.Role).Select(c => c.Value).Union(User.FindAll("roles").Select(c => c.Value)).Distinct().ToList();
             var tipo = User.FindFirst("tipo_usuario")?.Value;
-            var isAdmin = User.FindFirst("es_admin")?.Value == "true"
+            var superAdminCedula = (_configuration["Security:SuperAdminCedula"] ?? string.Empty).Trim();
+            var isSuperAdmin = User.FindFirst("es_super_admin")?.Value == "true"
+                            || (!string.IsNullOrEmpty(superAdminCedula)
+                                && string.Equals(idReferencia?.Trim(), superAdminCedula, StringComparison.OrdinalIgnoreCase));
+            var isAdmin = isSuperAdmin
+                       || User.FindFirst("es_admin")?.Value == "true"
                        || tipo == "ADMIN"
                        || roles.Any(diitra_domain.Identity.Enums.RbacRoles.IsAdminCode);
             var permissions = User.FindAll("permission").Select(c => c.Value).ToList();
@@ -350,9 +355,13 @@ public class AuthController : ControllerBase
 
                 // Consultar RBAC en vivo aislado al sistema DIITRA (SSOT en BD SIGAFI)
                 var rbac = await _rbacService.GetUserRbacContextAsync(dbUser.IdUsuario);
-                roles = rbac.RoleCodes;
+                roles = rbac.RoleCodes.ToList();
+                if (isSuperAdmin && !roles.Any(diitra_domain.Identity.Enums.RbacRoles.IsAdminCode))
+                {
+                    roles.Insert(0, diitra_domain.Identity.Enums.RbacRoles.Admin);
+                }
                 permissions = rbac.Permissions;
-                isAdmin = rbac.IsAdmin;
+                isAdmin = isSuperAdmin || rbac.IsAdmin;
                 sistemas = string.Join(",", rbac.Sistemas);
 
                 var idTerminoVigente = await _context.PdTerminosCondiciones
@@ -389,6 +398,7 @@ public class AuthController : ControllerBase
                 role_codes = roles,
                 tipo_usuario = tipo,
                 administrador = isAdmin,
+                es_super_admin = isSuperAdmin,
                 permissions = permissions,
                 sistemas = sistemas,
                 acepto_lopdp = aceptoLopdp,

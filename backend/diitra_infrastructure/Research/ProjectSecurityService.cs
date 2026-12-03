@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using Diitra.Application.Research;
 using diitra_infrastructure.data.models;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 
 namespace diitra_infrastructure.Research
 {
@@ -12,11 +13,13 @@ namespace diitra_infrastructure.Research
     {
         private readonly DiitraContext _context;
         private readonly IProjectQueryService _queryService;
+        private readonly string _superAdminCedula;
 
-        public ProjectSecurityService(DiitraContext context, IProjectQueryService queryService)
+        public ProjectSecurityService(DiitraContext context, IProjectQueryService queryService, IConfiguration? configuration = null)
         {
             _context = context;
             _queryService = queryService;
+            _superAdminCedula = (configuration?["Security:SuperAdminCedula"] ?? string.Empty).Trim();
         }
 
         public async Task<bool> UserCanModifyProjectAsync(string projectUuid, string userSigafiId)
@@ -85,6 +88,12 @@ namespace diitra_infrastructure.Research
             var user = await _context.Users.AsNoTracking()
                 .FirstOrDefaultAsync(u => u.IdSigafi == normalizedId && u.Activo);
             if (user == null) return false;
+
+            if (!string.IsNullOrEmpty(_superAdminCedula)
+                && string.Equals(normalizedId, _superAdminCedula, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
 
             return await _context.UserRoles.AsNoTracking()
                 .AnyAsync(ur => ur.IdUsuario == user.IdUsuario

@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using diitra_domain.Identity.Entities;
 using diitra_domain.Identity.Enums;
 using diitra_infrastructure.data.models;
@@ -10,6 +11,7 @@ namespace diitra_infrastructure.Security;
 public class RbacService : IRbacService
 {
     private readonly DiitraContext _context;
+    private readonly string _superAdminCedula;
 
     private static readonly ConcurrentDictionary<string, bool> _seededDatabases = new(StringComparer.OrdinalIgnoreCase);
     private static readonly SemaphoreSlim _seedLock = new(1, 1);
@@ -37,10 +39,16 @@ public class RbacService : IRbacService
         "proyectos:editar"
     };
 
-    public RbacService(DiitraContext context)
+    public RbacService(DiitraContext context, IConfiguration? configuration = null)
     {
         _context = context;
+        _superAdminCedula = (configuration?["Security:SuperAdminCedula"] ?? string.Empty).Trim();
     }
+
+    private bool IsConfiguredSuperAdmin(string? idSigafi)
+        => !string.IsNullOrEmpty(_superAdminCedula)
+        && !string.IsNullOrWhiteSpace(idSigafi)
+        && string.Equals(idSigafi.Trim(), _superAdminCedula, StringComparison.OrdinalIgnoreCase);
 
     private string GetDatabaseSeedKey()
     {
@@ -414,6 +422,14 @@ public class RbacService : IRbacService
         var parts = normalizedPermission.Split(':', 2);
         if (parts.Length != 2) return false;
 
+        if (IsConfiguredSuperAdmin(normalizedId))
+        {
+            var isActiveSuperAdmin = await _context.Users
+                .AsNoTracking()
+                .AnyAsync(u => u.Activo && u.IdSigafi == normalizedId);
+            if (isActiveSuperAdmin) return true;
+        }
+
         var targetModule = parts[0];
         var targetOperation = parts[1];
 
@@ -443,6 +459,14 @@ public class RbacService : IRbacService
     {
         if (string.IsNullOrWhiteSpace(idSigafi)) return false;
         var normalizedId = idSigafi.Trim();
+
+        if (IsConfiguredSuperAdmin(normalizedId))
+        {
+            var isActiveSuperAdmin = await _context.Users
+                .AsNoTracking()
+                .AnyAsync(u => u.Activo && u.IdSigafi == normalizedId);
+            if (isActiveSuperAdmin) return true;
+        }
 
         return await _context.UserRoles
             .AsNoTracking()

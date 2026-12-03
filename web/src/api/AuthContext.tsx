@@ -65,6 +65,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 roles: normalizedRoles,
                 role: normalizedRoles[0] || data.role,
                 permissions: Array.isArray(data.permissions) ? data.permissions : [],
+                es_super_admin: Boolean(data.es_super_admin ?? data.esSuperAdmin),
                 acepto_lopdp: data.acepto_lopdp !== undefined ? data.acepto_lopdp : data.aceptoLopdp,
                 total_revisiones: data.total_revisiones ?? 0,
                 total_certificados: data.total_certificados ?? 0
@@ -93,6 +94,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             ...data,
             roles: data.role_codes || data.roles || [],
             role: data.role_codes?.[0] || data.role,
+            es_super_admin: Boolean(data.es_super_admin ?? data.esSuperAdmin),
             acepto_lopdp: data.acepto_lopdp !== undefined ? data.acepto_lopdp : data.aceptoLopdp
         };
 
@@ -109,6 +111,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             ...data,
             roles: data.role_codes || data.roles || [],
             role: data.role_codes?.[0] || data.role,
+            es_super_admin: Boolean(data.es_super_admin ?? data.esSuperAdmin),
             acepto_lopdp: data.acepto_lopdp !== undefined ? data.acepto_lopdp : data.aceptoLopdp
         };
 
@@ -125,6 +128,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             ...auth,
             roles: auth.role_codes || auth.roles || [],
             role: auth.role_codes?.[0] || auth.role,
+            es_super_admin: Boolean(auth.es_super_admin ?? auth.esSuperAdmin),
             acepto_lopdp: auth.acepto_lopdp !== undefined ? auth.acepto_lopdp : auth.aceptoLopdp
         };
 
@@ -147,6 +151,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             ...data,
             roles: data.role_codes || data.roles || [],
             role: data.role_codes?.[0] || data.role,
+            es_super_admin: Boolean(data.es_super_admin ?? data.esSuperAdmin),
             acepto_lopdp: data.acepto_lopdp !== undefined ? data.acepto_lopdp : data.aceptoLopdp
         };
 
@@ -197,7 +202,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
 
     const hasPermission = useCallback((module: string, operation: string): boolean => {
-        if (!user || !user.permissions) return false;
+        if (!user) return false;
+        if (user.es_super_admin) return true;
+        if (!user.permissions) return false;
         const target = `${module}:${operation}`.toLowerCase();
         return user.permissions.some(p => p.toLowerCase() === target);
     }, [user]);
@@ -208,12 +215,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return rawRoles.map(normalizeRoleCode).filter(Boolean);
     }, [user]);
 
-    const isAdmin = React.useMemo(() => {
-        return Boolean(user?.administrador || roles.includes(RBAC_ROLES.ADMIN));
-    }, [user, roles]);
+    const isSuperAdmin = React.useMemo(() => {
+        return Boolean(user?.es_super_admin);
+    }, [user]);
 
-    // En SIGAFI existe un único rol de administración por sistema (diitra_admin).
-    const isSuperAdmin = isAdmin;
+    const isAdmin = React.useMemo(() => {
+        return isSuperAdmin || Boolean(user?.administrador || roles.includes(RBAC_ROLES.ADMIN));
+    }, [user, roles, isSuperAdmin]);
 
     const isDocente = React.useMemo(() => {
         return roles.includes(RBAC_ROLES.DOCENTE);
@@ -229,12 +237,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }, [roles]);
 
     const roleDisplayName = React.useMemo(() => {
+        if (isSuperAdmin) return 'Super Administrador';
         if (isAdmin) return 'Administrador';
         if (isDocente) return 'Investigador';
         if (isEstudiante) return 'Estudiante';
         if (isRevisor) return 'Revisor';
         return 'Usuario';
-    }, [isAdmin, isDocente, isEstudiante, isRevisor]);
+    }, [isSuperAdmin, isAdmin, isDocente, isEstudiante, isRevisor]);
 
     return (
         <AuthContext.Provider value={{
