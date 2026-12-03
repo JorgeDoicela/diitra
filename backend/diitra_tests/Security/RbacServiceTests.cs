@@ -326,4 +326,58 @@ public class RbacServiceTests
         Assert.True(await sut.IsDiitraAdminBySigafiIdAsync("1700000006"));
         Assert.True(await sut.HasPermissionAsync("1700000006", "proyectos:ver"));
     }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    [Trait("Feature", "RBAC")]
+    public async Task SuperAdminConfigurado_SinRolEnBd_TieneAccesoYPermisosSiEstaActivo()
+    {
+        await using var context = CreateInMemoryContext(nameof(SuperAdminConfigurado_SinRolEnBd_TieneAccesoYPermisosSiEstaActivo));
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Security:SuperAdminCedula"] = "1700000099"
+            })
+            .Build();
+        var sut = new RbacService(context, config);
+
+        context.Users.Add(new User
+        {
+            IdSigafi = "1700000099",
+            Nombre = "SuperAdmin Ejemplo",
+            TablaSigafi = "profesor",
+            Activo = true
+        });
+        await context.SaveChangesAsync();
+
+        Assert.True(await sut.IsDiitraAdminBySigafiIdAsync("1700000099"));
+        Assert.True(await sut.HasPermissionAsync("1700000099", "usuarios:ver"));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    [Trait("Feature", "RBAC")]
+    public async Task SuperAdminConfigurado_UsuarioInactivo_RetornaFalse()
+    {
+        await using var context = CreateInMemoryContext(nameof(SuperAdminConfigurado_UsuarioInactivo_RetornaFalse));
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Security:SuperAdminCedula"] = "1700000098"
+            })
+            .Build();
+        var sut = new RbacService(context, config);
+
+        context.Users.Add(new User
+        {
+            IdSigafi = "1700000098",
+            Nombre = "SuperAdmin Inactivo Ejemplo",
+            TablaSigafi = "profesor",
+            Activo = false
+        });
+        await context.SaveChangesAsync();
+
+        Assert.False(await sut.IsDiitraAdminBySigafiIdAsync("1700000098"));
+        Assert.False(await sut.HasPermissionAsync("1700000098", "usuarios:ver"));
+    }
 }

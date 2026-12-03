@@ -32,14 +32,13 @@ public class AdminController : ControllerBase
 
     private bool IsCurrentUserSuperAdmin()
     {
-        var roles = User.FindAll(ClaimTypes.Role)
-            .Select(c => c.Value)
-            .Union(User.FindAll("roles").Select(c => c.Value))
-            .Distinct()
-            .ToList();
+        var superAdminCedula = (_configuration["Security:SuperAdminCedula"] ?? string.Empty).Trim();
+        var idReferencia = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? User.FindFirst("sub")?.Value;
 
-        return roles.Any(RbacRoles.IsAdminCode)
-            || User.FindFirst("es_admin")?.Value == "true";
+        return User.FindFirst("es_super_admin")?.Value == "true"
+            || User.FindFirst("es_superadmin")?.Value == "true"
+            || (!string.IsNullOrEmpty(superAdminCedula)
+                && string.Equals(idReferencia?.Trim(), superAdminCedula, StringComparison.OrdinalIgnoreCase));
     }
 
     [HttpGet("users")]

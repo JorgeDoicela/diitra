@@ -182,13 +182,14 @@ function useRoleFilter() {
     const { isAdmin, isSuperAdmin, isDocente, isEstudiante, isRevisor, roles, hasPermission, user } = useAuth();
     return useCallback((item: SearchItem): boolean => {
         if (item.id === 'derechos-arco' && isAdmin) return false;
-        if (item.path === '/auditoria' && !isAdmin) return false;
-        if (item.path === '/admin/incidencias' && !isAdmin) return false;
+        if (item.path === '/auditoria' && !isSuperAdmin) return false;
+        if (item.path === '/admin/incidencias' && !isSuperAdmin) return false;
+        if (item.path === '/notificaciones' && !isSuperAdmin) return false;
         if (item.roles?.includes('diitra_admin') && item.roles.length === 1 && !isAdmin) return false;
 
-        // Ocultar revisiones y certificados si no es admin y no tienen registros
-        if (item.path === '/revisiones' && !isAdmin && (user?.total_revisiones ?? 0) === 0) return false;
-        if (item.path === '/mis-certificados' && !isAdmin && (user?.total_certificados ?? 0) === 0) return false;
+        // Ocultar revisiones y certificados si no es superadmin y no tienen registros (aplica también a Admin)
+        if (item.path === '/revisiones' && !isSuperAdmin && (user?.total_revisiones ?? 0) === 0) return false;
+        if (item.path === '/mis-certificados' && !isSuperAdmin && (user?.total_certificados ?? 0) === 0) return false;
 
         if (isAdmin) return true;
         if (item.permission) {
@@ -232,11 +233,11 @@ function buildStaticItems(navigate: ReturnType<typeof useNavigate>, isAdmin: boo
         { id: 'usuarios-estudiantes', label: 'Usuarios: Estudiantes', description: 'Lista de estudiantes colaboradores', category: 'Administración', icon: Users, path: '/usuarios?type=ESTUDIANTE', permission: 'usuarios:ver', keywords: ['estudiantes', 'alumnos', 'colaboradores'], boost: 3 },
         { id: 'usuarios-externos', label: 'Usuarios: Externos', description: 'Revisores externos y usuarios fuera de la institución', category: 'Administración', icon: Globe, path: '/usuarios?type=EXTERNO', permission: 'usuarios:ver', keywords: ['externos', 'revisores', 'externo'], boost: 3 },
         { id: 'arbitraje', label: 'Evaluación por Pares', description: 'Gestión de evaluaciones por pares y resoluciones', category: 'Administración', icon: Gavel, path: '/evaluacion-pares', roles: ['diitra_admin'], keywords: ['arbitraje', 'conflicto', 'disputa', 'apelacion', 'evaluacion', 'pares', 'evaluadores'], boost: isAdmin ? 6 : 0 },
-        { id: 'auditoria', label: 'Auditoría del Sistema', description: 'Registro de acciones y cambios en el sistema', category: 'Administración', icon: Activity, path: '/auditoria', roles: ['diitra_admin'], keywords: ['auditoria', 'logs', 'forense', 'eventos', 'historial'], boost: isAdmin ? 7 : 0 },
+        { id: 'auditoria', label: 'Auditoría del Sistema', description: 'Registro de acciones y cambios en el sistema', category: 'Administración', icon: Activity, path: '/auditoria', roles: ['diitra_admin'], keywords: ['auditoria', 'logs', 'forense', 'eventos', 'historial'], boost: isSuperAdmin ? 7 : 0 },
         { id: 'lopdp-admin', label: 'Panel LOPDP', description: 'Gestión de consentimientos y cumplimiento de protección de datos', category: 'Administración', icon: ShieldCheck, path: '/lopdp', roles: ['diitra_admin'], keywords: ['lopdp', 'proteccion datos', 'consentimiento', 'rgpd'], boost: 4 },
         { id: 'plantillas', label: isAdmin ? 'Editor de Plantillas' : 'Formatos', description: isAdmin ? 'Diseñar y maquetar plantillas de documentos oficiales' : 'Catálogo institucional de formatos y plantillas descargables', category: isAdmin ? 'Administración' : 'Navegación', icon: FileCode2, path: '/plantillas', roles: ['ANY'], keywords: ['plantillas', 'templates', 'formatos', 'editor', 'documentos', 'formatos oficiales', 'oficiales', 'descargar'], boost: 7 },
         { id: 'correos', label: 'Correos institucionales', description: 'Administrar y enviar plantillas de correo del sistema', category: 'Administración', icon: Mail, path: '/emails', roles: ['diitra_admin'], keywords: ['correos', 'emails', 'plantillas', 'smtp'], boost: 4 },
-        { id: 'sugerencias-admin', label: 'Bandeja de Incidencias', description: 'Consultar y atender incidencias reportadas por usuarios', category: 'Administración', icon: MessageSquarePlus, path: '/admin/incidencias', roles: ['diitra_admin'], keywords: ['incidencias', 'soporte', 'problemas', 'errores', 'buzon', 'reportes', 'feedback'], boost: isAdmin ? 7 : 0 },
+        { id: 'sugerencias-admin', label: 'Bandeja de Incidencias', description: 'Consultar y atender incidencias reportadas por usuarios', category: 'Administración', icon: MessageSquarePlus, path: '/admin/incidencias', roles: ['diitra_admin'], keywords: ['incidencias', 'soporte', 'problemas', 'errores', 'buzon', 'reportes', 'feedback'], boost: isSuperAdmin ? 7 : 0 },
         // ── Parámetros Normativos ───────────────────────────────────────
         { id: 'parametros-normativos', label: 'Parámetros Normativos', description: 'Líneas de investigación, períodos académicos e indicadores CACES', category: 'Parámetros Normativos', icon: Settings, path: '/parametros-normativos', roles: ['diitra_admin'], keywords: ['parametros', 'normativos', 'caces', 'lineas', 'periodos', 'catalogos'], boost: isAdmin ? 6 : 0 },
         { id: 'config-lineas', label: 'Líneas de Investigación', description: 'Administrar líneas y áreas del conocimiento', category: 'Parámetros Normativos', icon: BookOpen, path: '/parametros-normativos?tab=lineas', roles: ['diitra_admin'], keywords: ['lineas', 'areas', 'conocimiento', 'tematica'], boost: 3 },

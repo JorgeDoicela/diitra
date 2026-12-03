@@ -319,14 +319,8 @@ namespace diitra_api.Controllers
 
         private bool IsCurrentUserSuperAdmin()
         {
-            var roles = User.FindAll(ClaimTypes.Role)
-                .Select(c => c.Value)
-                .Union(User.FindAll("roles").Select(c => c.Value))
-                .Distinct()
-                .ToList();
-
-            return roles.Any(diitra_domain.Identity.Enums.RbacRoles.IsAdminCode)
-                || User.FindFirst("es_admin")?.Value == "true";
+            return User.FindFirst("es_super_admin")?.Value == "true"
+                || User.FindFirst("es_superadmin")?.Value == "true";
         }
 
         [HttpGet("maintenance/diagnose")]

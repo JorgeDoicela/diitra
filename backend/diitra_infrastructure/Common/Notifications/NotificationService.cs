@@ -159,6 +159,24 @@ namespace diitra_infrastructure.Common.Notifications
                 .Distinct()
                 .ToListAsync();
 
+            var isLookingForAdminsOrSuper = roleCodesList.Any(r =>
+                r.Contains("admin", StringComparison.OrdinalIgnoreCase)
+                || r.Contains("super", StringComparison.OrdinalIgnoreCase));
+            if (isLookingForAdminsOrSuper)
+            {
+                var superCedula = (_configuration?["Security:SuperAdminCedula"] ?? string.Empty).Trim();
+                if (!string.IsNullOrEmpty(superCedula))
+                {
+                    var superUser = await _context.Users
+                        .AsNoTracking()
+                        .FirstOrDefaultAsync(u => u.Activo && u.IdSigafi == superCedula);
+                    if (superUser != null && recipients.All(r => r.IdUsuario != superUser.IdUsuario))
+                    {
+                        recipients.Add(superUser);
+                    }
+                }
+            }
+
             if (excludeUserId.HasValue)
             {
                 recipients = recipients.Where(u => u.IdUsuario != excludeUserId.Value).ToList();

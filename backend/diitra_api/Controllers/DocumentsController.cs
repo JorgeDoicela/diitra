@@ -40,15 +40,8 @@ namespace diitra_api.Controllers
             if (User?.Identity == null || !User.Identity.IsAuthenticated)
                 return false;
 
-            var roles = User.FindAll(ClaimTypes.Role)
-                .Select(c => c.Value)
-                .Union(User.FindAll("roles").Select(c => c.Value))
-                .Union(User.FindAll("role").Select(c => c.Value))
-                .Distinct()
-                .ToList();
-
-            return roles.Any(diitra_domain.Identity.Enums.RbacRoles.IsAdminCode)
-                || User.FindFirst("es_admin")?.Value == "true";
+            return User.FindFirst("es_super_admin")?.Value == "true"
+                || User.FindFirst("es_superadmin")?.Value == "true";
         }
 
         /// <summary>

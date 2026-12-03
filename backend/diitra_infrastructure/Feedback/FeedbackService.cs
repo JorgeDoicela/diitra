@@ -174,7 +174,7 @@ public class FeedbackService : IFeedbackService
             await _notificationService.NotifyByRoleCodesAsync(
                 title: notifTitulo,
                 body: notifMensaje,
-                roleCodes: new[] { diitra_domain.Identity.Enums.RbacRoles.Admin },
+                roleCodes: new[] { "diitra_super_admin" },
                 url: notifUrl,
                 extraData: notifExtra,
                 excludeUserId: idUsuario
@@ -387,7 +387,7 @@ public class FeedbackService : IFeedbackService
                 await _notificationService.NotifyByRoleCodesAsync(
                     title: $"Nuevo mensaje en: {entidad.Titulo}",
                     body: $"{nuevoMensaje.NombreAutor} ({entidad.RolUsuario}): {nuevoMensaje.Mensaje}",
-                    roleCodes: new[] { diitra_domain.Identity.Enums.RbacRoles.Admin },
+                    roleCodes: new[] { "diitra_super_admin" },
                     url: $"/admin/incidencias?id={entidad.IdFeedback}",
                     extraData: notifExtra,
                     excludeUserId: idUsuario

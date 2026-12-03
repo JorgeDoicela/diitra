@@ -428,7 +428,8 @@ namespace diitra_infrastructure.Research
                 .ToList();
 
             if (roles.Any(diitra_domain.Identity.Enums.RbacRoles.IsAdminCode) ||
-                user.FindFirst("es_admin")?.Value == "true")
+                user.FindFirst("es_admin")?.Value == "true" ||
+                user.FindFirst("es_super_admin")?.Value == "true")
             {
                 return true;
             }

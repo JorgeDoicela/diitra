@@ -345,15 +345,15 @@ export const useSidebar = ({ isCollapsed, onCollapse, onExpand }: UseSidebarProp
 
     const menuItems = allMenuItems.filter(item => {
         if (item.path === '/investigacion/mis-proyectos' && isAdmin) return false;
-        if ((item.path === '/admin/incidencias' || item.path === '/admin/feedback') && !isAdmin) return false;
-        if (item.path === '/auditoria' && !isAdmin) return false;
-        if (item.path === '/notificaciones' && !isAdmin) return false;
+        if ((item.path === '/admin/incidencias' || item.path === '/admin/feedback') && !isSuperAdmin) return false;
+        if (item.path === '/auditoria' && !isSuperAdmin) return false;
+        if (item.path === '/notificaciones' && !isSuperAdmin) return false;
 
-        // Ocultar Mis Revisiones si el usuario no es admin y no tiene ninguna revisión en su haber
-        if (item.path === '/revisiones' && !isAdmin && !hasReviews) return false;
+        // Ocultar Mis Revisiones si el usuario no es superadmin y no tiene ninguna revisión en su haber (aplica también a Admin)
+        if (item.path === '/revisiones' && !isSuperAdmin && !hasReviews) return false;
 
-        // Ocultar Mis Certificados si el usuario no es admin y no tiene ningún certificado emitido
-        if (item.path === '/mis-certificados' && !isAdmin && !hasCertificates) return false;
+        // Ocultar Mis Certificados si el usuario no es superadmin y no tiene ningún certificado emitido (aplica también a Admin)
+        if (item.path === '/mis-certificados' && !isSuperAdmin && !hasCertificates) return false;
 
         if (isAdmin) return true;
         if (item.permission) {
