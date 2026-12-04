@@ -26,7 +26,7 @@ graph TD
 1. Inicie el servidor MariaDB/MySQL en el puerto local `3306`.
 2. Restaure el esquema institucional `sigafi_es` (que ya incluye las tablas de solo lectura de SIGAFI: `periodos`, `carreras`, `profesores`, `profesores_carreras_periodos`, `usuarios`, etc.).
 3. Ejecute el script SQL ubicado en `scripts/base_datos/`:
-   * `Primera versión (formato proyecto de investigación) bien.sql`: Crea las tablas y catálogos base del módulo de investigación (`inv_*`) sin modificar tablas institucionales de SIGAFI.
+   * `esquema_base_diitra.sql`: Crea las tablas y catálogos base del módulo de investigación (`inv_*`) sin modificar tablas institucionales de SIGAFI.
 
 ### Paso 2: Configuración y Arranque del Backend (.NET 8.0)
 1. Navegue al directorio del controlador API:
