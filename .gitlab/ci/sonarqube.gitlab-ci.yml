@@ -1,0 +1,77 @@
+# Módulo SONARQUBE: análisis de calidad contra el SonarQube Community propio (Desktop-1, 192.168.7.227).
+# Siempre activo; elige el escáner según los módulos:
+#   - MODULO_BACKEND "true": escáner de .NET. Compila y prueba la solución (cobertura OpenCover) y analiza además
+#     el resto del repo (web/, mobile/: TypeScript, JavaScript...).
+#   - sin backend: escáner genérico (sonar-scanner) sobre todo el repo.
+# Cuándo corre (igual que la plantilla .NET 1.5):
+#   - MR hacia main (release/*, hotfix/*): espera el quality gate y BLOQUEA si no pasa (SONAR_BLOQUEA "false" = aviso).
+#   - develop: manual y no bloqueante.  - main y tags: no corre.
+# Requiere las variables de grupo SONAR_HOST_URL y SONAR_TOKEN (grupo istpet).
+variables:
+  SONAR_SCANNER_IMAGE: "sonarsource/sonar-scanner-cli:12.5"
+  SONAR_EXCLUSIONES: "**/node_modules/**,**/dist/**,**/build/**,**/.expo/**,**/Migrations/**,**/wwwroot/lib/**,.nuget/**,.npm/**,.pnpm-store/**,.yarn-cache/**,.secure_files/**,.sonar/**"
+
+.sonarqube:
+  stage: test
+  interruptible: true
+  resource_group: sonarqube
+  variables:
+    GIT_DEPTH: "0"                          # historial completo: SonarQube lo usa para el código nuevo y el blame
+    SONAR_USER_HOME: "$CI_PROJECT_DIR/.sonar"
+  before_script:
+    - |
+      : "${SONAR_HOST_URL:?Falta la variable de grupo SONAR_HOST_URL}"
+      : "${SONAR_TOKEN:?Falta la variable de grupo SONAR_TOKEN}"
+
+sonarqube:dotnet:
+  extends: [.dotnet, .sonarqube]
+  rules:
+    - if: $MODULO_BACKEND != "true"
+      when: never
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == $CI_DEFAULT_BRANCH && $SONAR_BLOQUEA == "false"
+      allow_failure: true
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_BRANCH == "develop"
+      when: manual
+      allow_failure: true
+  script:
+    # El escáner (12.x) descarga su propio Java desde el servidor SonarQube: no hace falta instalarlo.
+    - dotnet tool install --global dotnet-sonarscanner
+    - export PATH="$PATH:$HOME/.dotnet/tools"
+    - |
+      dotnet sonarscanner begin /k:"$SONAR_PROJECT_KEY" /n:"$CI_PROJECT_PATH" /d:sonar.host.url="$SONAR_HOST_URL" /d:sonar.token="$SONAR_TOKEN" /d:sonar.qualitygate.wait=true /d:sonar.qualitygate.timeout=600 /d:sonar.cs.opencover.reportsPaths="TestResults/**/coverage.opencover.xml" /d:sonar.exclusions="$SONAR_EXCLUSIONES"
+    - dotnet build "$SOLUCION" --configuration Release --no-incremental $BACKEND_ARGS_BUILD
+    - |
+      # Sin MySQL de servicio: las pruebas de integración se omiten (las corre test:backend).
+      COBERTURA="DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=opencover"
+      if [ -n "$BACKEND_FILTRO_PRUEBAS" ]; then
+        dotnet test "$SOLUCION" --configuration Release --no-build --filter "$BACKEND_FILTRO_PRUEBAS" --collect:"XPlat Code Coverage" --results-directory TestResults -- "$COBERTURA"
+      else
+        dotnet test "$SOLUCION" --configuration Release --no-build --collect:"XPlat Code Coverage" --results-directory TestResults -- "$COBERTURA"
+      fi
+    - dotnet sonarscanner end /d:sonar.token="$SONAR_TOKEN"
+
+sonarqube:generico:
+  extends: .sonarqube
+  tags: [ci]
+  image:
+    name: $SONAR_SCANNER_IMAGE
+    entrypoint: [""]
+  cache:
+    key: "sonar-${APP_NOMBRE}"
+    paths:
+      - .sonar/cache
+  rules:
+    - if: $MODULO_BACKEND == "true"
+      when: never
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == $CI_DEFAULT_BRANCH && $SONAR_BLOQUEA == "false"
+      allow_failure: true
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_BRANCH == "develop"
+      when: manual
+      allow_failure: true
+  script:
+    - >
+      sonar-scanner -Dsonar.projectKey="$SONAR_PROJECT_KEY" -Dsonar.projectName="$CI_PROJECT_PATH"
+      -Dsonar.sources=. -Dsonar.exclusions="$SONAR_EXCLUSIONES"
+      -Dsonar.qualitygate.wait=true -Dsonar.qualitygate.timeout=600
