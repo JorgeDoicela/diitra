@@ -71,7 +71,9 @@ export const UsersTable: React.FC<UsersTableProps> = ({
                             </td>
                         </tr>
                     ) : users.map((u) => {
-                        const userActiveRoles = roles.filter(r => u.role_codes?.includes(r.codigo_rol));
+                        const userActiveRoles = roles.filter(r =>
+                            u.role_codes?.some(rc => rc.toLowerCase() === r.codigo_rol.toLowerCase())
+                        );
 
                         return (
                             <tr
@@ -179,7 +181,7 @@ export const UsersTable: React.FC<UsersTableProps> = ({
                                     <div className="flex flex-wrap gap-1.5 items-center">
                                         {userActiveRoles.length > 0 ? (
                                             userActiveRoles.map(r => {
-                                                const isAdmin = r.codigo_rol === 'DIITRA_ADMIN';
+                                                const isAdmin = r.codigo_rol.toLowerCase() === 'diitra_admin';
                                                 return (
                                                     <span
                                                         key={r.id_rol}

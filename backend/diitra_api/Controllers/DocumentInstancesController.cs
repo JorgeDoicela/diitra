@@ -259,7 +259,7 @@ namespace diitra_api.Controllers
                                             await notificationService.NotifyByRoleCodesAsync(
                                                 notifTitle,
                                                 $"La prepropuesta del proyecto '{dto.Titulo}' (Autores: {participantes}) ha sido registrada/reenviada y está pendiente de aprobación de idea.",
-                                                new[] { "DIITRA_ADMIN" },
+                                                new[] { diitra_domain.Identity.Enums.RbacRoles.Admin },
                                                 $"/investigacion/workspace/{targetSlug}/{dto.Uuid}"
                                             );
                                         }

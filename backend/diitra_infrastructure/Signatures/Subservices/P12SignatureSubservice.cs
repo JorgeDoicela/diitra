@@ -158,7 +158,7 @@ public class P12SignatureSubservice : IP12SignatureSubservice
         var firmanteIdStr = $"USR-{idUsuario}";
         var hmacHash = _hashService.GenerateHmac(docHash, firmanteIdStr, firmadoEn, firmaCode);
 
-        var signatureProfile = await _context.InvUserSignaturePerfiles
+        var signatureProfile = await _context.InvUsuariosMetadata
             .AsNoTracking()
             .FirstOrDefaultAsync(p => p.IdUsuario == idUsuario);
 
@@ -265,7 +265,7 @@ public class P12SignatureSubservice : IP12SignatureSubservice
                     await notifService.NotifyByRoleCodesAsync(
                         "Informe Final Postulado",
                         $"El Director del proyecto '{project.Titulo}' ha firmado el Informe Final. Requiere revisión técnica y dictamen institucional de cierre.",
-                        new[] { "DIITRA_ADMIN" },
+                        new[] { diitra_domain.Identity.Enums.RbacRoles.Admin },
                         $"/investigacion/mis-proyectos/workspace/protocolo-investigacion/{project.Uuid}"
                     );
                 }

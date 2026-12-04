@@ -149,15 +149,17 @@ const RoleRoute = ({ children, allowedRoles }: { children: React.ReactNode; allo
 
     if (allowedRoles.includes('ANY')) return <>{children}</>;
 
-    if (isAdmin && allowedRoles.includes('DIITRA_ADMIN')) return <>{children}</>;
+    const normalizedAllowed = allowedRoles.map(a => a.trim().toLowerCase());
 
-    if (roles.some(r => allowedRoles.map(a => a.toUpperCase()).includes(r.toUpperCase()))) return <>{children}</>;
+    if (isAdmin && normalizedAllowed.includes('diitra_admin')) return <>{children}</>;
 
-    if (isDocente && allowedRoles.includes('DIITRA_DOCENTE')) return <>{children}</>;
+    if (roles.some(r => normalizedAllowed.includes(r.trim().toLowerCase()))) return <>{children}</>;
 
-    if (isEstudiante && allowedRoles.includes('DIITRA_ESTUDIANTE')) return <>{children}</>;
+    if (isDocente && normalizedAllowed.includes('diitra_docente')) return <>{children}</>;
 
-    if (isRevisor && allowedRoles.includes('DIITRA_REVISOR_EXTERNO')) return <>{children}</>;
+    if (isEstudiante && normalizedAllowed.includes('diitra_estudiante')) return <>{children}</>;
+
+    if (isRevisor && normalizedAllowed.includes('diitra_revisor_externo')) return <>{children}</>;
 
     return <Navigate to="/dashboard" replace />;
 };
@@ -347,7 +349,7 @@ function App() {
                             <Route path="/investigacion/mis-proyectos/informes-avance/:projectId" element={<ResearcherRoute><InformesAvancePage /></ResearcherRoute>} />
                             <Route path="/investigacion/mis-proyectos/revision-informe-final/:projectUuid" element={<RevisionInformeFinalPage />} />
                             
-                            <Route path="/investigacion/adopcion" element={<RoleRoute allowedRoles={['DIITRA_ADMIN', 'DIITRA_DOCENTE']}><ProjectAdoptionPage /></RoleRoute>} />
+                            <Route path="/investigacion/adopcion" element={<RoleRoute allowedRoles={['diitra_admin', 'diitra_docente']}><ProjectAdoptionPage /></RoleRoute>} />
                             <Route path="/convocatorias" element={<ConvocatoriaRoute />} />
                             <Route path="/revisiones" element={<PeerReviewPage />} />
                             <Route path="/revisiones/:revisionUuid" element={<EvaluacionPage />} />

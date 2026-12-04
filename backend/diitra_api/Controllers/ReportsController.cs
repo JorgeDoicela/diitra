@@ -36,7 +36,7 @@ namespace diitra_api.Controllers
         }
 
         [HttpGet("analiticas")]
-        [Authorize(Roles = "DIITRA_ADMIN")]
+        [Authorize(Roles = diitra_domain.Identity.Enums.RbacRoles.AdminRoles)]
         public async Task<IActionResult> GenerateAnalyticsReport(
             [FromQuery] string? period = null,
             [FromQuery] string? carrera = null)

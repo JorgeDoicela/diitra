@@ -29,7 +29,7 @@ public class RubricaAdminController : ControllerBase
     public async Task<IActionResult> GetRubricaActiva(CancellationToken ct)
     {
         var rubrica = await _context.InvRubricas
-            .Include(r => r.InvRubricaCriterios)
+            .AsNoTracking()
             .FirstOrDefaultAsync(r => r.Activo, ct);
 
         if (rubrica == null)
@@ -38,17 +38,15 @@ public class RubricaAdminController : ControllerBase
         return Ok(new RubricaAdminDto(
             rubrica.IdRubrica,
             rubrica.Nombre,
-            rubrica.InvRubricaCriterios
-                .OrderBy(c => c.Orden ?? 0)
-                .Select(c => new CriterioAdminDto(c.IdCriterio, c.Nombre, c.Descripcion, c.PesoPorcentaje, c.Orden ?? 0))
+            rubrica.GetCriterios()
+                .OrderBy(c => c.Orden)
+                .Select(c => new CriterioAdminDto(c.IdCriterio, c.Nombre, c.Descripcion, c.PesoPorcentaje, c.Orden))
         ));
     }
 
     // ─────────────────────────────────────────────────────────────────────────
     // PUT /api/admin/rubrica/criterios
-    // Reemplaza todos los criterios de la rúbrica activa.
-    // Crea la rúbrica si no existe. Usa eliminación + reinserción para
-    // simplificar la lógica de sincronización sin conflictos de PK.
+    // Reemplaza todos los criterios de la rúbrica activa (almacenados en criterios_json).
     // ─────────────────────────────────────────────────────────────────────────
     [HttpPut("criterios")]
     public async Task<IActionResult> UpdateCriterios(
@@ -58,60 +56,41 @@ public class RubricaAdminController : ControllerBase
         if (request.Criterios == null || !request.Criterios.Any())
             return BadRequest(new { message = "Debe definir al menos un criterio." });
 
-        await using var tx = await _context.Database.BeginTransactionAsync(ct);
-        try
-        {
-            // 1. Obtener o crear la rúbrica activa
-            var rubrica = await _context.InvRubricas
-                .Include(r => r.InvRubricaCriterios)
-                .FirstOrDefaultAsync(r => r.Activo, ct);
+        var rubrica = await _context.InvRubricas
+            .FirstOrDefaultAsync(r => r.Activo, ct);
 
-            if (rubrica == null)
+        if (rubrica == null)
+        {
+            rubrica = new InvRubrica
             {
-                rubrica = new InvRubrica
-                {
-                    Nombre = "Rúbrica de Evaluación por Pares",
-                    Descripcion = "Rúbrica institucional administrada desde el panel de plantillas.",
-                    Activo = true,
-                    FechaRegistro = DateTime.UtcNow
-                };
-                _context.InvRubricas.Add(rubrica);
-                await _context.SaveChangesAsync(ct);
-            }
-
-            // 2. Eliminar criterios existentes (Cascade configurado en EF)
-            _context.InvRubricaCriterios.RemoveRange(rubrica.InvRubricaCriterios);
-            await _context.SaveChangesAsync(ct);
-
-            // 3. Insertar nuevos criterios en el orden recibido
-            var nuevos = request.Criterios
-                .Select((c, idx) => new InvRubricaCriterio
-                {
-                    IdRubrica = rubrica.IdRubrica,
-                    Nombre = c.Nombre.Trim(),
-                    Descripcion = string.IsNullOrWhiteSpace(c.Descripcion) ? null : c.Descripcion.Trim(),
-                    PesoPorcentaje = c.PesoMaximo,
-                    Orden = idx
-                })
-                .ToList();
-
-            _context.InvRubricaCriterios.AddRange(nuevos);
-            await _context.SaveChangesAsync(ct);
-            await tx.CommitAsync(ct);
-
-            // 4. Retornar la rúbrica actualizada
-            return Ok(new RubricaAdminDto(
-                rubrica.IdRubrica,
-                rubrica.Nombre,
-                nuevos.OrderBy(c => c.Orden)
-                      .Select(c => new CriterioAdminDto(c.IdCriterio, c.Nombre, c.Descripcion, c.PesoPorcentaje, c.Orden ?? 0))
-            ));
+                Nombre = "Rúbrica de Evaluación por Pares",
+                Descripcion = "Rúbrica institucional administrada desde el panel de plantillas.",
+                Activo = true,
+                FechaRegistro = DateTime.UtcNow
+            };
+            _context.InvRubricas.Add(rubrica);
         }
-        catch
-        {
-            await tx.RollbackAsync(ct);
-            throw;
-        }
+
+        var nuevos = request.Criterios
+            .Select((c, idx) => new RubricaCriterioItem
+            {
+                IdCriterio = idx + 1,
+                Nombre = c.Nombre.Trim(),
+                Descripcion = string.IsNullOrWhiteSpace(c.Descripcion) ? null : c.Descripcion.Trim(),
+                PesoPorcentaje = c.PesoMaximo,
+                Orden = idx
+            })
+            .ToList();
+
+        rubrica.SetCriterios(nuevos);
+        await _context.SaveChangesAsync(ct);
+
+        return Ok(new RubricaAdminDto(
+            rubrica.IdRubrica,
+            rubrica.Nombre,
+            nuevos.OrderBy(c => c.Orden)
+                  .Select(c => new CriterioAdminDto(c.IdCriterio, c.Nombre, c.Descripcion, c.PesoPorcentaje, c.Orden))
+        ));
     }
 }
 

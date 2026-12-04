@@ -35,6 +35,11 @@ public class InvProyectoConfiguration : IEntityTypeConfiguration<InvProyecto>
         entity.Property(e => e.PresupuestoEstimado).HasColumnName("presupuesto_estimado").HasPrecision(12, 2).HasDefaultValueSql("'0.00'");
         entity.Property(e => e.IdDspaceHandle).HasColumnName("idDspaceHandle").HasMaxLength(255);
         entity.Property(e => e.MetadataCacesJson).HasColumnName("metadataCacesJson").HasColumnType("json");
+        entity.Property(e => e.ImpactosJson).HasColumnName("impactos_json").HasColumnType("json");
+        entity.Property(e => e.RecursosDisponiblesJson).HasColumnName("recursos_disponibles_json").HasColumnType("json");
+        entity.Property(e => e.MmlJson).HasColumnName("mml_json").HasColumnType("json");
+        entity.Property(e => e.BibliografiaJson).HasColumnName("bibliografia_json").HasColumnType("json");
+        entity.Property(e => e.FinanciamientosJson).HasColumnName("financiamientos_json").HasColumnType("json");
         entity.Property(e => e.Activo).HasColumnName("activo").HasColumnType("tinyint(1)").HasDefaultValueSql("'1'").HasSentinel(true);
         entity.Property(e => e.Eliminado).HasColumnName("eliminado").HasColumnType("tinyint(1)").HasDefaultValueSql("'0'").HasSentinel(false);
         entity.Property(e => e.FechaEliminacion).HasColumnName("fechaEliminacion");
@@ -158,38 +163,6 @@ public class InvObjetivoProyectoConfiguration : IEntityTypeConfiguration<InvObje
     }
 }
 
-public class InvProyectoOdsConfiguration : IEntityTypeConfiguration<InvProyectoOds>
-{
-    public void Configure(EntityTypeBuilder<InvProyectoOds> entity)
-    {
-        entity.HasKey(e => e.IdProyectoOds).HasName("PRIMARY");
-        entity.ToTable("inv_proyectos_ods");
-        entity.Property(e => e.IdProyectoOds).HasColumnName("idProyectoOds");
-        entity.Property(e => e.IdProyecto).HasColumnName("idProyecto");
-        entity.Property(e => e.IdOds).HasColumnName("idOds");
-        entity.Property(e => e.ObjetivoEspecificoODS).HasColumnName("objetivoEspecificoODS").HasColumnType("text").IsRequired();
-
-        entity.HasOne(d => d.IdProyectoNavigation).WithMany(p => p.InvProyectosOds).HasForeignKey(d => d.IdProyecto).OnDelete(DeleteBehavior.Cascade).HasConstraintName("fk_pods_proyecto");
-        entity.HasOne(d => d.IdOdsNavigation).WithMany(p => p.InvProyectosOds).HasForeignKey(d => d.IdOds).OnDelete(DeleteBehavior.Cascade).HasConstraintName("fk_pods_ods");
-    }
-}
-
-public class InvRecursoDisponibleConfiguration : IEntityTypeConfiguration<InvRecursoDisponible>
-{
-    public void Configure(EntityTypeBuilder<InvRecursoDisponible> entity)
-    {
-        entity.HasKey(e => e.IdRecurso).HasName("PRIMARY");
-        entity.ToTable("inv_recursos_disponibles");
-        entity.Property(e => e.IdRecurso).HasColumnName("idRecurso");
-        entity.Property(e => e.IdProyecto).HasColumnName("idProyecto");
-        entity.Property(e => e.Detalle).HasColumnName("detalle").HasMaxLength(255).IsRequired();
-        entity.Property(e => e.Cantidad).HasColumnName("cantidad").HasPrecision(10, 2).IsRequired();
-        entity.Property(e => e.Fuente).HasColumnName("fuente").HasMaxLength(150);
-
-        entity.HasOne(d => d.IdProyectoNavigation).WithMany(p => p.InvRecursosDisponibles).HasForeignKey(d => d.IdProyecto).OnDelete(DeleteBehavior.Cascade).HasConstraintName("fk_rec_proyecto");
-    }
-}
-
 public class InvPresupuestoItemConfiguration : IEntityTypeConfiguration<InvPresupuestoItem>
 {
     public void Configure(EntityTypeBuilder<InvPresupuestoItem> entity)
@@ -207,23 +180,6 @@ public class InvPresupuestoItemConfiguration : IEntityTypeConfiguration<InvPresu
         entity.Property(e => e.EsGastoCapital).HasColumnName("esGastoCapital").HasColumnType("tinyint(1)").HasDefaultValueSql("'0'").HasSentinel(false);
 
         entity.HasOne(d => d.IdProyectoNavigation).WithMany(p => p.InvPresupuestoItems).HasForeignKey(d => d.IdProyecto).OnDelete(DeleteBehavior.Cascade).HasConstraintName("fk_pres_proyecto");
-    }
-}
-
-public class InvFinanciamientoConfiguration : IEntityTypeConfiguration<InvFinanciamiento>
-{
-    public void Configure(EntityTypeBuilder<InvFinanciamiento> entity)
-    {
-        entity.HasKey(e => e.IdFinanciamiento).HasName("PRIMARY");
-        entity.ToTable("inv_financiamientos");
-        entity.Property(e => e.IdFinanciamiento).HasColumnName("idFinanciamiento");
-        entity.Property(e => e.IdProyecto).HasColumnName("idProyecto");
-        entity.Property(e => e.EsIstpet).HasColumnName("esIstpet").HasColumnType("tinyint(1)").HasDefaultValueSql("'1'").HasSentinel(true);
-        entity.Property(e => e.NombreEmpresa).HasColumnName("nombreEmpresa").HasMaxLength(255);
-        entity.Property(e => e.OtrasFuentes).HasColumnName("otrasFuentes").HasColumnType("tinyint(1)").HasDefaultValueSql("'0'").HasSentinel(false);
-        entity.Property(e => e.Monto).HasColumnName("monto").HasPrecision(12, 2);
-
-        entity.HasOne(d => d.IdProyectoNavigation).WithMany(p => p.InvFinanciamientos).HasForeignKey(d => d.IdProyecto).OnDelete(DeleteBehavior.Cascade).HasConstraintName("fk_fin_proyecto");
     }
 }
 
@@ -254,22 +210,6 @@ public class InvProductoConfiguration : IEntityTypeConfiguration<InvProducto>
     }
 }
 
-public class InvImpactoProyectoConfiguration : IEntityTypeConfiguration<InvImpactoProyecto>
-{
-    public void Configure(EntityTypeBuilder<InvImpactoProyecto> entity)
-    {
-        entity.HasKey(e => e.IdImpactoProyecto).HasName("PRIMARY");
-        entity.ToTable("inv_impactos_proyecto");
-        entity.Property(e => e.IdImpactoProyecto).HasColumnName("idImpactoProyecto");
-        entity.Property(e => e.IdProyecto).HasColumnName("idProyecto");
-        entity.Property(e => e.IdCatImpacto).HasColumnName("idCatImpacto");
-        entity.Property(e => e.Descripcion).HasColumnName("descripcion").HasColumnType("text").IsRequired();
-
-        entity.HasOne(d => d.IdProyectoNavigation).WithMany(p => p.InvImpactosProyecto).HasForeignKey(d => d.IdProyecto).OnDelete(DeleteBehavior.Cascade).HasConstraintName("fk_imp_proyecto");
-        entity.HasOne(d => d.IdCatImpactoNavigation).WithMany(p => p.InvImpactosProyecto).HasForeignKey(d => d.IdCatImpacto).OnDelete(DeleteBehavior.Cascade).HasConstraintName("fk_imp_categoria");
-    }
-}
-
 public class InvCronogramaConfiguration : IEntityTypeConfiguration<InvCronograma>
 {
     public void Configure(EntityTypeBuilder<InvCronograma> entity)
@@ -295,28 +235,6 @@ public class InvCronogramaConfiguration : IEntityTypeConfiguration<InvCronograma
         entity.HasOne(d => d.IdProyectoNavigation).WithMany(p => p.InvCronogramas).HasForeignKey(d => d.IdProyecto).OnDelete(DeleteBehavior.Cascade).HasConstraintName("fk_cron_proyecto");
         entity.HasOne(d => d.IdObjetivoNavigation).WithMany(p => p.InvCronogramas).HasForeignKey(d => d.IdObjetivo).OnDelete(DeleteBehavior.Cascade).HasConstraintName("fk_cron_objetivo");
         entity.HasOne(d => d.IdActividadPadreNavigation).WithMany(p => p.InverseIdActividadPadreNavigation).HasForeignKey(d => d.IdActividadPadre).OnDelete(DeleteBehavior.SetNull).HasConstraintName("fk_cron_padre");
-    }
-}
-
-public class InvBibliografiaProyectoConfiguration : IEntityTypeConfiguration<InvBibliografiaProyecto>
-{
-    public void Configure(EntityTypeBuilder<InvBibliografiaProyecto> entity)
-    {
-        entity.HasKey(e => e.IdBibliografia).HasName("PRIMARY");
-        entity.ToTable("inv_bibliografia_proyecto");
-        entity.Property(e => e.IdBibliografia).HasColumnName("idBibliografia");
-        entity.Property(e => e.Uuid).HasColumnName("uuid").HasMaxLength(36).IsRequired();
-        entity.HasIndex(e => e.Uuid).IsUnique();
-        entity.Property(e => e.IdProyecto).HasColumnName("idProyecto");
-        entity.Property(e => e.CitaApa).HasColumnName("citaAPA").HasColumnType("text").IsRequired();
-        entity.Property(e => e.Doi).HasColumnName("doi").HasMaxLength(100);
-        entity.Property(e => e.Isbn).HasColumnName("isbn").HasMaxLength(20);
-        entity.Property(e => e.Autores).HasColumnName("autores").HasColumnType("text");
-        entity.Property(e => e.AnioPublicacion).HasColumnName("anioPublicacion");
-        entity.Property(e => e.TituloFuente).HasColumnName("tituloFuente").HasColumnType("text");
-        entity.Property(e => e.Url).HasColumnName("url").HasMaxLength(512);
-
-        entity.HasOne(d => d.IdProyectoNavigation).WithMany(p => p.InvBibliografiasProyecto).HasForeignKey(d => d.IdProyecto).OnDelete(DeleteBehavior.Cascade).HasConstraintName("fk_bib_proyecto");
     }
 }
 
@@ -387,66 +305,5 @@ public class InvGastoConfiguration : IEntityTypeConfiguration<InvGasto>
         entity.HasOne(d => d.IdProyectoNavigation).WithMany(p => p.InvGastos).HasForeignKey(d => d.IdProyecto).OnDelete(DeleteBehavior.Cascade).HasConstraintName("fk_gast_proyecto");
         entity.HasOne(d => d.IdItemNavigation).WithMany(p => p.InvGastos).HasForeignKey(d => d.IdItem).OnDelete(DeleteBehavior.Restrict).HasConstraintName("fk_gast_item");
         entity.HasOne(d => d.IdEvidenciaNavigation).WithMany().HasForeignKey(d => d.IdEvidencia).OnDelete(DeleteBehavior.SetNull).HasConstraintName("fk_gast_evidencia");
-    }
-}
-
-public class InvTransferenciaConfiguration : IEntityTypeConfiguration<InvTransferencia>
-{
-    public void Configure(EntityTypeBuilder<InvTransferencia> entity)
-    {
-        entity.HasKey(e => e.IdTransferencia).HasName("PRIMARY");
-        entity.ToTable("inv_transferencias");
-        entity.Property(e => e.IdTransferencia).HasColumnName("idTransferencia");
-        entity.Property(e => e.Uuid).HasColumnName("uuid").HasMaxLength(36).IsRequired();
-        entity.Property(e => e.IdProyecto).HasColumnName("idProyecto");
-        entity.Property(e => e.IdProducto).HasColumnName("idProducto");
-        entity.Property(e => e.EntidadReceptora).HasColumnName("entidadReceptora").HasMaxLength(255).IsRequired();
-        entity.Property(e => e.RucEntidad).HasColumnName("rucEntidad").HasMaxLength(13);
-        entity.Property(e => e.NumeroConvenio).HasColumnName("numeroConvenio").HasMaxLength(100);
-        entity.Property(e => e.FechaConvenio).HasColumnName("fechaConvenio");
-        entity.Property(e => e.Modalidad).HasColumnName("modalidad").HasMaxLength(50).HasDefaultValueSql("'ConvenioCooperacion'");
-        entity.Property(e => e.ValorMonetario).HasColumnName("valorMonetario").HasPrecision(12, 2).HasDefaultValueSql("'0.00'");
-        entity.Property(e => e.BeneficiariosDirectos).HasColumnName("beneficiariosDirectos").HasDefaultValueSql("'0'");
-        entity.Property(e => e.UrlActaFirmada).HasColumnName("urlActaFirmada").HasMaxLength(512);
-        entity.Property(e => e.Descripcion).HasColumnName("descripcion").HasColumnType("text");
-
-        entity.HasOne(d => d.IdProyectoNavigation).WithMany(p => p.InvTransferencias).HasForeignKey(d => d.IdProyecto).OnDelete(DeleteBehavior.Cascade).HasConstraintName("fk_trans_proyecto");
-        entity.HasOne(d => d.IdProductoNavigation).WithMany(p => p.InvTransferencias).HasForeignKey(d => d.IdProducto).OnDelete(DeleteBehavior.SetNull).HasConstraintName("fk_trans_producto");
-    }
-}
-
-public class InvProyectoMmlConfiguration : IEntityTypeConfiguration<InvProyectoMml>
-{
-    public void Configure(EntityTypeBuilder<InvProyectoMml> entity)
-    {
-        entity.HasKey(e => e.IdMml).HasName("PRIMARY");
-        entity.ToTable("inv_proyectos_mml");
-        entity.Property(e => e.IdMml).HasColumnName("idMml");
-        entity.Property(e => e.IdProyecto).HasColumnName("idProyecto");
-        entity.Property(e => e.Nivel).HasColumnName("nivel").HasMaxLength(20).IsRequired();
-        entity.Property(e => e.ResumenNarrativo).HasColumnName("resumenNarrativo").HasColumnType("text").IsRequired();
-        entity.Property(e => e.Indicadores).HasColumnName("indicadores").HasColumnType("text");
-        entity.Property(e => e.MediosVerificacion).HasColumnName("mediosVerificacion").HasColumnType("text");
-        entity.Property(e => e.Supuestos).HasColumnName("supuestos").HasColumnType("text");
-
-        entity.HasOne(d => d.IdProyectoNavigation).WithMany(p => p.MatrizMarcoLogico).HasForeignKey(d => d.IdProyecto).OnDelete(DeleteBehavior.Cascade).HasConstraintName("fk_mml_proyecto");
-    }
-}
-
-public class InvProyectoDocumentoAdjuntoConfiguration : IEntityTypeConfiguration<InvProyectoDocumentoAdjunto>
-{
-    public void Configure(EntityTypeBuilder<InvProyectoDocumentoAdjunto> entity)
-    {
-        entity.HasKey(e => e.IdDocAdj).HasName("PRIMARY");
-        entity.ToTable("inv_proyectos_documentos_adjuntos");
-        entity.Property(e => e.IdDocAdj).HasColumnName("idDocAdj");
-        entity.Property(e => e.Uuid).HasColumnName("uuid").HasMaxLength(36).IsRequired();
-        entity.HasIndex(e => e.Uuid).IsUnique();
-        entity.Property(e => e.IdProyecto).HasColumnName("idProyecto");
-        entity.Property(e => e.NombreArchivo).HasColumnName("nombreArchivo").HasMaxLength(255).IsRequired();
-        entity.Property(e => e.RutaArchivo).HasColumnName("rutaArchivo").HasMaxLength(512).IsRequired();
-        entity.Property(e => e.FechaSubida).HasColumnName("fechaSubida").HasDefaultValueSql("CURRENT_TIMESTAMP");
-
-        entity.HasOne(d => d.IdProyectoNavigation).WithMany(p => p.DocumentosAdjuntos).HasForeignKey(d => d.IdProyecto).OnDelete(DeleteBehavior.Cascade).HasConstraintName("fk_docadj_proyecto");
     }
 }

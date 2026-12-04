@@ -1,7 +1,8 @@
-﻿using System.Threading.Tasks;
+using System.Threading.Tasks;
 using Xunit;
 using Moq;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Diitra.Application.Research;
 using diitra_infrastructure.Research;
 using diitra_infrastructure.data.models;
@@ -169,28 +170,68 @@ public class ProjectSecurityServiceTests
     [Fact]
     [Trait("Category", "Unit")]
     [Trait("Feature", "ProjectSecurity")]
-    public async Task IsSystemAdminAsync_UsuarioConAdministradorTrue_RetornaTrue()
+    public async Task IsSystemAdminAsync_UsuarioConAdministradorLegacySinRolDiitra_RetornaFalse()
     {
         // Arrange
-        var dbName = nameof(IsSystemAdminAsync_UsuarioConAdministradorTrue_RetornaTrue);
+        var dbName = nameof(IsSystemAdminAsync_UsuarioConAdministradorLegacySinRolDiitra_RetornaFalse);
         await using var context = CreateInMemoryContext(dbName);
 
-        // El flag Administrador = true es la forma más directa de tener acceso admin
-        var admin = new User
+        // El flag legacy usuarios.administrador de SIGAFI (usado por otros sistemas como GRECUH) NO otorga DIITRA_ADMIN
+        var legacyAdmin = new User
         {
             IdUsuario = 99,
-            IdSigafi = "sigafi-admin",
-            Nombre = "Admin Sistema",
+            IdSigafi = "sigafi-admin-legacy",
+            Nombre = "Admin Otro Sistema",
+            Activo = true,
             Administrador = true
         };
-        context.Users.Add(admin);
+        context.Users.Add(legacyAdmin);
         await context.SaveChangesAsync();
 
         var mockQuery = new Mock<IProjectQueryService>();
         var sut = new ProjectSecurityService(context, mockQuery.Object);
 
         // Act
-        var result = await sut.IsSystemAdminAsync("sigafi-admin");
+        var result = await sut.IsSystemAdminAsync("sigafi-admin-legacy");
+
+        // Assert
+        Assert.False(result);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    [Trait("Feature", "ProjectSecurity")]
+    public async Task IsSystemAdminAsync_UsuarioConRolDiitraAdminActivo_RetornaTrue()
+    {
+        // Arrange
+        var dbName = nameof(IsSystemAdminAsync_UsuarioConRolDiitraAdminActivo_RetornaTrue);
+        await using var context = CreateInMemoryContext(dbName);
+
+        var admin = new User
+        {
+            IdUsuario = 98,
+            IdSigafi = "sigafi-diitra-admin",
+            Nombre = "Admin DIITRA",
+            Activo = true,
+            Administrador = false
+        };
+        var role = new Role
+        {
+            IdRol = 50,
+            CodigoRol = diitra_domain.Identity.Enums.RbacRoles.Admin,
+            Nombre = "Administrador DIITRA",
+            EsActivo = true
+        };
+        context.Users.Add(admin);
+        context.Roles.Add(role);
+        context.UserRoles.Add(new UserRole { IdUsuario = 98, IdRol = 50, EsActivo = true });
+        await context.SaveChangesAsync();
+
+        var mockQuery = new Mock<IProjectQueryService>();
+        var sut = new ProjectSecurityService(context, mockQuery.Object);
+
+        // Act
+        var result = await sut.IsSystemAdminAsync("sigafi-diitra-admin");
 
         // Assert
         Assert.True(result);
@@ -239,6 +280,76 @@ public class ProjectSecurityServiceTests
 
         // Act
         var result = await sut.IsSystemAdminAsync("sigafi-fantasma");
+
+        // Assert
+        Assert.False(result);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    [Trait("Feature", "ProjectSecurity")]
+    public async Task IsSystemAdminAsync_SuperAdminConfiguradoSinRolEnBd_RetornaTrue()
+    {
+        // Arrange
+        var dbName = nameof(IsSystemAdminAsync_SuperAdminConfiguradoSinRolEnBd_RetornaTrue);
+        await using var context = CreateInMemoryContext(dbName);
+
+        context.Users.Add(new User
+        {
+            IdUsuario = 55,
+            IdSigafi = "1700000099",
+            Nombre = "SuperAdmin Ejemplo",
+            Administrador = false,
+            Activo = true
+        });
+        await context.SaveChangesAsync();
+
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new System.Collections.Generic.Dictionary<string, string?>
+            {
+                ["Security:SuperAdminCedula"] = "1700000099"
+            })
+            .Build();
+        var mockQuery = new Mock<IProjectQueryService>();
+        var sut = new ProjectSecurityService(context, mockQuery.Object, config);
+
+        // Act
+        var result = await sut.IsSystemAdminAsync("1700000099");
+
+        // Assert
+        Assert.True(result);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    [Trait("Feature", "ProjectSecurity")]
+    public async Task IsSystemAdminAsync_SuperAdminConfiguradoInactivo_RetornaFalse()
+    {
+        // Arrange
+        var dbName = nameof(IsSystemAdminAsync_SuperAdminConfiguradoInactivo_RetornaFalse);
+        await using var context = CreateInMemoryContext(dbName);
+
+        context.Users.Add(new User
+        {
+            IdUsuario = 56,
+            IdSigafi = "1700000098",
+            Nombre = "SuperAdmin Inactivo Ejemplo",
+            Administrador = false,
+            Activo = false
+        });
+        await context.SaveChangesAsync();
+
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new System.Collections.Generic.Dictionary<string, string?>
+            {
+                ["Security:SuperAdminCedula"] = "1700000098"
+            })
+            .Build();
+        var mockQuery = new Mock<IProjectQueryService>();
+        var sut = new ProjectSecurityService(context, mockQuery.Object, config);
+
+        // Act
+        var result = await sut.IsSystemAdminAsync("1700000098");
 
         // Assert
         Assert.False(result);

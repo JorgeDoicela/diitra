@@ -43,7 +43,6 @@ namespace diitra_infrastructure.Research.Subservices
             foreach (var proyecto in proyectosEnRevision)
             {
                 var revisiones = await _context.Set<InvRevisionesPares>()
-                    .Include(r => r.Detalles)
                     .Where(r => r.IdProyecto == proyecto.IdProyecto)
                     .ToListAsync();
 
@@ -172,7 +171,6 @@ namespace diitra_infrastructure.Research.Subservices
             if (proyecto == null) return null;
 
             var revisiones = await _context.Set<InvRevisionesPares>()
-                .Include(r => r.Detalles)
                 .Where(r => r.IdProyecto == proyecto.IdProyecto)
                 .ToListAsync();
 

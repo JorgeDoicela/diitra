@@ -19,10 +19,10 @@ export const USER_TYPES = [
 ];
 
 export const ROLE_OPTIONS = [
-    { value: 'DIITRA_DOCENTE', label: 'Docentes Investigadores' },
-    { value: 'DIITRA_ADMIN', label: 'Administradores DIITRA' },
-    { value: 'DIITRA_REVISOR_EXTERNO', label: 'Árbitros Externos' },
-    { value: 'DIITRA_ESTUDIANTE', label: 'Semilleristas (Estudiantes)' }
+    { value: 'diitra_docente', label: 'Docentes Investigadores' },
+    { value: 'diitra_admin', label: 'Administradores DIITRA' },
+    { value: 'diitra_revisor_externo', label: 'Árbitros Externos' },
+    { value: 'diitra_estudiante', label: 'Semilleristas (Estudiantes)' }
 ];
 
 export const TYPE_BADGE: Record<string, string> = {

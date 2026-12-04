@@ -13,7 +13,7 @@ namespace diitra_infrastructure.Research.Subservices
 {
     public class ProjectWizardCoreSubservice : IProjectWizardCoreSubservice
     {
-        private static readonly string[] OversightRoleCodes = { "DIITRA_ADMIN" };
+        private static readonly string[] OversightRoleCodes = { diitra_domain.Identity.Enums.RbacRoles.Admin };
         private readonly DiitraContext _context;
         private readonly IAuditService _auditService;
         private readonly ILogger<ProjectWizardCoreSubservice> _logger;
@@ -209,11 +209,7 @@ namespace diitra_infrastructure.Research.Subservices
                 .Include(p => p.InvObjetivosProyecto)
                 .Include(p => p.InvPresupuestoItems)
                 .Include(p => p.InvCronogramas)
-                .Include(p => p.InvBibliografiasProyecto)
-                .Include(p => p.InvImpactosProyecto)
                 .Include(p => p.InvProductos)
-                .Include(p => p.MatrizMarcoLogico)
-                .Include(p => p.InvRecursosDisponibles)
                 .FirstOrDefaultAsync(p => p.Uuid == uuid);
 
             if (project == null)
@@ -240,11 +236,7 @@ namespace diitra_infrastructure.Research.Subservices
                 _context.InvPresupuestoItems.RemoveRange(project.InvPresupuestoItems);
 
                 _context.InvCronogramas.RemoveRange(project.InvCronogramas);
-                _context.InvBibliografiasProyecto.RemoveRange(project.InvBibliografiasProyecto);
-                _context.InvImpactosProyecto.RemoveRange(project.InvImpactosProyecto);
                 _context.InvProductos.RemoveRange(project.InvProductos);
-                _context.InvProyectosMml.RemoveRange(project.MatrizMarcoLogico);
-                _context.InvRecursosDisponibles.RemoveRange(project.InvRecursosDisponibles);
 
                 var trazabilidadLogs = await _context.InvTrazabilidadProyectos
                     .Where(t => t.IdProyecto == project.IdProyecto)
@@ -312,14 +304,13 @@ namespace diitra_infrastructure.Research.Subservices
 
         public async Task<bool> IsOversightUserAsync(int idUsuario)
         {
-            if (await _context.Users.AsNoTracking().AnyAsync(u => u.IdUsuario == idUsuario && u.Administrador))
-            {
-                return true;
-            }
-
             return await _context.UserRoles.AsNoTracking()
                 .AnyAsync(ur => ur.IdUsuario == idUsuario
+                    && ur.User != null
+                    && ur.User.Activo
                     && (ur.EsActivo ?? true)
+                    && ur.Role != null
+                    && (ur.Role.EsActivo ?? true)
                     && OversightRoleCodes.Contains(ur.Role.CodigoRol));
         }
     }

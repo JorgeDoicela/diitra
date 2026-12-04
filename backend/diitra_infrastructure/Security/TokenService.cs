@@ -42,8 +42,10 @@ public class TokenService : ITokenService
 
         foreach (var roleCode in user.RoleCodes)
         {
-            claims.Add(new Claim(ClaimTypes.Role, roleCode));
-            claims.Add(new Claim("roles", roleCode));
+            var normalizedRole = diitra_domain.Identity.Enums.RbacRoles.NormalizeCode(roleCode);
+            if (string.IsNullOrEmpty(normalizedRole)) continue;
+            claims.Add(new Claim(ClaimTypes.Role, normalizedRole));
+            claims.Add(new Claim("roles", normalizedRole));
         }
         foreach (var permission in user.Permissions)
         {

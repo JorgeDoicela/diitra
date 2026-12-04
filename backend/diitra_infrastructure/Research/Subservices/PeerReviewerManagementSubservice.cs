@@ -59,7 +59,13 @@ namespace diitra_infrastructure.Research.Subservices
             if (soloExternos || !soloExternos)
             {
                 var usuariosQuery = _context.Users
-                    .Where(u => u.TablaSigafi == "otros" && _context.UserRoles.Any(ur => ur.IdUsuario == u.IdUsuario && ur.Role.CodigoRol == "DIITRA_REVISOR_EXTERNO"));
+                    .Where(u => u.Activo
+                             && u.TablaSigafi == "otros"
+                             && _context.UserRoles.Any(ur =>
+                                 ur.IdUsuario == u.IdUsuario
+                                 && (ur.EsActivo ?? true)
+                                 && (ur.Role.EsActivo ?? true)
+                                 && ur.Role.CodigoRol.ToLower() == diitra_domain.Identity.Enums.RbacRoles.RevisorExterno));
 
                 if (!string.IsNullOrEmpty(queryNorm))
                 {
@@ -129,8 +135,8 @@ namespace diitra_infrastructure.Research.Subservices
 
                 var periodId = currentPeriod?.IdPeriodo;
 
-                var researchSubcatId = await _context.SubcategoriasActividades
-                    .Where(s => s.Subcategoria == "INVESTIGACION")
+                var researchSubcatId = await _context.SubcategoriasActividades.AsNoTracking()
+                    .Where(s => s.Subcategoria != null && (s.Subcategoria.ToLower().Contains("investiga") || s.Subcategoria.ToLower().Contains("i+d")))
                     .Select(s => s.IdSubcategoria)
                     .FirstOrDefaultAsync();
                 if (researchSubcatId == 0) researchSubcatId = 7;
@@ -297,10 +303,10 @@ namespace diitra_infrastructure.Research.Subservices
             _context.Set<InvUsuarioMetadata>().Add(metadata);
             await _context.SaveChangesAsync();
 
-            var role = await _context.Roles.FirstOrDefaultAsync(r => r.CodigoRol == "DIITRA_REVISOR_EXTERNO");
+            var role = await _context.Roles.FirstOrDefaultAsync(r => r.CodigoRol.ToLower() == diitra_domain.Identity.Enums.RbacRoles.RevisorExterno);
             if (role == null)
             {
-                role = new Role { CodigoRol = "DIITRA_REVISOR_EXTERNO", Nombre = "Revisor Externo DIITRA", EsActivo = true };
+                role = new Role { CodigoRol = diitra_domain.Identity.Enums.RbacRoles.RevisorExterno, Nombre = diitra_domain.Identity.Enums.RbacRoles.GetDisplayName(diitra_domain.Identity.Enums.RbacRoles.RevisorExterno), EsActivo = true };
                 _context.Roles.Add(role);
                 await _context.SaveChangesAsync();
             }
