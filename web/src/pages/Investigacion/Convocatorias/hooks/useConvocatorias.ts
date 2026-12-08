@@ -718,6 +718,25 @@ export const useConvocatorias = () => {
         }
     };
 
+    const handleUpdateTipoConvocatoria = async (id: number, nombre: string): Promise<Catalogo | null> => {
+        const cleanName = nombre.trim();
+        if (!cleanName) return null;
+        try {
+            const response = await api.put(`/Convocatorias/catalogos/tipos/${id}`, { nombre: cleanName });
+            const updated: Catalogo = {
+                id: Number(response.data?.id ?? id),
+                nombre: String(response.data?.nombre || cleanName)
+            };
+            setTiposConv(prev => prev.map(t => (t.id === id ? updated : t)));
+            addToast('Tipo actualizado', `Se actualizó el tipo a "${updated.nombre}".`, 'success');
+            return updated;
+        } catch (error: any) {
+            const msg = error?.response?.data?.message || 'No se pudo actualizar el tipo de convocatoria.';
+            addToast('Error al actualizar tipo', msg, 'error');
+            return null;
+        }
+    };
+
     const handleDeleteTipoConvocatoria = async (id: number): Promise<boolean> => {
         try {
             await api.delete(`/Convocatorias/catalogos/tipos/${id}`);
@@ -777,6 +796,7 @@ export const useConvocatorias = () => {
         handleClosePublishDrawer,
         handlePublishSuccess,
         handleCreateTipoConvocatoria,
+        handleUpdateTipoConvocatoria,
         handleDeleteTipoConvocatoria,
         resetForm
     };

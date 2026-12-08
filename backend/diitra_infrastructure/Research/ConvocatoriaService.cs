@@ -788,6 +788,39 @@ public class ConvocatoriaService : IConvocatoriaService
         };
     }
 
+    public async Task<TipoConvocatoriaDto?> UpdateCatalogoTipoAsync(int id, CreateTipoConvocatoriaDto dto)
+    {
+        var entity = await _context.InvTiposConvocatoria.FirstOrDefaultAsync(t => t.IdTipoConvocatoria == id);
+        if (entity == null) return null;
+
+        var nombre = dto.Nombre?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(nombre))
+            throw new InvalidOperationException("El nombre del tipo de convocatoria es obligatorio.");
+
+        var nombreLower = nombre.ToLower();
+        var duplicate = await _context.InvTiposConvocatoria
+            .AsNoTracking()
+            .AnyAsync(t => t.IdTipoConvocatoria != id && t.Nombre.ToLower() == nombreLower);
+
+        if (duplicate)
+            throw new InvalidOperationException("Ya existe un tipo de convocatoria con ese nombre.");
+
+        entity.Nombre = nombre;
+        if (dto.Descripcion != null)
+        {
+            entity.Descripcion = string.IsNullOrWhiteSpace(dto.Descripcion) ? null : dto.Descripcion.Trim();
+        }
+
+        await _context.SaveChangesAsync();
+
+        return new TipoConvocatoriaDto
+        {
+            Id = entity.IdTipoConvocatoria,
+            Nombre = entity.Nombre,
+            Descripcion = entity.Descripcion
+        };
+    }
+
     public async Task<bool> DeleteCatalogoTipoAsync(int id)
     {
         var entity = await _context.InvTiposConvocatoria.FirstOrDefaultAsync(t => t.IdTipoConvocatoria == id);

@@ -1,6 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Save, FileText, Pencil, Plus, Trash2, Loader2 } from 'lucide-react';
+import { X, Save, FileText, Pencil, Plus, Trash2, Loader2, Check } from 'lucide-react';
 import { GeistSelect } from '../../../../components/Common/GeistSelect';
 import { GeistDatePicker } from '../../../../components/Common/GeistDatePicker';
 import { useAuth } from '../../../../api/AuthContext';
@@ -64,6 +64,7 @@ interface ConvocatoriaFormModalProps {
     handleCloseModal: () => void;
     handleSave: (e: React.FormEvent) => void;
     onCreateTipo?: (nombre: string) => Promise<Catalogo | null>;
+    onUpdateTipo?: (id: number, nombre: string) => Promise<Catalogo | null>;
     onDeleteTipo?: (id: number) => Promise<boolean>;
 }
 
@@ -84,6 +85,7 @@ export const ConvocatoriaFormModal = ({
     handleCloseModal,
     handleSave,
     onCreateTipo,
+    onUpdateTipo,
     onDeleteTipo
 }: ConvocatoriaFormModalProps) => {
     const { isAdmin, isSuperAdmin } = useAuth();
@@ -91,7 +93,63 @@ export const ConvocatoriaFormModal = ({
     const [isManagingTipos, setIsManagingTipos] = useState(false);
     const [newTipoName, setNewTipoName] = useState('');
     const [isSavingTipo, setIsSavingTipo] = useState(false);
+    const [editingTipoId, setEditingTipoId] = useState<number | null>(null);
+    const [editingTipoName, setEditingTipoName] = useState('');
+    const [isUpdatingTipo, setIsUpdatingTipo] = useState(false);
     const [deletingTipoId, setDeletingTipoId] = useState<number | null>(null);
+    const [tiposPopoverPos, setTiposPopoverPos] = useState<{ top: number; left: number; width: number } | null>(null);
+    const tiposContainerRef = useRef<HTMLDivElement>(null);
+    const tiposPopoverRef = useRef<HTMLDivElement>(null);
+
+    useLayoutEffect(() => {
+        if (!isManagingTipos) {
+            setTiposPopoverPos(null);
+            return;
+        }
+
+        const updatePosition = () => {
+            if (!tiposContainerRef.current) return;
+            const rect = tiposContainerRef.current.getBoundingClientRect();
+            const width = Math.min(Math.max(rect.width, 460), window.innerWidth - 24);
+            const left = Math.max(12, Math.min(rect.right - width, window.innerWidth - width - 12));
+            const top = Math.max(12, Math.min(rect.bottom + 8, window.innerHeight - 460));
+            setTiposPopoverPos({
+                top,
+                left,
+                width
+            });
+        };
+
+        const handleClickOutside = (event: MouseEvent) => {
+            const target = event.target as Node;
+            if (
+                tiposContainerRef.current?.contains(target) ||
+                tiposPopoverRef.current?.contains(target)
+            ) {
+                return;
+            }
+            setIsManagingTipos(false);
+        };
+
+        const handleEscape = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') {
+                setIsManagingTipos(false);
+            }
+        };
+
+        updatePosition();
+        window.addEventListener('resize', updatePosition);
+        window.addEventListener('scroll', updatePosition, true);
+        document.addEventListener('mousedown', handleClickOutside);
+        document.addEventListener('keydown', handleEscape);
+
+        return () => {
+            window.removeEventListener('resize', updatePosition);
+            window.removeEventListener('scroll', updatePosition, true);
+            document.removeEventListener('mousedown', handleClickOutside);
+            document.removeEventListener('keydown', handleEscape);
+        };
+    }, [isManagingTipos]);
 
     if (!showModal) return null;
 
@@ -112,6 +170,29 @@ export const ConvocatoriaFormModal = ({
         setDeletingTipoId(id);
         await onDeleteTipo(id);
         setDeletingTipoId(null);
+    };
+
+    const handleStartEditTipo = (tipo: Catalogo) => {
+        setEditingTipoId(tipo.id);
+        setEditingTipoName(tipo.nombre);
+    };
+
+    const handleCancelEditTipo = () => {
+        setEditingTipoId(null);
+        setEditingTipoName('');
+    };
+
+    const handleSaveEditTipo = async () => {
+        if (!onUpdateTipo || editingTipoId === null || isUpdatingTipo) return;
+        const clean = editingTipoName.trim();
+        if (!clean) return;
+        setIsUpdatingTipo(true);
+        const updated = await onUpdateTipo(editingTipoId, clean);
+        if (updated) {
+            setEditingTipoId(null);
+            setEditingTipoName('');
+        }
+        setIsUpdatingTipo(false);
     };
 
     const handleDiscardDraftAction = () => {
@@ -230,7 +311,7 @@ export const ConvocatoriaFormModal = ({
                                 onChange={val => setFormData(prev => ({ ...prev, id_periodo: String(val) }))}
                             />
                         </div>
-                        <div className="space-y-2">
+                        <div ref={tiposContainerRef} className="space-y-2 relative">
                             <div className="flex items-center justify-between">
                                 <label className="text-[10px] font-bold text-text-dim uppercase tracking-widest ml-1">Tipo de Convocatoria</label>
                                 {canManageTipos && (
@@ -259,8 +340,31 @@ export const ConvocatoriaFormModal = ({
                                 placeholder="Seleccionar Tipo de Convocatoria..."
                                 onChange={val => setFormData(prev => ({ ...prev, id_tipo_convocatoria: val ? Number(val) : undefined }))}
                             />
-                            {canManageTipos && isManagingTipos && (
-                                <div className="border border-border-thin bg-surface/60 rounded-xl p-3 space-y-2.5 animate-fade-in">
+                            {canManageTipos && isManagingTipos && tiposPopoverPos && createPortal(
+                                <div
+                                    ref={tiposPopoverRef}
+                                    style={{
+                                        position: 'fixed',
+                                        top: tiposPopoverPos.top,
+                                        left: tiposPopoverPos.left,
+                                        width: tiposPopoverPos.width,
+                                        maxHeight: 'calc(100vh - 24px)'
+                                    }}
+                                    className="z-[10002] border border-border-thin bg-bg-deep rounded-xl shadow-2xl p-5 space-y-4 flex flex-col animate-fade-in"
+                                >
+                                    <div className="flex items-center justify-between border-b border-border-thin pb-2">
+                                        <span className="text-[10px] font-bold text-text-dim uppercase tracking-widest">
+                                            Gestionar Tipos
+                                        </span>
+                                        <button
+                                            type="button"
+                                            onClick={() => setIsManagingTipos(false)}
+                                            className="p-1 text-text-dim hover:text-text-main rounded hover:bg-surface-hover transition-colors cursor-pointer"
+                                            aria-label="Cerrar gestor de tipos"
+                                        >
+                                            <X size={13} />
+                                        </button>
+                                    </div>
                                     <div className="flex items-center gap-2">
                                         <input
                                             type="text"
@@ -273,43 +377,108 @@ export const ConvocatoriaFormModal = ({
                                                 }
                                             }}
                                             placeholder="Nuevo tipo de convocatoria..."
-                                            className="input-vercel !py-1.5 text-xs flex-1"
+                                            className="input-vercel !py-2 text-xs flex-1 min-w-0"
                                             disabled={isSavingTipo}
+                                            autoFocus
                                         />
                                         <button
                                             type="button"
                                             onClick={handleAddTipo}
                                             disabled={isSavingTipo || !newTipoName.trim()}
-                                            className="btn-vercel-primary !px-2.5 !py-1.5 text-xs inline-flex items-center gap-1 shrink-0 disabled:opacity-50"
+                                            className="btn-vercel-primary !px-3.5 !py-2 text-xs inline-flex items-center gap-1.5 shrink-0 disabled:opacity-50"
                                             title="Añadir tipo de convocatoria"
                                         >
-                                            {isSavingTipo ? <Loader2 size={12} className="animate-spin" /> : <Plus size={12} />}
+                                            {isSavingTipo ? <Loader2 size={13} className="animate-spin" /> : <Plus size={13} />}
                                             <span>Añadir</span>
                                         </button>
                                     </div>
-                                    <div className="max-h-36 overflow-y-auto custom-scrollbar divide-y divide-border-thin">
-                                        {tiposConv.map(tipo => (
-                                            <div key={tipo.id} className="flex items-center justify-between gap-2 py-1.5 text-xs">
-                                                <span className="text-text-main truncate">{tipo.nombre}</span>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => handleRemoveTipo(tipo.id)}
-                                                    disabled={deletingTipoId === tipo.id}
-                                                    className="p-1 text-text-dim hover:text-error rounded hover:bg-surface-hover transition-colors cursor-pointer disabled:opacity-50 shrink-0"
-                                                    title={`Quitar "${tipo.nombre}"`}
-                                                    aria-label={`Quitar tipo ${tipo.nombre}`}
-                                                >
-                                                    {deletingTipoId === tipo.id
-                                                        ? <Loader2 size={12} className="animate-spin" />
-                                                        : <Trash2 size={12} />}
-                                                </button>
-                                            </div>
-                                        ))}
+                                    <div className="min-h-[260px] max-h-[min(420px,60vh)] overflow-y-auto custom-scrollbar divide-y divide-border-thin pr-1">
+                                        {tiposConv.map(tipo => {
+                                            const isRowEditing = editingTipoId === tipo.id;
+                                            return (
+                                                <div key={tipo.id} className="flex items-center justify-between gap-2 py-2.5 text-xs">
+                                                    {isRowEditing ? (
+                                                        <>
+                                                            <input
+                                                                type="text"
+                                                                value={editingTipoName}
+                                                                onChange={e => setEditingTipoName(e.target.value)}
+                                                                onKeyDown={e => {
+                                                                    if (e.key === 'Enter') {
+                                                                        e.preventDefault();
+                                                                        handleSaveEditTipo();
+                                                                    } else if (e.key === 'Escape') {
+                                                                        e.stopPropagation();
+                                                                        handleCancelEditTipo();
+                                                                    }
+                                                                }}
+                                                                className="input-vercel !py-1 text-xs flex-1 min-w-0"
+                                                                disabled={isUpdatingTipo}
+                                                                autoFocus
+                                                            />
+                                                            <div className="flex items-center gap-1 shrink-0">
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={handleSaveEditTipo}
+                                                                    disabled={isUpdatingTipo || !editingTipoName.trim()}
+                                                                    className="p-1.5 text-success hover:bg-surface-hover rounded transition-colors cursor-pointer disabled:opacity-50"
+                                                                    title="Guardar cambios"
+                                                                    aria-label={`Guardar tipo ${tipo.nombre}`}
+                                                                >
+                                                                    {isUpdatingTipo ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} />}
+                                                                </button>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={handleCancelEditTipo}
+                                                                    disabled={isUpdatingTipo}
+                                                                    className="p-1.5 text-text-dim hover:text-text-main hover:bg-surface-hover rounded transition-colors cursor-pointer disabled:opacity-50"
+                                                                    title="Cancelar edición"
+                                                                    aria-label="Cancelar edición de tipo"
+                                                                >
+                                                                    <X size={13} />
+                                                                </button>
+                                                            </div>
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            <span className="text-text-main truncate flex-1">{tipo.nombre}</span>
+                                                            <div className="flex items-center gap-1 shrink-0">
+                                                                {onUpdateTipo && (
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => handleStartEditTipo(tipo)}
+                                                                        disabled={deletingTipoId === tipo.id}
+                                                                        className="p-1.5 text-text-dim hover:text-text-main rounded hover:bg-surface-hover transition-colors cursor-pointer disabled:opacity-50"
+                                                                        title={`Editar "${tipo.nombre}"`}
+                                                                        aria-label={`Editar tipo ${tipo.nombre}`}
+                                                                    >
+                                                                        <Pencil size={12} />
+                                                                    </button>
+                                                                )}
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => handleRemoveTipo(tipo.id)}
+                                                                    disabled={deletingTipoId === tipo.id}
+                                                                    className="p-1.5 text-text-dim hover:text-error rounded hover:bg-surface-hover transition-colors cursor-pointer disabled:opacity-50"
+                                                                    title={`Quitar "${tipo.nombre}"`}
+                                                                    aria-label={`Quitar tipo ${tipo.nombre}`}
+                                                                >
+                                                                    {deletingTipoId === tipo.id
+                                                                        ? <Loader2 size={12} className="animate-spin" />
+                                                                        : <Trash2 size={12} />}
+                                                                </button>
+                                                            </div>
+                                                        </>
+                                                    )}
+                                                </div>
+                                            );
+                                        })}
                                         {tiposConv.length === 0 && (
-                                            <p className="text-[11px] text-text-dim py-2 text-center">No hay tipos registrados.</p>
+                                            <p className="text-[11px] text-text-dim py-3 text-center">No hay tipos registrados.</p>
                                         )}
                                     </div>
-                                </div>
+                                </div>,
+                                document.body
                             )}
                         </div>
                     </div>

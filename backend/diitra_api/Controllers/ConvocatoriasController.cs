@@ -62,6 +62,22 @@ public class ConvocatoriasController : ControllerBase
         }
     }
 
+    [HttpPut("catalogos/tipos/{id:int}")]
+    [Authorize(Roles = diitra_domain.Identity.Enums.RbacRoles.AdminRoles)]
+    public async Task<IActionResult> UpdateCatalogoTipo(int id, [FromBody] CreateTipoConvocatoriaDto dto)
+    {
+        try
+        {
+            var updated = await _convocatoriaService.UpdateCatalogoTipoAsync(id, dto);
+            if (updated == null) return NotFound();
+            return Ok(updated);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
     [HttpDelete("catalogos/tipos/{id:int}")]
     [Authorize(Roles = diitra_domain.Identity.Enums.RbacRoles.AdminRoles)]
     public async Task<IActionResult> DeleteCatalogoTipo(int id)
