@@ -698,6 +698,42 @@ export const useConvocatorias = () => {
         fetchConvocatorias();
     };
 
+    const handleCreateTipoConvocatoria = async (nombre: string): Promise<Catalogo | null> => {
+        const cleanName = nombre.trim();
+        if (!cleanName) return null;
+        try {
+            const response = await api.post('/Convocatorias/catalogos/tipos', { nombre: cleanName });
+            const created: Catalogo = {
+                id: Number(response.data?.id),
+                nombre: String(response.data?.nombre || cleanName)
+            };
+            setTiposConv(prev => [...prev, created]);
+            setFormData(prev => ({ ...prev, id_tipo_convocatoria: created.id }));
+            addToast('Tipo añadido', `Se agregó "${created.nombre}" al catálogo de tipos.`, 'success');
+            return created;
+        } catch (error: any) {
+            const msg = error?.response?.data?.message || 'No se pudo añadir el tipo de convocatoria.';
+            addToast('Error al añadir tipo', msg, 'error');
+            return null;
+        }
+    };
+
+    const handleDeleteTipoConvocatoria = async (id: number): Promise<boolean> => {
+        try {
+            await api.delete(`/Convocatorias/catalogos/tipos/${id}`);
+            setTiposConv(prev => prev.filter(t => t.id !== id));
+            setFormData(prev => (
+                prev.id_tipo_convocatoria === id ? { ...prev, id_tipo_convocatoria: undefined } : prev
+            ));
+            addToast('Tipo eliminado', 'El tipo de convocatoria fue eliminado del catálogo.', 'success');
+            return true;
+        } catch (error: any) {
+            const msg = error?.response?.data?.message || 'No se pudo eliminar el tipo de convocatoria.';
+            addToast('No se pudo eliminar', msg, 'error');
+            return false;
+        }
+    };
+
     const convocatoriasAbiertas = convocatorias.filter(c => c.estado === 'Abierta').length;
     const proximasACerrar = getProximasACerrar(convocatorias);
 
@@ -740,6 +776,8 @@ export const useConvocatorias = () => {
         handleOpenPublishDrawer,
         handleClosePublishDrawer,
         handlePublishSuccess,
+        handleCreateTipoConvocatoria,
+        handleDeleteTipoConvocatoria,
         resetForm
     };
 };

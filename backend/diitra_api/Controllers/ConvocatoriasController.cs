@@ -47,6 +47,37 @@ public class ConvocatoriasController : ControllerBase
         return Ok(result);
     }
 
+    [HttpPost("catalogos/tipos")]
+    [Authorize(Roles = diitra_domain.Identity.Enums.RbacRoles.AdminRoles)]
+    public async Task<IActionResult> CreateCatalogoTipo([FromBody] CreateTipoConvocatoriaDto dto)
+    {
+        try
+        {
+            var created = await _convocatoriaService.CreateCatalogoTipoAsync(dto);
+            return Created($"/api/Convocatorias/catalogos/tipos/{created.Id}", created);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    [HttpDelete("catalogos/tipos/{id:int}")]
+    [Authorize(Roles = diitra_domain.Identity.Enums.RbacRoles.AdminRoles)]
+    public async Task<IActionResult> DeleteCatalogoTipo(int id)
+    {
+        try
+        {
+            var deleted = await _convocatoriaService.DeleteCatalogoTipoAsync(id);
+            if (!deleted) return NotFound();
+            return Ok(new { message = "Tipo de convocatoria eliminado" });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
     [HttpGet("catalogos/rubricas")]
     public async Task<IActionResult> GetCatalogosRubricas()
     {

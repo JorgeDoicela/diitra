@@ -104,13 +104,15 @@ export const useAnalyticsData = (period: string, carrera: string) => {
         // 5. CACES compliance indicators
         const cacesIndicators = calculateCacesIndicators(filteredProjects, stats);
 
-        // 6. Lista dinámica de periodos disponibles en la BD
-        const dbPeriods = Array.from(new Set(
+        // 6. Lista dinámica de periodos disponibles en la BD (máximo 3 más recientes)
+        const dbPeriods = (Array.from(new Set(
             projects.map(p => {
                 const match = p.convocatoriaTitulo?.match(/\d{4}-(?:I|II)/i);
                 return match ? match[0].toUpperCase() : p.convocatoriaTitulo;
             }).filter(Boolean)
-        )) as string[];
+        )) as string[])
+            .sort((a, b) => b.localeCompare(a))
+            .slice(0, 3);
 
         // 7. Lista dinámica de carreras que tienen proyectos en la BD
         const dbCareers = Array.from(new Set(

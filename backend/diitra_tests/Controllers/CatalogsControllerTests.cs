@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Collections.Generic;
@@ -61,5 +61,30 @@ public class CatalogsControllerTests
         var periodo = await context.Periodos.FirstOrDefaultAsync(p => p.IdPeriodo == "2026-REGULAR");
         Assert.NotNull(periodo);
         Assert.Equal("Periodo Ordinario", periodo!.Detalle);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    [Trait("Feature", "Catalogos")]
+    public async Task PeriodosAcademicos_LimitaAMaximoTresPeriodosRecientes()
+    {
+        var dbName = nameof(PeriodosAcademicos_LimitaAMaximoTresPeriodosRecientes);
+        await using var context = CreateInMemoryContext(dbName);
+
+        context.Periodos.AddRange(
+            new Periodo { IdPeriodo = "2023-1", Detalle = "2023-I", EsInstituto = 1 },
+            new Periodo { IdPeriodo = "2024-1", Detalle = "2024-I", EsInstituto = 1 },
+            new Periodo { IdPeriodo = "2025-1", Detalle = "2025-I", EsInstituto = 1 },
+            new Periodo { IdPeriodo = "2026-1", Detalle = "2026-I", EsInstituto = 1 }
+        );
+        await context.SaveChangesAsync();
+
+        var controller = new diitra_api.Controllers.CatalogsController(context);
+        var result = await controller.GetPeriodos() as Microsoft.AspNetCore.Mvc.OkObjectResult;
+
+        Assert.NotNull(result);
+        var periodos = Assert.IsAssignableFrom<IEnumerable<Periodo>>(result!.Value).ToList();
+        Assert.Equal(3, periodos.Count);
+        Assert.Equal(new[] { "2026-1", "2025-1", "2024-1" }, periodos.Select(p => p.IdPeriodo).ToArray());
     }
 }

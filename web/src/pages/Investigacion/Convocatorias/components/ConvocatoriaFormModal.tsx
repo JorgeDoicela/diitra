@@ -1,8 +1,9 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Save, FileText } from 'lucide-react';
+import { X, Save, FileText, Pencil, Plus, Trash2, Loader2 } from 'lucide-react';
 import { GeistSelect } from '../../../../components/Common/GeistSelect';
 import { GeistDatePicker } from '../../../../components/Common/GeistDatePicker';
+import { useAuth } from '../../../../api/AuthContext';
 import type { Periodo, Catalogo, Convocatoria } from '../types';
 
 const toDisplayDate = (val?: string) => {
@@ -62,6 +63,8 @@ interface ConvocatoriaFormModalProps {
     convocatorias: Convocatoria[];
     handleCloseModal: () => void;
     handleSave: (e: React.FormEvent) => void;
+    onCreateTipo?: (nombre: string) => Promise<Catalogo | null>;
+    onDeleteTipo?: (id: number) => Promise<boolean>;
 }
 
 export const ConvocatoriaFormModal = ({
@@ -79,9 +82,37 @@ export const ConvocatoriaFormModal = ({
     selectedUuid,
     convocatorias,
     handleCloseModal,
-    handleSave
+    handleSave,
+    onCreateTipo,
+    onDeleteTipo
 }: ConvocatoriaFormModalProps) => {
+    const { isAdmin, isSuperAdmin } = useAuth();
+    const canManageTipos = (isAdmin || isSuperAdmin) && Boolean(onCreateTipo && onDeleteTipo);
+    const [isManagingTipos, setIsManagingTipos] = useState(false);
+    const [newTipoName, setNewTipoName] = useState('');
+    const [isSavingTipo, setIsSavingTipo] = useState(false);
+    const [deletingTipoId, setDeletingTipoId] = useState<number | null>(null);
+
     if (!showModal) return null;
+
+    const handleAddTipo = async () => {
+        if (!onCreateTipo || isSavingTipo) return;
+        const clean = newTipoName.trim();
+        if (!clean) return;
+        setIsSavingTipo(true);
+        const created = await onCreateTipo(clean);
+        if (created) {
+            setNewTipoName('');
+        }
+        setIsSavingTipo(false);
+    };
+
+    const handleRemoveTipo = async (id: number) => {
+        if (!onDeleteTipo || deletingTipoId !== null) return;
+        setDeletingTipoId(id);
+        await onDeleteTipo(id);
+        setDeletingTipoId(null);
+    };
 
     const handleDiscardDraftAction = () => {
         if (isEditing && selectedUuid) {
@@ -191,7 +222,7 @@ export const ConvocatoriaFormModal = ({
                             <label className="text-[10px] font-bold text-text-dim uppercase tracking-widest ml-1">Periodo SIGAFI (Inicio)</label>
                             <GeistSelect
                                 value={formData.id_periodo}
-                                options={periodos.map(p => ({
+                                options={periodos.slice(0, 3).map(p => ({
                                     value: p.id_periodo,
                                     label: p.detalle
                                 }))}
@@ -200,7 +231,25 @@ export const ConvocatoriaFormModal = ({
                             />
                         </div>
                         <div className="space-y-2">
-                            <label className="text-[10px] font-bold text-text-dim uppercase tracking-widest ml-1">Tipo de Convocatoria</label>
+                            <div className="flex items-center justify-between">
+                                <label className="text-[10px] font-bold text-text-dim uppercase tracking-widest ml-1">Tipo de Convocatoria</label>
+                                {canManageTipos && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setIsManagingTipos(prev => !prev)}
+                                        className={`inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded transition-colors cursor-pointer ${
+                                            isManagingTipos
+                                                ? 'text-text-main bg-surface-hover'
+                                                : 'text-text-dim hover:text-text-main hover:bg-surface-hover'
+                                        }`}
+                                        title="Añadir o quitar tipos de convocatoria"
+                                        aria-label="Gestionar tipos de convocatoria"
+                                    >
+                                        <Pencil size={11} />
+                                        <span>{isManagingTipos ? 'Listo' : 'Editar'}</span>
+                                    </button>
+                                )}
+                            </div>
                             <GeistSelect
                                 value={formData.id_tipo_convocatoria || ''}
                                 options={tiposConv.map(t => ({
@@ -210,6 +259,58 @@ export const ConvocatoriaFormModal = ({
                                 placeholder="Seleccionar Tipo de Convocatoria..."
                                 onChange={val => setFormData(prev => ({ ...prev, id_tipo_convocatoria: val ? Number(val) : undefined }))}
                             />
+                            {canManageTipos && isManagingTipos && (
+                                <div className="border border-border-thin bg-surface/60 rounded-xl p-3 space-y-2.5 animate-fade-in">
+                                    <div className="flex items-center gap-2">
+                                        <input
+                                            type="text"
+                                            value={newTipoName}
+                                            onChange={e => setNewTipoName(e.target.value)}
+                                            onKeyDown={e => {
+                                                if (e.key === 'Enter') {
+                                                    e.preventDefault();
+                                                    handleAddTipo();
+                                                }
+                                            }}
+                                            placeholder="Nuevo tipo de convocatoria..."
+                                            className="input-vercel !py-1.5 text-xs flex-1"
+                                            disabled={isSavingTipo}
+                                        />
+                                        <button
+                                            type="button"
+                                            onClick={handleAddTipo}
+                                            disabled={isSavingTipo || !newTipoName.trim()}
+                                            className="btn-vercel-primary !px-2.5 !py-1.5 text-xs inline-flex items-center gap-1 shrink-0 disabled:opacity-50"
+                                            title="Añadir tipo de convocatoria"
+                                        >
+                                            {isSavingTipo ? <Loader2 size={12} className="animate-spin" /> : <Plus size={12} />}
+                                            <span>Añadir</span>
+                                        </button>
+                                    </div>
+                                    <div className="max-h-36 overflow-y-auto custom-scrollbar divide-y divide-border-thin">
+                                        {tiposConv.map(tipo => (
+                                            <div key={tipo.id} className="flex items-center justify-between gap-2 py-1.5 text-xs">
+                                                <span className="text-text-main truncate">{tipo.nombre}</span>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleRemoveTipo(tipo.id)}
+                                                    disabled={deletingTipoId === tipo.id}
+                                                    className="p-1 text-text-dim hover:text-error rounded hover:bg-surface-hover transition-colors cursor-pointer disabled:opacity-50 shrink-0"
+                                                    title={`Quitar "${tipo.nombre}"`}
+                                                    aria-label={`Quitar tipo ${tipo.nombre}`}
+                                                >
+                                                    {deletingTipoId === tipo.id
+                                                        ? <Loader2 size={12} className="animate-spin" />
+                                                        : <Trash2 size={12} />}
+                                                </button>
+                                            </div>
+                                        ))}
+                                        {tiposConv.length === 0 && (
+                                            <p className="text-[11px] text-text-dim py-2 text-center">No hay tipos registrados.</p>
+                                        )}
+                                    </div>
+                                </div>
+                            )}
                         </div>
                     </div>
 

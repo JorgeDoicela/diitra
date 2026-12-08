@@ -729,12 +729,16 @@ public class ConvocatoriaService : IConvocatoriaService
         return true;
     }
 
+    private const int MaxPeriodosVisibles = 3;
+
     public async Task<IEnumerable<PeriodoDto>> GetActivePeriodsAsync()
     {
         // Filtrar utilizando la columna esInstituto de la base de datos (SIGAFI Compliance)
         return await _context.Periodos
+            .AsNoTracking()
             .Where(p => p.EsInstituto == 1)
             .OrderByDescending(p => p.IdPeriodo)
+            .Take(MaxPeriodosVisibles)
             .Select(p => new PeriodoDto
             {
                 IdPeriodo = p.IdPeriodo,
@@ -747,8 +751,58 @@ public class ConvocatoriaService : IConvocatoriaService
     public async Task<IEnumerable<object>> GetCatalogosTiposAsync()
     {
         return await _context.InvTiposConvocatoria
+            .AsNoTracking()
+            .OrderBy(t => t.IdTipoConvocatoria)
             .Select(t => new { id = t.IdTipoConvocatoria, nombre = t.Nombre })
             .ToListAsync();
+    }
+
+    public async Task<TipoConvocatoriaDto> CreateCatalogoTipoAsync(CreateTipoConvocatoriaDto dto)
+    {
+        var nombre = dto.Nombre?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(nombre))
+            throw new InvalidOperationException("El nombre del tipo de convocatoria es obligatorio.");
+
+        var nombreLower = nombre.ToLower();
+        var exists = await _context.InvTiposConvocatoria
+            .AsNoTracking()
+            .AnyAsync(t => t.Nombre.ToLower() == nombreLower);
+
+        if (exists)
+            throw new InvalidOperationException("Ya existe un tipo de convocatoria con ese nombre.");
+
+        var entity = new InvTipoConvocatoria
+        {
+            Nombre = nombre,
+            Descripcion = string.IsNullOrWhiteSpace(dto.Descripcion) ? null : dto.Descripcion.Trim()
+        };
+
+        _context.InvTiposConvocatoria.Add(entity);
+        await _context.SaveChangesAsync();
+
+        return new TipoConvocatoriaDto
+        {
+            Id = entity.IdTipoConvocatoria,
+            Nombre = entity.Nombre,
+            Descripcion = entity.Descripcion
+        };
+    }
+
+    public async Task<bool> DeleteCatalogoTipoAsync(int id)
+    {
+        var entity = await _context.InvTiposConvocatoria.FirstOrDefaultAsync(t => t.IdTipoConvocatoria == id);
+        if (entity == null) return false;
+
+        var inUse = await _context.InvConvocatorias
+            .AsNoTracking()
+            .AnyAsync(c => c.IdTipoConvocatoria == id);
+
+        if (inUse)
+            throw new InvalidOperationException("No se puede eliminar este tipo porque está asignado a una o más convocatorias.");
+
+        _context.InvTiposConvocatoria.Remove(entity);
+        await _context.SaveChangesAsync();
+        return true;
     }
 
     public async Task<IEnumerable<object>> GetCatalogosRubricasAsync()

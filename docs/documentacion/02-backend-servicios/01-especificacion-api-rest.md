@@ -2,7 +2,7 @@
 
 ## 1. Visión General de la API Backend
 
-La capa de exposición web API (`diitra_api`) de DIITRA está construida sobre **ASP.NET Core 8.0**, proporcionando una interfaz RESTful para el consumo cliente por parte de la SPA React (`diitra_web`) y la aplicación móvil (`diitra_mobile`).
+La capa de exposición web API (`diitra_api`) de DIITRA está construida sobre **ASP.NET Core 8.0**, proporcionando una interfaz RESTful para el consumo cliente por parte de la SPA React (`diitra_web`).
 
 El backend está compuesto por **23 controladores especializados**, organizados en subsistemas de dominio que coordinan la ejecución de los casos de uso alojados en `diitra_application`.
 

@@ -97,6 +97,7 @@ export const GeneralSection: React.FC<GeneralSectionProps> = ({
     const showLinea = config?.showLinea !== false;
     const showTipo = config?.showTipo !== false;
     const showCaces = config?.showCaces !== false;
+    const showVinculacion = config?.showVinculacion !== false;
     const showCarrera = config?.showCarrera !== false;
     const showConvocatoria = config?.showConvocatoria !== false;
     const showFechas = config?.showFechas !== false;
@@ -533,7 +534,7 @@ export const GeneralSection: React.FC<GeneralSectionProps> = ({
     };
 
     const fieldsOrder: string[] = config?.fieldsOrder || [];
-    const defaultCoreOrder = ['showTitulo', 'showCodigo', 'showPrograma', 'showGrupo', 'showLinea', 'showTipo', 'showCaces', 'showCarrera', 'showDirector', 'showFechas'];
+    const defaultCoreOrder = ['showTitulo', 'showCodigo', 'showPrograma', 'showGrupo', 'showLinea', 'showTipo', 'showCaces', 'showVinculacion', 'showCarrera', 'showDirector', 'showFechas'];
 
     const activeOrder = fieldsOrder.length > 0
         ? fieldsOrder
@@ -788,6 +789,21 @@ export const GeneralSection: React.FC<GeneralSectionProps> = ({
                             label="Campo Detallado" 
                             onValueChange={(v, meta) => onUpdate('CampoDetallado', v, meta)}
                             className="w-full bg-bg-deep border border-border-thin rounded-lg sm:rounded-xl px-3.5 py-3 sm:px-5 sm:py-4 text-xs sm:text-sm font-bold text-text-main placeholder:text-text-dim/30 focus:border-text-main outline-none transition-all" 
+                        />
+                    </div>
+                ) : null;
+
+            case 'showVinculacion':
+                renderedCoreKeys.add('showVinculacion');
+                return showVinculacion ? (
+                    <div key="showVinculacion" className="w-full">
+                        <CoWorkField
+                            name="VinculacionSociedad"
+                            cowork={cowork}
+                            label="Vinculación con la Sociedad / Comunidad (Nombre del proyecto de vinculación, si aplica)"
+                            placeholder="[Escriba el nombre del proyecto de vinculación al que está ligado]"
+                            onValueChange={(v, meta) => onUpdate('VinculacionSociedad', v, meta)}
+                            className="w-full bg-bg-deep border border-border-thin rounded-lg sm:rounded-xl px-3.5 py-3 sm:px-5 sm:py-4 text-xs sm:text-sm font-bold text-text-main placeholder:text-text-dim/30 focus:border-text-main outline-none transition-all"
                         />
                     </div>
                 ) : null;

@@ -82,12 +82,16 @@ export const TechnicalSection: React.FC<TechnicalSectionProps> = ({
                 .map((sec: any): TechnicalSubTab => {
                     let Icon = BookOpen;
                     if (sec.fieldKey === 'DescripcionProyecto' || sec.id === 'sec_descripcion') Icon = FileText;
+                    if (sec.fieldKey === 'Problematica' || sec.id === 'sec_problematica') Icon = Info;
                     if (sec.fieldKey === 'Justificacion' || sec.id === 'sec_justificacion') Icon = CheckSquare;
                     if (sec.fieldKey === 'ObjetivoGeneral' || sec.fieldKey === 'ObjetivosEspecificos' || sec.id === 'sec_objetivo_general') Icon = Target;
                     if (sec.fieldKey === 'ObjetivosDesarrolloSostenible' || sec.id === 'sec_ods') Icon = Globe;
+                    if (sec.fieldKey === 'HipotesisSupuesto' || sec.id === 'sec_hipotesis') Icon = Layers;
+                    if (sec.fieldKey === 'Variables' || sec.id === 'sec_variables') Icon = Layers;
                     if (sec.fieldKey === 'MarcoTeorico' || sec.id === 'sec_marco_teorico') Icon = Book;
                     if (sec.fieldKey === 'Metodologia' || sec.id === 'sec_metodologia') Icon = Settings;
                     if (sec.fieldKey === 'Evaluacion' || sec.id === 'sec_evaluacion') Icon = ClipboardCheck;
+                    if (sec.fieldKey === 'ResultadosEsperados' || sec.id === 'sec_resultados_esperados') Icon = CheckSquare;
 
                     const labelText = sec.numberPrefix ? `${sec.numberPrefix} ${sec.title}` : sec.title;
                     const isGroupHeader = sec.isGroupHeader || sec.hasContent === false || sec.id === 'sec_banner_objetivos' || sec.fieldKey === 'BannerObjetivos';
@@ -110,27 +114,35 @@ export const TechnicalSection: React.FC<TechnicalSectionProps> = ({
         }
 
         const legacySubTabs: TechnicalSubTab[] = [
-            { id: 'antecedentes', fieldKey: 'Antecedentes', label: '3.1 Antecedentes', icon: BookOpen, placeholder: 'Escriba los antecedentes del proyecto...' },
-            { id: 'descripcion', fieldKey: 'DescripcionProyecto', label: '3.2 Descripción', icon: FileText, placeholder: 'Definir el propósito del proyecto...' },
-            { id: 'justificacion', fieldKey: 'Justificacion', label: '3.3 Justificación', icon: CheckSquare, placeholder: 'Escriba la justificación del proyecto...' },
-            { id: 'BannerObjetivos', fieldKey: 'BannerObjetivos', label: '3.4 Objetivos', icon: Target, placeholder: '', isGroupHeader: true, hasContent: false },
-            { id: 'ObjetivoGeneral', fieldKey: 'ObjetivoGeneral', label: 'General', icon: Target, placeholder: 'Formular el objetivo general...', parentId: 'BannerObjetivos', hasContent: true },
-            { id: 'ObjetivosEspecificos', fieldKey: 'ObjetivosEspecificos', label: 'Específicos', icon: Target, placeholder: 'Escriba los objetivos específicos...', parentId: 'BannerObjetivos', hasContent: true },
-            { id: 'ods', fieldKey: 'ObjetivosDesarrolloSostenible', label: '3.5 ODS (Alineación)', icon: Globe, placeholder: 'Ejes y ODS Vinculados...' },
-            { id: 'marco_teorico', fieldKey: 'MarcoTeorico', label: '3.6 Marco Teórico', icon: Book, placeholder: 'Escriba el fundamento teórico...' },
-            { id: 'metodologia', fieldKey: 'Metodologia', label: '3.7 Metodología', icon: Settings, placeholder: 'Describa la metodología...' },
-            { id: 'evaluacion', fieldKey: 'Evaluacion', label: '3.8 Evaluación', icon: ClipboardCheck, placeholder: 'Escriba los criterios de evaluación...' }
+            { id: 'descripcion', fieldKey: 'DescripcionProyecto', label: 'Descripción de la propuesta', icon: FileText, placeholder: 'Definir el propósito del proyecto y delimitar el alcance (mínimo 1 párrafo de 8 a 12 líneas)...' },
+            { id: 'problematica', fieldKey: 'Problematica', label: 'Problemática', icon: Info, placeholder: 'Identificar y analizar estudios previos, datos y magnitud del problema (mínimo 2 párrafos de 8 a 12 líneas, APA 7)...' },
+            { id: 'antecedentes', fieldKey: 'Antecedentes', label: 'Antecedentes', icon: BookOpen, placeholder: 'Identificar y analizar estudios previos y casos similares (mínimo 2 párrafos de 8 a 12 líneas, APA 7)...' },
+            { id: 'justificacion', fieldKey: 'Justificacion', label: 'Justificación', icon: CheckSquare, placeholder: 'Argumentar la importancia y pertinencia del proyecto (2 párrafos de 5 a 9 líneas, APA 7)...' },
+            { id: 'BannerObjetivos', fieldKey: 'BannerObjetivos', label: 'Objetivos', icon: Target, placeholder: '', isGroupHeader: true, hasContent: false },
+            { id: 'ObjetivoGeneral', fieldKey: 'ObjetivoGeneral', label: 'General', icon: Target, placeholder: 'Formular el objetivo general S.M.A.R.T....', parentId: 'BannerObjetivos', hasContent: true },
+            { id: 'ObjetivosEspecificos', fieldKey: 'ObjetivosEspecificos', label: 'Específicos', icon: Target, placeholder: 'Formular objetivos específicos con indicadores, metas y actividades...', parentId: 'BannerObjetivos', hasContent: true },
+            { id: 'ods', fieldKey: 'ObjetivosDesarrolloSostenible', label: 'ODS (Alineación)', icon: Globe, placeholder: 'Ejes y ODS vinculados...' },
+            { id: 'hipotesis', fieldKey: 'HipotesisSupuesto', label: 'Hipótesis / Supuesto', icon: Layers, placeholder: 'Hipótesis (si es cuantitativo) o Supuesto / categorías de análisis (si es cualitativo)...' },
+            { id: 'variables', fieldKey: 'Variables', label: 'Variables', icon: Layers, placeholder: 'Variable independiente y variable dependiente...' },
+            { id: 'marco_teorico', fieldKey: 'MarcoTeorico', label: 'Marco Teórico', icon: Book, placeholder: 'Fundamento teórico (máximo 2 páginas, normas APA 7)...' },
+            { id: 'metodologia', fieldKey: 'Metodologia', label: 'Metodología', icon: Settings, placeholder: 'Enfoque, población, muestra, contexto, procedimientos (mín. 3 párrafos de 5 líneas) y recursos/tiempo (mín. 2 párrafos de 5 líneas)...' },
+            { id: 'evaluacion', fieldKey: 'Evaluacion', label: 'Evaluación', icon: ClipboardCheck, placeholder: 'Criterios, indicadores, métodos e instrumentos de evaluación (mín. 2 párrafos de 5 líneas)...' },
+            { id: 'resultados_esperados', fieldKey: 'ResultadosEsperados', label: 'Resultados Esperados', icon: CheckSquare, placeholder: 'Productos, efectos o logros esperados al finalizar el proyecto...' }
         ];
 
         return legacySubTabs.filter(tab => {
-            if (tab.id === 'antecedentes') return config?.showAntecedentes !== false;
             if (tab.id === 'descripcion') return config?.showDescripcionProyecto !== false;
+            if (tab.id === 'problematica') return config?.showProblematica !== false;
+            if (tab.id === 'antecedentes') return config?.showAntecedentes !== false;
             if (tab.id === 'justificacion') return config?.showJustificacion !== false;
             if (tab.id === 'BannerObjetivos' || tab.id === 'ObjetivoGeneral' || tab.id === 'ObjetivosEspecificos') return config?.showObjetivoGeneral !== false || config?.showObjetivosEspecificos !== false;
             if (tab.id === 'ods') return config?.showOds !== false;
+            if (tab.id === 'hipotesis') return config?.showHipotesis !== false;
+            if (tab.id === 'variables') return config?.showVariables !== false;
             if (tab.id === 'marco_teorico') return config?.showMarcoTeorico !== false;
             if (tab.id === 'metodologia') return config?.showMetodologia !== false;
             if (tab.id === 'evaluacion') return config?.showEvaluacion !== false;
+            if (tab.id === 'resultados_esperados') return config?.showResultadosEsperados !== false;
             return true;
         });
     }, [config]);

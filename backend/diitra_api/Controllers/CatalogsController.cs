@@ -346,6 +346,8 @@ namespace diitra_api.Controllers
             return Ok(existing);
         }
 
+        private const int MaxPeriodosVisibles = 3;
+
         // --- CRUD Periodos Académicos ---
         [HttpGet("periodos")]
         public async Task<IActionResult> GetPeriodos()
@@ -354,6 +356,7 @@ namespace diitra_api.Controllers
                 .AsNoTracking()
                 .Where(p => p.EsInstituto == 1)
                 .OrderByDescending(p => p.IdPeriodo)
+                .Take(MaxPeriodosVisibles)
                 .ToListAsync();
             return Ok(data);
         }
