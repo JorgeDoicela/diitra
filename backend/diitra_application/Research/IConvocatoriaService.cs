@@ -16,6 +16,7 @@ public interface IConvocatoriaService
     Task<IEnumerable<PeriodoDto>> GetActivePeriodsAsync();
     Task<IEnumerable<object>> GetCatalogosTiposAsync();
     Task<TipoConvocatoriaDto> CreateCatalogoTipoAsync(CreateTipoConvocatoriaDto dto);
+    Task<TipoConvocatoriaDto?> UpdateCatalogoTipoAsync(int id, CreateTipoConvocatoriaDto dto);
     Task<bool> DeleteCatalogoTipoAsync(int id);
     Task<IEnumerable<object>> GetCatalogosRubricasAsync();
     Task<IEnumerable<object>> GetCatalogosLineasAsync();
