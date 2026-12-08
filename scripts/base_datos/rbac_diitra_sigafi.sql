@@ -247,9 +247,18 @@ COMMIT;
 -- INSERT INTO rbac_usuario_rol (idUsuario, idRol, fecha_creacion, esActivo)
 -- SELECT u.idUsuario, r.idRol, CURDATE(), 1
 -- FROM usuarios u
--- JOIN rbac_rol r ON r.codigo_rol = 'diitra_admin'
+-- JOIN rbac_rol r ON LOWER(r.codigo_rol) = 'diitra_admin'
 -- WHERE u.idSigafi = '1700000000'
 --   AND NOT EXISTS (
 --       SELECT 1 FROM rbac_usuario_rol ur
 --       WHERE ur.idUsuario = u.idUsuario AND ur.idRol = r.idRol
 --   );
+--
+-- UPDATE rbac_usuario_rol ur
+-- JOIN usuarios u ON u.idUsuario = ur.idUsuario
+-- JOIN rbac_rol r ON r.idRol = ur.idRol
+-- SET ur.esActivo = 1,
+--     ur.fecha_modificacion = CURDATE()
+-- WHERE u.idSigafi = '1700000000'
+--   AND LOWER(r.codigo_rol) = 'diitra_admin'
+--   AND COALESCE(ur.esActivo, 0) = 0;

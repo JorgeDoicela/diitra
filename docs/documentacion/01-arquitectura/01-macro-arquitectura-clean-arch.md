@@ -16,7 +16,6 @@ La solución adopta un modelo desacoplado basado en una aplicación de página �
 graph TD
     subgraph CapaPresentacion [Capa de Presentacion / Exposicion]
         WebClient["React 18 SPA (diitra_web)\nVite + TypeScript + Axios"]
-        MobileClient["App Movil Docente (diitra_mobile)\nReact Native / Flutter"]
     end
 
     subgraph CapaBackend [Backend API Gateway .NET 8.0]
@@ -33,7 +32,6 @@ graph TD
     end
 
     WebClient -->|HTTP REST / WebSockets| APIGateway
-    MobileClient -->|HTTP REST| APIGateway
 
     APIGateway --> AppCore
     AppCore --> DomainCore
@@ -61,7 +59,7 @@ graph TD
     AuditorCACES["Auditor CACES / Publico (Verificación QR)"]
 
     subgraph DIITRASystem ["Plataforma DIITRA"]
-        CoreSystem["DIITRA Core Platform\n(API REST + Engines + Frontend Web/Mobile)"]
+        CoreSystem["DIITRA Core Platform\n(API REST + Engines + Frontend Web)"]
     end
 
     SIGAFI[("Sistema Academico SIGAFI")]
@@ -84,7 +82,6 @@ El diagrama de contenedores detalla los bloques tecnológicos principales y sus 
 graph TB
     subgraph Clients [Contenedores de Cliente]
         WebClient["diitra_web\nReact 18 + Vite + TypeScript"]
-        MobileClient["diitra_mobile\nApp Movil Docente"]
     end
 
     subgraph BackendServices [Contenedores de Aplicacion .NET 8.0]
@@ -106,7 +103,6 @@ graph TB
     end
 
     WebClient -->|HTTP REST / JSON / WebSockets| APIContainer
-    MobileClient -->|HTTP REST / JSON| APIContainer
 
     APIContainer --> AppContainer
     AppContainer --> DomainContainer

@@ -10,7 +10,6 @@ La plataforma implementa un modelo desacoplado compuesto por un backend API REST
 
 * **Backend API (`diitra_api`):** ASP.NET Core 8.0 estructurado bajo Clean Architecture (Domain, Application, Infrastructure, API).
 * **Frontend Web (`diitra_web`):** React 18 SPA compilado con Vite, TypeScript y Axios.
-* **Cliente Móvil (`diitra_mobile`):** Aplicación móvil para consulta docente y recepción de notificaciones.
 * **Base de Datos (`sigafi_es`):** MariaDB 10.5+ / MySQL 8.0+ en el puerto local `3306`, mapeado vía Entity Framework Core 9.0 (`Pomelo.EntityFrameworkCore.MySql`).
 
 ---
@@ -38,7 +37,6 @@ diitra/
 │   ├── diitra_infrastructure/ # EF Core 9, Engines (PDF, CoWork, Auth, Signatures)
 │   └── diitra_tests/         # Pruebas unitarias e integración
 ├── diitra_web/               # Cliente Web React 18 + Vite + TypeScript
-├── diitra_mobile/            # Aplicación Móvil Docente
 ├── docs/
 │   └── documentacion/        # Centro de Documentación Técnica (19 archivos / 7 secciones)
 └── scripts/
@@ -70,7 +68,6 @@ Para consultar un área específica, acceda al módulo correspondiente:
 * **[Sección 03: Motores Especializados (PDF, CoWork, Firmas, Pares, Notificaciones)](./docs/documentacion/03-motores-especializados/01-motor-documental-pdf.md)**
 * **[Sección 04: Base de Datos y Catálogos Normativos](./docs/documentacion/04-base-de-datos/01-esquema-relacional-sigafi.md)**
 * **[Sección 05: Frontend Web (React SPA)](./docs/documentacion/05-frontend-web/01-arquitectura-react-vite.md)**
-* **[Sección 06: Aplicación Móvil Docente](./docs/documentacion/06-aplicacion-movil/01-arquitectura-movil-docente.md)**
 * **[Sección 07: Despliegue y Operaciones (Instalación y CACES 2026)](./docs/documentacion/07-despliegue-y-operaciones/01-instalacion-entorno-local.md)**
 
 ---

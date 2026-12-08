@@ -59,6 +59,18 @@ export const serializeGeneralSection = (data: unknown): string => {
     const fechaFin = fd.FechaFin;
     if (fechaFin) lines.push(`• FECHA DE FINALIZACIÓN: ${String(fechaFin)}`);
 
+    const campoAmplio = fd.CampoAmplio || fd.campo_amplio;
+    if (campoAmplio) lines.push(`• CAMPO AMPLIO: ${String(campoAmplio)}`);
+
+    const campoEsp = fd.CampoEspecifico || fd.campo_especifico;
+    if (campoEsp) lines.push(`• CAMPO ESPECÍFICO: ${String(campoEsp)}`);
+
+    const campoDet = fd.CampoDetallado || fd.campo_detallado;
+    if (campoDet) lines.push(`• CAMPO DETALLADO: ${String(campoDet)}`);
+
+    const vinculacion = fd.VinculacionSociedad || fd.vinculacion_sociedad;
+    if (vinculacion) lines.push(`• VINCULACIÓN CON LA SOCIEDAD/COMUNIDAD: ${String(vinculacion)}`);
+
     return lines.length > 0 ? lines.join('\n') : '(Sin datos de identificación registrados)';
 };
 
@@ -88,13 +100,19 @@ export const serializeTechnicalSection = (data: unknown): string => {
         if (text) blocks.push(`### ${label}\n${text}`);
     };
 
+    appendField('Descripción de la Propuesta', fd.DescripcionProyecto || fd.descripcion_proyecto || fd.Problema);
+    appendField('Problemática', fd.Problematica || fd.problematica);
     appendField('Antecedentes', fd.Antecedentes || fd.antecedentes);
-    appendField('Planteamiento del Problema', fd.DescripcionProyecto || fd.descripcion_proyecto || fd.Problema);
     appendField('Justificación', fd.Justificacion || fd.justificacion);
     appendField('Objetivo General', fd.ObjetivoGeneral || fd.objetivo_general);
     appendField('Objetivos Específicos', fd.ObjetivosEspecificos || fd.objetivos_especificos);
-    appendField('Marco Teórico / Estado del Arte', fd.MarcoTeorico || fd.marco_teorico);
+    appendField('Objetivos de Desarrollo Sostenible (ODS)', fd.ObjetivosDesarrolloSostenible || fd.objetivos_desarrollo_sostenible);
+    appendField('Hipótesis / Supuesto', fd.HipotesisSupuesto || fd.hipotesis_supuesto);
+    appendField('Variables (Independiente y Dependiente)', fd.Variables || fd.variables);
+    appendField('Marco Teórico', fd.MarcoTeorico || fd.marco_teorico);
     appendField('Metodología', fd.Metodologia || fd.metodologia);
+    appendField('Evaluación', fd.Evaluacion || fd.evaluacion);
+    appendField('Resultados Esperados', fd.ResultadosEsperados || fd.resultados_esperados);
 
     return blocks.length > 0 ? blocks.join('\n\n') : '(Sin especificación técnica redactada)';
 };
@@ -159,6 +177,8 @@ export const serializeImpacts = (data: unknown): string => {
     ];
 
     const lines: string[] = [];
+    const alcance = fd.AlcanceProyecto || fd.alcance_proyecto;
+    if (alcance) lines.push(`• **Alcance del Proyecto**: ${String(alcance)}`);
     dimensions.forEach(dim => {
         const val = stripHtml(impactoObj[dim.key] || impactoObj[dim.label]);
         if (val) lines.push(`• **${dim.label}**: ${val}`);

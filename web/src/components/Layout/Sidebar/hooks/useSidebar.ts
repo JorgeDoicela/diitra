@@ -323,16 +323,16 @@ export const useSidebar = ({ isCollapsed, onCollapse, onExpand }: UseSidebarProp
         { name: 'Tablero', icon: Home, path: '/dashboard', roles: ['ANY'], group: 1 },
         { name: 'Notificaciones', icon: Bell, path: '/notificaciones', roles: ['diitra_admin'], group: 1 },
         { name: 'Calendario', icon: Calendar, path: '/calendario', roles: ['ANY'], group: 1 },
+        { name: 'Convocatorias', icon: PenTool, path: '/convocatorias', roles: ['diitra_admin', 'diitra_docente'], group: 1 },
         // ── Ciclo de investigación e innovación (inicio → postulación → revisión → evaluación) ──
         { name: 'Investigación', icon: ClipboardList, path: '/investigacion', roles: ['diitra_admin'], group: 1, hasChevron: true },
         { name: 'Investigación', icon: ClipboardList, path: '/investigacion/mis-proyectos', roles: ['diitra_docente', 'diitra_estudiante'], group: 1, hasChevron: true },
         { name: 'Innovación', icon: Sparkles, path: '/innovacion', roles: ['ANY'], group: 1, hasChevron: true },
-        { name: 'Solicitudes', icon: Inbox, path: '/solicitudes', roles: ['ANY'], group: 1, hasChevron: true },
-        { name: 'Convocatorias', icon: PenTool, path: '/convocatorias', roles: ['diitra_admin', 'diitra_docente'], group: 1 },
         { name: 'Mis Revisiones', icon: ShieldCheck, path: '/revisiones', roles: ['diitra_admin', 'diitra_docente', 'diitra_revisor_externo'], group: 1 },
-        { name: 'Evaluación', icon: Gavel || ShieldCheck, path: '/evaluacion-pares', roles: ['diitra_admin'], group: 1 },
+        { name: 'Pares', icon: Gavel || ShieldCheck, path: '/evaluacion-pares', roles: ['diitra_admin'], group: 1 },
         // ── Resultados, evidencias y observabilidad ─────────────────────────
         { name: 'Mis Certificados', icon: Award, path: '/mis-certificados', roles: ['ANY'], group: (isDocente || isEstudiante) ? 1 : 2 },
+        { name: 'Solicitudes', icon: Inbox, path: '/solicitudes', roles: ['ANY'], group: (isDocente || isEstudiante) ? 1 : 2, hasChevron: true },
         { name: 'Verificación', icon: ShieldCheck, path: '/verificacion', roles: ['ANY'], group: (isDocente || isEstudiante) ? 1 : 2 },
         { name: 'Analíticas', icon: BarChart3, path: '/analiticas', roles: ['diitra_admin'], group: 2, hasChevron: true },
         // ── Administración del sistema ──────────────────────────────────────

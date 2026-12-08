@@ -4,6 +4,7 @@ import { SectionGuardContext } from '../../../core/documents/context/DocumentDat
 import { exportLearningPlanToExcel } from '../../../utils/learningPlanExcelExport';
 import { GeistDatePicker } from '../../Common/GeistDatePicker';
 import { BlockClipboardWrapper } from '../../../core/clipboard/components/BlockClipboardWrapper';
+import { StudentProfileOfficialBlock, OutcomesAndProfileOfficialBlock } from './learningPlan/LearningPlanOfficialBlocks';
 
 const toDisplayDate = (val?: string) => {
     if (!val) return '';
@@ -28,6 +29,7 @@ const toISODate = (val?: string) => {
 interface PrerrequisitoItem {
     id: string;
     descripcion: string;
+    cumple?: boolean | null;
     nivel: 1 | 2 | 3 | 4 | null;
 }
 
@@ -39,6 +41,8 @@ interface ActividadPlanItem {
     resultadoAprendizaje: string;
     actividad: string;
     fecha: string;
+    fechaInicio?: string;
+    fechaFin?: string;
     horas?: number | string;
     nivel: 1 | 2 | 3 | 4 | null;
     observaciones: string;
@@ -70,9 +74,11 @@ const DEFAULT_COGNITIVOS: PrerrequisitoItem[] = [
 ];
 
 const DEFAULT_PROCEDIMENTALES: PrerrequisitoItem[] = [
-    { id: 'proc_1', descripcion: 'Manejo de herramientas de software / instrumentación de laboratorio', nivel: 3 },
-    { id: 'proc_2', descripcion: 'Capacidad de síntesis y redacción de reportes técnicos', nivel: 3 },
-    { id: 'proc_3', descripcion: 'Puntualidad y cumplimiento de entregables programados', nivel: 3 }
+    { id: 'proc_1', descripcion: 'Capacidad de trabajar en un equipo interdisciplinar', cumple: true, nivel: 3 },
+    { id: 'proc_2', descripcion: 'Capacidad de aplicar los conocimientos en la práctica', cumple: true, nivel: 3 },
+    { id: 'proc_3', descripcion: 'Capacidad de aprender', cumple: true, nivel: 3 },
+    { id: 'proc_4', descripcion: 'Compromiso ético, responsabilidad social y compromiso ciudadano', cumple: true, nivel: 3 },
+    { id: 'proc_5', descripcion: 'Capacidad para organizar y planificar el tiempo', cumple: true, nivel: 3 }
 ];
 
 const DEFAULT_ACTIVIDAD: ActividadPlanItem = {
@@ -620,6 +626,15 @@ export const LearningPlanSection: React.FC<LearningPlanSectionProps> = ({
             </section>
             )}
 
+            {showIdentificacion && !isEvaluationMode && (
+                <StudentProfileOfficialBlock
+                    cowork={cowork}
+                    formData={formData as Record<string, unknown>}
+                    onUpdate={onUpdate}
+                    readOnly={effectiveReadOnly}
+                />
+            )}
+
             {/* 2. PARÁMETROS DE EVALUACIÓN (Visible en Modo Evaluación) */}
             {showEvalParams && (
                 <section className="bento-card p-6 space-y-3">
@@ -680,7 +695,7 @@ export const LearningPlanSection: React.FC<LearningPlanSectionProps> = ({
                     title={isEvaluationMode ? '3. Evaluación de Prerrequisitos Previos a la Vinculación' : '2. Prerrequisitos Previos a la Vinculación'}
                     fieldKey="Prerrequisitos"
                     instructions="Establecer y evaluar los prerrequisitos cognitivos y procedimentales mínimos que el estudiante debe dominar antes de iniciar las actividades prácticas (APE)."
-                    requirementText="Mínimo 3 prerrequisitos cognitivos y 3 procedimentales alineados a la línea de investigación."
+                    requirementText="Mínimo 3 prerrequisitos cognitivos y 5 procedimentales alineados a la línea de investigación."
                     currentContent={activeEstudiante ? [...activeEstudiante.prerrequisitosCognitivos, ...activeEstudiante.prerrequisitosProcedimentales] : []}
                     contentSerializer={(_data: unknown) => {
                         const cogs = (activeEstudiante?.prerrequisitosCognitivos ?? []) as Record<string, unknown>[];
@@ -750,6 +765,36 @@ export const LearningPlanSection: React.FC<LearningPlanSectionProps> = ({
                                                     </button>
                                                 )}
                                             </div>
+
+                                            {!isEvaluationMode && (
+                                                <div className="flex items-center justify-between pt-1 border-t border-border-thin/40 text-[11px]">
+                                                    <span className="text-text-dim font-mono text-[10px]">Verificación Previa</span>
+                                                    <div className="flex items-center gap-3">
+                                                        <label className="flex items-center gap-1 cursor-pointer">
+                                                            <input
+                                                                type="radio"
+                                                                name={`cog_cumple_${activeEstudiante.id}_${idx}`}
+                                                                checked={cog.cumple === true}
+                                                                disabled={effectiveReadOnly}
+                                                                onChange={() => handleUpdateCognitivo(idx, 'cumple', true)}
+                                                                className="cursor-pointer"
+                                                            />
+                                                            <span className="text-xs font-medium">Cumple</span>
+                                                        </label>
+                                                        <label className="flex items-center gap-1 cursor-pointer">
+                                                            <input
+                                                                type="radio"
+                                                                name={`cog_cumple_${activeEstudiante.id}_${idx}`}
+                                                                checked={cog.cumple === false}
+                                                                disabled={effectiveReadOnly}
+                                                                onChange={() => handleUpdateCognitivo(idx, 'cumple', false)}
+                                                                className="cursor-pointer"
+                                                            />
+                                                            <span className="text-xs font-medium">No cumple</span>
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                            )}
 
                                             {isEvaluationMode && (
                                                 <div className="flex items-center justify-between pt-1 border-t border-border-thin/40 text-[11px]">
@@ -824,6 +869,36 @@ export const LearningPlanSection: React.FC<LearningPlanSectionProps> = ({
                                                 )}
                                             </div>
 
+                                            {!isEvaluationMode && (
+                                                <div className="flex items-center justify-between pt-1 border-t border-border-thin/40 text-[11px]">
+                                                    <span className="text-text-dim font-mono text-[10px]">Verificación Previa</span>
+                                                    <div className="flex items-center gap-3">
+                                                        <label className="flex items-center gap-1 cursor-pointer">
+                                                            <input
+                                                                type="radio"
+                                                                name={`proc_cumple_${activeEstudiante.id}_${idx}`}
+                                                                checked={proc.cumple === true}
+                                                                disabled={effectiveReadOnly}
+                                                                onChange={() => handleUpdateProcedimental(idx, 'cumple', true)}
+                                                                className="cursor-pointer"
+                                                            />
+                                                            <span className="text-xs font-medium">Cumple</span>
+                                                        </label>
+                                                        <label className="flex items-center gap-1 cursor-pointer">
+                                                            <input
+                                                                type="radio"
+                                                                name={`proc_cumple_${activeEstudiante.id}_${idx}`}
+                                                                checked={proc.cumple === false}
+                                                                disabled={effectiveReadOnly}
+                                                                onChange={() => handleUpdateProcedimental(idx, 'cumple', false)}
+                                                                className="cursor-pointer"
+                                                            />
+                                                            <span className="text-xs font-medium">No cumple</span>
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                            )}
+
                                             {isEvaluationMode && (
                                                 <div className="flex items-center justify-between pt-1 border-t border-border-thin/40 text-[11px]">
                                                     <span className="text-text-dim font-mono text-[10px]">Nivel de Cumplimiento</span>
@@ -853,6 +928,15 @@ export const LearningPlanSection: React.FC<LearningPlanSectionProps> = ({
                 </BlockClipboardWrapper>
             )}
 
+            {showPrerrequisitos && !isEvaluationMode && (
+                <OutcomesAndProfileOfficialBlock
+                    cowork={cowork}
+                    formData={formData as Record<string, unknown>}
+                    onUpdate={onUpdate}
+                    readOnly={effectiveReadOnly}
+                />
+            )}
+
             {/* 4. PLAN DE APRENDIZAJE (ACTIVIDADES APE) */}
             {showActividades && (
                 <BlockClipboardWrapper
@@ -863,15 +947,21 @@ export const LearningPlanSection: React.FC<LearningPlanSectionProps> = ({
                     currentContent={activeEstudiante ? activeEstudiante.actividadesPlan : []}
                     contentSerializer={(_data: unknown) =>
                         ((activeEstudiante?.actividadesPlan ?? []) as Record<string, unknown>[]).map((act, i) => {
-                            const nombre = String(act.Nombre || act.nombre || `Actividad ${i + 1}`);
-                            const asignatura = String(act.Asignatura || act.asignatura || '');
-                            const horas = String(act.HorasEstimadas || act.horas_estimadas || '');
-                            const evidencia = String(act.Evidencia || act.evidencia || '');
+                            const nombre = String(act.actividad || act.Nombre || act.nombre || `Actividad ${i + 1}`);
+                            const objetivo = String(act.objetivoProyecto || '');
+                            const asignatura = String(act.asignatura || act.Asignatura || '');
+                            const fecha = act.fechaInicio
+                                ? `Inicio: ${String(act.fechaInicio)} / Fin: ${String(act.fechaFin || '')}`
+                                : String(act.fecha || '');
+                            const horas = String(act.horas || act.HorasEstimadas || act.horas_estimadas || '');
+                            const rda = String(act.resultadoAprendizaje || act.Evidencia || act.evidencia || '');
                             return [
                                 `${i + 1}. ${nombre}`,
+                                objetivo    ? `   • Objetivo: ${objetivo}`      : '',
                                 asignatura  ? `   • Asignatura: ${asignatura}`  : '',
+                                fecha       ? `   • Fecha: ${fecha}`            : '',
                                 horas       ? `   • Horas: ${horas}`            : '',
-                                evidencia   ? `   • Evidencia: ${evidencia}`    : '',
+                                rda         ? `   • Resultado de aprendizaje: ${rda}` : '',
                             ].filter(Boolean).join('\n');
                         }).join('\n\n')
                     }
@@ -923,7 +1013,7 @@ export const LearningPlanSection: React.FC<LearningPlanSectionProps> = ({
                                     />
                                 </div>
 
-                                {showLinea && (
+                                {showLinea && isEvaluationMode && (
                                     <div className="space-y-1.5">
                                         <label className="section-label">Línea de Investigación</label>
                                         <input
@@ -975,15 +1065,38 @@ export const LearningPlanSection: React.FC<LearningPlanSectionProps> = ({
                                     />
                                 </div>
 
-                                <div className="space-y-1.5">
-                                    <label className="section-label">Fecha Prevista / Ejecución</label>
-                                    <GeistDatePicker
-                                        value={toDisplayDate(act.fecha)}
-                                        disabled={effectiveReadOnly || isEvaluationMode}
-                                        onChange={(val) => handleUpdateActividad(idx, 'fecha', toISODate(val))}
-                                        placeholder="dd/mm/aaaa"
-                                    />
-                                </div>
+                                {!isEvaluationMode ? (
+                                    <>
+                                        <div className="space-y-1.5">
+                                            <label className="section-label">Fecha de Inicio</label>
+                                            <GeistDatePicker
+                                                value={toDisplayDate(act.fechaInicio || act.fecha)}
+                                                disabled={effectiveReadOnly}
+                                                onChange={(val) => handleUpdateActividad(idx, 'fechaInicio', toISODate(val))}
+                                                placeholder="dd/mm/aaaa"
+                                            />
+                                        </div>
+                                        <div className="space-y-1.5">
+                                            <label className="section-label">Fecha de Fin</label>
+                                            <GeistDatePicker
+                                                value={toDisplayDate(act.fechaFin)}
+                                                disabled={effectiveReadOnly}
+                                                onChange={(val) => handleUpdateActividad(idx, 'fechaFin', toISODate(val))}
+                                                placeholder="dd/mm/aaaa"
+                                            />
+                                        </div>
+                                    </>
+                                ) : (
+                                    <div className="space-y-1.5">
+                                        <label className="section-label">Fecha Prevista / Ejecución</label>
+                                        <GeistDatePicker
+                                            value={toDisplayDate(act.fecha)}
+                                            disabled={effectiveReadOnly || isEvaluationMode}
+                                            onChange={(val) => handleUpdateActividad(idx, 'fecha', toISODate(val))}
+                                            placeholder="dd/mm/aaaa"
+                                        />
+                                    </div>
+                                )}
 
                                 {showHoras && !isEvaluationMode && (
                                     <div className="space-y-1.5">

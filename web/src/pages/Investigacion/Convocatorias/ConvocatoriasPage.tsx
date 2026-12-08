@@ -58,7 +58,9 @@ const ConvocatoriasPage = () => {
         handleStatusChange,
         handleOpenPublishDrawer,
         handleClosePublishDrawer,
-        handlePublishSuccess
+        handlePublishSuccess,
+        handleCreateTipoConvocatoria,
+        handleDeleteTipoConvocatoria
     } = useConvocatorias();
 
     return (
@@ -250,6 +252,8 @@ const ConvocatoriasPage = () => {
                 convocatorias={convocatorias}
                 handleCloseModal={handleCloseModal}
                 handleSave={handleSave}
+                onCreateTipo={handleCreateTipoConvocatoria}
+                onDeleteTipo={handleDeleteTipoConvocatoria}
             />
 
             {/* Detail Panel */}

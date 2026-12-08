@@ -888,6 +888,120 @@ export const generateLearningPlanHeaderHtml = (block?: DocumentBlock): string =>
     const headerFg = getContrastFg(headerColor);
     const showObj = c.showObjetivoGeneral !== false;
 
+    if (c.formatVersion === 'oficial_2026') {
+        return `
+  <!-- BLOQUE: PLAN DE APRENDIZAJE DEL ESTUDIANTE — IDENTIFICACIÓN Y DATOS DEL ESTUDIANTE -->
+  <div style="margin-top: 4px; font-family: {{ theme.typography.font_family }};">
+    <table style="width: 100%; border-collapse: collapse; margin-bottom: 12px; border: 1px solid #000000;">
+      <tbody>
+        <tr>
+          <td style="background-color: ${headerColor} !important; color: ${headerFg} !important; padding: 7px 10px; text-align: center; font-size: 10.5pt; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px; border: 1px solid #000000;">
+            PLAN DE APRENDIZAJE DEL ESTUDIANTE
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p style="font-weight: bold; font-size: 9.5pt; text-transform: uppercase; color: ${headerColor}; margin: 10px 0 5px 0;">IDENTIFICACIÓN DEL PROYECTO</p>
+    <table style="width: 100%; border-collapse: collapse; font-size: 8.5pt; border: 1px solid #000000; table-layout: fixed; margin-bottom: 14px;">
+      <colgroup>
+        <col style="width: 28%;" />
+        <col style="width: 24%;" />
+        <col style="width: 22%;" />
+        <col style="width: 26%;" />
+      </colgroup>
+      <tbody>
+        <tr style="page-break-inside: avoid;">
+          <td style="background-color: ${headerColor} !important; color: ${headerFg} !important; font-weight: bold; padding: 5px 8px; border: 1px solid #000000;">Nombre del Proyecto:</td>
+          <td colspan="3" style="padding: 5px 8px; border: 1px solid #000000; color: #000000;">{{default NombreProyecto Titulo titulo "[Escribir el título completo del proyecto de investigación al cual se vinculará el estudiante.]"}}</td>
+        </tr>
+        <tr style="page-break-inside: avoid;">
+          <td style="background-color: ${headerColor} !important; color: ${headerFg} !important; font-weight: bold; padding: 5px 8px; border: 1px solid #000000;">Código del Proyecto:</td>
+          <td style="padding: 5px 8px; border: 1px solid #000000; color: #000000;">{{default CodigoProyecto codigo_proyecto "[Colocar el código del proyecto.]"}}</td>
+          <td style="background-color: ${headerColor} !important; color: ${headerFg} !important; font-weight: bold; padding: 5px 8px; border: 1px solid #000000;">Periodo Académico:</td>
+          <td style="padding: 5px 8px; border: 1px solid #000000; color: #000000;">{{default PeriodoAcademico periodo "[Escriba el periodo]"}}</td>
+        </tr>
+        <tr style="page-break-inside: avoid;">
+          <td style="background-color: ${headerColor} !important; color: ${headerFg} !important; font-weight: bold; padding: 5px 8px; border: 1px solid #000000;">Línea de investigación:</td>
+          <td colspan="3" style="padding: 5px 8px; border: 1px solid #000000; color: #000000;">{{default LineaInvestigacion linea_investigacion "[Registrar la línea de investigación institucional a la que pertenece el proyecto, de acuerdo con las áreas definidas por la institución.]"}}</td>
+        </tr>
+        <tr style="page-break-inside: avoid;">
+          <td style="background-color: ${headerColor} !important; color: ${headerFg} !important; font-weight: bold; padding: 5px 8px; border: 1px solid #000000;">Sublínea de investigación:</td>
+          <td colspan="3" style="padding: 5px 8px; border: 1px solid #000000; color: #000000;">{{default SublineaInvestigacion sublinea_investigacion "[Especificar la sublínea de investigación.]"}}</td>
+        </tr>
+        <tr style="page-break-inside: avoid;">
+          <td style="background-color: ${headerColor} !important; color: ${headerFg} !important; font-weight: bold; padding: 5px 8px; border: 1px solid #000000;">Tipo de investigación:</td>
+          <td colspan="3" style="padding: 5px 8px; border: 1px solid #000000; color: #000000;">{{default TipoInvestigacion tipo_investigacion "[Básica / Aplicada / Desarrollo experimental]"}}</td>
+        </tr>
+        <tr style="page-break-inside: avoid;">
+          <td style="background-color: ${headerColor} !important; color: ${headerFg} !important; font-weight: bold; padding: 5px 8px; border: 1px solid #000000;">Periodo de ejecución del proyecto:</td>
+          <td colspan="3" style="padding: 5px 8px; border: 1px solid #000000; color: #000000;">Desde: {{default FechaAprobacion fecha_inicio "____ / ____ / ______"}} &nbsp;&nbsp;&nbsp; Hasta: {{default FechaTerminacion fecha_fin "____ / ____ / ______"}}</td>
+        </tr>
+        <tr style="page-break-inside: avoid;">
+          <td style="background-color: ${headerColor} !important; color: ${headerFg} !important; font-weight: bold; padding: 5px 8px; border: 1px solid #000000;">Director del proyecto:</td>
+          <td colspan="3" style="padding: 5px 8px; border: 1px solid #000000; color: #000000;">{{default DirectorProyecto director_proyecto "[Registrar el nombre completo del docente responsable.]"}}</td>
+        </tr>
+        <tr style="page-break-inside: avoid;">
+          <td style="background-color: ${headerColor} !important; color: ${headerFg} !important; font-weight: bold; padding: 5px 8px; border: 1px solid #000000;">Participantes:</td>
+          <td colspan="3" style="padding: 5px 8px; border: 1px solid #000000; color: #000000;">{{default ParticipantesProyecto participantes_proyecto "[Escribir el nombre completo de cada participante que se vincula al proyecto de investigación.]"}}</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p style="font-weight: bold; font-size: 9.5pt; text-transform: uppercase; color: ${headerColor}; margin: 12px 0 5px 0;">DATOS DEL ESTUDIANTE PARTICIPANTE</p>
+    <table style="width: 100%; border-collapse: collapse; font-size: 8.5pt; border: 1px solid #000000; table-layout: fixed;">
+      <colgroup>
+        <col style="width: 36%;" />
+        <col style="width: 64%;" />
+      </colgroup>
+      <thead>
+        <tr>
+          <th style="background-color: ${headerColor} !important; color: ${headerFg} !important; font-weight: bold; padding: 5px 8px; text-align: left; border: 1px solid #000000;">Campo</th>
+          <th style="background-color: ${headerColor} !important; color: ${headerFg} !important; font-weight: bold; padding: 5px 8px; text-align: left; border: 1px solid #000000;">Información</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr style="page-break-inside: avoid;">
+          <td style="font-weight: bold; background-color: #f8fafc; padding: 5px 8px; border: 1px solid #000000;">Nombre completo del estudiante:</td>
+          <td style="padding: 5px 8px; border: 1px solid #000000;">{{default NombreEstudiante nombre_estudiante ""}}</td>
+        </tr>
+        <tr style="page-break-inside: avoid;">
+          <td style="font-weight: bold; background-color: #f8fafc; padding: 5px 8px; border: 1px solid #000000;">Carrera:</td>
+          <td style="padding: 5px 8px; border: 1px solid #000000;">{{default Carrera carrera ""}}</td>
+        </tr>
+        <tr style="page-break-inside: avoid;">
+          <td style="font-weight: bold; background-color: #f8fafc; padding: 5px 8px; border: 1px solid #000000;">Nivel / semestre:</td>
+          <td style="padding: 5px 8px; border: 1px solid #000000;">{{default NivelSemestre nivel_semestre ""}}</td>
+        </tr>
+        <tr style="page-break-inside: avoid;">
+          <td style="font-weight: bold; background-color: #f8fafc; padding: 5px 8px; border: 1px solid #000000;">Paralelo:</td>
+          <td style="padding: 5px 8px; border: 1px solid #000000;">{{default Paralelo paralelo ""}}</td>
+        </tr>
+        <tr style="page-break-inside: avoid;">
+          <td style="font-weight: bold; background-color: #f8fafc; padding: 5px 8px; border: 1px solid #000000;">Correo institucional:</td>
+          <td style="padding: 5px 8px; border: 1px solid #000000;">{{default CorreoInstitucional correo_institucional ""}}</td>
+        </tr>
+        <tr style="page-break-inside: avoid;">
+          <td style="font-weight: bold; background-color: #f8fafc; padding: 5px 8px; border: 1px solid #000000;">Rol dentro del proyecto:</td>
+          <td style="padding: 5px 8px; border: 1px solid #000000;">{{default RolEstudiante rol_estudiante "Estudiante participante"}}</td>
+        </tr>
+        <tr style="page-break-inside: avoid;">
+          <td style="font-weight: bold; background-color: #f8fafc; padding: 5px 8px; border: 1px solid #000000;">Fecha de incorporación al proyecto:</td>
+          <td style="padding: 5px 8px; border: 1px solid #000000;">{{default FechaIncorporacion fecha_incorporacion "____ / ____ / ______"}}</td>
+        </tr>
+        <tr style="page-break-inside: avoid;">
+          <td style="font-weight: bold; background-color: #f8fafc; padding: 5px 8px; border: 1px solid #000000;">Responsable del acompañamiento:</td>
+          <td style="padding: 5px 8px; border: 1px solid #000000;">{{default ResponsableAcompanamiento responsable_acompanamiento DirectorProyecto ""}}</td>
+        </tr>
+        <tr style="page-break-inside: avoid;">
+          <td style="font-weight: bold; background-color: #f8fafc; padding: 5px 8px; border: 1px solid #000000;">Modalidad de participación:</td>
+          <td style="padding: 5px 8px; border: 1px solid #000000;">{{default ModalidadParticipacion modalidad_participacion "Presencial / semipresencial / virtual / mixta"}}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>`;
+    }
+
     return `
   <!-- CABECERA INSTITUCIONAL ISTPET Y PLAN DE APRENDIZAJE -->
   <div style="margin-top: 5px; page-break-inside: avoid; font-family: Arial, sans-serif;">
@@ -1100,6 +1214,199 @@ export const generateLearningPlanPrerequisitesHtml = (block: DocumentBlock): str
   </div>`;
     }
 
+    if (c.formatVersion === 'oficial_2026') {
+        return `
+  <!-- BLOQUE: PRERREQUISITOS, RESULTADOS, PERFIL DE EGRESO, ÉTICA Y EVALUACIÓN (OFICIAL 2026) -->
+  <div style="margin-top: 14px; font-family: {{ theme.typography.font_family }};">
+    <p style="font-weight: bold; font-size: 9.5pt; text-transform: uppercase; color: ${headerColor}; margin: 12px 0 5px 0;">PRERREQUISITOS QUE DEBE CUMPLIR EL ESTUDIANTE PREVIO A LA VINCULACIÓN AL PROYECTO</p>
+    <table style="width: 100%; border-collapse: collapse; font-size: 8pt; border: 1px solid #000000; table-layout: fixed; margin-bottom: 14px;">
+      <colgroup>
+        <col style="width: 74%;" />
+        <col style="width: 13%;" />
+        <col style="width: 13%;" />
+      </colgroup>
+      <tbody>
+        <tr>
+          <td colspan="3" style="padding: 5px 8px; background-color: #f8fafc; border: 1px solid #000000; line-height: 1.35;">
+            <strong>Cognitivas:</strong> Conocimientos generales sobre el área de estudio, capacidad de análisis y síntesis, habilidades de investigación, conocimiento básico de la profesión, Comunicación oral y escrita, y pensamiento analítico (mínimo tres).
+          </td>
+        </tr>
+        <tr>
+          <td colspan="3" style="padding: 5px 8px; background-color: #f8fafc; border: 1px solid #000000; line-height: 1.35;">
+            <strong>Procedimentales:</strong> Capacidad de trabajar en un equipo interdisciplinar, capacidad de aplicar los conocimientos en la práctica, capacidad de aprender, Capacidad crítica y autocrítica, compromiso ético, responsabilidad social y compromiso ciudadano, Capacidad para plantear, identificar y resolver problemas, y Capacidad para organizar y planificar el tiempo (mínimo cinco).
+          </td>
+        </tr>
+        <tr>
+          <th style="background-color: ${headerColor} !important; color: ${headerFg} !important; padding: 5px 8px; text-align: left; border: 1px solid #000000;">Cognitivos</th>
+          <th style="background-color: ${headerColor} !important; color: ${headerFg} !important; padding: 5px 4px; text-align: center; border: 1px solid #000000;">Cumple</th>
+          <th style="background-color: ${headerColor} !important; color: ${headerFg} !important; padding: 5px 4px; text-align: center; border: 1px solid #000000;">No cumple</th>
+        </tr>
+        {{#if PrerrequisitosCognitivos}}
+          {{#each PrerrequisitosCognitivos}}
+          <tr style="page-break-inside: avoid;">
+            <td style="padding: 5px 8px; border: 1px solid #000000;">{{this.descripcion}}</td>
+            <td style="padding: 5px 4px; text-align: center; font-weight: bold; border: 1px solid #000000;">{{#if this.cumple}}X{{/if}}</td>
+            <td style="padding: 5px 4px; text-align: center; font-weight: bold; border: 1px solid #000000;">{{#if (eq this.cumple false)}}X{{/if}}</td>
+          </tr>
+          {{/each}}
+        {{else}}
+          <tr><td style="padding: 5px 8px; color: #475569; font-style: italic; border: 1px solid #000000;">[Selecciona y escribe el prerrequisito cognitivo]</td><td style="border: 1px solid #000000;">&nbsp;</td><td style="border: 1px solid #000000;">&nbsp;</td></tr>
+          <tr><td style="padding: 5px 8px; border: 1px solid #000000;">&nbsp;</td><td style="border: 1px solid #000000;">&nbsp;</td><td style="border: 1px solid #000000;">&nbsp;</td></tr>
+          <tr><td style="padding: 5px 8px; border: 1px solid #000000;">&nbsp;</td><td style="border: 1px solid #000000;">&nbsp;</td><td style="border: 1px solid #000000;">&nbsp;</td></tr>
+        {{/if}}
+        <tr>
+          <th style="background-color: ${headerColor} !important; color: ${headerFg} !important; padding: 5px 8px; text-align: left; border: 1px solid #000000;">Procedimentales</th>
+          <th style="background-color: ${headerColor} !important; color: ${headerFg} !important; padding: 5px 4px; text-align: center; border: 1px solid #000000;">Cumple</th>
+          <th style="background-color: ${headerColor} !important; color: ${headerFg} !important; padding: 5px 4px; text-align: center; border: 1px solid #000000;">No cumple</th>
+        </tr>
+        {{#if PrerrequisitosProcedimentales}}
+          {{#each PrerrequisitosProcedimentales}}
+          <tr style="page-break-inside: avoid;">
+            <td style="padding: 5px 8px; border: 1px solid #000000;">{{this.descripcion}}</td>
+            <td style="padding: 5px 4px; text-align: center; font-weight: bold; border: 1px solid #000000;">{{#if this.cumple}}X{{/if}}</td>
+            <td style="padding: 5px 4px; text-align: center; font-weight: bold; border: 1px solid #000000;">{{#if (eq this.cumple false)}}X{{/if}}</td>
+          </tr>
+          {{/each}}
+        {{else}}
+          <tr><td style="padding: 5px 8px; color: #475569; font-style: italic; border: 1px solid #000000;">[Selección y escribe el prerrequisito procedimental]</td><td style="border: 1px solid #000000;">&nbsp;</td><td style="border: 1px solid #000000;">&nbsp;</td></tr>
+          <tr><td style="padding: 5px 8px; border: 1px solid #000000;">&nbsp;</td><td style="border: 1px solid #000000;">&nbsp;</td><td style="border: 1px solid #000000;">&nbsp;</td></tr>
+          <tr><td style="padding: 5px 8px; border: 1px solid #000000;">&nbsp;</td><td style="border: 1px solid #000000;">&nbsp;</td><td style="border: 1px solid #000000;">&nbsp;</td></tr>
+          <tr><td style="padding: 5px 8px; border: 1px solid #000000;">&nbsp;</td><td style="border: 1px solid #000000;">&nbsp;</td><td style="border: 1px solid #000000;">&nbsp;</td></tr>
+          <tr><td style="padding: 5px 8px; border: 1px solid #000000;">&nbsp;</td><td style="border: 1px solid #000000;">&nbsp;</td><td style="border: 1px solid #000000;">&nbsp;</td></tr>
+        {{/if}}
+      </tbody>
+    </table>
+
+    <p style="font-weight: bold; font-size: 9.5pt; text-transform: uppercase; color: ${headerColor}; margin: 12px 0 5px 0;">RESULTADOS DE APRENDIZAJE A LOGRAR POR EL ESTUDIANTE EN EL PROYECTO</p>
+    <table style="width: 100%; border-collapse: collapse; font-size: 8.5pt; border: 1px solid #000000; table-layout: fixed; margin-bottom: 14px;">
+      <colgroup>
+        <col style="width: 30%;" />
+        <col style="width: 70%;" />
+      </colgroup>
+      <tbody>
+        <tr style="page-break-inside: avoid;">
+          <td style="background-color: ${headerColor} !important; color: ${headerFg} !important; font-weight: bold; padding: 6px 8px; border: 1px solid #000000;">Resultado procedimental:</td>
+          <td style="padding: 6px 8px; border: 1px solid #000000;">{{{default ResultadoProcedimental resultado_procedimental "[Escribe un párrafo los resultados esperados.]"}}}</td>
+        </tr>
+        <tr style="page-break-inside: avoid;">
+          <td style="background-color: ${headerColor} !important; color: ${headerFg} !important; font-weight: bold; padding: 6px 8px; border: 1px solid #000000;">Resultado cognitivo:</td>
+          <td style="padding: 6px 8px; border: 1px solid #000000;">{{{default ResultadoCognitivo resultado_cognitivo "[Escribe un párrafo los resultados esperados.]"}}}</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p style="font-weight: bold; font-size: 9.5pt; text-transform: uppercase; color: ${headerColor}; margin: 12px 0 5px 0;">RELACIÓN DEL PLAN DE APRENDIZAJE CON EL PERFIL DE EGRESO</p>
+    <table style="width: 100%; border-collapse: collapse; font-size: 8.5pt; border: 1px solid #000000; table-layout: fixed; margin-bottom: 14px;">
+      <colgroup>
+        <col style="width: 40%;" />
+        <col style="width: 60%;" />
+      </colgroup>
+      <thead>
+        <tr>
+          <th style="background-color: ${headerColor} !important; color: ${headerFg} !important; font-weight: bold; padding: 5px 8px; text-align: left; border: 1px solid #000000;">Aspecto</th>
+          <th style="background-color: ${headerColor} !important; color: ${headerFg} !important; font-weight: bold; padding: 5px 8px; text-align: left; border: 1px solid #000000;">Descripción</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr style="page-break-inside: avoid;">
+          <td style="font-weight: bold; background-color: #f8fafc; padding: 5px 8px; border: 1px solid #000000;">Competencias del perfil de egreso relacionadas con el proyecto.</td>
+          <td style="padding: 5px 8px; border: 1px solid #000000;">{{{default PerfilCompetencias perfil_competencias ""}}}</td>
+        </tr>
+        <tr style="page-break-inside: avoid;">
+          <td style="font-weight: bold; background-color: #f8fafc; padding: 5px 8px; border: 1px solid #000000;">Conocimientos de la carrera que aplicará el estudiante.</td>
+          <td style="padding: 5px 8px; border: 1px solid #000000;">{{{default PerfilConocimientos perfil_conocimientos ""}}}</td>
+        </tr>
+        <tr style="page-break-inside: avoid;">
+          <td style="font-weight: bold; background-color: #f8fafc; padding: 5px 8px; border: 1px solid #000000;">Habilidades técnicas o investigativas que fortalecerá.</td>
+          <td style="padding: 5px 8px; border: 1px solid #000000;">{{{default PerfilHabilidades perfil_habilidades ""}}}</td>
+        </tr>
+        <tr style="page-break-inside: avoid;">
+          <td style="font-weight: bold; background-color: #f8fafc; padding: 5px 8px; border: 1px solid #000000;">Aporte formativo de la participación del estudiante.</td>
+          <td style="padding: 5px 8px; border: 1px solid #000000;">{{{default PerfilAporteFormativo perfil_aporte_formativo ""}}}</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p style="font-weight: bold; font-size: 9.5pt; text-transform: uppercase; color: ${headerColor}; margin: 12px 0 4px 0;">NORMAS DE CONDUCTA ÉTICA DEL ESTUDIANTE PARTICIPANTE</p>
+    <p style="font-size: 8.5pt; text-align: justify; margin: 0 0 6px 0; line-height: 1.35;">El estudiante que participe en el proyecto de investigación deberá cumplir con principios éticos vinculados a la confidencialidad, responsabilidad académica, respeto a la información, derechos de autor y consentimiento informado. Su participación estará orientada exclusivamente a fines académicos e investigativos, bajo el acompañamiento del docente responsable del proyecto.</p>
+    <table style="width: 100%; border-collapse: collapse; font-size: 8pt; border: 1px solid #000000; table-layout: fixed; margin-bottom: 14px;">
+      <colgroup>
+        <col style="width: 7%;" />
+        <col style="width: 28%;" />
+        <col style="width: 65%;" />
+      </colgroup>
+      <thead>
+        <tr>
+          <th style="background-color: ${headerColor} !important; color: ${headerFg} !important; padding: 5px 4px; text-align: center; border: 1px solid #000000;">N.º</th>
+          <th style="background-color: ${headerColor} !important; color: ${headerFg} !important; padding: 5px 8px; text-align: left; border: 1px solid #000000;">Norma de conducta ética</th>
+          <th style="background-color: ${headerColor} !important; color: ${headerFg} !important; padding: 5px 8px; text-align: left; border: 1px solid #000000;">Descripción</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr style="page-break-inside: avoid;"><td style="text-align: center; font-weight: bold; padding: 4px; border: 1px solid #000000;">1</td><td style="font-weight: bold; padding: 4px 8px; border: 1px solid #000000;">Confidencialidad de la información</td><td style="padding: 4px 8px; border: 1px solid #000000;">El estudiante deberá mantener reserva sobre los datos, documentos, respuestas, evidencias, fotografías, registros o cualquier información obtenida durante el desarrollo del proyecto.</td></tr>
+        <tr style="page-break-inside: avoid;"><td style="text-align: center; font-weight: bold; padding: 4px; border: 1px solid #000000;">2</td><td style="font-weight: bold; padding: 4px 8px; border: 1px solid #000000;">Uso responsable de datos</td><td style="padding: 4px 8px; border: 1px solid #000000;">La información recopilada solo podrá ser utilizada para los fines establecidos en el proyecto de investigación y no podrá ser compartida, publicada o manipulada sin autorización del docente responsable.</td></tr>
+        <tr style="page-break-inside: avoid;"><td style="text-align: center; font-weight: bold; padding: 4px; border: 1px solid #000000;">3</td><td style="font-weight: bold; padding: 4px 8px; border: 1px solid #000000;">Respeto a los participantes</td><td style="padding: 4px 8px; border: 1px solid #000000;">En caso de trabajar con personas, comunidades, instituciones o grupos externos, el estudiante deberá mantener un trato respetuoso, cordial, inclusivo y profesional.</td></tr>
+        <tr style="page-break-inside: avoid;"><td style="text-align: center; font-weight: bold; padding: 4px; border: 1px solid #000000;">4</td><td style="font-weight: bold; padding: 4px 8px; border: 1px solid #000000;">Consentimiento informado</td><td style="padding: 4px 8px; border: 1px solid #000000;">Cuando la investigación implique recolección de información de personas, el estudiante deberá respetar los procedimientos de consentimiento informado establecidos por el equipo investigador.</td></tr>
+        <tr style="page-break-inside: avoid;"><td style="text-align: center; font-weight: bold; padding: 4px; border: 1px solid #000000;">5</td><td style="font-weight: bold; padding: 4px 8px; border: 1px solid #000000;">Respeto a derechos de autor</td><td style="padding: 4px 8px; border: 1px solid #000000;">El estudiante deberá citar correctamente las fuentes consultadas, evitar el plagio y reconocer la autoría de textos, imágenes, datos, instrumentos o materiales utilizados.</td></tr>
+        <tr style="page-break-inside: avoid;"><td style="text-align: center; font-weight: bold; padding: 4px; border: 1px solid #000000;">6</td><td style="font-weight: bold; padding: 4px 8px; border: 1px solid #000000;">Integridad académica</td><td style="padding: 4px 8px; border: 1px solid #000000;">El estudiante no podrá alterar, inventar, eliminar o modificar datos, evidencias o resultados del proyecto. Toda información reportada deberá ser veraz y verificable.</td></tr>
+        <tr style="page-break-inside: avoid;"><td style="text-align: center; font-weight: bold; padding: 4px; border: 1px solid #000000;">7</td><td style="font-weight: bold; padding: 4px 8px; border: 1px solid #000000;">Responsabilidad en las actividades asignadas</td><td style="padding: 4px 8px; border: 1px solid #000000;">El estudiante deberá cumplir las actividades, fechas, horarios y productos establecidos en el plan de aprendizaje.</td></tr>
+        <tr style="page-break-inside: avoid;"><td style="text-align: center; font-weight: bold; padding: 4px; border: 1px solid #000000;">8</td><td style="font-weight: bold; padding: 4px 8px; border: 1px solid #000000;">Comunicación oportuna</td><td style="padding: 4px 8px; border: 1px solid #000000;">El estudiante deberá informar al docente responsable cualquier dificultad, incumplimiento, riesgo o situación que afecte el desarrollo de sus actividades dentro del proyecto.</td></tr>
+      </tbody>
+    </table>
+
+    <p style="font-weight: bold; font-size: 9.5pt; text-transform: uppercase; color: ${headerColor}; margin: 12px 0 4px 0;">CRITERIOS DE EVALUACIÓN DEL PLAN DE APRENDIZAJE</p>
+    <p style="font-size: 8.5pt; text-align: justify; margin: 0 0 6px 0; line-height: 1.35;">La evaluación del estudiante se realizará de manera formativa y continua, considerando su participación, cumplimiento de actividades, calidad de evidencias, responsabilidad ética y aporte al producto final del proyecto de investigación.</p>
+    <table style="width: 100%; border-collapse: collapse; font-size: 8pt; border: 1px solid #000000; table-layout: fixed; margin-bottom: 10px;">
+      <colgroup>
+        <col style="width: 28%;" />
+        <col style="width: 60%;" />
+        <col style="width: 12%;" />
+      </colgroup>
+      <thead>
+        <tr>
+          <th style="background-color: ${headerColor} !important; color: ${headerFg} !important; padding: 5px 8px; text-align: left; border: 1px solid #000000;">Criterio de evaluación</th>
+          <th style="background-color: ${headerColor} !important; color: ${headerFg} !important; padding: 5px 8px; text-align: left; border: 1px solid #000000;">Descripción</th>
+          <th style="background-color: ${headerColor} !important; color: ${headerFg} !important; padding: 5px 4px; text-align: center; border: 1px solid #000000;">Puntaje</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr style="page-break-inside: avoid;"><td style="font-weight: bold; padding: 4px 8px; border: 1px solid #000000;">Asistencia y participación</td><td style="padding: 4px 8px; border: 1px solid #000000;">Asiste puntualmente a reuniones, capacitaciones, actividades de campo, sesiones de seguimiento o espacios de trabajo definidos por el equipo investigador.</td><td style="text-align: center; font-weight: bold; padding: 4px; border: 1px solid #000000;">20</td></tr>
+        <tr style="page-break-inside: avoid;"><td style="font-weight: bold; padding: 4px 8px; border: 1px solid #000000;">Cumplimiento de actividades asignadas</td><td style="padding: 4px 8px; border: 1px solid #000000;">Ejecuta las tareas establecidas en el plan de aprendizaje dentro de los tiempos previstos y conforme a las indicaciones del docente responsable.</td><td style="text-align: center; font-weight: bold; padding: 4px; border: 1px solid #000000;">25</td></tr>
+        <tr style="page-break-inside: avoid;"><td style="font-weight: bold; padding: 4px 8px; border: 1px solid #000000;">Calidad de evidencias presentadas</td><td style="padding: 4px 8px; border: 1px solid #000000;">Entrega evidencias claras, organizadas, completas y verificables, tales como matrices, registros, bases de datos, fichas, informes parciales, fotografías o productos académicos.</td><td style="text-align: center; font-weight: bold; padding: 4px; border: 1px solid #000000;">20</td></tr>
+        <tr style="page-break-inside: avoid;"><td style="font-weight: bold; padding: 4px 8px; border: 1px solid #000000;">Responsabilidad ética</td><td style="padding: 4px 8px; border: 1px solid #000000;">Cumple con la confidencialidad, el uso responsable de datos, el respeto a los participantes, el consentimiento informado y los derechos de autor.</td><td style="text-align: center; font-weight: bold; padding: 4px; border: 1px solid #000000;">20</td></tr>
+        <tr style="page-break-inside: avoid;"><td style="font-weight: bold; padding: 4px 8px; border: 1px solid #000000;">Aporte al producto final del proyecto</td><td style="padding: 4px 8px; border: 1px solid #000000;">Contribuye de manera efectiva en la elaboración de informes, pósteres, ponencias, artículos, memorias, presentaciones u otros productos derivados del proyecto.</td><td style="text-align: center; font-weight: bold; padding: 4px; border: 1px solid #000000;">15</td></tr>
+        <tr style="background-color: #c4a857; font-weight: bold;"><td colspan="2" style="padding: 5px 8px; text-align: right; border: 1px solid #000000;">Total</td><td style="text-align: center; padding: 5px 4px; border: 1px solid #000000;">100</td></tr>
+      </tbody>
+    </table>
+
+    <p style="font-weight: bold; font-size: 8.5pt; color: ${headerColor}; margin: 8px 0 4px 0;">Escala de valoración sugerida</p>
+    <table style="width: 55%; border-collapse: collapse; font-size: 8pt; border: 1px solid #000000; margin-bottom: 10px;">
+      <thead>
+        <tr>
+          <th style="background-color: ${headerColor} !important; color: ${headerFg} !important; padding: 4px 8px; text-align: center; border: 1px solid #000000;">Rango</th>
+          <th style="background-color: ${headerColor} !important; color: ${headerFg} !important; padding: 4px 8px; text-align: left; border: 1px solid #000000;">Nivel de cumplimiento</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td style="text-align: center; padding: 4px 8px; border: 1px solid #000000;">90 - 100</td><td style="padding: 4px 8px; border: 1px solid #000000;">Excelente</td></tr>
+        <tr><td style="text-align: center; padding: 4px 8px; border: 1px solid #000000;">80 - 89</td><td style="padding: 4px 8px; border: 1px solid #000000;">Muy bueno</td></tr>
+        <tr><td style="text-align: center; padding: 4px 8px; border: 1px solid #000000;">70 - 79</td><td style="padding: 4px 8px; border: 1px solid #000000;">Bueno</td></tr>
+        <tr><td style="text-align: center; padding: 4px 8px; border: 1px solid #000000;">Menos de 70</td><td style="padding: 4px 8px; border: 1px solid #000000;">Requiere mejora</td></tr>
+      </tbody>
+    </table>
+
+    <table style="width: 100%; border-collapse: collapse; font-size: 8pt; border: 1px solid #000000; margin-bottom: 8px;">
+      <tbody>
+        <tr>
+          <td style="padding: 6px 8px; background-color: #f8fafc; border: 1px solid #000000; text-align: justify; line-height: 1.35;">
+            <strong>Observación final:</strong> El cumplimiento satisfactorio del plan de aprendizaje será requisito para validar la participación del estudiante en el proyecto de investigación y para la emisión de la certificación institucional correspondiente, siempre que se evidencie su asistencia, responsabilidad, aporte académico y cumplimiento ético durante el proceso.
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>`;
+    }
+
     return `
   <!-- BLOQUE: 3. PRERREQUISITOS PREVIOS A LA VINCULACIÓN -->
   <div style="margin-top: 10px; page-break-inside: avoid;">
@@ -1215,6 +1522,111 @@ export const generateLearningPlanActivitiesHtml = (block: DocumentBlock): string
       </tbody>
     </table>
   </div>`;
+    }
+
+    if (c.formatVersion === 'oficial_2026') {
+        const signaturesInLandscape = c.includeOfficialSignaturesInLandscape !== false ? `
+    <p style="font-weight: bold; font-size: 9.5pt; text-transform: uppercase; color: ${headerColor}; margin: 16px 0 6px 0;">FIRMAS DE RESPONSABILIDAD:</p>
+    <table style="width: 100%; border-collapse: collapse; font-size: 8pt; border: 1px solid #000000; table-layout: fixed; page-break-inside: avoid;">
+      <colgroup>
+        <col style="width: 16%;" />
+        <col style="width: 21%;" />
+        <col style="width: 21%;" />
+        <col style="width: 21%;" />
+        <col style="width: 21%;" />
+      </colgroup>
+      <thead>
+        <tr>
+          <th style="background-color: ${headerColor} !important; color: ${headerFg} !important; padding: 5px 6px; border: 1px solid #000000;">&nbsp;</th>
+          <th style="background-color: ${headerColor} !important; color: ${headerFg} !important; padding: 5px 6px; text-align: center; border: 1px solid #000000;">Aceptación del participante:</th>
+          <th style="background-color: ${headerColor} !important; color: ${headerFg} !important; padding: 5px 6px; text-align: center; border: 1px solid #000000;">Elaborado por:</th>
+          <th style="background-color: ${headerColor} !important; color: ${headerFg} !important; padding: 5px 6px; text-align: center; border: 1px solid #000000;">Revisado por:</th>
+          <th style="background-color: ${headerColor} !important; color: ${headerFg} !important; padding: 5px 6px; text-align: center; border: 1px solid #000000;">Aprobado por:</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr style="height: 46px;">
+          <td style="background-color: #f8fafc; font-weight: bold; padding: 5px 6px; border: 1px solid #000000;">Firma:</td>
+          <td style="border: 1px solid #000000;">&nbsp;</td>
+          <td style="border: 1px solid #000000;">&nbsp;</td>
+          <td style="border: 1px solid #000000;">&nbsp;</td>
+          <td style="border: 1px solid #000000;">&nbsp;</td>
+        </tr>
+        <tr>
+          <td style="background-color: #f8fafc; font-weight: bold; padding: 5px 6px; border: 1px solid #000000;">Apellidos y Nombres:</td>
+          <td style="padding: 5px 6px; text-align: center; border: 1px solid #000000;">{{default NombreEstudiante nombre_estudiante "[Apellidos y Nombres Completos]"}}</td>
+          <td style="padding: 5px 6px; text-align: center; border: 1px solid #000000;">{{default DirectorProyecto director_proyecto "[Título abreviado, Apellidos y Nombres Completos]"}}</td>
+          <td style="padding: 5px 6px; text-align: center; border: 1px solid #000000;">{{default coordinador_investigacion RevisadoNombre "[Título abreviado, Apellidos y Nombres Completos]"}}</td>
+          <td style="padding: 5px 6px; text-align: center; border: 1px solid #000000;">{{default vicerrector_academico AprobadoNombre "[Título abreviado, Apellidos y Nombres Completos]"}}</td>
+        </tr>
+        <tr>
+          <td style="background-color: #f8fafc; font-weight: bold; padding: 5px 6px; border: 1px solid #000000;">Cargo:</td>
+          <td style="padding: 5px 6px; text-align: center; font-weight: bold; border: 1px solid #000000;">Estudiante</td>
+          <td style="padding: 5px 6px; text-align: center; font-weight: bold; border: 1px solid #000000;">Director del Proyecto</td>
+          <td style="padding: 5px 6px; text-align: center; font-weight: bold; border: 1px solid #000000;">Unidad de Investigación, Desarrollo e Innovación</td>
+          <td style="padding: 5px 6px; text-align: center; font-weight: bold; border: 1px solid #000000;">Vicerrectorado</td>
+        </tr>
+        <tr>
+          <td style="background-color: #f8fafc; font-weight: bold; padding: 5px 6px; border: 1px solid #000000;">Fecha:</td>
+          <td style="padding: 5px 6px; text-align: center; border: 1px solid #000000;">{{default fecha_aceptacion ""}}</td>
+          <td style="padding: 5px 6px; text-align: center; border: 1px solid #000000;">{{default fecha_elaboracion ""}}</td>
+          <td style="padding: 5px 6px; text-align: center; border: 1px solid #000000;">{{default fecha_revision ""}}</td>
+          <td style="padding: 5px 6px; text-align: center; border: 1px solid #000000;">{{default fecha_aprobacion ""}}</td>
+        </tr>
+      </tbody>
+    </table>` : '';
+
+        return `
+  <!-- START_LANDSCAPE_SECTION -->
+  <div class="landscape-section" data-page-orientation="landscape" style="page-break-before: always; width: 100%; font-family: {{ theme.typography.font_family }};">
+    <table style="width: 100%; border-collapse: collapse; font-size: 7.8pt; border: 1px solid #000000; table-layout: fixed;">
+      <thead>
+        <tr>
+          <th colspan="7" style="background-color: ${headerColor} !important; color: ${headerFg} !important; padding: 6px 8px; text-align: center; font-size: 9pt; font-weight: bold; text-transform: uppercase; border: 1px solid #000000;">
+            PLAN DE APRENDIZAJE
+          </th>
+        </tr>
+        <tr style="background-color: #f1f5f9; color: #000000; font-weight: bold; text-align: center;">
+          <th rowspan="2" style="padding: 5px 4px; border: 1px solid #000000; width: 17%;">Objetivos del proyecto de investigación</th>
+          <th rowspan="2" style="padding: 5px 4px; border: 1px solid #000000; width: 13%;">Asignatura</th>
+          <th colspan="3" style="padding: 4px; border: 1px solid #000000;">Actividades a ejecutar</th>
+          <th rowspan="2" style="padding: 5px 4px; border: 1px solid #000000; width: 20%;">Resultados de aprendizaje asociado a la actividad</th>
+          <th rowspan="2" style="padding: 5px 4px; border: 1px solid #000000; width: 13%;">Observaciones</th>
+        </tr>
+        <tr style="background-color: #f8fafc; color: #000000; font-weight: bold; text-align: center; font-size: 7.2pt;">
+          <th style="padding: 4px; border: 1px solid #000000; width: 19%;">Actividad</th>
+          <th style="padding: 4px; border: 1px solid #000000; width: 11%;">Fecha</th>
+          <th style="padding: 4px; border: 1px solid #000000; width: 7%;">Horas de trabajo</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#if ActividadesPlan}}
+          {{#each ActividadesPlan}}
+          <tr style="page-break-inside: avoid;">
+            <td style="padding: 5px 6px; border: 1px solid #000000;">{{this.objetivoProyecto}}</td>
+            <td style="padding: 5px 6px; border: 1px solid #000000;">{{this.asignatura}}</td>
+            <td style="padding: 5px 6px; border: 1px solid #000000;">{{this.actividad}}</td>
+            <td style="padding: 5px 4px; border: 1px solid #000000; text-align: center;">{{#if this.fechaInicio}}Inicio: {{this.fechaInicio}}<br/>Fin: {{this.fechaFin}}{{else}}{{this.fecha}}{{/if}}</td>
+            <td style="padding: 5px 4px; border: 1px solid #000000; text-align: center; font-weight: bold;">{{default this.horas this.horasTrabajo ""}}</td>
+            <td style="padding: 5px 6px; border: 1px solid #000000;">{{this.resultadoAprendizaje}}</td>
+            <td style="padding: 5px 6px; border: 1px solid #000000;">{{this.observaciones}}</td>
+          </tr>
+          {{/each}}
+        {{else}}
+          <tr>
+            <td style="padding: 6px; border: 1px solid #000000; color: #475569; font-style: italic;">Objetivo N° 1<br/>[Escriba el objetivo al que está ligado la actividad]</td>
+            <td style="padding: 6px; border: 1px solid #000000; color: #475569; font-style: italic;">[A la que se liga la actividad]</td>
+            <td style="padding: 6px; border: 1px solid #000000; color: #475569; font-style: italic;">[Actividad que va a realizar el estudiante]</td>
+            <td style="padding: 6px; border: 1px solid #000000; color: #475569; font-style: italic;">Inicio:<br/>Fin:</td>
+            <td style="padding: 6px; border: 1px solid #000000; text-align: center;">&nbsp;</td>
+            <td style="padding: 6px; border: 1px solid #000000; color: #475569; font-style: italic;">[Describir el aprendizaje que se espera que el estudiante alcance al realizar esta actividad]</td>
+            <td style="padding: 6px; border: 1px solid #000000;">&nbsp;</td>
+          </tr>
+        {{/if}}
+      </tbody>
+    </table>${signaturesInLandscape}
+  </div>
+  <!-- END_LANDSCAPE_SECTION -->`;
     }
 
     // Calcular cantidad total de columnas dinámicas

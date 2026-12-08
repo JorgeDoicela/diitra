@@ -50,13 +50,12 @@ backend/diitra_api/appsettings.*.json
 !backend/diitra_api/appsettings.*.template.json
 
 # ==============================
-# Node / Frontend (React / Vite / Expo)
+# Node / Frontend (React / Vite)
 # ==============================
 node_modules/
 dist/
 dist-ssr/
 build/
-.expo/
 web-build/
 *.tsbuildinfo
 npm-debug.log*

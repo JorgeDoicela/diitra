@@ -11,6 +11,48 @@ export const RenderLearningPlanHeaderSection: React.FC<{
     const headerPair = getHeaderStylePair(headerColorMode);
     const showObj = c.showObjetivoGeneral !== false;
 
+    if (c.formatVersion === 'oficial_2026') {
+        return (
+            <div className="w-full text-slate-900 font-sans my-2 space-y-3">
+                <div className="w-full overflow-hidden border border-black bg-white">
+                    <div className="px-3 py-1.5 font-bold text-[10pt] uppercase text-center" style={{ backgroundColor: headerPair.bg, color: headerPair.fg }}>
+                        PLAN DE APRENDIZAJE DEL ESTUDIANTE
+                    </div>
+                </div>
+                <div>
+                    <p className="font-bold text-[9.5pt] uppercase mb-1" style={{ color: headerPair.bg }}>IDENTIFICACIÓN DEL PROYECTO</p>
+                    <table className="w-full border-collapse border border-black text-[8pt] bg-white">
+                        <tbody>
+                            <tr><td className="p-1.5 font-bold border border-black w-[30%]" style={{ backgroundColor: headerPair.bg, color: headerPair.fg }}>Nombre del Proyecto:</td><td colSpan={3} className="p-1.5 border border-black italic text-slate-600">[Título completo del proyecto]</td></tr>
+                            <tr><td className="p-1.5 font-bold border border-black" style={{ backgroundColor: headerPair.bg, color: headerPair.fg }}>Código del Proyecto:</td><td className="p-1.5 border border-black italic text-slate-600">[Código]</td><td className="p-1.5 font-bold border border-black" style={{ backgroundColor: headerPair.bg, color: headerPair.fg }}>Periodo Académico:</td><td className="p-1.5 border border-black italic text-slate-600">[Periodo]</td></tr>
+                            <tr><td className="p-1.5 font-bold border border-black" style={{ backgroundColor: headerPair.bg, color: headerPair.fg }}>Línea / Sublínea / Tipo:</td><td colSpan={3} className="p-1.5 border border-black italic text-slate-600">[Línea institucional / Sublínea / Básica, Aplicada o Desarrollo experimental]</td></tr>
+                            <tr><td className="p-1.5 font-bold border border-black" style={{ backgroundColor: headerPair.bg, color: headerPair.fg }}>Periodo de ejecución / Director / Participantes:</td><td colSpan={3} className="p-1.5 border border-black italic text-slate-600">Desde: __/__/____ Hasta: __/__/____ | [Director] | [Participantes]</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div>
+                    <p className="font-bold text-[9.5pt] uppercase mb-1" style={{ color: headerPair.bg }}>DATOS DEL ESTUDIANTE PARTICIPANTE</p>
+                    <table className="w-full border-collapse border border-black text-[8pt] bg-white">
+                        <thead>
+                            <tr>
+                                <th className="p-1.5 text-left border border-black w-[36%]" style={{ backgroundColor: headerPair.bg, color: headerPair.fg }}>Campo</th>
+                                <th className="p-1.5 text-left border border-black" style={{ backgroundColor: headerPair.bg, color: headerPair.fg }}>Información</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {['Nombre completo del estudiante:', 'Carrera:', 'Nivel / semestre:', 'Paralelo:', 'Correo institucional:', 'Rol dentro del proyecto:', 'Fecha de incorporación al proyecto:', 'Responsable del acompañamiento:', 'Modalidad de participación:'].map((field) => (
+                                <tr key={field}>
+                                    <td className="p-1 font-bold bg-slate-50 border border-black">{field}</td>
+                                    <td className="p-1 border border-black text-slate-500 italic">{field === 'Rol dentro del proyecto:' ? 'Estudiante participante' : field === 'Modalidad de participación:' ? 'Presencial / semipresencial / virtual / mixta' : '—'}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        );
+    }
+
     return (
         <div className="w-full text-slate-900 font-sans my-2">
             <div className="w-full overflow-hidden rounded-xs border border-slate-300">
@@ -146,6 +188,48 @@ export const RenderLearningPlanPrerequisitesSection: React.FC<{
     const minCog = c.minCognitivos ?? 3;
     const minProc = c.minProcedimentales ?? 5;
 
+    if (c.formatVersion === 'oficial_2026' && !isEvaluacion) {
+        return (
+            <div className="w-full text-slate-900 font-sans my-2 space-y-3 text-[8pt]">
+                <div>
+                    <p className="font-bold text-[9.5pt] uppercase mb-1" style={{ color: headerPair.bg }}>PRERREQUISITOS QUE DEBE CUMPLIR EL ESTUDIANTE PREVIO A LA VINCULACIÓN AL PROYECTO</p>
+                    <table className="w-full border-collapse border border-black bg-white">
+                        <thead>
+                            <tr>
+                                <th className="p-1.5 text-left border border-black w-[74%]" style={{ backgroundColor: headerPair.bg, color: headerPair.fg }}>Cognitivos (Mín. {minCog}) / Procedimentales (Mín. {minProc})</th>
+                                <th className="p-1.5 text-center border border-black w-[13%]" style={{ backgroundColor: headerPair.bg, color: headerPair.fg }}>Cumple</th>
+                                <th className="p-1.5 text-center border border-black w-[13%]" style={{ backgroundColor: headerPair.bg, color: headerPair.fg }}>No cumple</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td className="p-1.5 border border-black italic text-slate-600">[Selecciona y escribe el prerrequisito cognitivo / procedimental]</td><td className="p-1.5 border border-black text-center"></td><td className="p-1.5 border border-black text-center"></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                    <div className="border border-black bg-white p-2">
+                        <div className="font-bold uppercase text-[8pt] mb-1" style={{ color: headerPair.bg }}>Resultados de Aprendizaje a Lograr</div>
+                        <div className="text-slate-600">• Resultado procedimental<br />• Resultado cognitivo</div>
+                    </div>
+                    <div className="border border-black bg-white p-2">
+                        <div className="font-bold uppercase text-[8pt] mb-1" style={{ color: headerPair.bg }}>Relación con el Perfil de Egreso</div>
+                        <div className="text-slate-600">• Competencias • Conocimientos • Habilidades • Aporte formativo</div>
+                    </div>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                    <div className="border border-black bg-white p-2">
+                        <div className="font-bold uppercase text-[8pt] mb-1" style={{ color: headerPair.bg }}>Normas de Conducta Ética (8 Normas)</div>
+                        <div className="text-slate-600">Confidencialidad, Uso responsable, Respeto, Consentimiento, Derechos de autor, Integridad, Responsabilidad, Comunicación.</div>
+                    </div>
+                    <div className="border border-black bg-white p-2">
+                        <div className="font-bold uppercase text-[8pt] mb-1" style={{ color: headerPair.bg }}>Criterios de Evaluación (100 pts) y Escala</div>
+                        <div className="text-slate-600">Asistencia (20) + Cumplimiento (25) + Evidencias (20) + Ética (20) + Aporte (15) = 100 pts. Escala: 90-100 Excelente, 80-89 Muy bueno, 70-79 Bueno, &lt;70 Requiere mejora.</div>
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
     return (
         <div className="w-full text-slate-900 font-sans my-2">
             <div className="w-full overflow-hidden rounded-xs border border-slate-300">
@@ -243,6 +327,65 @@ export const RenderLearningPlanActivitiesSection: React.FC<{
     const showRda = c.showResultadosAprendizaje !== false;
     const showHoras = c.showHorasTrabajo !== false;
     const showObs = c.showObservaciones !== false;
+
+    if (c.formatVersion === 'oficial_2026' && !isEvaluacion) {
+        return (
+            <div className="w-full text-slate-900 font-sans my-2 space-y-3 text-[8pt]">
+                <table className="w-full border-collapse border border-black bg-white">
+                    <thead>
+                        <tr>
+                            <th colSpan={7} className="p-1.5 text-center font-bold uppercase border border-black" style={{ backgroundColor: headerPair.bg, color: headerPair.fg }}>
+                                PLAN DE APRENDIZAJE (HOJA HORIZONTAL)
+                            </th>
+                        </tr>
+                        <tr className="bg-slate-100 font-bold text-center text-[7.5pt]">
+                            <th rowSpan={2} className="p-1 border border-black">Objetivos del proyecto</th>
+                            <th rowSpan={2} className="p-1 border border-black">Asignatura</th>
+                            <th colSpan={3} className="p-1 border border-black">Actividades a ejecutar</th>
+                            <th rowSpan={2} className="p-1 border border-black">Resultados de aprendizaje asociado</th>
+                            <th rowSpan={2} className="p-1 border border-black">Observaciones</th>
+                        </tr>
+                        <tr className="bg-slate-50 font-bold text-center text-[7pt]">
+                            <th className="p-1 border border-black">Actividad</th>
+                            <th className="p-1 border border-black">Fecha (Inicio/Fin)</th>
+                            <th className="p-1 border border-black">Horas</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr className="italic text-slate-600 text-[7.5pt]">
+                            <td className="p-1.5 border border-black">Objetivo N° 1</td>
+                            <td className="p-1.5 border border-black">[Asignatura]</td>
+                            <td className="p-1.5 border border-black">[Actividad]</td>
+                            <td className="p-1.5 border border-black">Inicio: / Fin:</td>
+                            <td className="p-1.5 border border-black text-center">x</td>
+                            <td className="p-1.5 border border-black">[Aprendizaje esperado]</td>
+                            <td className="p-1.5 border border-black">—</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <table className="w-full border-collapse border border-black bg-white text-[7.5pt]">
+                    <thead>
+                        <tr>
+                            <th className="p-1 border border-black" style={{ backgroundColor: headerPair.bg, color: headerPair.fg }}>&nbsp;</th>
+                            <th className="p-1 border border-black text-center" style={{ backgroundColor: headerPair.bg, color: headerPair.fg }}>Aceptación del participante</th>
+                            <th className="p-1 border border-black text-center" style={{ backgroundColor: headerPair.bg, color: headerPair.fg }}>Elaborado por</th>
+                            <th className="p-1 border border-black text-center" style={{ backgroundColor: headerPair.bg, color: headerPair.fg }}>Revisado por</th>
+                            <th className="p-1 border border-black text-center" style={{ backgroundColor: headerPair.bg, color: headerPair.fg }}>Aprobado por</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td className="p-1 font-bold bg-slate-50 border border-black">Cargo:</td>
+                            <td className="p-1 border border-black text-center font-bold">Estudiante</td>
+                            <td className="p-1 border border-black text-center font-bold">Director del Proyecto</td>
+                            <td className="p-1 border border-black text-center font-bold">Unidad de Investigación, Desarrollo e Innovación</td>
+                            <td className="p-1 border border-black text-center font-bold">Vicerrectorado</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        );
+    }
 
     return (
         <div className="w-full text-slate-900 font-sans my-2">

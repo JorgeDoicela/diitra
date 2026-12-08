@@ -53,3 +53,16 @@ public class PublishConvocatoriaRequest
     public bool IncluirAutoridadesYDepartamentos { get; set; }
     public bool IncluirTodosDocentes { get; set; }
 }
+
+public class TipoConvocatoriaDto
+{
+    public int Id { get; set; }
+    public string Nombre { get; set; } = null!;
+    public string? Descripcion { get; set; }
+}
+
+public class CreateTipoConvocatoriaDto
+{
+    public string Nombre { get; set; } = null!;
+    public string? Descripcion { get; set; }
+}

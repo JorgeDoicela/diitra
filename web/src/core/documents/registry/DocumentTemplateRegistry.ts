@@ -71,26 +71,32 @@ export const DocumentTemplateRegistry: Record<string, DocumentSchema> = {
             CampoAmplio: '',
             CampoEspecifico: '',
             CampoDetallado: '',
+            VinculacionSociedad: '',
+            VinculacionProyectos: [],
             DirectorProyecto: '',
             FechaPresentacion: '',
             FechaInicio: '',
             FechaFin: '',
 
-            // Sección 2: Investigadores
+            // Sección 2: Investigadores / Responsables y Participantes
             Investigadores: [],
 
-            // Sección 3: Especificación Técnica
-            Antecedentes: '',
+            // Sección 3: Descripción / Especificación del Proyecto
             DescripcionProyecto: '',
+            Problematica: '',
+            Antecedentes: '',
             Justificacion: '',
             ObjetivoGeneral: '',
             ObjetivosEspecificos: '',
             ObjetivosDesarrolloSostenible: '',
+            HipotesisSupuesto: '',
+            Variables: '',
             MarcoTeorico: '',
             Metodologia: '',
             Evaluacion: '',
+            ResultadosEsperados: '',
 
-            // Sección 4: Recursos, Costo y Financiamiento
+            // Sección 4: Recursos, Presupuesto y Financiamiento
             RecursosDisponibles: [],
             RecursosNecesarios: [],
             CostoTotal: 0,
@@ -101,7 +107,8 @@ export const DocumentTemplateRegistry: Record<string, DocumentSchema> = {
             // Sección 5: Productos Esperados
             ProductosEsperados: [],
 
-            // Sección 6: Impactos
+            // Sección 6: Alcance e Impacto
+            AlcanceProyecto: '',
             Impacto: { social: '', cientifico: '', economico: '', politico: '', ambiental: '', otro: '' },
 
             // Sección 7: Cronograma
@@ -114,21 +121,48 @@ export const DocumentTemplateRegistry: Record<string, DocumentSchema> = {
             FirmasResponsabilidad: {
                 DirectorNombre: '',
                 DirectorCargo: 'Director del Proyecto',
+                DirectorFecha: '',
                 CoordinadorNombre: '',
-                CoordinadorCargo: 'Coordinador de Carrera'
-            }
+                CoordinadorCargo: 'Coordinador de Carrera',
+                RevisadoNombre: '',
+                RevisadoCargo: 'Unidad de Investigación, Desarrollo e Innovación',
+                RevisadoFecha: '',
+                AprobadoNombre: '',
+                AprobadoCargo: 'Vicerrectorado',
+                AprobadoFecha: ''
+            },
+
+            // Sección 10: Anexos
+            Anexos: ''
         },
-        lists: ['Investigadores', 'RecursosDisponibles', 'RecursosNecesarios', 'Cronograma', 'ProductosEsperados'],
+        lists: ['Investigadores', 'VinculacionProyectos', 'RecursosDisponibles', 'RecursosNecesarios', 'Cronograma', 'ProductosEsperados'],
         sections: [
             { id: 'identificacion', label: 'Identificación', iconName: 'FileText', componentName: 'ProjectGeneralSection' },
-            { id: 'investigadores', label: 'Investigadores', iconName: 'Users', componentName: 'ResearchersSection' },
-            { id: 'especificacion', label: 'Especificación', iconName: 'Layers', componentName: 'ProjectTechnicalSection' },
-            { id: 'recursos', label: 'Recursos y Presupuesto', iconName: 'DollarSign', componentName: 'ProjectBudgetSection' },
+            { id: 'especificacion', label: 'Descripción del Proyecto', iconName: 'Layers', componentName: 'ProjectTechnicalSection' },
+            { id: 'investigadores', label: 'Responsables y Participantes', iconName: 'Users', componentName: 'ResearchersSection' },
+            { id: 'recursos', label: 'Presupuesto y Financiamiento', iconName: 'DollarSign', componentName: 'ProjectBudgetSection' },
             { id: 'productos', label: 'Productos Esperados', iconName: 'Package', componentName: 'ExpectedProductsSection' },
-            { id: 'impactos', label: 'Impactos', iconName: 'TrendingUp', componentName: 'ImpactsSection' },
+            { id: 'impactos', label: 'Alcance e Impacto', iconName: 'TrendingUp', componentName: 'ImpactsSection' },
             { id: 'cronograma', label: 'Cronograma (Gantt)', iconName: 'Calendar', componentName: 'GanttSection' },
             { id: 'bibliografia', label: 'Bibliografía', iconName: 'BookOpen', componentName: 'AgnosticSection' },
-            { id: 'firmas', label: 'Firmas de Responsabilidad', iconName: 'PenTool', componentName: 'SignaturesSection' }
+            { id: 'firmas', label: 'Firmas de Responsabilidad', iconName: 'PenTool', componentName: 'SignaturesSection' },
+            {
+                id: 'anexos',
+                label: 'Anexos',
+                iconName: 'FileText',
+                componentName: 'AgnosticSection',
+                config: {
+                    fields: [
+                        {
+                            name: 'Anexos',
+                            label: 'Anexos (Proformas y respaldos)',
+                            type: 'rich-text',
+                            collaborative: true,
+                            placeholder: '[Colocar las proformas]'
+                        }
+                    ]
+                }
+            }
         ]
     },
 
@@ -323,39 +357,68 @@ export const DocumentTemplateRegistry: Record<string, DocumentSchema> = {
     },
 
     PLAN_APRENDIZAJE: {
-        title: "Plan de Aprendizaje de Proyecto",
+        title: "Plan de Aprendizaje del Estudiante",
         subtitle: "Articulación de la Investigación con la Docencia y Prácticas Formativas (APE) — ISTPET",
         schema: {
             // 1. Identificación del Proyecto
             NombreProyecto: '',
+            CodigoProyecto: '',
+            PeriodoAcademico: '',
             LineaInvestigacion: '',
             SublineaInvestigacion: '',
-            Carrera: '',
-            DirectorProyecto: '',
-            NumeroEstudiantes: 1,
+            TipoInvestigacion: '',
             FechaAprobacion: '',
             FechaTerminacion: '',
-            PeriodoAcademico: '',
+            DirectorProyecto: '',
+            ParticipantesProyecto: '',
+            NumeroEstudiantes: 1,
 
-            // Estudiante activo seleccionado
+            // 2. Datos del Estudiante Participante
             EstudianteActivoId: '',
+            NombreEstudiante: '',
+            Carrera: '',
+            NivelSemestre: '',
+            Paralelo: '',
+            CorreoInstitucional: '',
+            RolEstudiante: 'Estudiante participante',
+            FechaIncorporacion: '',
+            ResponsableAcompanamiento: '',
+            ModalidadParticipacion: 'Presencial',
 
-            // 2. Fichas de Estudiantes
+            // 3. Prerrequisitos y Actividades por Estudiante
             EstudiantesEvaluaciones: [],
 
-            // 6. Firmas de Responsabilidad
+            // 4. Resultados de Aprendizaje a Lograr
+            ResultadoProcedimental: '',
+            ResultadoCognitivo: '',
+
+            // 5. Relación con el Perfil de Egreso
+            PerfilCompetencias: '',
+            PerfilConocimientos: '',
+            PerfilHabilidades: '',
+            PerfilAporteFormativo: '',
+
+            // 6. Firmas de Responsabilidad (Aceptación + Elaborado + Revisado + Aprobado)
             FirmasResponsabilidad: {
+                EstudianteNombre: '',
+                EstudianteCargo: 'Estudiante',
+                EstudianteFecha: '',
                 DirectorNombre: '',
                 DirectorCargo: 'Director del Proyecto',
-                CoordinadorNombre: 'MSc. Christian Castro',
-                CoordinadorCargo: 'Coordinador de la Unidad de Investigación'
+                DirectorFecha: '',
+                RevisadoNombre: '',
+                RevisadoCargo: 'Unidad de Investigación, Desarrollo e Innovación',
+                RevisadoFecha: '',
+                AprobadoNombre: '',
+                AprobadoCargo: 'Vicerrectorado',
+                AprobadoFecha: ''
             }
         },
         lists: ['EstudiantesEvaluaciones'],
         sections: [
-            { id: 'learning_plan_header_section', label: '1. Identificación del Proyecto & Estudiante', iconName: 'BookOpen', componentName: 'LearningPlanSection' },
-            { id: 'learning_plan_prerequisites_section', label: '2. Prerrequisitos Previos a la Vinculación', iconName: 'CheckSquare', componentName: 'LearningPlanSection' },
-            { id: 'learning_plan_activities_section', label: '3. Plan de Aprendizaje (Actividades APE)', iconName: 'Calendar', componentName: 'LearningPlanSection' }
+            { id: 'learning_plan_header_section', label: '1. Identificación y Estudiante', iconName: 'BookOpen', componentName: 'LearningPlanSection' },
+            { id: 'learning_plan_prerequisites_section', label: '2. Prerrequisitos, Resultados y Perfil', iconName: 'CheckSquare', componentName: 'LearningPlanSection' },
+            { id: 'learning_plan_activities_section', label: '3. Plan de Aprendizaje (APE)', iconName: 'Calendar', componentName: 'LearningPlanSection' }
         ]
     },
 

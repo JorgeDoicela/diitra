@@ -988,6 +988,64 @@ export const RenderProjectGeneralSection: React.FC<{
                     {items.map((item, idx) => item.render(idx === 0, idx === items.length - 1, allActiveKeys))}
                 </tbody>
             </table>
+
+            {c.showCaces === true && (
+                <div className="mt-4">
+                    <p className="font-bold text-[10pt] uppercase tracking-wide font-sans mb-1.5 ml-7 sm:ml-8" style={{ color: defaultHeaderBg }}>
+                        ÁREA DE CONOCIMIENTO
+                    </p>
+                    <table className={`w-full border-collapse ${tableBorderCss} text-[9px] table-fixed`}>
+                        <colgroup>
+                            <col className="w-[34%]" />
+                            <col className="w-[66%]" />
+                        </colgroup>
+                        <tbody>
+                            {['CAMPO AMPLIO', 'CAMPO ESPECÍFICO', 'CAMPO DETALLADO'].map((label) => (
+                                <tr key={label}>
+                                    <td className="px-2 py-1.5 font-bold text-[7.5pt] uppercase border border-black" style={{ backgroundColor: defaultHeaderBg, color: '#ffffff' }}>
+                                        {label}
+                                    </td>
+                                    <td className="px-2 py-1.5 text-[8pt] text-slate-600 italic border border-black bg-white">
+                                        [ Ver Anexo 1: Clasificación de Campos del Conocimiento (Campo amplio, específico y detallado). ]
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            )}
+
+            {c.showVinculacion === true && (
+                <div className="mt-4">
+                    <p className="font-bold text-[10pt] uppercase tracking-wide font-sans mb-1.5 ml-7 sm:ml-8" style={{ color: defaultHeaderBg }}>
+                        VINCULACIÓN CON LA SOCIEDAD/COMUNIDAD
+                    </p>
+                    <table className={`w-full border-collapse ${tableBorderCss} text-[9px] table-fixed`}>
+                        <colgroup>
+                            <col className="w-[34%]" />
+                            <col className="w-[66%]" />
+                        </colgroup>
+                        <thead>
+                            <tr>
+                                <th className="px-2 py-1.5 font-bold text-[7.5pt] uppercase border border-black text-center" style={{ backgroundColor: defaultHeaderBg, color: '#ffffff' }}>
+                                    CARRERA
+                                </th>
+                                <th className="px-2 py-1.5 font-bold text-[7.5pt] uppercase border border-black text-center" style={{ backgroundColor: defaultHeaderBg, color: '#ffffff' }}>
+                                    NOMBRE DEL PROYECTO DE VINCULACIÓN (SI APLICA)
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td className="px-2 py-1.5 text-[8pt] text-slate-500 border border-black bg-white">&nbsp;</td>
+                                <td className="px-2 py-1.5 text-[8pt] text-slate-600 italic border border-black bg-white">
+                                    [Escriba el nombre del proyecto de vinculación al que este ligado]
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            )}
         </div>
     );
 };
@@ -2197,6 +2255,15 @@ export const RenderImpacts: React.FC<{
                     <span className="w-px h-2.5 bg-slate-200 dark:bg-slate-700 my-auto" />
                     <button
                         type="button"
+                        onClick={() => onUpdateConfig(blockId, 'showAlcance', !c.showAlcance)}
+                        className="px-1.5 py-0.2 text-[8px] font-bold rounded bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 hover:text-indigo-600 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer"
+                        title="Mostrar u ocultar tabla de Alcance"
+                    >
+                        {c.showAlcance ? 'Alcance: Sí' : 'Alcance: No'}
+                    </button>
+                    <span className="w-px h-2.5 bg-slate-200 dark:bg-slate-700 my-auto" />
+                    <button
+                        type="button"
                         onClick={handleAddCategory}
                         className="flex items-center gap-0.5 text-[8px] font-bold text-indigo-700 hover:text-indigo-900 cursor-pointer"
                         title="Añadir nueva fila de impacto"
@@ -2254,6 +2321,31 @@ export const RenderImpacts: React.FC<{
                     </div>
                 )}
             </div>
+
+            {c.showAlcance === true && (
+                <div className="mb-2.5 overflow-hidden bg-white" style={borderFullStyle}>
+                    <div
+                        className="px-2 py-1 text-center font-bold text-[8.5pt] uppercase text-white"
+                        style={{ backgroundColor: headerBg, ...borderBottomStyle }}
+                    >
+                        ALCANCE
+                    </div>
+                    <div className="grid grid-cols-6 text-[7.5pt] font-bold text-slate-800 bg-slate-50" style={borderBottomStyle}>
+                        {['Institucional', 'Parroquial', 'Cantonal', 'Provincial', 'Nacional', 'Internacional'].map((opt, idx) => (
+                            <div key={opt} className="px-1 py-1 text-center" style={idx < 5 ? borderRightStyle : {}}>
+                                {opt}
+                            </div>
+                        ))}
+                    </div>
+                    <div className="grid grid-cols-6 text-[8pt] text-slate-400">
+                        {['Institucional', 'Parroquial', 'Cantonal', 'Provincial', 'Nacional', 'Internacional'].map((opt, idx) => (
+                            <div key={opt} className="px-1 py-1.5 text-center" style={idx < 5 ? borderRightStyle : {}}>
+                                ( )
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            )}
 
             {layoutMode === 'cards' ? (
                 /* MODO TARJETAS BENTO */
