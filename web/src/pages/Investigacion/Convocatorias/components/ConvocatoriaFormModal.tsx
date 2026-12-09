@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Save, FileText, Pencil, Plus, Trash2, Loader2, Check } from 'lucide-react';
 import { GeistSelect } from '../../../../components/Common/GeistSelect';
@@ -58,7 +58,7 @@ interface ConvocatoriaFormModalProps {
     tiposConv: Catalogo[];
     isDraftRestored: boolean;
     setIsDraftRestored: (val: boolean) => void;
-    setPendingDraft: (val: any) => void;
+    setPendingDraft: (val: unknown) => void;
     selectedUuid: string | null;
     convocatorias: Convocatoria[];
     handleCloseModal: () => void;
@@ -101,9 +101,15 @@ export const ConvocatoriaFormModal = ({
     const tiposContainerRef = useRef<HTMLDivElement>(null);
     const tiposPopoverRef = useRef<HTMLDivElement>(null);
 
+    const closeTiposPopover = () => {
+        setIsManagingTipos(false);
+        setTiposPopoverPos(null);
+        setEditingTipoId(null);
+        setEditingTipoName('');
+    };
+
     useLayoutEffect(() => {
         if (!isManagingTipos) {
-            setTiposPopoverPos(null);
             return;
         }
 
@@ -121,19 +127,21 @@ export const ConvocatoriaFormModal = ({
         };
 
         const handleClickOutside = (event: MouseEvent) => {
-            const target = event.target as Node;
+            const target = event.target as HTMLElement | null;
             if (
+                !target ||
                 tiposContainerRef.current?.contains(target) ||
-                tiposPopoverRef.current?.contains(target)
+                tiposPopoverRef.current?.contains(target) ||
+                target.closest('[data-toast-container="true"]')
             ) {
                 return;
             }
-            setIsManagingTipos(false);
+            closeTiposPopover();
         };
 
         const handleEscape = (event: KeyboardEvent) => {
             if (event.key === 'Escape') {
-                setIsManagingTipos(false);
+                closeTiposPopover();
             }
         };
 
@@ -168,7 +176,11 @@ export const ConvocatoriaFormModal = ({
     const handleRemoveTipo = async (id: number) => {
         if (!onDeleteTipo || deletingTipoId !== null) return;
         setDeletingTipoId(id);
-        await onDeleteTipo(id);
+        const deleted = await onDeleteTipo(id);
+        if (deleted && editingTipoId === id) {
+            setEditingTipoId(null);
+            setEditingTipoName('');
+        }
         setDeletingTipoId(null);
     };
 
@@ -186,6 +198,12 @@ export const ConvocatoriaFormModal = ({
         if (!onUpdateTipo || editingTipoId === null || isUpdatingTipo) return;
         const clean = editingTipoName.trim();
         if (!clean) return;
+        const currentTipo = tiposConv.find(t => t.id === editingTipoId);
+        if (currentTipo && currentTipo.nombre.trim() === clean) {
+            setEditingTipoId(null);
+            setEditingTipoName('');
+            return;
+        }
         setIsUpdatingTipo(true);
         const updated = await onUpdateTipo(editingTipoId, clean);
         if (updated) {
@@ -317,7 +335,13 @@ export const ConvocatoriaFormModal = ({
                                 {canManageTipos && (
                                     <button
                                         type="button"
-                                        onClick={() => setIsManagingTipos(prev => !prev)}
+                                        onClick={() => {
+                                            if (isManagingTipos) {
+                                                closeTiposPopover();
+                                            } else {
+                                                setIsManagingTipos(true);
+                                            }
+                                        }}
                                         className={`inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded transition-colors cursor-pointer ${
                                             isManagingTipos
                                                 ? 'text-text-main bg-surface-hover'
@@ -358,7 +382,7 @@ export const ConvocatoriaFormModal = ({
                                         </span>
                                         <button
                                             type="button"
-                                            onClick={() => setIsManagingTipos(false)}
+                                            onClick={closeTiposPopover}
                                             className="p-1 text-text-dim hover:text-text-main rounded hover:bg-surface-hover transition-colors cursor-pointer"
                                             aria-label="Cerrar gestor de tipos"
                                         >
@@ -528,7 +552,7 @@ export const ConvocatoriaFormModal = ({
                                 const val = e.target.value;
                                 setFormData({ ...formData, anio: val });
                                 
-                                const anioRegex = /^(?:19|20|21)\d{2}(?:\s*[-\/]\s*(?:19|20|21)\d{2})?$/;
+                                const anioRegex = /^(?:19|20|21)\d{2}(?:\s*[-/]\s*(?:19|20|21)\d{2})?$/;
                                 if (val.trim() && !anioRegex.test(val.trim())) {
                                     setFormFieldErrors(prev => ({ 
                                         ...prev, 
