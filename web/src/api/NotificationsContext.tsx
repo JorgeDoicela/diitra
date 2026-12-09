@@ -3,7 +3,12 @@ import * as signalR from '@microsoft/signalr';
 import api, { getApiRootUrl } from './axios_config';
 import { useAuth } from './AuthContext';
 import { useNavigate } from 'react-router-dom';
-import { CheckCircle2, AlertCircle, Info, XCircle, Bell, X } from 'lucide-react';
+import { VercelToastStack, type Toast, type ToastType } from '../components/Common/VercelToastStack';
+
+export type { Toast, ToastType };
+
+const MAX_VISIBLE_TOASTS = 4;
+const IMMEDIATE_DEDUPE_MS = 400;
 
 interface Notification {
     uuid: string;
@@ -13,16 +18,6 @@ interface Notification {
     fecha_envio: string;
     leido: boolean;
     url_accion?: string;
-}
-
-export interface Toast {
-    id: string;
-    title: string;
-    body: string;
-    type?: 'success' | 'error' | 'warning' | 'info' | 'default';
-    url?: string;
-    actionLabel?: string;
-    onUndo?: () => void | Promise<void>;
 }
 
 interface NotificationsContextType {
@@ -43,173 +38,27 @@ interface NotificationsContextType {
 
 const NotificationsContext = createContext<NotificationsContextType | undefined>(undefined);
 
-class ToastErrorBoundary extends React.Component<{ children: React.ReactNode }, { hasError: boolean }> {
-    constructor(props: { children: React.ReactNode }) {
-        super(props);
-        this.state = { hasError: false };
-    }
-
-    static getDerivedStateFromError() {
-        return { hasError: true };
-    }
-
-    componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
-        console.warn('Toast rendering failed due to external DOM interference (handled locally):', error, errorInfo);
-    }
-
-    render() {
-        if (this.state.hasError) {
-            return null;
-        }
-        return this.props.children;
-    }
+interface WindowWithWebkitAudio extends Window {
+    webkitAudioContext?: typeof AudioContext;
 }
 
-interface VercelToastItemProps {
-    toast: Toast;
-    onDismiss: (id: string) => void;
-    navigate: (url: string) => void;
-}
+let sharedAudioContext: AudioContext | null = null;
 
-const VercelToastItem: React.FC<VercelToastItemProps> = ({ toast, onDismiss, navigate }) => {
-    const [isUndoing, setIsUndoing] = useState(false);
-    const toastType = toast.type || 'default';
-    const totalDuration = toast.onUndo ? 8000 : 5000;
-    const remainingTimeRef = useRef<number>(totalDuration);
-    const startTimeRef = useRef<number>(Date.now());
-    const timerIdRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+const getAudioContext = (): AudioContext | null => {
+    const AudioContextClass =
+        window.AudioContext || (window as WindowWithWebkitAudio).webkitAudioContext;
+    if (!AudioContextClass) return null;
 
-    const startTimer = useCallback(() => {
-        if (timerIdRef.current) clearTimeout(timerIdRef.current);
-        startTimeRef.current = Date.now();
-        timerIdRef.current = setTimeout(() => {
-            onDismiss(toast.id);
-        }, Math.max(remainingTimeRef.current, 1500));
-    }, [toast.id, onDismiss]);
-
-    const pauseTimer = useCallback(() => {
-        if (timerIdRef.current) {
-            clearTimeout(timerIdRef.current);
-            timerIdRef.current = null;
-            const elapsed = Date.now() - startTimeRef.current;
-            remainingTimeRef.current = Math.max(remainingTimeRef.current - elapsed, 1500);
-        }
-    }, []);
-
-    useEffect(() => {
-        if (!isUndoing) {
-            startTimer();
-        } else {
-            pauseTimer();
-        }
-        return () => {
-            if (timerIdRef.current) clearTimeout(timerIdRef.current);
-        };
-    }, [isUndoing, startTimer, pauseTimer]);
-
-    let IconComponent = Bell;
-    let typeClass = 'toast-vercel-default';
-
-    if (toastType === 'success') {
-        IconComponent = CheckCircle2;
-        typeClass = 'toast-vercel-success';
-    } else if (toastType === 'error') {
-        IconComponent = XCircle;
-        typeClass = 'toast-vercel-error';
-    } else if (toastType === 'warning') {
-        IconComponent = AlertCircle;
-        typeClass = 'toast-vercel-warning';
-    } else if (toastType === 'info') {
-        IconComponent = Info;
-        typeClass = 'toast-vercel-info';
+    if (!sharedAudioContext || sharedAudioContext.state === 'closed') {
+        sharedAudioContext = new AudioContextClass();
     }
-
-    return (
-        <div 
-            className={`toast-vercel ${typeClass} group cursor-pointer items-center`}
-            translate="no"
-            onMouseEnter={pauseTimer}
-            onMouseLeave={startTimer}
-            onTouchStart={pauseTimer}
-            onTouchEnd={startTimer}
-            onTouchCancel={startTimer}
-            onClick={() => {
-                if (toast.url && !isUndoing) {
-                    navigate(toast.url);
-                }
-                onDismiss(toast.id);
-            }}
-        >
-            <div className={`toast-icon-wrapper toast-icon-${toastType} self-start mt-0.5`}>
-                <IconComponent size={16} />
-            </div>
-            <div className="flex-1 min-w-0 pr-2 space-y-0.5">
-                <h4 className="text-xs font-semibold text-text-main leading-snug">{toast.title}</h4>
-                <p className="text-[11px] text-text-dim leading-relaxed">{toast.body}</p>
-            </div>
-            {(toast.url || toast.onUndo) && (
-                <div className="w-px h-6 bg-border-thin shrink-0 mx-1 self-center" />
-            )}
-            {toast.url && (
-                <button
-                    type="button"
-                    onClick={(e) => {
-                        e.stopPropagation();
-                        navigate(toast.url!);
-                        onDismiss(toast.id);
-                    }}
-                    className="group/btn shrink-0 flex items-center justify-center px-2 py-1 bg-transparent border-0 cursor-pointer select-none self-center"
-                >
-                    <span className="text-[11px] font-sans font-semibold text-brand group-hover/btn:underline whitespace-nowrap">
-                        {toast.actionLabel || 'Ver'}
-                    </span>
-                </button>
-            )}
-            {toast.onUndo && (
-                <button
-                    type="button"
-                    disabled={isUndoing}
-                    onClick={async (e) => {
-                        e.stopPropagation();
-                        e.preventDefault();
-                        setIsUndoing(true);
-                        try {
-                            await toast.onUndo?.();
-                        } catch (err) {
-                            console.error("[Toast Undo] Error al revertir la acción:", err);
-                        } finally {
-                            setIsUndoing(false);
-                            onDismiss(toast.id);
-                        }
-                    }}
-                    className="group/btn shrink-0 flex items-center justify-center px-2 py-1 bg-transparent border-0 cursor-pointer select-none disabled:opacity-50 self-center"
-                >
-                    <span className="text-[11px] font-sans font-bold uppercase tracking-wider text-amber-500 hover:text-amber-400 group-hover/btn:underline whitespace-nowrap">
-                        {isUndoing ? "..." : "Deshacer"}
-                    </span>
-                </button>
-            )}
-            <button 
-                type="button"
-                className="text-text-dim hover:text-text-main p-1.5 -mr-1 rounded hover:bg-surface-hover transition-colors cursor-pointer flex items-center justify-center self-center shrink-0"
-                onClick={(e) => {
-                    e.stopPropagation();
-                    onDismiss(toast.id);
-                }}
-                title="Cerrar notificación"
-            >
-                <X size={14} />
-            </button>
-        </div>
-    );
+    return sharedAudioContext;
 };
 
-const playNotificationSound = (type: 'success' | 'error' | 'warning' | 'info' | 'default' = 'default') => {
+const playNotificationSound = (type: ToastType = 'default') => {
     try {
-        const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
-        if (!AudioContextClass) return;
-
-        const audioCtx = new AudioContextClass();
+        const audioCtx = getAudioContext();
+        if (!audioCtx) return;
 
         // Función para reproducir un tono premium con armónicos y filtro de calidez
         const playPremiumTone = (freqs: number[], duration: number, toneType: 'success' | 'error' | 'info') => {
@@ -345,20 +194,66 @@ export const NotificationsProvider: React.FC<{ children: React.ReactNode }> = ({
 
     const lastToastRef = useRef<{ key: string; time: number }>({ key: '', time: 0 });
 
-    const addToast = useCallback((title: string, body: string, type: 'success' | 'error' | 'warning' | 'info' | 'default' = 'default', url?: string, onUndo?: () => void | Promise<void>, actionLabel?: string, silent = false) => {
-        // Limpiar etiquetas HTML para que el toast en app se vea limpio y profesional
-        const cleanBody = body.replace(/<\/?[^>]+(>|$)/g, "");
+    const dismissToast = useCallback((id: string) => {
+        setToasts(prev => prev.filter(x => x.id !== id));
+    }, []);
 
-        // Control defensivo de duplicación inmediata (evitar toasts idénticos concurrentes)
-        const toastKey = `${title}:::${cleanBody}`;
+    const addToast = useCallback((title: string, body: string, type: ToastType = 'default', url?: string, onUndo?: () => void | Promise<void>, actionLabel?: string, silent = false) => {
+        // Limpiar etiquetas HTML para que el toast en app se vea limpio y profesional
+        const cleanBody = body.replace(/<\/?[^>]+(>|$)/g, '').trim();
+
+        // Control defensivo de doble disparo inmediato (doble clic / doble evento en < 400ms)
+        const toastKey = `${type}:::${title}:::${cleanBody}`;
         const now = Date.now();
-        if (lastToastRef.current.key === toastKey && now - lastToastRef.current.time < 1500) {
+        if (lastToastRef.current.key === toastKey && now - lastToastRef.current.time < IMMEDIATE_DEDUPE_MS) {
             return;
         }
         lastToastRef.current = { key: toastKey, time: now };
 
-        const id = Math.random().toString(36).substring(2, 9);
-        setToasts(prev => [...prev, { id, title, body: cleanBody, type, url, actionLabel, onUndo }]);
+        const id = `${now.toString(36)}-${Math.random().toString(36).substring(2, 7)}`;
+
+        setToasts(prev => {
+            // Si ya existe un toast activo idéntico, actualizarlo in-place en lugar de clonar tarjetas
+            const existingIndex = prev.findIndex(
+                t => t.title === title && t.body === cleanBody && (t.type || 'default') === type
+            );
+
+            if (existingIndex !== -1) {
+                const existing = prev[existingIndex];
+                const updated: Toast = {
+                    ...existing,
+                    url: url ?? existing.url,
+                    actionLabel: actionLabel ?? existing.actionLabel,
+                    onUndo: onUndo ?? existing.onUndo,
+                    count: (existing.count || 1) + 1,
+                    updatedAt: now
+                };
+                const remaining = prev.filter((_, idx) => idx !== existingIndex);
+                return [...remaining, updated];
+            }
+
+            const nextToast: Toast = {
+                id,
+                title,
+                body: cleanBody,
+                type,
+                url,
+                actionLabel,
+                onUndo,
+                count: 1,
+                updatedAt: now
+            };
+
+            const nextList = [...prev, nextToast];
+            if (nextList.length <= MAX_VISIBLE_TOASTS) {
+                return nextList;
+            }
+
+            // Descartar el toast más antiguo sin acción de deshacer para evitar saturación visual
+            const evictIndex = nextList.findIndex(t => !t.onUndo);
+            const indexToRemove = evictIndex !== -1 ? evictIndex : 0;
+            return nextList.filter((_, idx) => idx !== indexToRemove);
+        });
         
         // ==========================================
         // CONTROL DE REPRODUCCIÓN SONORA (EVITAR DOBLE SONIDO)
@@ -625,18 +520,11 @@ export const NotificationsProvider: React.FC<{ children: React.ReactNode }> = ({
             {children}
 
             {/* Real-time Vercel-style Toasts */}
-            <ToastErrorBoundary key={toasts.length}>
-                <div className="toast-container-vercel">
-                    {toasts.map(t => (
-                        <VercelToastItem
-                            key={t.id}
-                            toast={t}
-                            onDismiss={(id) => setToasts(prev => prev.filter(x => x.id !== id))}
-                            navigate={navigate}
-                        />
-                    ))}
-                </div>
-            </ToastErrorBoundary>
+            <VercelToastStack
+                toasts={toasts}
+                onDismiss={dismissToast}
+                navigate={navigate}
+            />
         </NotificationsContext.Provider>
     );
 };
