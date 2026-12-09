@@ -2,11 +2,13 @@ import { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import api from '../../../../../api/axios_config';
 import { useAuth } from '../../../../../api/AuthContext';
+import { useNotifications } from '../../../../../api/NotificationsContext';
 import type { Group, ResearchLine, Domain, Career, PendingDraft, ConfirmDialogState } from '../types';
 import { useGroupsReview } from './useGroupsReview';
 
 export function useGroupsPage() {
     const { user, isAdmin, isSuperAdmin, isEstudiante } = useAuth();
+    const { addToast } = useNotifications();
     const canManageAllGroups = Boolean(isAdmin || isSuperAdmin);
     const [searchParams, setSearchParams] = useSearchParams();
     const openUuid = searchParams.get('open');
@@ -227,9 +229,30 @@ export function useGroupsPage() {
                 try {
                     await api.delete(`/Groups/${uuid}`);
                     fetchData();
-                } catch (error: any) {
+                    addToast(
+                        isAdmin ? 'Grupo Desactivado' : 'Propuesta Eliminada',
+                        `El grupo "${name}" se envió a la papelera de reciclaje.`,
+                        'success',
+                        undefined,
+                        async () => {
+                            try {
+                                await api.post(`/recyclebin/restore/group/${uuid}`);
+                                addToast('Acción Revertida', `El grupo "${name}" ha sido restaurado con éxito.`, 'success');
+                                fetchData();
+                            } catch (err: unknown) {
+                                console.error('[Undo Delete Group] Failed:', err);
+                                const errMsg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message
+                                    || 'No se pudo restaurar el grupo.';
+                                addToast('Error al Restaurar', errMsg, 'error');
+                            }
+                        }
+                    );
+                } catch (error: unknown) {
                     console.error('Error deactivating/deleting group:', error);
-                    alert('No se pudo procesar la acción: ' + error.message);
+                    const errMsg = (error as { response?: { data?: { message?: string } }; message?: string })?.response?.data?.message
+                        || (error as { message?: string })?.message
+                        || 'No se pudo procesar la acción.';
+                    addToast('Error al Eliminar', errMsg, 'error');
                 }
             }
         });

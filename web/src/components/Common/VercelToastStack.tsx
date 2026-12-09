@@ -232,7 +232,7 @@ const VercelToastItemInner: React.FC<VercelToastItemProps> = ({ toast, onDismiss
                             triggerDismiss();
                         }
                     }}
-                    className="toast-action-btn-vercel text-amber-500 hover:text-amber-400 uppercase tracking-wider font-bold disabled:opacity-50"
+                    className="toast-action-btn-vercel toast-undo-btn-vercel disabled:opacity-50"
                 >
                     {isUndoing ? '...' : 'Deshacer'}
                 </button>

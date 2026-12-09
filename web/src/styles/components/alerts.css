@@ -307,6 +307,26 @@
     background-color: var(--surface-hover);
 }
 
+.toast-undo-btn-vercel {
+    color: #f5a623;
+    font-weight: 700;
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.toast-undo-btn-vercel:hover {
+    color: #fbbf24;
+}
+
+[data-theme="light"] .toast-undo-btn-vercel {
+    color: #b45309;
+}
+
+[data-theme="light"] .toast-undo-btn-vercel:hover {
+    color: #92400e;
+}
+
 .toast-close-btn-vercel {
     flex-shrink: 0;
     align-self: flex-start;

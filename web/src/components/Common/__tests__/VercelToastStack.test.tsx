@@ -146,4 +146,38 @@ describe('VercelToastStack', () => {
         });
         expect(onDismiss).toHaveBeenCalledWith('t-close');
     });
+
+    it('muestra el botón Deshacer cuando el toast tiene onUndo, extiende duración a 8s y ejecuta la reversión', async () => {
+        const onDismiss = vi.fn();
+        const onUndo = vi.fn().mockResolvedValue(undefined);
+        const toast: Toast = {
+            id: 't-undo',
+            title: 'Tipo eliminado',
+            body: 'Se eliminó "Semilleros" del catálogo.',
+            type: 'success',
+            onUndo,
+            updatedAt: Date.now()
+        };
+
+        render(<VercelToastStack toasts={[toast]} onDismiss={onDismiss} navigate={vi.fn()} />);
+
+        // A los 5000ms todavía debe seguir visible porque los toasts con onUndo duran 8000ms
+        act(() => {
+            vi.advanceTimersByTime(5000);
+        });
+        expect(onDismiss).not.toHaveBeenCalled();
+
+        const undoBtn = screen.getByRole('button', { name: 'Deshacer' });
+        await act(async () => {
+            fireEvent.click(undoBtn);
+            await Promise.resolve();
+        });
+
+        expect(onUndo).toHaveBeenCalledTimes(1);
+
+        act(() => {
+            vi.advanceTimersByTime(180);
+        });
+        expect(onDismiss).toHaveBeenCalledWith('t-undo');
+    });
 });
