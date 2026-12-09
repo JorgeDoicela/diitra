@@ -213,10 +213,13 @@ export const NotificationsProvider: React.FC<{ children: React.ReactNode }> = ({
         const id = `${now.toString(36)}-${Math.random().toString(36).substring(2, 7)}`;
 
         setToasts(prev => {
-            // Si ya existe un toast activo idéntico, actualizarlo in-place en lugar de clonar tarjetas
-            const existingIndex = prev.findIndex(
-                t => t.title === title && t.body === cleanBody && (t.type || 'default') === type
-            );
+            // Si ya existe un toast activo idéntico SIN acción onUndo, actualizarlo in-place en lugar de clonar tarjetas.
+            // Los toasts con onUndo se mantienen independientes para no perder callbacks de reversión de distintas acciones.
+            const existingIndex = !onUndo
+                ? prev.findIndex(
+                    t => !t.onUndo && t.title === title && t.body === cleanBody && (t.type || 'default') === type
+                )
+                : -1;
 
             if (existingIndex !== -1) {
                 const existing = prev[existingIndex];

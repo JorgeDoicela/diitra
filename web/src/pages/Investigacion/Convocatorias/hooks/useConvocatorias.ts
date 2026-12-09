@@ -721,6 +721,7 @@ export const useConvocatorias = () => {
     const handleUpdateTipoConvocatoria = async (id: number, nombre: string): Promise<Catalogo | null> => {
         const cleanName = nombre.trim();
         if (!cleanName) return null;
+        const previousNombre = tiposConv.find(t => t.id === id)?.nombre;
         try {
             const response = await api.put(`/Convocatorias/catalogos/tipos/${id}`, { nombre: cleanName });
             const updated: Catalogo = {
@@ -728,26 +729,73 @@ export const useConvocatorias = () => {
                 nombre: String(response.data?.nombre || cleanName)
             };
             setTiposConv(prev => prev.map(t => (t.id === id ? updated : t)));
-            addToast('Tipo actualizado', `Se actualizó el tipo a "${updated.nombre}".`, 'success');
+            const undoRename = previousNombre && previousNombre !== updated.nombre
+                ? async () => {
+                    try {
+                        const revertRes = await api.put(`/Convocatorias/catalogos/tipos/${id}`, { nombre: previousNombre });
+                        const reverted: Catalogo = {
+                            id: Number(revertRes.data?.id ?? id),
+                            nombre: String(revertRes.data?.nombre || previousNombre)
+                        };
+                        setTiposConv(prev => prev.map(t => (t.id === id ? reverted : t)));
+                        addToast('Acción Revertida', `Se restauró el nombre "${reverted.nombre}".`, 'success');
+                    } catch (err: unknown) {
+                        const errMsg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message
+                            || 'No se pudo revertir el cambio de nombre.';
+                        addToast('Error al Revertir', errMsg, 'error');
+                    }
+                }
+                : undefined;
+            addToast('Tipo actualizado', `Se actualizó el tipo a "${updated.nombre}".`, 'success', undefined, undoRename);
             return updated;
-        } catch (error: any) {
-            const msg = error?.response?.data?.message || 'No se pudo actualizar el tipo de convocatoria.';
+        } catch (error: unknown) {
+            const msg = (error as { response?: { data?: { message?: string } } })?.response?.data?.message
+                || 'No se pudo actualizar el tipo de convocatoria.';
             addToast('Error al actualizar tipo', msg, 'error');
             return null;
         }
     };
 
     const handleDeleteTipoConvocatoria = async (id: number): Promise<boolean> => {
+        const deletedTipo = tiposConv.find(t => t.id === id);
+        const wasSelected = formData.id_tipo_convocatoria === id;
         try {
             await api.delete(`/Convocatorias/catalogos/tipos/${id}`);
             setTiposConv(prev => prev.filter(t => t.id !== id));
             setFormData(prev => (
                 prev.id_tipo_convocatoria === id ? { ...prev, id_tipo_convocatoria: undefined } : prev
             ));
-            addToast('Tipo eliminado', 'El tipo de convocatoria fue eliminado del catálogo.', 'success');
+            const undoDelete = deletedTipo
+                ? async () => {
+                    try {
+                        const restoreRes = await api.post('/Convocatorias/catalogos/tipos', { nombre: deletedTipo.nombre });
+                        const restored: Catalogo = {
+                            id: Number(restoreRes.data?.id),
+                            nombre: String(restoreRes.data?.nombre || deletedTipo.nombre)
+                        };
+                        setTiposConv(prev => (prev.some(t => t.id === restored.id) ? prev : [...prev, restored]));
+                        if (wasSelected) {
+                            setFormData(prev => ({ ...prev, id_tipo_convocatoria: restored.id }));
+                        }
+                        addToast('Acción Revertida', `Se restauró "${restored.nombre}" al catálogo de tipos.`, 'success');
+                    } catch (err: unknown) {
+                        const errMsg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message
+                            || 'No se pudo restaurar el tipo de convocatoria.';
+                        addToast('Error al Restaurar', errMsg, 'error');
+                    }
+                }
+                : undefined;
+            addToast(
+                'Tipo eliminado',
+                deletedTipo ? `Se eliminó "${deletedTipo.nombre}" del catálogo.` : 'El tipo de convocatoria fue eliminado del catálogo.',
+                'success',
+                undefined,
+                undoDelete
+            );
             return true;
-        } catch (error: any) {
-            const msg = error?.response?.data?.message || 'No se pudo eliminar el tipo de convocatoria.';
+        } catch (error: unknown) {
+            const msg = (error as { response?: { data?: { message?: string } } })?.response?.data?.message
+                || 'No se pudo eliminar el tipo de convocatoria.';
             addToast('No se pudo eliminar', msg, 'error');
             return false;
         }
