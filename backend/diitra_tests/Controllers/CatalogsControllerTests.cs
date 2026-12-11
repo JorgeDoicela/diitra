@@ -89,4 +89,35 @@ public class CatalogsControllerTests
         Assert.Equal(3, periodos.Count);
         Assert.Equal(ExpectedTopThreePeriods, periodos.Select(p => p.IdPeriodo).ToArray());
     }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    [Trait("Feature", "Catalogs")]
+    public async Task GetPeriodoActivo_RetornaOkONotFound()
+    {
+        var emptyDb = nameof(GetPeriodoActivo_RetornaOkONotFound) + "_empty";
+        await using var emptyCtx = CreateInMemoryContext(emptyDb);
+        var emptyController = new diitra_api.Controllers.CatalogsController(
+            emptyCtx,
+            new diitra_infrastructure.Common.Academic.AcademicPeriodService(emptyCtx));
+        Assert.IsType<Microsoft.AspNetCore.Mvc.NotFoundObjectResult>(await emptyController.GetPeriodoActivo());
+
+        var activeDb = nameof(GetPeriodoActivo_RetornaOkONotFound) + "_active";
+        await using var activeCtx = CreateInMemoryContext(activeDb);
+        activeCtx.Periodos.Add(new Periodo
+        {
+            IdPeriodo = "2026-1",
+            Detalle = "2026-I",
+            EsInstituto = 1,
+            Periodoactivoinstituto = 1
+        });
+        await activeCtx.SaveChangesAsync();
+
+        var activeController = new diitra_api.Controllers.CatalogsController(
+            activeCtx,
+            new diitra_infrastructure.Common.Academic.AcademicPeriodService(activeCtx));
+        var ok = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(await activeController.GetPeriodoActivo());
+        var dto = Assert.IsType<diitra_application.Common.Academic.AcademicPeriodDto>(ok.Value);
+        Assert.Equal("2026-1", dto.IdPeriodo);
+    }
 }
