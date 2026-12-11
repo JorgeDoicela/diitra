@@ -5,7 +5,9 @@ using System.Collections.Generic;
 using Diitra.Application.Research;
 using Diitra.Application.Research.Dtos;
 using diitra_application.Security;
+using diitra_application.Common.Academic;
 using diitra_application.Common.Notifications;
+using diitra_infrastructure.Common.Academic;
 using diitra_infrastructure.data.models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -21,6 +23,8 @@ namespace diitra_infrastructure.Research
         private readonly ILogger<ProjectTeamService> _logger;
         private readonly IProjectTeamChangeService _teamChangeService;
         private readonly IProjectTeamSyncService _teamSyncService;
+        private readonly IAcademicPeriodService _academicPeriodService;
+        private readonly ISigafiAcademicService _sigafiAcademicService;
 
         public ProjectTeamService(
             DiitraContext context,
@@ -29,7 +33,9 @@ namespace diitra_infrastructure.Research
             INotificationService notificationService,
             IProjectTeamChangeService teamChangeService,
             IProjectTeamSyncService teamSyncService,
-            ILogger<ProjectTeamService> logger)
+            ILogger<ProjectTeamService> logger,
+            IAcademicPeriodService? academicPeriodService = null,
+            ISigafiAcademicService? sigafiAcademicService = null)
         {
             _context = context;
             _authService = authService;
@@ -38,6 +44,8 @@ namespace diitra_infrastructure.Research
             _teamChangeService = teamChangeService;
             _teamSyncService = teamSyncService;
             _logger = logger;
+            _academicPeriodService = academicPeriodService ?? new AcademicPeriodService(context);
+            _sigafiAcademicService = sigafiAcademicService ?? new SigafiAcademicService(context, _academicPeriodService);
         }
 
         public Task<SyncResult> UpdateProjectTeamAsync(string uuid, List<InvestigadorDto> investigadores, string? grupoInvestigacion, bool? tieneGrupoInvestigacion)
@@ -134,14 +142,7 @@ namespace diitra_infrastructure.Research
                 }
             }
 
-            var today = DateOnly.FromDateTime(DateTime.UtcNow);
-            var currentPeriod = await _context.Periodos
-                .Where(p => p.EsInstituto == 1)
-                .OrderByDescending(p => p.Periodoactivoinstituto == 1)
-                .ThenByDescending(p => p.Activo == true)
-                .ThenByDescending(p => p.FechaInicial <= today && p.FechaFinal >= today)
-                .ThenByDescending(p => p.FechaInicial)
-                .FirstOrDefaultAsync();
+            var currentPeriod = await _academicPeriodService.GetActivePeriodAsync();
 
             if (currentPeriod == null)
             {
@@ -537,26 +538,15 @@ namespace diitra_infrastructure.Research
                 var updatedAlums = updatedParticipants.Where(pp => pp.TipoParticipante == "Alumno").ToList();
 
                 var profCedulas = updatedProfs.Select(pp => pp.IdUsuarioNavigation?.IdSigafi?.Trim() ?? "").Where(c => !string.IsNullOrEmpty(c)).ToList();
-                var today = DateOnly.FromDateTime(DateTime.UtcNow);
-                var currentPeriod = await _context.Periodos
-                    .Where(p => p.EsInstituto == 1)
-                    .OrderByDescending(p => p.Periodoactivoinstituto == 1)
-                    .ThenByDescending(p => p.Activo == true)
-                    .ThenByDescending(p => p.FechaInicial <= today && p.FechaFinal >= today)
-                    .ThenByDescending(p => p.FechaInicial)
-                    .FirstOrDefaultAsync();
-                var periodId = currentPeriod?.IdPeriodo;
+                var periodId = await _academicPeriodService.GetActivePeriodIdAsync();
 
-                var researchSubcatId = await _teamSyncService.GetResearchSubcatIdAsync();
                 var estadosConCarga = await _teamSyncService.GetEstadosConCargaHorariaAsync();
 
-                var researchHours = new List<ProfesoresActividade>();
+                IReadOnlyDictionary<string, decimal> researchHoursByCedula = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
                 var otherAssignedHours = new List<InvProyectoParticipante>();
                 if (profCedulas.Any() && !string.IsNullOrEmpty(periodId))
                 {
-                    researchHours = await _context.ProfesoresActividades
-                        .Where(pa => profCedulas.Contains(pa.IdProfesor) && pa.IdSubcategoria == researchSubcatId && pa.IdPeriodo == periodId)
-                        .ToListAsync();
+                    researchHoursByCedula = await _sigafiAcademicService.GetTeacherResearchHoursAsync(profCedulas, periodId);
 
                     var profUserIds = updatedProfs.Select(pp => pp.IdUsuario).Distinct().ToList();
                     otherAssignedHours = await _context.InvProyectoParticipantes
@@ -571,7 +561,7 @@ namespace diitra_infrastructure.Research
 
                 dto.Investigadores = updatedProfs.Select(pp => {
                     var cedula = pp.IdUsuarioNavigation?.IdSigafi?.Trim() ?? "";
-                    var availableHours = researchHours.Where(pa => pa.IdProfesor.Trim() == cedula).Sum(pa => pa.HorasSemana ?? 0);
+                    var availableHours = researchHoursByCedula.GetValueOrDefault(cedula, 0m);
                     var assignedHours = otherAssignedHours.Where(o => o.IdUsuario == pp.IdUsuario).Sum(o => o.HorasSemanales ?? 0);
                     return new InvestigadorDto
                     {

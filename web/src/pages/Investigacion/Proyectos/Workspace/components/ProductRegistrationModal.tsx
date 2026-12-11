@@ -1,32 +1,14 @@
-import React from 'react';
+import React, { useMemo, useCallback } from 'react';
 import { BookOpen } from 'lucide-react';
 import { GeistSelect } from '../../../../../components/Common/GeistSelect';
 import { GeistDatePicker } from '../../../../../components/Common/GeistDatePicker';
-
-const toDisplayDate = (val?: string) => {
-    if (!val) return '';
-    const clean = val.split('T')[0];
-    if (clean.includes('-')) {
-        const [y, m, d] = clean.split('-');
-        if (y && m && d) return `${d.padStart(2, '0')}/${m.padStart(2, '0')}/${y}`;
-    }
-    return clean;
-};
-
-const toISODate = (val?: string) => {
-    if (!val) return '';
-    const clean = val.trim();
-    if (clean.includes('/')) {
-        const [d, m, y] = clean.split('/');
-        if (d && m && y) return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
-    }
-    return clean;
-};
+import { useFormDraft, DraftBanner } from '../../../../../core/drafts';
+import { toDisplayDate, toISODate } from '../../../../../utils/dateFormat';
 
 interface ProductRegistrationModalProps {
     isOpen: boolean;
     onClose: () => void;
-    onSubmit: (e: React.FormEvent) => void;
+    onSubmit: (e: React.FormEvent) => void | Promise<void>;
     newProduct: {
         id_tipo_producto: number;
         titulo: string;
@@ -56,6 +38,58 @@ export const ProductRegistrationModal: React.FC<ProductRegistrationModalProps> =
     setNewProduct,
     productTypes
 }) => {
+    const productBaseline = useMemo(
+        () => ({
+            id_tipo_producto: 0,
+            titulo: '',
+            cantidad: 1,
+            url_producto: '',
+            es_propiedad_intelectual: false,
+            numero_registro: '',
+            fecha_registro_senadi: '',
+        }),
+        []
+    );
+
+    const handleRestoreProduct = useCallback(
+        (restored: typeof newProduct) => {
+            setNewProduct(restored);
+        },
+        [setNewProduct]
+    );
+
+    const {
+        hasPendingDraft,
+        draftMeta,
+        isRestored,
+        restore,
+        discard,
+        clear,
+    } = useFormDraft({
+        draftId: 'project:product:new',
+        data: newProduct,
+        baseline: productBaseline,
+        enabled: isOpen,
+        mode: 'prompt',
+        actionType: 'new',
+        getLabel: d => d.titulo.trim() || 'Producto sin título',
+        isDirty: d =>
+            d.titulo.trim() !== '' ||
+            d.url_producto.trim() !== '' ||
+            d.numero_registro.trim() !== '',
+        onRestore: handleRestoreProduct,
+        onReset: () => setNewProduct(productBaseline),
+    });
+
+    const handleFormSubmit = async (e: React.FormEvent) => {
+        try {
+            await onSubmit(e);
+            clear();
+        } catch {
+            // Conservar borrador si el guardado falla
+        }
+    };
+
     if (!isOpen) return null;
 
     return (
@@ -69,7 +103,25 @@ export const ProductRegistrationModal: React.FC<ProductRegistrationModalProps> =
                     <button type="button" onClick={onClose} className="text-text-dim hover:text-text-main transition-colors text-sm">✕</button>
                 </div>
                 
-                <form onSubmit={onSubmit} className="modal-body space-y-4">
+                <form onSubmit={handleFormSubmit} className="modal-body space-y-4">
+                    {hasPendingDraft && (
+                        <DraftBanner
+                            status="detected"
+                            variant="inline"
+                            contextText="de un producto"
+                            label={draftMeta?.label}
+                            timestamp={draftMeta?.timestamp}
+                            onRestore={restore}
+                            onDiscard={discard}
+                        />
+                    )}
+                    {isRestored && (
+                        <DraftBanner
+                            status="restored"
+                            variant="inline"
+                            onDiscard={discard}
+                        />
+                    )}
                     <div className="space-y-1">
                         <label className="text-[10px] font-semibold text-text-dim uppercase tracking-wider block">Tipo de Producto</label>
                         <GeistSelect 

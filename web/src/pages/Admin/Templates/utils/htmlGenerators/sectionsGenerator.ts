@@ -167,31 +167,72 @@ export const generateProjectGeneralHtml = (block: DocumentBlock): string => {
         });
     }
 
-    // 6. CLASIFICACIÓN CACES / UNESCO (OPCIONAL)
+    // 6. CLASIFICACIÓN CACES / UNESCO (TABLA INDEPENDIENTE: ÁREA DE CONOCIMIENTO)
+    let areaConocimientoHtml = '';
     if (c.showCaces === true) {
         const bg = resolveBg(c.variant_showCaces);
         const fg = getContrastFg(bg);
-        const label = c.customLabel_showCaces ? `${c.customLabel_showCaces.trim()}:` : 'CAMPO DETALLADO:';
-        const sc = c.customScriban_showCaces || 'campo_detallado';
-        items.push({
-            id: 'showCaces',
-            html: `
-      <!-- 6. CAMPO AMPLIO -->
+        const reqAnexo = 'Ver Anexo 1: Clasificación de Campos del Conocimiento (Campo amplio, específico y detallado).';
+        areaConocimientoHtml = `
+  <!-- SUB-BLOQUE: ÁREA DE CONOCIMIENTO -->
+  <p style="font-weight: bold; font-size: 10pt; text-transform: uppercase; color: ${defaultHeaderBg}; margin-top: 14px; margin-bottom: 6px; margin-left: 35px; font-family: {{ theme.typography.font_family }};">ÁREA DE CONOCIMIENTO</p>
+  <table style="width: 100%; border-collapse: collapse; ${tableBorderStyle} font-family: {{ theme.typography.font_family }}; table-layout: fixed;">
+    <colgroup>
+      <col style="width: 34%;" />
+      <col style="width: 66%;" />
+    </colgroup>
+    <tbody>
       <tr style="page-break-inside: avoid;">
-        <td style="background-color: ${bg} !important; color: ${fg} !important; padding: 5px 8px; font-weight: bold; font-size: 8pt; text-transform: uppercase; ${cellBorder} vertical-align: middle;">CAMPO AMPLIO:</td>
-        <td colspan="6" style="padding: 5px 8px; font-size: 8.5pt; color: #000000; ${cellBorder} vertical-align: middle;">{{default campo_amplio "[Escriba el Campo Amplio]"}}</td>
+        <td style="background-color: ${bg} !important; color: ${fg} !important; padding: 5px 8px; font-weight: bold; font-size: 8pt; text-transform: uppercase; ${cellBorder} vertical-align: middle;">CAMPO AMPLIO</td>
+        <td style="padding: 5px 8px; font-size: 8.5pt; color: #000000; ${cellBorder} vertical-align: middle;">{{default campo_amplio CampoAmplio "[${reqAnexo}]"}}</td>
       </tr>
-      <!-- CAMPO ESPECÍFICO -->
       <tr style="page-break-inside: avoid;">
-        <td style="background-color: ${bg} !important; color: ${fg} !important; padding: 5px 8px; font-weight: bold; font-size: 8pt; text-transform: uppercase; ${cellBorder} vertical-align: middle;">CAMPO ESPECÍFICO:</td>
-        <td colspan="6" style="padding: 5px 8px; font-size: 8.5pt; color: #000000; ${cellBorder} vertical-align: middle;">{{default campo_especifico "[Escriba el Campo Específico]"}}</td>
+        <td style="background-color: ${bg} !important; color: ${fg} !important; padding: 5px 8px; font-weight: bold; font-size: 8pt; text-transform: uppercase; ${cellBorder} vertical-align: middle;">CAMPO ESPECÍFICO</td>
+        <td style="padding: 5px 8px; font-size: 8.5pt; color: #000000; ${cellBorder} vertical-align: middle;">{{default campo_especifico CampoEspecifico "[${reqAnexo}]"}}</td>
       </tr>
-      <!-- CAMPO DETALLADO -->
       <tr style="page-break-inside: avoid;">
-        <td style="background-color: ${bg} !important; color: ${fg} !important; padding: 5px 8px; font-weight: bold; font-size: 8pt; text-transform: uppercase; ${cellBorder} vertical-align: middle;">${label}</td>
-        <td colspan="6" style="padding: 5px 8px; font-size: 8.5pt; color: #000000; ${cellBorder} vertical-align: middle;">{{default ${sc} "[Escriba el Campo Detallado]"}}</td>
-      </tr>`
-        });
+        <td style="background-color: ${bg} !important; color: ${fg} !important; padding: 5px 8px; font-weight: bold; font-size: 8pt; text-transform: uppercase; ${cellBorder} vertical-align: middle;">CAMPO DETALLADO</td>
+        <td style="padding: 5px 8px; font-size: 8.5pt; color: #000000; ${cellBorder} vertical-align: middle;">{{default campo_detallado CampoDetallado "[${reqAnexo}]"}}</td>
+      </tr>
+    </tbody>
+  </table>`;
+    }
+
+    // 6.1 VINCULACIÓN CON LA SOCIEDAD/COMUNIDAD (TABLA INDEPENDIENTE)
+    let vinculacionHtml = '';
+    if (c.showVinculacion === true) {
+        const bg = resolveBg(c.variant_showVinculacion);
+        const fg = getContrastFg(bg);
+        vinculacionHtml = `
+  <!-- SUB-BLOQUE: VINCULACIÓN CON LA SOCIEDAD/COMUNIDAD -->
+  <p style="font-weight: bold; font-size: 10pt; text-transform: uppercase; color: ${defaultHeaderBg}; margin-top: 14px; margin-bottom: 6px; margin-left: 35px; font-family: {{ theme.typography.font_family }};">VINCULACIÓN CON LA SOCIEDAD/COMUNIDAD</p>
+  <table style="width: 100%; border-collapse: collapse; ${tableBorderStyle} font-family: {{ theme.typography.font_family }}; table-layout: fixed;">
+    <colgroup>
+      <col style="width: 34%;" />
+      <col style="width: 66%;" />
+    </colgroup>
+    <thead>
+      <tr style="page-break-inside: avoid;">
+        <th style="background-color: ${bg} !important; color: ${fg} !important; padding: 5px 8px; font-weight: bold; font-size: 8pt; text-transform: uppercase; text-align: center; ${cellBorder} vertical-align: middle;">CARRERA</th>
+        <th style="background-color: ${bg} !important; color: ${fg} !important; padding: 5px 8px; font-weight: bold; font-size: 8pt; text-transform: uppercase; text-align: center; ${cellBorder} vertical-align: middle;">NOMBRE DEL PROYECTO DE VINCULACIÓN (SI APLICA)</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{#if vinculacion_proyectos}}
+        {{#each vinculacion_proyectos}}
+        <tr style="page-break-inside: avoid;">
+          <td style="padding: 5px 8px; font-size: 8.5pt; color: #000000; ${cellBorder} vertical-align: middle;">{{default this.carrera this.Carrera ""}}</td>
+          <td style="padding: 5px 8px; font-size: 8.5pt; color: #000000; ${cellBorder} vertical-align: middle;">{{default this.nombre_proyecto this.NombreProyecto ""}}</td>
+        </tr>
+        {{/each}}
+      {{else}}
+        <tr style="page-break-inside: avoid;">
+          <td style="padding: 5px 8px; font-size: 8.5pt; color: #000000; ${cellBorder} vertical-align: middle;">{{default carrera ""}}</td>
+          <td style="padding: 5px 8px; font-size: 8.5pt; font-style: italic; color: #475569; ${cellBorder} vertical-align: middle;">{{default vinculacion_sociedad VinculacionSociedad "[Escriba el nombre del proyecto de vinculación al que este ligado]"}}</td>
+        </tr>
+      {{/if}}
+    </tbody>
+  </table>`;
     }
 
     // 7. CARRERA(S) / ÁREA
@@ -334,7 +375,7 @@ export const generateProjectGeneralHtml = (block: DocumentBlock): string => {
     <tbody>
       ${items.map(i => i.html).join('')}
     </tbody>
-  </table>`;
+  </table>${areaConocimientoHtml}${vinculacionHtml}`;
 };
 
 export const generateProjectTechnicalHtml = (block: DocumentBlock): string => {
@@ -723,8 +764,35 @@ export const generateImpactsHtml = (block: DocumentBlock): string => {
         </tr>`;
             });
 
+            const alcanceHtml = c.showAlcance === true ? `
+    <table style="width: 100%; border-collapse: collapse; font-size: 8.5pt; font-family: {{ theme.typography.font_family }}; ${tableBorder} margin-bottom: 10px; table-layout: fixed;">
+      <thead>
+        <tr style="background-color: ${headerColor}; color: ${headerFg};">
+          <th colspan="6" style="padding: 6px 10px; text-align: center; font-weight: bold; text-transform: uppercase; ${cellBorder}">ALCANCE</th>
+        </tr>
+        <tr style="background-color: #f8fafc; color: #0f172a;">
+          <th style="padding: 5px 4px; text-align: center; font-weight: bold; font-size: 8pt; ${cellBorder}">Institucional</th>
+          <th style="padding: 5px 4px; text-align: center; font-weight: bold; font-size: 8pt; ${cellBorder}">Parroquial</th>
+          <th style="padding: 5px 4px; text-align: center; font-weight: bold; font-size: 8pt; ${cellBorder}">Cantonal</th>
+          <th style="padding: 5px 4px; text-align: center; font-weight: bold; font-size: 8pt; ${cellBorder}">Provincial</th>
+          <th style="padding: 5px 4px; text-align: center; font-weight: bold; font-size: 8pt; ${cellBorder}">Nacional</th>
+          <th style="padding: 5px 4px; text-align: center; font-weight: bold; font-size: 8pt; ${cellBorder}">Internacional</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr style="background-color: #ffffff;">
+          <td style="padding: 6px 4px; text-align: center; font-weight: bold; ${cellBorder}">{{#if (or (eq alcance_proyecto "Institucional") (eq AlcanceProyecto "Institucional"))}}X{{/if}}</td>
+          <td style="padding: 6px 4px; text-align: center; font-weight: bold; ${cellBorder}">{{#if (or (eq alcance_proyecto "Parroquial") (eq AlcanceProyecto "Parroquial"))}}X{{/if}}</td>
+          <td style="padding: 6px 4px; text-align: center; font-weight: bold; ${cellBorder}">{{#if (or (eq alcance_proyecto "Cantonal") (eq AlcanceProyecto "Cantonal"))}}X{{/if}}</td>
+          <td style="padding: 6px 4px; text-align: center; font-weight: bold; ${cellBorder}">{{#if (or (eq alcance_proyecto "Provincial") (eq AlcanceProyecto "Provincial"))}}X{{/if}}</td>
+          <td style="padding: 6px 4px; text-align: center; font-weight: bold; ${cellBorder}">{{#if (or (eq alcance_proyecto "Nacional") (eq AlcanceProyecto "Nacional"))}}X{{/if}}</td>
+          <td style="padding: 6px 4px; text-align: center; font-weight: bold; ${cellBorder}">{{#if (or (eq alcance_proyecto "Internacional") (eq AlcanceProyecto "Internacional"))}}X{{/if}}</td>
+        </tr>
+      </tbody>
+    </table>` : '';
+
             parts.push(`
-    <p style="font-weight: bold; font-size: 10pt; text-transform: uppercase; color: ${headerColor}; margin: 20px 0 6px 35px; font-family: {{ theme.typography.font_family }};">${impactsTitle}</p>
+    <p style="font-weight: bold; font-size: 10pt; text-transform: uppercase; color: ${headerColor}; margin: 20px 0 6px 35px; font-family: {{ theme.typography.font_family }};">${impactsTitle}</p>${alcanceHtml}
     <table style="width: 100%; border-collapse: collapse; font-size: 8.5pt; font-family: {{ theme.typography.font_family }}; ${tableBorder}">
       <thead>
         <tr style="background-color: ${headerColor}; color: ${headerFg};">

@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import api from '../../../../api/axios_config';
+import { fetchCatalog } from '../../../../core/catalogs';
 import type {
     EmailTemplate, EmailHistorial, Carrera, Proyecto, Convocatoria, PeerReview
 } from '../emailEngineTypes';
@@ -85,15 +86,15 @@ export const useEmailEngineData = (): UseEmailEngineDataResult => {
     const loadInitialData = useCallback(async () => {
         setLoading(true);
         try {
-            const [templatesRes, carrerasRes, projectsRes, convocatoriasRes, arbitrajesRes] = await Promise.all([
+            const [templatesRes, carrerasData, projectsRes, convocatoriasRes, arbitrajesRes] = await Promise.all([
                 api.get<any[]>('/Admin/email-engine/templates'),
-                api.get<Carrera[]>('/catalogs/carreras'),
+                fetchCatalog<Carrera[]>('carreras'),
                 api.get<Proyecto[]>('/projects'),
                 api.get<any[]>('/Convocatorias'),
                 api.get<any[]>('/PeerReviews/arbitraje')
             ]);
             setTemplates(templatesRes.data.map(mapTemplateToCamelCase));
-            setCarreras(carrerasRes.data.map(mapCarreraToCamelCase));
+            setCarreras((carrerasData || []).map(mapCarreraToCamelCase));
             setProjects(projectsRes.data);
             setConvocatorias(convocatoriasRes.data.map(mapConvocatoriaToCamelCase));
 

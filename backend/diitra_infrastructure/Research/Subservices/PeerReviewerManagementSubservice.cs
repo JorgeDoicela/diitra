@@ -3,9 +3,11 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
+using diitra_application.Common.Academic;
 using diitra_application.Research.Dtos;
 using diitra_application.Security;
 using diitra_domain.Identity.Entities;
+using diitra_infrastructure.Common.Academic;
 using diitra_infrastructure.data.models;
 
 namespace diitra_infrastructure.Research.Subservices
@@ -14,13 +16,19 @@ namespace diitra_infrastructure.Research.Subservices
     {
         private readonly DiitraContext _context;
         private readonly IAuditService _auditService;
+        private readonly IAcademicPeriodService _academicPeriodService;
+        private readonly ISigafiAcademicService _sigafiAcademicService;
 
         public PeerReviewerManagementSubservice(
             DiitraContext context,
-            IAuditService auditService)
+            IAuditService auditService,
+            IAcademicPeriodService? academicPeriodService = null,
+            ISigafiAcademicService? sigafiAcademicService = null)
         {
             _context = context;
             _auditService = auditService;
+            _academicPeriodService = academicPeriodService ?? new AcademicPeriodService(context);
+            _sigafiAcademicService = sigafiAcademicService ?? new SigafiAcademicService(context, _academicPeriodService);
         }
 
         public async Task<IEnumerable<RevisorDisponibleDto>> SearchRevisoresAsync(
@@ -59,7 +67,13 @@ namespace diitra_infrastructure.Research.Subservices
             if (soloExternos || !soloExternos)
             {
                 var usuariosQuery = _context.Users
-                    .Where(u => u.TablaSigafi == "otros" && _context.UserRoles.Any(ur => ur.IdUsuario == u.IdUsuario && ur.Role.CodigoRol == "DIITRA_REVISOR_EXTERNO"));
+                    .Where(u => u.Activo
+                             && u.TablaSigafi == "otros"
+                             && _context.UserRoles.Any(ur =>
+                                 ur.IdUsuario == u.IdUsuario
+                                 && (ur.EsActivo ?? true)
+                                 && (ur.Role.EsActivo ?? true)
+                                 && ur.Role.CodigoRol.ToLower() == diitra_domain.Identity.Enums.RbacRoles.RevisorExterno));
 
                 if (!string.IsNullOrEmpty(queryNorm))
                 {
@@ -118,22 +132,9 @@ namespace diitra_infrastructure.Research.Subservices
 
             if (!soloExternos)
             {
-                var today = DateOnly.FromDateTime(DateTime.UtcNow);
-                var currentPeriod = await _context.Periodos
-                    .Where(p => p.EsInstituto == 1)
-                    .OrderByDescending(p => p.Periodoactivoinstituto == 1)
-                    .ThenByDescending(p => p.Activo == true)
-                    .ThenByDescending(p => p.FechaInicial <= today && p.FechaFinal >= today)
-                    .ThenByDescending(p => p.FechaInicial)
-                    .FirstOrDefaultAsync();
+                var periodId = await _academicPeriodService.GetActivePeriodIdAsync();
 
-                var periodId = currentPeriod?.IdPeriodo;
-
-                var researchSubcatId = await _context.SubcategoriasActividades
-                    .Where(s => s.Subcategoria == "INVESTIGACION")
-                    .Select(s => s.IdSubcategoria)
-                    .FirstOrDefaultAsync();
-                if (researchSubcatId == 0) researchSubcatId = 7;
+                var researchSubcatId = await _sigafiAcademicService.GetResearchSubcategoryIdAsync();
 
                 var queryDocentes = _context.Profesores.Where(p => p.Activo == 1);
 
@@ -171,10 +172,7 @@ namespace diitra_infrastructure.Research.Subservices
                 profesores = profesores.Where(p => !autoresSigafi.Contains(p.IdProfesor.Trim().ToLower())).ToList();
 
                 var docIds = profesores.Select(p => p.IdProfesor.Trim()).ToList();
-                var profCareers = await _context.ProfesoresCarrerasPeriodos
-                    .Include(pc => pc.IdCarreraNavigation)
-                    .Where(pc => docIds.Contains(pc.IdProfesor.Trim()) && pc.IdPeriodo == periodId && pc.EsActivo == 1)
-                    .ToListAsync();
+                var profCareers = await _sigafiAcademicService.GetTeacherCareersAsync(docIds, periodId);
 
                 foreach (var p in profesores)
                 {
@@ -205,8 +203,8 @@ namespace diitra_infrastructure.Research.Subservices
                         .CountAsync(r => r.IdRevisor == user.IdUsuario && r.Estado == "Pendiente");
 
                     var linkedCareers = profCareers
-                        .Where(pc => pc.IdProfesor.Trim() == pId && pc.IdCarreraNavigation != null)
-                        .Select(pc => pc.IdCarreraNavigation!.Carrera1)
+                        .Where(pc => pc.IdProfesor.Equals(pId, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrEmpty(pc.NombreCarrera))
+                        .Select(pc => pc.NombreCarrera)
                         .Distinct()
                         .ToList();
                     var carreraNom = linkedCareers.Any() ? string.Join(", ", linkedCareers) : "Docente";
@@ -297,10 +295,10 @@ namespace diitra_infrastructure.Research.Subservices
             _context.Set<InvUsuarioMetadata>().Add(metadata);
             await _context.SaveChangesAsync();
 
-            var role = await _context.Roles.FirstOrDefaultAsync(r => r.CodigoRol == "DIITRA_REVISOR_EXTERNO");
+            var role = await _context.Roles.FirstOrDefaultAsync(r => r.CodigoRol.ToLower() == diitra_domain.Identity.Enums.RbacRoles.RevisorExterno);
             if (role == null)
             {
-                role = new Role { CodigoRol = "DIITRA_REVISOR_EXTERNO", Nombre = "Revisor Externo DIITRA", EsActivo = true };
+                role = new Role { CodigoRol = diitra_domain.Identity.Enums.RbacRoles.RevisorExterno, Nombre = diitra_domain.Identity.Enums.RbacRoles.GetDisplayName(diitra_domain.Identity.Enums.RbacRoles.RevisorExterno), EsActivo = true };
                 _context.Roles.Add(role);
                 await _context.SaveChangesAsync();
             }

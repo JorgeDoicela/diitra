@@ -26,40 +26,7 @@ import {
 // ── DocumentEditor (Builder Core con 4 secciones CACES) ──────────────────────
 import DocumentEditor from './Wizard/DocumentEditor';
 import { GeistDatePicker } from '../../../components/Common/GeistDatePicker';
-
-const toDisplayDate = (val?: string) => {
-    if (!val) return '';
-    const clean = val.split('T')[0];
-    if (clean.includes('-')) {
-        const [y, m, d] = clean.split('-');
-        if (y && m && d) return `${d.padStart(2, '0')}/${m.padStart(2, '0')}/${y}`;
-    }
-    return clean;
-};
-
-const toISODate = (val?: string) => {
-    if (!val) return '';
-    const clean = val.trim();
-    if (clean.includes('/')) {
-        const [d, m, y] = clean.split('/');
-        if (d && m && y) return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
-    }
-    return clean;
-};
-
-const parseLocalDate = (dateStr: string) => {
-    if (!dateStr) return null;
-    const onlyDate = dateStr.split('T')[0];
-    const parts = onlyDate.split('-');
-    if (parts.length === 3) {
-        const [year, month, day] = parts.map(Number);
-        if (!isNaN(year) && !isNaN(month) && !isNaN(day)) {
-            return new Date(year, month - 1, day);
-        }
-    }
-    const d = new Date(dateStr);
-    return isNaN(d.getTime()) ? null : d;
-};
+import { toDisplayDate, toISODate, parseLocalDate } from '../../../utils/dateFormat';
 
 const InformesAvancePage: React.FC = () => {
     const { projectId } = useParams<{ projectId: string }>();

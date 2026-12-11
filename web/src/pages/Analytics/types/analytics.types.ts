@@ -15,6 +15,10 @@ export interface ProyectoResumen {
     fechaFin: string | null;
     tiempoEjecucion: string | null;
     convocatoriaTitulo: string | null;
+    id_periodo?: string | null;
+    idPeriodo?: string | null;
+    periodo_detalle?: string | null;
+    periodoDetalle?: string | null;
     totalInvestigadores: number;
     totalProductos: number;
     totalInformes: number;

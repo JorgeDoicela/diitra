@@ -36,7 +36,7 @@ namespace diitra_api.Controllers
         }
 
         [HttpGet("analiticas")]
-        [Authorize(Roles = "DIITRA_ADMIN")]
+        [Authorize(Roles = diitra_domain.Identity.Enums.RbacRoles.AdminRoles)]
         public async Task<IActionResult> GenerateAnalyticsReport(
             [FromQuery] string? period = null,
             [FromQuery] string? carrera = null)
@@ -56,9 +56,10 @@ namespace diitra_api.Controllers
 
                 if (!string.IsNullOrEmpty(period) && period != "TODOS")
                 {
-                    filteredProjects = filteredProjects
-                        .Where(p => p.ConvocatoriaTitulo != null &&
-                                    p.ConvocatoriaTitulo.Contains(period, StringComparison.OrdinalIgnoreCase));
+                    filteredProjects = filteredProjects.Where(p =>
+                        (!string.IsNullOrEmpty(p.IdPeriodo) && p.IdPeriodo.Equals(period, StringComparison.OrdinalIgnoreCase)) ||
+                        (!string.IsNullOrEmpty(p.PeriodoDetalle) && p.PeriodoDetalle.Contains(period, StringComparison.OrdinalIgnoreCase)) ||
+                        (!string.IsNullOrEmpty(p.ConvocatoriaTitulo) && p.ConvocatoriaTitulo.Contains(period, StringComparison.OrdinalIgnoreCase)));
                 }
 
                 if (!string.IsNullOrEmpty(carrera) && carrera != "TODAS")

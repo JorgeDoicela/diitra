@@ -42,10 +42,9 @@ Para sustentar la pertinencia social y económica de los proyectos ante las audi
 
 ```mermaid
 graph LR
-    SIGAFI[("Sistema Académico SIGAFI")] -->|Sincronización| SeedScript[seed_profesores_carreras.sql]
-    SeedScript --> LocalDB[("Base 'sigafi_es'\nCatálogos Locales")]
+    SIGAFI[("Sistema Académico SIGAFI\n(Solo Lectura)")] --> LocalDB[("Base 'sigafi_es'\nTablas Institucionales y Módulo inv_")]
 
-    LocalDB --> Careers[Carreras / Coordinaciones]
+    LocalDB --> Careers[Carreras / Coordinaciones / Docentes]
     LocalDB --> ResearchLines[Líneas y Sublíneas de Investigación]
     LocalDB --> GroupCatalogs[Grupos de Investigación Reconocidos]
 ```

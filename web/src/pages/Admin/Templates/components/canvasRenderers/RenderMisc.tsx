@@ -65,7 +65,7 @@ export const RenderRichText: React.FC<{
 }> = ({ config, title, blockId, onUpdateConfig }) => {
     const c = config || {};
     const displayTitle = c.title || title || '';
-    const guideline = c.guidelineText ?? c.placeholder ?? '[El proyecto debe tener mínimo 10 y máximo 15 fuentes bibliográficas]';
+    const guideline = c.guidelineText ?? c.placeholder ?? '[El proyecto debe tener mínimo 15 y máximo 20 fuentes bibliográficas]';
     const html = c.html || c.text || '';
 
     const headerColorKey = c.headerColor || 'navy';
@@ -654,6 +654,87 @@ export const RenderSignatures: React.FC<{
             }
         }
     };
+
+    if (config.showParticipantsTable === true) {
+        return (
+            <div className="mt-6 select-none space-y-4">
+                <p className="font-bold text-[10pt] uppercase tracking-wide ml-7 sm:ml-8 text-[#222c57]">
+                    FIRMAS DE RESPONSABILIDAD
+                </p>
+                <table className="w-full border-collapse border border-black text-[8pt] table-fixed bg-white">
+                    <thead>
+                        <tr>
+                            <th colSpan={3} className="bg-[#222c57] text-white font-bold uppercase py-1.5 px-2 border border-black text-center">
+                                PARTICIPANTES
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {['Docente', 'Estudiante', 'Colaborador Externo'].map((roleLabel) => (
+                            <React.Fragment key={roleLabel}>
+                                <tr>
+                                    <td className="border border-black h-9" />
+                                    <td className="border border-black h-9" />
+                                    <td className="border border-black h-9" />
+                                </tr>
+                                <tr>
+                                    {[0, 1, 2].map((col) => (
+                                        <td key={col} className="border border-black px-2 py-1 text-center text-[7.5pt] text-slate-700">
+                                            <div className="font-bold text-slate-900">{roleLabel}</div>
+                                            <div>{roleLabel === 'Estudiante' ? '[Apellidos y Nombres Completos]' : '[Título abreviado, Apellidos y Nombres Completos]'}</div>
+                                        </td>
+                                    ))}
+                                </tr>
+                            </React.Fragment>
+                        ))}
+                    </tbody>
+                </table>
+
+                <table className="w-full border-collapse border border-black text-[8pt] table-fixed bg-white">
+                    <colgroup>
+                        <col className="w-[19%]" />
+                        <col className="w-[27%]" />
+                        <col className="w-[27%]" />
+                        <col className="w-[27%]" />
+                    </colgroup>
+                    <thead>
+                        <tr>
+                            <th className="bg-[#222c57] text-white font-bold py-1.5 px-2 border border-black">&nbsp;</th>
+                            <th className="bg-[#222c57] text-white font-bold py-1.5 px-2 border border-black text-center">Elaborado por:</th>
+                            <th className="bg-[#222c57] text-white font-bold py-1.5 px-2 border border-black text-center">Revisado por:</th>
+                            <th className="bg-[#222c57] text-white font-bold py-1.5 px-2 border border-black text-center">Aprobado por:</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td className="bg-slate-50 font-bold px-2 py-2 border border-black">Firma:</td>
+                            <td className="border border-black h-10" />
+                            <td className="border border-black h-10" />
+                            <td className="border border-black h-10" />
+                        </tr>
+                        <tr>
+                            <td className="bg-slate-50 font-bold px-2 py-1.5 border border-black">Apellidos y Nombres:</td>
+                            <td className="border border-black px-2 py-1.5 text-center text-[7.5pt] text-slate-600">[Título abreviado, Apellidos y Nombres Completos]</td>
+                            <td className="border border-black px-2 py-1.5 text-center text-[7.5pt] text-slate-600">[Título abreviado, Apellidos y Nombres Completos]</td>
+                            <td className="border border-black px-2 py-1.5 text-center text-[7.5pt] text-slate-600">[Título abreviado, Apellidos y Nombres Completos]</td>
+                        </tr>
+                        <tr>
+                            <td className="bg-slate-50 font-bold px-2 py-1.5 border border-black">Cargo:</td>
+                            <td className="border border-black px-2 py-1.5 text-center font-bold text-[7.5pt]">Director del Proyecto</td>
+                            <td className="border border-black px-2 py-1.5 text-center font-bold text-[7.5pt]">Unidad de Investigación, Desarrollo e Innovación</td>
+                            <td className="border border-black px-2 py-1.5 text-center font-bold text-[7.5pt]">Vicerrectorado</td>
+                        </tr>
+                        <tr>
+                            <td className="bg-slate-50 font-bold px-2 py-1.5 border border-black">Fecha:</td>
+                            <td className="border border-black px-2 py-1.5">&nbsp;</td>
+                            <td className="border border-black px-2 py-1.5">&nbsp;</td>
+                            <td className="border border-black px-2 py-1.5">&nbsp;</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        );
+    }
 
     return (
         <div

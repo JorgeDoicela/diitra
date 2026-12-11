@@ -31,37 +31,11 @@ public class CalendarioController : ControllerBase
         var dbUser = await _context.Users.FirstOrDefaultAsync(u => u.IdSigafi == idReferencia);
         if (dbUser == null) return Unauthorized();
 
-        var rol = User.IsInRole("DIITRA_ADMIN") ? "DIITRA_ADMIN" : (User.FindFirst(ClaimTypes.Role)?.Value ?? "DIITRA_DOCENTE");
+        var rol = User.IsInRole(diitra_domain.Identity.Enums.RbacRoles.Admin)
+            ? diitra_domain.Identity.Enums.RbacRoles.Admin
+            : (User.FindFirst(ClaimTypes.Role)?.Value ?? diitra_domain.Identity.Enums.RbacRoles.Docente);
         var eventos = await _calendarioService.GetEventosAsync(desde, hasta, rol, dbUser.IdUsuario);
         return Ok(eventos);
-    }
-
-    // ── GET /api/calendario/feed ────────────────────────────────────────────
-    // Endpoint público (no requiere JWT). Valida el token iCal interno.
-    [HttpGet("feed")]
-    [AllowAnonymous]
-    public async Task<IActionResult> GetIcalFeed([FromQuery] string token)
-    {
-        var ics = await _calendarioService.GenerarIcalFeedAsync(token);
-        if (ics == null) return Unauthorized(new { message = "Token iCal inválido o revocado." });
-        
-        Response.Headers.Append("Content-Disposition", "attachment; filename=\"calendario-institucional-diitra.ics\"");
-        return Content(ics, "text/calendar; charset=utf-8");
-    }
-
-    // ── POST /api/calendario/ical/token ─────────────────────────────────────
-    [HttpPost("ical/token")]
-    public async Task<IActionResult> GenerarTokenIcal()
-    {
-        var idReferencia = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-        if (string.IsNullOrEmpty(idReferencia)) return Unauthorized();
-
-        var dbUser = await _context.Users.FirstOrDefaultAsync(u => u.IdSigafi == idReferencia);
-        if (dbUser == null) return Unauthorized();
-
-        var token = await _calendarioService.GenerarORegenerarTokenIcalAsync(dbUser.IdUsuario);
-        var feedUrl = $"{Request.Scheme}://{Request.Host}{Request.PathBase}/api/calendario/feed?token={token}";
-        return Ok(new { token, feed_url = feedUrl });
     }
 
     // ── CRUD Eventos de Usuario (Tareas y Eventos personales/compartidos) ──
@@ -170,7 +144,7 @@ public class CalendarioController : ControllerBase
 
     // ── CRUD Normativos (Solo Administradores) ──────────────────────────────
     [HttpGet("normativos")]
-    [Authorize(Roles = "DIITRA_ADMIN")]
+    [Authorize(Roles = diitra_domain.Identity.Enums.RbacRoles.AdminRoles)]
     public async Task<IActionResult> GetNormativos()
     {
         var result = await _calendarioService.GetNormativosAsync();
@@ -179,7 +153,7 @@ public class CalendarioController : ControllerBase
 
     // ── POST /api/calendario/normativos ──────────────────────────────────────
     [HttpPost("normativos")]
-    [Authorize(Roles = "DIITRA_ADMIN")]
+    [Authorize(Roles = diitra_domain.Identity.Enums.RbacRoles.AdminRoles)]
     public async Task<IActionResult> CreateNormativo([FromBody] EventoNormativoDto dto)
     {
         var idReferencia = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
@@ -194,7 +168,7 @@ public class CalendarioController : ControllerBase
 
     // ── PUT /api/calendario/normativos/{uuid} ────────────────────────────────
     [HttpPut("normativos/{uuid}")]
-    [Authorize(Roles = "DIITRA_ADMIN")]
+    [Authorize(Roles = diitra_domain.Identity.Enums.RbacRoles.AdminRoles)]
     public async Task<IActionResult> UpdateNormativo(string uuid, [FromBody] EventoNormativoDto dto)
     {
         var result = await _calendarioService.UpdateNormativoAsync(uuid, dto);
@@ -204,7 +178,7 @@ public class CalendarioController : ControllerBase
 
     // ── DELETE /api/calendario/normativos/{uuid} ─────────────────────────────
     [HttpDelete("normativos/{uuid}")]
-    [Authorize(Roles = "DIITRA_ADMIN")]
+    [Authorize(Roles = diitra_domain.Identity.Enums.RbacRoles.AdminRoles)]
     public async Task<IActionResult> DeleteNormativo(string uuid)
     {
         var result = await _calendarioService.DeleteNormativoAsync(uuid);

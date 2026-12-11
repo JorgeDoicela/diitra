@@ -49,6 +49,11 @@ public partial class InvProyecto
     public DateOnly? FechaLimiteSubsanacion { get; set; }
     public DateOnly? FechaLimiteInformeFinal { get; set; }
     public DateOnly? FechaLimiteSubsanacionFinal { get; set; }
+    public string? ImpactosJson { get; set; }
+    public string? RecursosDisponiblesJson { get; set; }
+    public string? MmlJson { get; set; }
+    public string? BibliografiaJson { get; set; }
+    public string? FinanciamientosJson { get; set; }
 
 
     public virtual InvConvocatoria? IdConvocatoriaNavigation { get; set; }
@@ -64,19 +69,9 @@ public partial class InvProyecto
     /// <summary>Participantes unificados: docentes, alumnos y externos. Reemplaza InvProyectosProfesores e InvProyectosAlumnos.</summary>
     public virtual ICollection<InvProyectoParticipante> InvProyectoParticipantes { get; set; } = new List<InvProyectoParticipante>();
     public virtual ICollection<InvObjetivoProyecto> InvObjetivosProyecto { get; set; } = new List<InvObjetivoProyecto>();
-    public virtual ICollection<InvProyectoOds> InvProyectosOds { get; set; } = new List<InvProyectoOds>();
-    public virtual ICollection<InvRecursoDisponible> InvRecursosDisponibles { get; set; } = new List<InvRecursoDisponible>();
     public virtual ICollection<InvPresupuestoItem> InvPresupuestoItems { get; set; } = new List<InvPresupuestoItem>();
-    public virtual ICollection<InvFinanciamiento> InvFinanciamientos { get; set; } = new List<InvFinanciamiento>();
     public virtual ICollection<InvProducto> InvProductos { get; set; } = new List<InvProducto>();
-    public virtual ICollection<InvImpactoProyecto> InvImpactosProyecto { get; set; } = new List<InvImpactoProyecto>();
     public virtual ICollection<InvCronograma> InvCronogramas { get; set; } = new List<InvCronograma>();
-    public virtual ICollection<InvBibliografiaProyecto> InvBibliografiasProyecto { get; set; } = new List<InvBibliografiaProyecto>();
     public virtual ICollection<InvInformeAvance> InvInformesAvance { get; set; } = new List<InvInformeAvance>();
     public virtual ICollection<InvGasto> InvGastos { get; set; } = new List<InvGasto>();
-    public virtual ICollection<InvTransferencia> InvTransferencias { get; set; } = new List<InvTransferencia>();
-
-    public virtual ICollection<InvProyectoMml> MatrizMarcoLogico { get; set; } = new List<InvProyectoMml>();
-
-    public virtual ICollection<InvProyectoDocumentoAdjunto> DocumentosAdjuntos { get; set; } = new List<InvProyectoDocumentoAdjunto>();
 }

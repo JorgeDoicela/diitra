@@ -15,7 +15,9 @@ public interface IConvocatoriaService
     Task<bool> PurgeAsync(string uuid, string? userIdRef = null);
     Task<IEnumerable<PeriodoDto>> GetActivePeriodsAsync();
     Task<IEnumerable<object>> GetCatalogosTiposAsync();
-    Task<IEnumerable<object>> GetCatalogosAgendasAsync();
+    Task<TipoConvocatoriaDto> CreateCatalogoTipoAsync(CreateTipoConvocatoriaDto dto);
+    Task<TipoConvocatoriaDto?> UpdateCatalogoTipoAsync(int id, CreateTipoConvocatoriaDto dto);
+    Task<bool> DeleteCatalogoTipoAsync(int id);
     Task<IEnumerable<object>> GetCatalogosRubricasAsync();
     Task<IEnumerable<object>> GetCatalogosLineasAsync();
 }

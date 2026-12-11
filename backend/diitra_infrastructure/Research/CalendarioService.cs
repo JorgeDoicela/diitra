@@ -1,5 +1,3 @@
-using System.Security.Cryptography;
-using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using diitra_application.Research;
@@ -38,7 +36,9 @@ public class CalendarioService : ICalendarioService
             .AsNoTracking()
             .Where(p => (p.Activo ?? true) && (p.Eliminado != true));
 
-        if (rolUsuario != "DIITRA_ADMIN")
+        var esAdmin = diitra_domain.Identity.Enums.RbacRoles.IsAdminCode(rolUsuario);
+
+        if (!esAdmin)
         {
             var misGruposMiembro = await _context.Set<InvGrupoMiembro>()
                 .Where(m => m.IdUsuario == idUsuario && (m.Activo ?? true))
@@ -82,14 +82,14 @@ public class CalendarioService : ICalendarioService
                 p.FechaLimiteSubsanacion.Value <= hasta &&
                 (p.Estado == "En Corrección" || p.Estado == "En Correccion"))
             {
-                var urlAccion = rolUsuario == "DIITRA_ADMIN"
+                var urlAccion = esAdmin
                     ? $"/investigacion/revision-tecnica/{p.Uuid}"
                     : $"/investigacion/mis-proyectos/workspace/protocolo-investigacion/{p.Uuid}";
 
                 resultado.Add(new CalendarioEventoDto(
                     $"SUB-PROT-{p.IdProyecto}",
                     p.Uuid,
-                    rolUsuario == "DIITRA_ADMIN" ? $"Subsanación: {p.Titulo}" : $"Plazo de Subsanación: {p.Titulo}",
+                    esAdmin ? $"Subsanación: {p.Titulo}" : $"Plazo de Subsanación: {p.Titulo}",
                     "Fecha límite para corregir y reenviar el protocolo de investigación.",
                     "Proyecto",
                     "SubsanacionProtocolo",
@@ -132,7 +132,7 @@ public class CalendarioService : ICalendarioService
                     p.Uuid,
                     "PROYECTO",
                     $"/investigacion/workspace/protocolo-investigacion/{p.Uuid}",
-                    "DIITRA_ADMIN",
+                    diitra_domain.Identity.Enums.RbacRoles.Admin,
                     false,
                     "Media",
                     "Pendiente",
@@ -180,7 +180,7 @@ public class CalendarioService : ICalendarioService
                 fechaInformeFinal.Value <= hasta &&
                 p.Estado == "En Ejecución")
             {
-                var urlAccion = rolUsuario == "DIITRA_ADMIN"
+                var urlAccion = esAdmin
                     ? $"/investigacion/revision-informe-final/{p.Uuid}"
                     : $"/investigacion/mis-proyectos/workspace/informe-final-investigacion/{p.Uuid}";
 
@@ -283,7 +283,7 @@ public class CalendarioService : ICalendarioService
         }
 
         // 3. INFORMES DE AVANCE
-        var projectIdsPermitidos = rolUsuario == "DIITRA_ADMIN" ? null : proyectos.Select(p => p.IdProyecto).ToHashSet();
+        var projectIdsPermitidos = esAdmin ? null : proyectos.Select(p => p.IdProyecto).ToHashSet();
         var informesAvance = await _context.InvInformesAvance
             .AsNoTracking()
             .Include(ia => ia.IdProyectoNavigation)
@@ -325,7 +325,7 @@ public class CalendarioService : ICalendarioService
             .Include(r => r.Proyecto)
             .Where(r => r.Estado == "Pendiente");
 
-        if (rolUsuario != "DIITRA_ADMIN")
+        if (!esAdmin)
         {
             revisionesQuery = revisionesQuery.Where(r => r.IdRevisor.HasValue && r.IdRevisor.Value == idUsuario);
         }
@@ -350,10 +350,10 @@ public class CalendarioService : ICalendarioService
                     r.IdProyecto,
                     r.Proyecto?.Uuid,
                     "PEER_REVIEW",
-                    rolUsuario == "DIITRA_ADMIN"
+                    esAdmin
                         ? (r.Proyecto != null ? $"/evaluacion-pares/proyecto/{r.Proyecto.Uuid}" : null)
                         : $"/revisiones/{r.Uuid}",
-                    "DIITRA_ADMIN,DIITRA_REVISOR_EXTERNO",
+                    $"{diitra_domain.Identity.Enums.RbacRoles.Admin},{diitra_domain.Identity.Enums.RbacRoles.RevisorExterno}",
                     false,
                     "Alta",
                     "Pendiente",
@@ -447,100 +447,6 @@ public class CalendarioService : ICalendarioService
         }
 
         return resultado.OrderBy(e => e.FechaInicio == null ? 1 : 0).ThenBy(e => e.FechaInicio);
-    }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // iCAL FEED — RFC 5545
-    // ─────────────────────────────────────────────────────────────────────────
-    public async Task<string?> GenerarIcalFeedAsync(string token)
-    {
-        var record = await _context.Set<InvIcalToken>()
-            .FirstOrDefaultAsync(t => t.Token == token && t.Activo);
-        if (record == null) return null;
-
-        // Actualizar timestamp de uso
-        record.FechaUltimoUso = DateTime.UtcNow;
-        await _context.SaveChangesAsync();
-
-        // Obtener usuario para determinar su rol
-        var usuario = await _context.Users.FindAsync(record.IdUsuario);
-        var rol = "DIITRA_DOCENTE"; // fallback
-        if (usuario != null)
-        {
-            var userRole = await _context.UserRoles
-                .Include(ur => ur.Role)
-                .Where(ur => ur.IdUsuario == usuario.IdUsuario && (ur.EsActivo ?? true))
-                .FirstOrDefaultAsync();
-            if (userRole?.Role != null)
-            {
-                rol = userRole.Role.CodigoRol;
-            }
-        }
-
-        var desde = DateOnly.FromDateTime(DateTime.Today.AddMonths(-1));
-        var hasta = DateOnly.FromDateTime(DateTime.Today.AddMonths(6));
-        var eventos = await GetEventosAsync(desde, hasta, rol, record.IdUsuario);
-
-        var sb = new StringBuilder();
-        sb.AppendLine("BEGIN:VCALENDAR");
-        sb.AppendLine("VERSION:2.0");
-        sb.AppendLine("PRODID:-//DIITRA//IST Traversari//ES");
-        sb.AppendLine("CALSCALE:GREGORIAN");
-        sb.AppendLine("METHOD:PUBLISH");
-        sb.AppendLine("X-WR-CALNAME:DIITRA — Calendario Institucional");
-        sb.AppendLine("X-WR-TIMEZONE:America/Guayaquil");
-
-        foreach (var ev in eventos)
-        {
-            if (!ev.FechaInicio.HasValue) continue;
-
-            sb.AppendLine("BEGIN:VEVENT");
-            sb.AppendLine($"UID:{ev.IdEventoCalendario}@diitra.isttraversari.edu.ec");
-            sb.AppendLine($"DTSTART;VALUE=DATE:{ev.FechaInicio.Value:yyyyMMdd}");
-            if (ev.FechaFin.HasValue)
-                sb.AppendLine($"DTEND;VALUE=DATE:{ev.FechaFin.Value.AddDays(1):yyyyMMdd}");
-            else
-                sb.AppendLine($"DTEND;VALUE=DATE:{ev.FechaInicio.Value.AddDays(1):yyyyMMdd}");
-            sb.AppendLine($"SUMMARY:{EscapeIcal(ev.Titulo)}");
-            if (!string.IsNullOrEmpty(ev.Descripcion))
-                sb.AppendLine($"DESCRIPTION:{EscapeIcal(ev.Descripcion)}");
-            if (!string.IsNullOrEmpty(ev.UrlAccion))
-                sb.AppendLine($"URL:https://diitra.isttraversari.edu.ec{ev.UrlAccion}");
-            sb.AppendLine($"CATEGORIES:{ev.CategoriaGlobal}");
-            sb.AppendLine("END:VEVENT");
-        }
-
-        sb.AppendLine("END:VCALENDAR");
-        return sb.ToString();
-    }
-
-    public async Task<string> GenerarORegenerarTokenIcalAsync(int idUsuario)
-    {
-        var existing = await _context.Set<InvIcalToken>()
-            .FirstOrDefaultAsync(t => t.IdUsuario == idUsuario);
-
-        var nuevoToken = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLower();
-
-        if (existing != null)
-        {
-            existing.Token = nuevoToken;
-            existing.FechaGenerado = DateTime.UtcNow;
-            existing.Activo = true;
-        }
-        else
-        {
-            _context.Set<InvIcalToken>().Add(new InvIcalToken
-            {
-                Uuid = Guid.NewGuid().ToString(),
-                IdUsuario = idUsuario,
-                Token = nuevoToken,
-                Activo = true,
-                FechaGenerado = DateTime.UtcNow
-            });
-        }
-
-        await _context.SaveChangesAsync();
-        return nuevoToken;
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -647,12 +553,30 @@ public class CalendarioService : ICalendarioService
 
         foreach (var usuario in usuarios)
         {
-            // Determinar rol del usuario
-            var userRole = await _context.UserRoles
-                .Include(ur => ur.Role)
-                .Where(ur => ur.IdUsuario == usuario.IdUsuario && (ur.EsActivo ?? true))
-                .FirstOrDefaultAsync();
-            var rol = userRole?.Role?.CodigoRol ?? "DIITRA_DOCENTE";
+            // Determinar rol del usuario dentro del sistema DIITRA
+            var diitraRoleCodes = await _context.UserRoles
+                .AsNoTracking()
+                .Where(ur => ur.IdUsuario == usuario.IdUsuario
+                          && (ur.EsActivo ?? true)
+                          && ur.Role != null
+                          && (ur.Role.EsActivo ?? true)
+                          && (ur.Role.CodigoRol.ToLower().StartsWith("diitra_")
+                              || ur.Role.RoleModuleOperations.Any(rmo =>
+                                  (rmo.EsActivo ?? true)
+                                  && (rmo.ModuleOperation.EsActivo ?? true)
+                                  && (rmo.ModuleOperation.Module.EsActivo ?? true)
+                                  && rmo.ModuleOperation.Module.Sistema.Codigo.ToLower() == diitra_domain.Identity.Enums.RbacRoles.SystemCode)))
+                .Select(ur => ur.Role.CodigoRol.ToLower())
+                .Distinct()
+                .ToListAsync();
+
+            var primary = diitraRoleCodes
+                .OrderBy(diitra_domain.Identity.Enums.RbacRoles.GetPriority)
+                .FirstOrDefault();
+
+            var rol = string.IsNullOrEmpty(primary)
+                ? diitra_domain.Identity.Enums.RbacRoles.Docente
+                : primary;
 
             try
             {
@@ -802,7 +726,4 @@ public class CalendarioService : ICalendarioService
         e.EsPrivado, e.Prioridad, e.Estado,
         e.NotaDetalle, e.OrdenBandeja
     );
-
-    private static string EscapeIcal(string s) =>
-        s.Replace("\\", "\\\\").Replace(";", "\\;").Replace(",", "\\,").Replace("\n", "\\n");
 }

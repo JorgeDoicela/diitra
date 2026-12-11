@@ -160,150 +160,55 @@ export interface TechnicalSubsection {
     borderStyle?: 'solid' | 'accent_left' | 'none' | string;
 }
 
-export const DEFAULT_TECHNICAL_SUBSECTIONS: TechnicalSubsection[] = [
-    {
-        id: 'sec_antecedentes',
-        fieldKey: 'Antecedentes',
-        numberPrefix: '',
-        title: 'ANTECEDENTES ESPECIFICOS DE LA PROBLEMÁTICA',
-        placeholder: '[Identificar y analizar estudios previos, datos relevantes y casos similares que evidencien la existencia y magnitud del problema abordado en el proyecto. Se debe incluir información contextual que respalde la necesidad de la propuesta, citando fuentes en formato APA 7ª edición. DETALLAR EN DOS PÁRRAFO DE 8 A 12 LÍNEAS MÍNIMO]',
-        requirementText: 'DETALLAR EN DOS PÁRRAFO DE 8 A 12 LÍNEAS MÍNIMO',
-        enabled: true,
-        scribanVariable: 'antecedentes',
-        legacyKey: 'showAntecedentes',
-        colSpan: 2,
-        variant: 'banner_navy',
-        hasContent: true
-    },
-    {
-        id: 'sec_descripcion',
-        fieldKey: 'DescripcionProyecto',
-        numberPrefix: '',
-        title: 'DESCRIPCIÓN DEL PROYECTO',
-        placeholder: '[Definir el propósito del proyecto, detallando qué se pretende lograr y cuál es su impacto esperado. Además, delimitar el alcance, especificando los límites, las áreas involucradas y los aspectos que serán abordados dentro de la ejecución del proyecto. DETALLAR EN UN PÁRRAFO DE 8 A 12 LÍNEAS MÍNIMO]',
-        requirementText: 'DETALLAR EN UN PÁRRAFO DE 8 A 12 LÍNEAS MÍNIMO',
-        enabled: true,
-        scribanVariable: 'descripcion_proyecto',
-        legacyKey: 'showDescripcionProyecto',
-        colSpan: 2,
-        variant: 'banner_navy',
-        hasContent: true
-    },
-    {
-        id: 'sec_justificacion',
-        fieldKey: 'Justificacion',
-        numberPrefix: '',
-        title: 'JUSTIFICACIÓN',
-        placeholder: '[Especificar en DOS PÁRRAFOS DE 5 A 9 LÍNEAS, de manera fluida y coherente, lo siguiente:\n1. Importancia científica, tecnológica, educativa, cultural y social del proyecto.\n2. Relación con otros proyectos que se estén realizando o se hayan realizado en la unidad académica, en el Instituto, en la comunidad.\n3. Relación con otros proyectos que dirija o haya dirigido en que haya participado como investigador.\n4. Impacto en la docencia.\n5. Relación del proyecto con la carrera o carreras del Instituto.\n6. Infraestructura con la que cuenta la unidad académica para la ejecución (laboratorios, oficinas, equipos, etc.)]\nCITAR USANDO NORMAS APA 7MA EDICIÓN',
-        requirementText: 'CITAR USANDO NORMAS APA 7MA EDICIÓN',
-        enabled: true,
-        scribanVariable: 'justificacion',
-        legacyKey: 'showJustificacion',
-        colSpan: 2,
-        variant: 'banner_navy',
-        hasContent: true
-    },
-    {
-        id: 'sec_banner_objetivos',
-        fieldKey: 'BannerObjetivos',
-        numberPrefix: '',
-        title: 'OBJETIVOS',
-        placeholder: '',
-        requirementText: '',
-        enabled: true,
-        scribanVariable: 'banner_objetivos',
-        colSpan: 2,
-        variant: 'banner_gold',
-        hasContent: false,
-        isGroupHeader: true
-    },
-    {
-        id: 'sec_objetivo_general',
-        fieldKey: 'ObjetivoGeneral',
-        numberPrefix: '',
-        title: 'GENERAL',
-        placeholder: '• [Oraciones cortas, coherentes y concisas]\nVERBO EN INFINITIVO + ¿QUÉ? + ¿CÓMO? + ¿PARA QUÉ? (+ PLAZO OPCIONAL)',
-        requirementText: 'VERBO EN INFINITIVO + ¿QUÉ? + ¿CÓMO? + ¿PARA QUÉ? (+ PLAZO OPCIONAL)',
-        enabled: true,
-        scribanVariable: 'objetivo_general',
-        legacyKey: 'showObjetivoGeneral',
-        colSpan: 1,
-        variant: 'banner_navy',
-        hasContent: true,
-        parentId: 'sec_banner_objetivos'
-    },
-    {
-        id: 'sec_objetivos_especificos',
-        fieldKey: 'ObjetivosEspecificos',
-        numberPrefix: '',
-        title: 'ESPECÍFICOS',
-        placeholder: '• [Oraciones cortas, coherentes y concisas]\n• [Oraciones cortas, coherentes y concisas]\n• [Oraciones cortas, coherentes y concisas]\nINFINITIVO + ACCIÓN ESPECÍFICA + MEDIO O METODOLOGÍA + PROPÓSITO (+ PLAZO OPCIONAL)',
-        requirementText: 'INFINITIVO + ACCIÓN ESPECÍFICA + MEDIO O METODOLOGÍA + PROPÓSITO (+ PLAZO OPCIONAL)',
-        enabled: true,
-        scribanVariable: 'objetivos_especificos',
-        legacyKey: 'showObjetivosEspecificos',
-        colSpan: 1,
-        variant: 'banner_navy',
-        hasContent: true,
-        parentId: 'sec_banner_objetivos'
-    },
-    {
-        id: 'sec_ods',
-        fieldKey: 'ObjetivosDesarrolloSostenible',
-        numberPrefix: '',
-        title: 'OBJETIVOS DE DESARROLLO SOSTENIBLE',
-        placeholder: '[Los objetivos de desarrollo sostenible son 17 el proyecto de investigación debe estar alineado a algunos de los objetivos.]\nhttps://www.un.org/sustainabledevelopment/es/objetivos-de-desarrollo-sostenible/\nEl proyecto se encuentra alineado bajo los siguientes objetivos:',
-        requirementText: 'Alineación con Objetivos de Desarrollo Sostenible ONU',
-        enabled: true,
-        scribanVariable: 'objetivos_desarrollo_sostenible',
-        legacyKey: 'showOds',
-        colSpan: 2,
-        variant: 'standard',
-        hasContent: true
-    },
-    {
-        id: 'sec_marco_teorico',
-        fieldKey: 'MarcoTeorico',
-        numberPrefix: '',
-        title: 'MARCO TEÓRICO',
-        placeholder: '[Describir los conceptos clave, antecedentes y fundamentos teóricos que respaldan el proyecto, incluyendo referencias a estudios previos, normativas o metodologías relacionadas. EL TEXTO MÁXIMO DEBE ABARCAR DOS PÁGINAS, CITAR USANDO NORMAS APA 7MA EDICIÓN]',
-        requirementText: 'EL TEXTO MÁXIMO DEBE ABARCAR DOS PÁGINAS, CITAR USANDO NORMAS APA 7MA EDICIÓN',
-        enabled: true,
-        scribanVariable: 'marco_teorico',
-        legacyKey: 'showMarcoTeorico',
-        colSpan: 2,
-        variant: 'standard',
-        hasContent: true
-    },
-    {
-        id: 'sec_metodologia',
-        fieldKey: 'Metodologia',
-        numberPrefix: '',
-        title: 'METODOLOGÍA',
-        placeholder: '[Describir el enfoque metodológico, las etapas del proyecto si este las tuviera, detalle de los procedimientos DETALLAR EN MÍNIMO 2 PÁRRAFOS DE 5 LÍNEAS, recursos y el tiempo estimado para alcanzar los objetivos DETALLAR EN MÍNIMO 2 PÁRRAFOS DE 5 LÍNEAS]',
-        requirementText: 'DETALLAR EN MÍNIMO 2 PÁRRAFOS DE 5 LÍNEAS',
-        enabled: true,
-        scribanVariable: 'metodologia',
-        legacyKey: 'showMetodologia',
-        colSpan: 2,
-        variant: 'standard',
-        hasContent: true
-    },
-    {
-        id: 'sec_evaluacion',
-        fieldKey: 'Evaluacion',
-        numberPrefix: '',
-        title: 'EVALUACIÓN',
-        placeholder: '[Describir los criterios e indicadores que se utilizarán para medir el cumplimiento de los objetivos, así como los métodos e instrumentos de evaluación. DETALLAR EN MÍNIMO 2 PÁRRAFOS DE 5 LINEAS, PARA PROFUNDIZAR LOS ASPECTOS RELACIONADOS CON INTRUMENTOS Y METODOLOGÍA]',
-        requirementText: 'DETALLAR EN MÍNIMO 2 PÁRRAFOS DE 5 LINEAS',
-        enabled: true,
-        scribanVariable: 'evaluacion',
-        legacyKey: 'showEvaluacion',
-        colSpan: 2,
-        variant: 'standard',
-        hasContent: true
-    }
+type TechnicalSubsectionExtra = Partial<
+    Pick<TechnicalSubsection, 'colSpan' | 'variant' | 'hasContent' | 'isGroupHeader' | 'parentId'>
+>;
+
+type TechnicalSubsectionTuple = [
+    id: string,
+    fieldKey: string,
+    title: string,
+    placeholder: string,
+    requirementText: string,
+    scribanVariable: string,
+    legacyKey?: string,
+    extra?: TechnicalSubsectionExtra
 ];
+
+const DEFAULT_TECHNICAL_SUBSECTION_ROWS: TechnicalSubsectionTuple[] = [
+    ['sec_descripcion', 'DescripcionProyecto', 'DESCRIPCIÓN DE LA PROPUESTA', '[Definir el propósito del proyecto, detallando qué se pretende lograr y cuál es su impacto esperado. Además, delimitar el alcance, especificando los límites, las áreas involucradas y los aspectos que serán abordados dentro de la ejecución del proyecto. DETALLAR EN UN PÁRRAFO DE 8 A 12 LÍNEAS MÍNIMO]', 'DETALLAR EN UN PÁRRAFO DE 8 A 12 LÍNEAS MÍNIMO', 'descripcion_proyecto', 'showDescripcionProyecto', { variant: 'banner_navy' }],
+    ['sec_problematica', 'Problematica', 'PROBLEMÁTICA', '[Identificar y analizar estudios previos, datos relevantes y casos similares que evidencien la existencia y magnitud del problema abordado en el proyecto. Se debe incluir información contextual que respalde la necesidad de la propuesta, citando fuentes en formato APA 7ª edición. DETALLAR EN DOS PÁRRAFO DE 8 A 12 LÍNEAS MÍNIMO, CITAR USANDO NORMAS APA 7MA EDICIÓN]', 'DETALLAR EN DOS PÁRRAFO DE 8 A 12 LÍNEAS MÍNIMO, CITAR USANDO NORMAS APA 7MA EDICIÓN', 'problematica', 'showProblematica', { variant: 'banner_navy' }],
+    ['sec_antecedentes', 'Antecedentes', 'ANTECEDENTES', '[Identificar y analizar estudios previos, datos relevantes y casos similares que evidencien la existencia y magnitud del problema abordado en el proyecto. Se debe incluir información contextual que respalde la necesidad de la propuesta, citando fuentes en formato APA 7ª edición. DETALLAR EN DOS PÁRRAFO DE 8 A 12 LÍNEAS MÍNIMO, CITAR USANDO NORMAS APA 7MA EDICIÓN]', 'DETALLAR EN DOS PÁRRAFO DE 8 A 12 LÍNEAS MÍNIMO, CITAR USANDO NORMAS APA 7MA EDICIÓN', 'antecedentes', 'showAntecedentes', { variant: 'banner_navy' }],
+    ['sec_justificacion', 'Justificacion', 'JUSTIFICACIÓN', '[Especificar en DOS PÁRRAFOS DE 5 A 9 LÍNEAS, de manera fluida y coherente, lo siguiente:\nLa justificación de un proyecto es un ejercicio argumentativo donde se exponen las razones por las cuales se realiza una investigación. Estas razones deben resaltar la importancia y pertinencia del trabajo en el contexto. CITAR USANDO NORMAS APA 7MA EDICIÓN]', 'DOS PÁRRAFOS DE 5 A 9 LÍNEAS, CITAR USANDO NORMAS APA 7MA EDICIÓN', 'justificacion', 'showJustificacion', { variant: 'banner_navy' }],
+    ['sec_banner_objetivos', 'BannerObjetivos', 'OBJETIVOS', '', '', 'banner_objetivos', undefined, { variant: 'banner_gold', hasContent: false, isGroupHeader: true }],
+    ['sec_objetivo_general', 'ObjetivoGeneral', 'GENERAL', '[Oraciones cortas, coherentes y concisas]\nVERBO EN INFINITIVO + ¿QUÉ? + ¿CÓMO? + ¿PARA QUÉ? (+ PLAZO OPCIONAL)\nTodo objetivo proporcionado en esta sección debe ser S.M.A.R.T. (específico, medible, alcanzable, realista y con límite de tiempo).', 'VERBO EN INFINITIVO + ¿QUÉ? + ¿CÓMO? + ¿PARA QUÉ? (+ PLAZO OPCIONAL) — S.M.A.R.T.', 'objetivo_general', 'showObjetivoGeneral', { colSpan: 1, variant: 'banner_navy', parentId: 'sec_banner_objetivos' }],
+    ['sec_objetivos_especificos', 'ObjetivosEspecificos', 'ESPECÍFICOS', '[Oraciones cortas, coherentes y concisas]\nINFINITIVO + ACCIÓN ESPECÍFICA + MEDIO O METODOLOGÍA + PROPÓSITO (+ PLAZO OPCIONAL)\nCada objetivo debe incluir al menos un indicador, cada indicador una meta, y cada meta sus actividades específicas con responsables y tiempos.', 'INFINITIVO + ACCIÓN ESPECÍFICA + MEDIO O METODOLOGÍA + PROPÓSITO (+ PLAZO OPCIONAL)', 'objetivos_especificos', 'showObjetivosEspecificos', { colSpan: 1, variant: 'banner_navy', parentId: 'sec_banner_objetivos' }],
+    ['sec_ods', 'ObjetivosDesarrolloSostenible', 'OBJETIVOS DE DESARROLLO SOSTENIBLE', '[Los objetivos de desarrollo sostenible son 17; el proyecto de investigación debe estar alineado a algunos de los objetivos.]\nhttps://www.un.org/sustainabledevelopment/es/objetivos-de-desarrollo-sostenible/\nEl proyecto se encuentra alineado bajo los siguientes objetivos:\n[Especificar por qué está alineado a ese ODS]', 'Alineación con Objetivos de Desarrollo Sostenible ONU', 'objetivos_desarrollo_sostenible', 'showOds'],
+    ['sec_hipotesis', 'HipotesisSupuesto', 'HIPÓTESIS (SI ES CUANTITATIVO) / SUPUESTO (SI ES CUALITATIVO)', '[Hipótesis: Aplicar únicamente si el estudio es de enfoque cuantitativo o mixto con componente cuantitativo. Redactar una hipótesis clara, medible y coherente con el problema, los objetivos y las variables de investigación. En investigaciones cualitativas no es obligatorio formular hipótesis; en su lugar, puede trabajarse con supuestos, categorías de análisis o preguntas orientadoras.]', 'HIPÓTESIS (CUANTITATIVO) O SUPUESTO / CATEGORÍAS DE ANÁLISIS (CUALITATIVO)', 'hipotesis_supuesto', 'showHipotesis'],
+    ['sec_variables', 'Variables', 'VARIABLES (INDEPENDIENTE Y DEPENDIENTE)', '[Identificar la variable independiente y la variable dependiente, de acuerdo con el enfoque del estudio.]\nVariable independiente: [Escribir la variable que genera, influye o interviene en el problema de investigación.]\nVariable dependiente: [Escribir la variable que será observada, medida o analizada como resultado del estudio.]', 'VARIABLE INDEPENDIENTE Y VARIABLE DEPENDIENTE', 'variables', 'showVariables'],
+    ['sec_marco_teorico', 'MarcoTeorico', 'MARCO TEÓRICO', '[Describir los conceptos clave, antecedentes y fundamentos teóricos que respaldan el proyecto, incluyendo referencias a estudios previos, normativas o metodologías relacionadas. EL TEXTO MÁXIMO DEBE ABARCAR DOS PÁGINAS, CITAR USANDO NORMAS APA 7MA EDICIÓN]', 'EL TEXTO MÁXIMO DEBE ABARCAR DOS PÁGINAS, CITAR USANDO NORMAS APA 7MA EDICIÓN', 'marco_teorico', 'showMarcoTeorico'],
+    ['sec_metodologia', 'Metodologia', 'METODOLOGÍA', '[Describir el enfoque metodológico, la población, la muestra, el contexto de la muestra, las etapas o fases del proyecto si este las tuviera, detalle de los procedimientos DETALLAR EN MÍNIMO 3 PÁRRAFOS DE 5 LÍNEAS, recursos y el tiempo estimado para alcanzar los objetivos DETALLAR EN MÍNIMO 2 PÁRRAFOS DE 5 LÍNEAS]', 'POBLACIÓN, MUESTRA, PROCEDIMIENTOS (MÍN. 3 PÁRRAFOS DE 5 LÍNEAS) + RECURSOS Y TIEMPO (MÍN. 2 PÁRRAFOS DE 5 LÍNEAS)', 'metodologia', 'showMetodologia'],
+    ['sec_evaluacion', 'Evaluacion', 'EVALUACIÓN', '[Describir los criterios e indicadores que se utilizarán para medir el cumplimiento de los objetivos, así como los métodos e instrumentos de evaluación. DETALLAR EN MÍNIMO 2 PÁRRAFOS DE 5 LINEAS, PARA PROFUNDIZAR LOS ASPECTOS RELACIONADOS CON INTRUMENTOS Y TÉCNICAS A UTILIZAR PUEDEN EXTENDERSE EN LAS LÍNEAS ADICIONALES QUE CONSIDEREN PERTINENTES.]', 'DETALLAR EN MÍNIMO 2 PÁRRAFOS DE 5 LÍNEAS', 'evaluacion', 'showEvaluacion'],
+    ['sec_resultados_esperados', 'ResultadosEsperados', 'RESULTADOS ESPERADOS', '[Describir de manera clara y concreta los productos, efectos o logros que se esperan obtener al finalizar el proyecto. Los resultados deben guardar coherencia con los objetivos planteados, la metodología propuesta y el alcance real de la investigación.]', 'PRODUCTOS, EFECTOS O LOGROS ESPERADOS COHERENTES CON OBJETIVOS Y METODOLOGÍA', 'resultados_esperados', 'showResultadosEsperados']
+];
+
+export const DEFAULT_TECHNICAL_SUBSECTIONS: TechnicalSubsection[] = DEFAULT_TECHNICAL_SUBSECTION_ROWS.map(
+    ([id, fieldKey, title, placeholder, requirementText, scribanVariable, legacyKey, extra]) => ({
+        id,
+        fieldKey,
+        numberPrefix: '',
+        title,
+        placeholder,
+        requirementText,
+        enabled: true,
+        scribanVariable,
+        ...(legacyKey ? { legacyKey } : {}),
+        colSpan: 2,
+        variant: 'standard',
+        hasContent: true,
+        ...extra
+    })
+);
 
 export interface FinalReportWritingSubsection {
     id: string;

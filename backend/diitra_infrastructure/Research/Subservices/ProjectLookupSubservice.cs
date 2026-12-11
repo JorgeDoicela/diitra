@@ -99,6 +99,10 @@ namespace diitra_infrastructure.Research.Subservices
                     FechaFin = p.FechaFin,
                     TiempoEjecucion = p.TiempoEjecucion,
                     ConvocatoriaTitulo = p.IdConvocatoriaNavigation != null ? p.IdConvocatoriaNavigation.Titulo : null,
+                    IdPeriodo = p.IdConvocatoriaNavigation != null ? p.IdConvocatoriaNavigation.IdPeriodo : null,
+                    PeriodoDetalle = p.IdConvocatoriaNavigation != null && p.IdConvocatoriaNavigation.IdPeriodoNavigation != null
+                        ? p.IdConvocatoriaNavigation.IdPeriodoNavigation.Detalle
+                        : null,
                     TotalInvestigadores = p.InvProyectoParticipantes.Count(pp => pp.Activo != false),
                     TotalProductos = p.InvProductos.Count,
                     TotalInformes = p.InvInformesAvance.Count,
@@ -193,6 +197,10 @@ namespace diitra_infrastructure.Research.Subservices
                     FechaFin = p.FechaFin,
                     TiempoEjecucion = p.TiempoEjecucion,
                     ConvocatoriaTitulo = p.IdConvocatoriaNavigation != null ? p.IdConvocatoriaNavigation.Titulo : null,
+                    IdPeriodo = p.IdConvocatoriaNavigation != null ? p.IdConvocatoriaNavigation.IdPeriodo : null,
+                    PeriodoDetalle = p.IdConvocatoriaNavigation != null && p.IdConvocatoriaNavigation.IdPeriodoNavigation != null
+                        ? p.IdConvocatoriaNavigation.IdPeriodoNavigation.Detalle
+                        : null,
                     TotalInvestigadores = p.InvProyectoParticipantes.Count(pp => pp.Activo != false),
                     TotalProductos = p.InvProductos.Count,
                     TotalInformes = p.InvInformesAvance.Count,

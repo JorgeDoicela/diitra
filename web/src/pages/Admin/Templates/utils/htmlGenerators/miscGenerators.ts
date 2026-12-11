@@ -35,10 +35,12 @@ export const generateRichTextHtml = (block: DocumentBlock): string => {
         ? `\n  <div style="font-size: 10pt; font-weight: bold; color: ${headerColor}; margin-top: 25px; margin-bottom: 8px; margin-left: 35px; text-transform: uppercase; font-family: {{ theme.typography.font_family }};">${titleText}</div>`
         : '';
 
-    const guideline = c.guidelineText || (blockId.includes('bibliog') ? '[El proyecto debe tener mínimo 10 y máximo 15 fuentes bibliográficas]' : '');
+    const guideline = c.guidelineText || (blockId.includes('bibliog') ? '[El proyecto debe tener mínimo 15 y máximo 20 fuentes bibliográficas]' : (blockId.includes('annex') || blockId.includes('anexo') ? '[Colocar las proformas]' : ''));
     const defaultContent = guideline ? ` "${guideline}"` : '';
     const contentIndent = guideline ? 'margin-left: 70px; ' : '';
-    const extraFallbacks = blockId.includes('bibliog') ? ' bibliografia Bibliografia' : '';
+    const extraFallbacks = blockId.includes('bibliog')
+        ? ' bibliografia Bibliografia'
+        : (blockId.includes('annex') || blockId.includes('anexo') ? ' anexos Anexos' : '');
 
     return `
   <!-- BLOQUE: TEXTO ENRIQUECIDO -->${titleHtml}
@@ -79,6 +81,96 @@ export const generateTwoColumnHtml = (block: DocumentBlock): string => {
 export const generateSignaturesHtml = (block: DocumentBlock): string => {
     const c: any = block.config || {};
     const mode = c.signaturesMode || 'team_dynamic';
+
+    if (c.showParticipantsTable === true) {
+        return `
+  <!-- BLOQUE: FIRMAS DE RESPONSABILIDAD (FORMATO OFICIAL ISTPET) -->
+  <div style="margin-top: 24px; page-break-inside: avoid;">
+    <p style="font-weight: bold; font-size: 10pt; text-transform: uppercase; color: #222c57; margin-bottom: 8px; margin-left: 35px; font-family: {{ theme.typography.font_family }};">FIRMAS DE RESPONSABILIDAD</p>
+    <table style="width: 100%; border-collapse: collapse; border: 1px solid #000000; margin-bottom: 14px; font-family: {{ theme.typography.font_family }}; table-layout: fixed;">
+      <thead>
+        <tr>
+          <th colspan="3" style="background-color: #222c57 !important; color: #ffffff !important; padding: 6px 8px; font-weight: bold; font-size: 8.5pt; text-align: center; text-transform: uppercase; border: 1px solid #000000;">PARTICIPANTES</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr style="height: 45px;">
+          <td style="border: 1px solid #000000; padding: 6px;">&nbsp;</td>
+          <td style="border: 1px solid #000000; padding: 6px;">&nbsp;</td>
+          <td style="border: 1px solid #000000; padding: 6px;">&nbsp;</td>
+        </tr>
+        <tr>
+          <td style="border: 1px solid #000000; padding: 5px 6px; font-size: 8pt; text-align: center;"><strong>Docente</strong><br/>[Título abreviado, Apellidos y Nombres Completos]</td>
+          <td style="border: 1px solid #000000; padding: 5px 6px; font-size: 8pt; text-align: center;"><strong>Docente</strong><br/>[Título abreviado, Apellidos y Nombres Completos]</td>
+          <td style="border: 1px solid #000000; padding: 5px 6px; font-size: 8pt; text-align: center;"><strong>Docente</strong><br/>[Título abreviado, Apellidos y Nombres Completos]</td>
+        </tr>
+        <tr style="height: 45px;">
+          <td style="border: 1px solid #000000; padding: 6px;">&nbsp;</td>
+          <td style="border: 1px solid #000000; padding: 6px;">&nbsp;</td>
+          <td style="border: 1px solid #000000; padding: 6px;">&nbsp;</td>
+        </tr>
+        <tr>
+          <td style="border: 1px solid #000000; padding: 5px 6px; font-size: 8pt; text-align: center;"><strong>Estudiante</strong><br/>[Apellidos y Nombres Completos]</td>
+          <td style="border: 1px solid #000000; padding: 5px 6px; font-size: 8pt; text-align: center;"><strong>Estudiante</strong><br/>[Apellidos y Nombres Completos]</td>
+          <td style="border: 1px solid #000000; padding: 5px 6px; font-size: 8pt; text-align: center;"><strong>Estudiante</strong><br/>[Apellidos y Nombres Completos]</td>
+        </tr>
+        <tr style="height: 45px;">
+          <td style="border: 1px solid #000000; padding: 6px;">&nbsp;</td>
+          <td style="border: 1px solid #000000; padding: 6px;">&nbsp;</td>
+          <td style="border: 1px solid #000000; padding: 6px;">&nbsp;</td>
+        </tr>
+        <tr>
+          <td style="border: 1px solid #000000; padding: 5px 6px; font-size: 8pt; text-align: center;"><strong>Colaborador Externo</strong><br/>[Título abreviado, Apellidos y Nombres Completos]</td>
+          <td style="border: 1px solid #000000; padding: 5px 6px; font-size: 8pt; text-align: center;"><strong>Colaborador Externo</strong><br/>[Título abreviado, Apellidos y Nombres Completos]</td>
+          <td style="border: 1px solid #000000; padding: 5px 6px; font-size: 8pt; text-align: center;"><strong>Colaborador Externo</strong><br/>[Título abreviado, Apellidos y Nombres Completos]</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <table style="width: 100%; border-collapse: collapse; border: 1px solid #000000; font-family: {{ theme.typography.font_family }}; table-layout: fixed;">
+      <colgroup>
+        <col style="width: 19%;" />
+        <col style="width: 27%;" />
+        <col style="width: 27%;" />
+        <col style="width: 27%;" />
+      </colgroup>
+      <thead>
+        <tr>
+          <th style="background-color: #222c57 !important; color: #ffffff !important; padding: 6px 8px; font-weight: bold; font-size: 8pt; border: 1px solid #000000;">&nbsp;</th>
+          <th style="background-color: #222c57 !important; color: #ffffff !important; padding: 6px 8px; font-weight: bold; font-size: 8pt; text-align: center; border: 1px solid #000000;">Elaborado por:</th>
+          <th style="background-color: #222c57 !important; color: #ffffff !important; padding: 6px 8px; font-weight: bold; font-size: 8pt; text-align: center; border: 1px solid #000000;">Revisado por:</th>
+          <th style="background-color: #222c57 !important; color: #ffffff !important; padding: 6px 8px; font-weight: bold; font-size: 8pt; text-align: center; border: 1px solid #000000;">Aprobado por:</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr style="height: 50px;">
+          <td style="background-color: #f8fafc; font-weight: bold; font-size: 8pt; padding: 6px 8px; border: 1px solid #000000; vertical-align: middle;">Firma:</td>
+          <td style="border: 1px solid #000000; padding: 6px;">&nbsp;</td>
+          <td style="border: 1px solid #000000; padding: 6px;">&nbsp;</td>
+          <td style="border: 1px solid #000000; padding: 6px;">&nbsp;</td>
+        </tr>
+        <tr>
+          <td style="background-color: #f8fafc; font-weight: bold; font-size: 8pt; padding: 6px 8px; border: 1px solid #000000; vertical-align: middle;">Apellidos y Nombres:</td>
+          <td style="border: 1px solid #000000; padding: 6px 8px; font-size: 8pt; text-align: center;">{{default director_proyecto DirectorProyecto "[Título abreviado, Apellidos y Nombres Completos]"}}</td>
+          <td style="border: 1px solid #000000; padding: 6px 8px; font-size: 8pt; text-align: center;">{{default coordinador_investigacion RevisadoNombre "[Título abreviado, Apellidos y Nombres Completos]"}}</td>
+          <td style="border: 1px solid #000000; padding: 6px 8px; font-size: 8pt; text-align: center;">{{default vicerrector_academico AprobadoNombre "[Título abreviado, Apellidos y Nombres Completos]"}}</td>
+        </tr>
+        <tr>
+          <td style="background-color: #f8fafc; font-weight: bold; font-size: 8pt; padding: 6px 8px; border: 1px solid #000000; vertical-align: middle;">Cargo:</td>
+          <td style="border: 1px solid #000000; padding: 6px 8px; font-size: 8pt; text-align: center; font-weight: bold;">Director del Proyecto</td>
+          <td style="border: 1px solid #000000; padding: 6px 8px; font-size: 8pt; text-align: center; font-weight: bold;">Unidad de Investigación, Desarrollo e Innovación</td>
+          <td style="border: 1px solid #000000; padding: 6px 8px; font-size: 8pt; text-align: center; font-weight: bold;">Vicerrectorado</td>
+        </tr>
+        <tr>
+          <td style="background-color: #f8fafc; font-weight: bold; font-size: 8pt; padding: 6px 8px; border: 1px solid #000000; vertical-align: middle;">Fecha:</td>
+          <td style="border: 1px solid #000000; padding: 6px 8px; font-size: 8pt; text-align: center;">{{default fecha_elaboracion ""}}</td>
+          <td style="border: 1px solid #000000; padding: 6px 8px; font-size: 8pt; text-align: center;">{{default fecha_revision ""}}</td>
+          <td style="border: 1px solid #000000; padding: 6px 8px; font-size: 8pt; text-align: center;">{{default fecha_aprobacion ""}}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>`;
+    }
 
     if (mode === 'custom_manual') {
         const sigs = (c.signatories && Array.isArray(c.signatories) && c.signatories.length > 0)

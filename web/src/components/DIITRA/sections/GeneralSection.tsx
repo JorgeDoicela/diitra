@@ -3,7 +3,8 @@ import { CoWorkField } from '../../../core/cowork/components/CoWorkField';
 import type { CoWorkHandle } from '../../../core/cowork/types';
 import type { IdentificationField } from '../../../pages/Admin/Templates/types';
 import { GeistSelect } from '../../Common/GeistSelect';
-import { fetchCatalogCached } from '../../../api/catalogsCache';
+import { fetchCatalogCached } from '../../../core/catalogs';
+import { parseLocalDate } from '../../../utils/dateFormat';
 
 const DEFAULT_TIPOS_INVESTIGACION = [
     { idTipo: 1, nombre: 'BÁSICA PURA' },
@@ -97,6 +98,7 @@ export const GeneralSection: React.FC<GeneralSectionProps> = ({
     const showLinea = config?.showLinea !== false;
     const showTipo = config?.showTipo !== false;
     const showCaces = config?.showCaces !== false;
+    const showVinculacion = config?.showVinculacion !== false;
     const showCarrera = config?.showCarrera !== false;
     const showConvocatoria = config?.showConvocatoria !== false;
     const showFechas = config?.showFechas !== false;
@@ -218,44 +220,6 @@ export const GeneralSection: React.FC<GeneralSectionProps> = ({
         const lineId = selectedLine.id ?? selectedLine.idLinea;
         return sublineas.filter((s: any) => (s.id_linea ?? s.idLinea) === lineId);
     }, [selectedLine, sublineas]);
-
-    // Función auxiliar para parsear formato dd/mm/aaaa o yyyy-mm-dd a Date en hora local
-    const parseLocalDate = (dateStr: string): Date | null => {
-        if (!dateStr || typeof dateStr !== 'string') return null;
-        let day = 0, month = 0, year = 0;
-        if (dateStr.includes('/')) {
-            const parts = dateStr.split('/');
-            if (parts.length !== 3) return null;
-            day = parseInt(parts[0], 10);
-            month = parseInt(parts[1], 10);
-            year = parseInt(parts[2], 10);
-        } else if (dateStr.includes('-')) {
-            const parts = dateStr.split('-');
-            if (parts.length !== 3) return null;
-            if (parts[0].length === 4) {
-                year = parseInt(parts[0], 10);
-                month = parseInt(parts[1], 10);
-                day = parseInt(parts[2], 10);
-            } else {
-                day = parseInt(parts[0], 10);
-                month = parseInt(parts[1], 10);
-                year = parseInt(parts[2], 10);
-            }
-        } else {
-            return null;
-        }
-        
-        if (isNaN(day) || isNaN(month) || isNaN(year)) return null;
-        if (year < 1000 || year > 9999) return null;
-        if (month < 1 || month > 12) return null;
-
-        const date = new Date(year, month - 1, day);
-        date.setHours(0, 0, 0, 0);
-        if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) {
-            return null;
-        }
-        return date;
-    };
 
     // Obtener convocatoria activa seleccionada
     const selectedConvocatoria = React.useMemo(() => {
@@ -533,7 +497,7 @@ export const GeneralSection: React.FC<GeneralSectionProps> = ({
     };
 
     const fieldsOrder: string[] = config?.fieldsOrder || [];
-    const defaultCoreOrder = ['showTitulo', 'showCodigo', 'showPrograma', 'showGrupo', 'showLinea', 'showTipo', 'showCaces', 'showCarrera', 'showDirector', 'showFechas'];
+    const defaultCoreOrder = ['showTitulo', 'showCodigo', 'showPrograma', 'showGrupo', 'showLinea', 'showTipo', 'showCaces', 'showVinculacion', 'showCarrera', 'showDirector', 'showFechas'];
 
     const activeOrder = fieldsOrder.length > 0
         ? fieldsOrder
@@ -788,6 +752,21 @@ export const GeneralSection: React.FC<GeneralSectionProps> = ({
                             label="Campo Detallado" 
                             onValueChange={(v, meta) => onUpdate('CampoDetallado', v, meta)}
                             className="w-full bg-bg-deep border border-border-thin rounded-lg sm:rounded-xl px-3.5 py-3 sm:px-5 sm:py-4 text-xs sm:text-sm font-bold text-text-main placeholder:text-text-dim/30 focus:border-text-main outline-none transition-all" 
+                        />
+                    </div>
+                ) : null;
+
+            case 'showVinculacion':
+                renderedCoreKeys.add('showVinculacion');
+                return showVinculacion ? (
+                    <div key="showVinculacion" className="w-full">
+                        <CoWorkField
+                            name="VinculacionSociedad"
+                            cowork={cowork}
+                            label="Vinculación con la Sociedad / Comunidad (Nombre del proyecto de vinculación, si aplica)"
+                            placeholder="[Escriba el nombre del proyecto de vinculación al que está ligado]"
+                            onValueChange={(v, meta) => onUpdate('VinculacionSociedad', v, meta)}
+                            className="w-full bg-bg-deep border border-border-thin rounded-lg sm:rounded-xl px-3.5 py-3 sm:px-5 sm:py-4 text-xs sm:text-sm font-bold text-text-main placeholder:text-text-dim/30 focus:border-text-main outline-none transition-all"
                         />
                     </div>
                 ) : null;

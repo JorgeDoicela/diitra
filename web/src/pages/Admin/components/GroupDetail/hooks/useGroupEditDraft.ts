@@ -1,6 +1,30 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import api from '../../../../../api/axios_config';
+import { useFormDraft } from '../../../../../core/drafts';
 import type { Group } from '../useGroupDetail';
+
+interface GroupEditFormState {
+    nombre: string;
+    siglas: string;
+    tipo_grupo: string;
+    id_dominio: string;
+    id_profesor_coordinador: string;
+    objetivo_general: string;
+    mision: string;
+    vision: string;
+    resolucion_aprobacion: string;
+    fecha_creacion: string;
+    categoria_consolidacion: string;
+    lineas_ids: number[];
+    carreras_ids: number[];
+    link_whatsapp: string;
+    telefono_coordinador: string;
+}
+
+interface GroupEditDraftPayload {
+    formData: GroupEditFormState;
+    selectedCoordName: string;
+}
 
 interface UseGroupEditDraftProps {
     isOpen: boolean;
@@ -14,69 +38,125 @@ interface UseGroupEditDraftProps {
     setActiveFieldKey: React.Dispatch<React.SetStateAction<string | null>>;
 }
 
+const buildFormFromGroup = (group: Group | null): GroupEditFormState => ({
+    nombre: group?.nombre || '',
+    siglas: group?.siglas || '',
+    tipo_grupo: group?.tipo_grupo || 'Investigación',
+    id_dominio: group?.id_dominio ? group.id_dominio.toString() : '',
+    id_profesor_coordinador: group?.id_profesor_coordinador || '',
+    objetivo_general: group?.objetivo_general || '',
+    mision: group?.mision || '',
+    vision: group?.vision || '',
+    resolucion_aprobacion: group?.resolucion_aprobacion || '',
+    fecha_creacion: group?.fecha_creacion ? group.fecha_creacion.split('T')[0] : '',
+    categoria_consolidacion: group?.categoria_consolidacion || 'En Formación',
+    lineas_ids: group?.lineas_ids || [],
+    carreras_ids: group?.carreras_ids || [],
+    link_whatsapp: group?.link_whatsapp || '',
+    telefono_coordinador: group?.telefono_coordinador || '',
+});
+
+const isValidGroupEditDraft = (raw: unknown): raw is GroupEditDraftPayload => {
+    if (!raw || typeof raw !== 'object') return false;
+    const obj = raw as Record<string, unknown>;
+    return Boolean(obj.formData && typeof obj.formData === 'object');
+};
+
 export const useGroupEditDraft = ({
     isOpen,
     detailGroup,
-    isEditingInitial,
     fetchData,
     refreshGroupDetail,
     onClose,
     confirm,
     setIsFieldModalOpen,
-    setActiveFieldKey
+    setActiveFieldKey,
 }: UseGroupEditDraftProps) => {
     const [isEditing, setIsEditing] = useState(false);
     const [savingInline, setSavingInline] = useState(false);
-    const [isDraftRestored, setIsDraftRestored] = useState(false);
-    const isInitializedRef = useRef(false);
 
-    const [editFormData, setEditFormData] = useState({
-        nombre: '',
-        siglas: '',
-        tipo_grupo: 'Investigación',
-        id_dominio: '',
-        id_profesor_coordinador: '',
-        objetivo_general: '',
-        mision: '',
-        vision: '',
-        resolucion_aprobacion: '',
-        fecha_creacion: '',
-        categoria_consolidacion: 'En Formación',
-        lineas_ids: [] as number[],
-        carreras_ids: [] as number[],
-        link_whatsapp: '',
-        telefono_coordinador: ''
+    const [editFormData, setEditFormData] = useState<GroupEditFormState>(() =>
+        buildFormFromGroup(detailGroup)
+    );
+    const [selectedCoordName, setSelectedCoordName] = useState(detailGroup?.nombre_coordinador || '');
+
+    const baseline = useMemo<GroupEditDraftPayload>(
+        () => ({
+            formData: buildFormFromGroup(detailGroup),
+            selectedCoordName: detailGroup?.nombre_coordinador || '',
+        }),
+        [detailGroup]
+    );
+
+    const currentPayload = useMemo<GroupEditDraftPayload>(
+        () => ({
+            formData: editFormData,
+            selectedCoordName,
+        }),
+        [editFormData, selectedCoordName]
+    );
+
+    const resetToOfficial = useCallback(() => {
+        setEditFormData(buildFormFromGroup(detailGroup));
+        setSelectedCoordName(detailGroup?.nombre_coordinador || '');
+    }, [detailGroup]);
+
+    useEffect(() => {
+        if (isOpen && isEditing && detailGroup) {
+            resetToOfficial();
+        }
+    }, [isOpen, isEditing, detailGroup, resetToOfficial]);
+
+    const compareChanges = useCallback(
+        (cur: GroupEditDraftPayload, base: GroupEditDraftPayload): boolean => {
+            const a = cur.formData;
+            const b = base.formData;
+            const sameLines =
+                JSON.stringify(a.lineas_ids.slice().sort()) ===
+                JSON.stringify(b.lineas_ids.slice().sort());
+            return (
+                a.nombre !== b.nombre ||
+                a.siglas !== b.siglas ||
+                a.tipo_grupo !== b.tipo_grupo ||
+                a.id_dominio !== b.id_dominio ||
+                a.id_profesor_coordinador !== b.id_profesor_coordinador ||
+                a.objetivo_general !== b.objetivo_general ||
+                a.mision !== b.mision ||
+                a.vision !== b.vision ||
+                a.resolucion_aprobacion !== b.resolucion_aprobacion ||
+                a.fecha_creacion !== b.fecha_creacion ||
+                a.categoria_consolidacion !== b.categoria_consolidacion ||
+                !sameLines ||
+                a.link_whatsapp !== b.link_whatsapp ||
+                a.telefono_coordinador !== b.telefono_coordinador
+            );
+        },
+        []
+    );
+
+    const handleRestore = useCallback((parsed: GroupEditDraftPayload) => {
+        setEditFormData(parsed.formData);
+        setSelectedCoordName(parsed.selectedCoordName || '');
+    }, []);
+
+    const { isRestored: isDraftRestored, discard, clear } = useFormDraft<GroupEditDraftPayload>({
+        draftId: detailGroup?.uuid ? `group:edit:${detailGroup.uuid}` : null,
+        data: currentPayload,
+        baseline,
+        enabled: Boolean(isOpen && isEditing && detailGroup?.uuid),
+        mode: 'auto',
+        actionType: 'edit',
+        entityId: detailGroup?.uuid,
+        validate: isValidGroupEditDraft,
+        isDirty: compareChanges,
+        getLabel: d => d.formData.nombre.trim() || detailGroup?.nombre || 'Borrador sin nombre',
+        onRestore: handleRestore,
+        onReset: resetToOfficial,
     });
 
-    const [selectedCoordName, setSelectedCoordName] = useState('');
-
-    const clearDraft = () => {
-        if (detailGroup) {
-            localStorage.removeItem(`edit_group_form_draft_${detailGroup.uuid}`);
-            localStorage.removeItem('groups_draft_metadata');
-            setIsDraftRestored(false);
-            window.dispatchEvent(new CustomEvent('diitra:group-draft-cleared'));
-
-            setEditFormData({
-                nombre: detailGroup.nombre || '',
-                siglas: detailGroup.siglas || '',
-                tipo_grupo: detailGroup.tipo_grupo || 'Investigación',
-                id_dominio: detailGroup.id_dominio ? detailGroup.id_dominio.toString() : '',
-                id_profesor_coordinador: detailGroup.id_profesor_coordinador || '',
-                objetivo_general: detailGroup.objetivo_general || '',
-                mision: detailGroup.mision || '',
-                vision: detailGroup.vision || '',
-                resolucion_aprobacion: detailGroup.resolucion_aprobacion || '',
-                fecha_creacion: detailGroup.fecha_creacion ? detailGroup.fecha_creacion.split('T')[0] : '',
-                categoria_consolidacion: detailGroup.categoria_consolidacion || 'En Formación',
-                lineas_ids: detailGroup.lineas_ids || [],
-                carreras_ids: detailGroup.carreras_ids || [],
-                link_whatsapp: detailGroup.link_whatsapp || '',
-                telefono_coordinador: detailGroup.telefono_coordinador || ''
-            });
-            setSelectedCoordName(detailGroup.nombre_coordinador || '');
-        }
-    };
+    const clearDraft = useCallback(() => {
+        discard();
+    }, [discard]);
 
     const toggleLine = (lineId: number) => {
         setEditFormData(prev => {
@@ -87,130 +167,26 @@ export const useGroupEditDraft = ({
         });
     };
 
-    // Load draft
-    useEffect(() => {
-        if (!isOpen || !detailGroup?.uuid) {
-            isInitializedRef.current = false;
-            setIsDraftRestored(false);
-            return;
-        }
-
-        if (isEditing) {
-            const draftKey = `edit_group_form_draft_${detailGroup.uuid}`;
-            const draft = localStorage.getItem(draftKey);
-            if (draft) {
-                try {
-                    const parsed = JSON.parse(draft);
-                    if (parsed && typeof parsed === 'object' && parsed.formData) {
-                        setEditFormData(parsed.formData);
-                        setSelectedCoordName(parsed.selectedCoordName || '');
-                        setIsDraftRestored(true);
-                        isInitializedRef.current = true;
-                        return;
-                    }
-                } catch (e) {
-                    console.error("Error reading draft", e);
-                }
-            }
-
-            setEditFormData({
-                nombre: detailGroup.nombre || '',
-                siglas: detailGroup.siglas || '',
-                tipo_grupo: detailGroup.tipo_grupo || 'Investigación',
-                id_dominio: detailGroup.id_dominio ? detailGroup.id_dominio.toString() : '',
-                id_profesor_coordinador: detailGroup.id_profesor_coordinador || '',
-                objetivo_general: detailGroup.objetivo_general || '',
-                mision: detailGroup.mision || '',
-                vision: detailGroup.vision || '',
-                resolucion_aprobacion: detailGroup.resolucion_aprobacion || '',
-                fecha_creacion: detailGroup.fecha_creacion ? detailGroup.fecha_creacion.split('T')[0] : '',
-                categoria_consolidacion: detailGroup.categoria_consolidacion || 'En Formación',
-                lineas_ids: detailGroup.lineas_ids || [],
-                carreras_ids: detailGroup.carreras_ids || [],
-                link_whatsapp: detailGroup.link_whatsapp || '',
-                telefono_coordinador: detailGroup.telefono_coordinador || ''
-            });
-            setSelectedCoordName(detailGroup.nombre_coordinador || '');
-            setIsDraftRestored(false);
-            isInitializedRef.current = true;
-        } else {
-            isInitializedRef.current = false;
-            setIsDraftRestored(false);
-        }
-    }, [isEditing, detailGroup, isOpen]);
-
     const hasChangesFromDb = () => {
         if (!detailGroup) return false;
-        
-        const dbNombre = detailGroup.nombre || '';
-        const dbSiglas = detailGroup.siglas || '';
-        const dbTipo = detailGroup.tipo_grupo || 'Investigación';
-        const dbDominio = detailGroup.id_dominio ? detailGroup.id_dominio.toString() : '';
-        const dbCoord = detailGroup.id_profesor_coordinador || '';
-        const dbObjetivo = detailGroup.objetivo_general || '';
-        const dbMision = detailGroup.mision || '';
-        const dbVision = detailGroup.vision || '';
-        const dbResolucion = detailGroup.resolucion_aprobacion || '';
-        const dbFecha = detailGroup.fecha_creacion ? detailGroup.fecha_creacion.split('T')[0] : '';
-        const dbCat = detailGroup.categoria_consolidacion || 'En Formación';
-        const dbLines = detailGroup.lineas_ids || [];
-        const dbWhatsapp = detailGroup.link_whatsapp || '';
-        const dbTel = detailGroup.telefono_coordinador || '';
-
-        const sameLines = JSON.stringify(editFormData.lineas_ids.slice().sort()) === JSON.stringify(dbLines.slice().sort());
-
-        return (
-            editFormData.nombre !== dbNombre ||
-            editFormData.siglas !== dbSiglas ||
-            editFormData.tipo_grupo !== dbTipo ||
-            editFormData.id_dominio !== dbDominio ||
-            editFormData.id_profesor_coordinador !== dbCoord ||
-            editFormData.objetivo_general !== dbObjetivo ||
-            editFormData.mision !== dbMision ||
-            editFormData.vision !== dbVision ||
-            editFormData.resolucion_aprobacion !== dbResolucion ||
-            editFormData.fecha_creacion !== dbFecha ||
-            editFormData.categoria_consolidacion !== dbCat ||
-            !sameLines ||
-            editFormData.link_whatsapp !== dbWhatsapp ||
-            editFormData.telefono_coordinador !== dbTel
-        );
+        return compareChanges(currentPayload, baseline);
     };
 
     const handleCloseAttempt = async (action: 'cancel-edit' | 'close-drawer') => {
         if (isEditing && hasChangesFromDb()) {
             const hasConfirmed = await confirm({
                 title: 'Salir de la Edición',
-                message: 'Tiene cambios no guardados en el borrador de edición. ¿Está seguro de que desea salir? Se perderán las modificaciones.',
+                message: 'Tiene cambios sin guardar. Su borrador local se conservará si cierra el panel, o puede descartarlo al cancelar.',
                 variant: 'warning',
                 confirmText: 'Salir',
-                cancelText: 'Permanecer'
+                cancelText: 'Permanecer',
             });
             if (!hasConfirmed) return;
         }
- 
+
         if (action === 'cancel-edit') {
             setIsEditing(false);
-            if (detailGroup) {
-                setEditFormData({
-                    nombre: detailGroup.nombre || '',
-                    siglas: detailGroup.siglas || '',
-                    tipo_grupo: detailGroup.tipo_grupo || 'Investigación',
-                    id_dominio: detailGroup.id_dominio ? detailGroup.id_dominio.toString() : '',
-                    id_profesor_coordinador: detailGroup.id_profesor_coordinador || '',
-                    objetivo_general: detailGroup.objetivo_general || '',
-                    mision: detailGroup.mision || '',
-                    vision: detailGroup.vision || '',
-                    resolucion_aprobacion: detailGroup.resolucion_aprobacion || '',
-                    fecha_creacion: detailGroup.fecha_creacion ? detailGroup.fecha_creacion.split('T')[0] : '',
-                    categoria_consolidacion: detailGroup.categoria_consolidacion || 'En Formación',
-                    lineas_ids: detailGroup.lineas_ids || [],
-                    carreras_ids: detailGroup.carreras_ids || [],
-                    link_whatsapp: detailGroup.link_whatsapp || '',
-                    telefono_coordinador: detailGroup.telefono_coordinador || ''
-                });
-                setSelectedCoordName(detailGroup.nombre_coordinador || '');
-            }
+            resetToOfficial();
         } else if (action === 'close-drawer') {
             onClose();
             setIsFieldModalOpen(false);
@@ -218,64 +194,23 @@ export const useGroupEditDraft = ({
         }
     };
 
-    // Autosave draft
-    useEffect(() => {
-        if (!isOpen || !detailGroup || !isEditing || !isInitializedRef.current) return;
-
-        const draftKey = `edit_group_form_draft_${detailGroup.uuid}`;
-
-        if (!hasChangesFromDb()) {
-            if (localStorage.getItem(draftKey)) {
-                localStorage.removeItem(draftKey);
-                const metaStr = localStorage.getItem('groups_draft_metadata');
-                if (metaStr) {
-                    try {
-                        const meta = JSON.parse(metaStr);
-                        if (meta.type === 'edit' && meta.uuid === detailGroup.uuid) {
-                            localStorage.removeItem('groups_draft_metadata');
-                            window.dispatchEvent(new CustomEvent('diitra:group-draft-cleared'));
-                        }
-                    } catch (e) {}
-                }
-            }
-            return;
-        }
-
-        const draftData = {
-            formData: editFormData,
-            selectedCoordName,
-            timestamp: Date.now()
-        };
-
-        localStorage.setItem(draftKey, JSON.stringify(draftData));
-
-        const meta = {
-            type: 'edit',
-            uuid: detailGroup.uuid,
-            groupName: editFormData.nombre || detailGroup.nombre || 'Borrador sin nombre',
-            timestamp: Date.now()
-        };
-        localStorage.setItem('groups_draft_metadata', JSON.stringify(meta));
-        window.dispatchEvent(new CustomEvent('diitra:group-draft-cleared'));
-    }, [editFormData, selectedCoordName, isEditing, detailGroup, isOpen]);
-
     const handleSaveInlineChanges = async () => {
         if (!detailGroup?.uuid) return;
 
         if (!editFormData.nombre.trim()) {
-            alert("El nombre de la propuesta de grupo es obligatorio.");
+            alert('El nombre de la propuesta de grupo es obligatorio.');
             return;
         }
         if (!editFormData.siglas.trim()) {
-            alert("El acrónimo o siglas del grupo es obligatorio.");
+            alert('El acrónimo o siglas del grupo es obligatorio.');
             return;
         }
         if (!editFormData.id_dominio) {
-            alert("Debe seleccionar un dominio académico para el grupo.");
+            alert('Debe seleccionar un dominio académico para el grupo.');
             return;
         }
         if (editFormData.lineas_ids.length === 0) {
-            alert("Debe seleccionar al menos una línea de investigación vinculada.");
+            alert('Debe seleccionar al menos una línea de investigación vinculada.');
             return;
         }
 
@@ -285,19 +220,19 @@ export const useGroupEditDraft = ({
                 ...editFormData,
                 id_profesor_coordinador: editFormData.id_profesor_coordinador || null,
                 id_dominio: editFormData.id_dominio ? parseInt(editFormData.id_dominio) : null,
-                miembros: []
+                miembros: [],
             };
 
             await api.put(`/Groups/${detailGroup.uuid}`, payload);
-            clearDraft();
+            clear();
             await refreshGroupDetail();
             setIsEditing(false);
             if (fetchData) {
                 fetchData();
             }
         } catch (err: any) {
-            console.error("Error al guardar cambios de grupo:", err);
-            alert("No se pudieron guardar los cambios: " + (err.response?.data?.message || err.message));
+            console.error('Error al guardar cambios de grupo:', err);
+            alert('No se pudieron guardar los cambios: ' + (err.response?.data?.message || err.message));
         } finally {
             setSavingInline(false);
         }
@@ -316,6 +251,6 @@ export const useGroupEditDraft = ({
         toggleLine,
         hasChangesFromDb,
         handleCloseAttempt,
-        handleSaveInlineChanges
+        handleSaveInlineChanges,
     };
 };

@@ -32,7 +32,7 @@ export const BibliographySection: React.FC<BibliographySectionProps> = ({
                     title="8. Bibliografía"
                     fieldKey="Bibliografia"
                     instructions="Ingrese las fuentes bibliográficas de sustento científico del proyecto de investigación citadas en el texto."
-                    requirementText="EL PROYECTO DEBE TENER MÍNIMO 10 Y MÁXIMO 15 FUENTES BIBLIOGRÁFICAS EN FORMATO APA 7ª EDICIÓN."
+                    requirementText="EL PROYECTO DEBE TENER MÍNIMO 15 Y MÁXIMO 20 FUENTES BIBLIOGRÁFICAS EN FORMATO APA 7ª EDICIÓN."
                 >
                     <div className="space-y-6 animate-fade-in">
                         <div className="space-y-2">
@@ -43,7 +43,7 @@ export const BibliographySection: React.FC<BibliographySectionProps> = ({
                                 <Info size={16} className="text-text-main shrink-0 mt-0.5" />
                                 <p className="leading-relaxed font-medium">
                                     Ingrese las fuentes bibliográficas de sustento científico del proyecto de investigación. <br />
-                                    <span className="text-text-main font-black">REQUISITO: EL PROYECTO DEBE TENER MÍNIMO 10 Y MÁXIMO 15 FUENTES BIBLIOGRÁFICAS EN FORMATO APA 7ª EDICIÓN.</span>
+                                    <span className="text-text-main font-black">REQUISITO: EL PROYECTO DEBE TENER MÍNIMO 15 Y MÁXIMO 20 FUENTES BIBLIOGRÁFICAS EN FORMATO APA 7ª EDICIÓN.</span>
                                 </p>
                             </div>
                         </div>
@@ -224,20 +224,20 @@ const FirmasBlock: React.FC<{
                 return (
                     <div key="coord_diitra" className="p-5 bg-surface border border-border-thin rounded-xl space-y-3 shadow-xs">
                         <span className="text-[9px] font-black uppercase tracking-wider text-amber-500 block border-b border-border-thin/20 pb-1.5">
-                            Aprobado por: Comisión de Investigación
+                            Revisado por: Unidad de Investigación, Desarrollo e Innovación
                         </span>
                         <CoWorkField 
                             name="Firmas_DiitraNombre" 
                             cowork={cowork} 
                             label="Título, Apellidos y Nombres" 
-                            onValueChange={(v) => onUpdate('FirmasResponsabilidad', (prev: any) => ({ ...(prev || {}), DiitraNombre: v }))}
+                            onValueChange={(v) => onUpdate('FirmasResponsabilidad', (prev: any) => ({ ...(prev || {}), DiitraNombre: v, RevisadoNombre: v }))}
                             className="w-full bg-bg-deep border border-border-thin rounded-lg px-3 py-2 text-xs text-text-main font-bold outline-none focus:border-text-main transition-colors" 
-                            placeholder="Ing. Estefani Sánchez Mgtr."
+                            placeholder="[Título abreviado, Apellidos y Nombres Completos]"
                             readOnly={readOnly}
                         />
                         <div>
                             <label className="text-[8.5px] font-bold text-text-dim uppercase tracking-widest block">Cargo</label>
-                            <span className="text-[9.5px] text-text-main font-semibold block mt-0.5">Coordinadora de Investigación DIITRA</span>
+                            <span className="text-[9.5px] text-text-main font-semibold block mt-0.5">Unidad de Investigación, Desarrollo e Innovación</span>
                         </div>
                     </div>
                 );
@@ -247,15 +247,15 @@ const FirmasBlock: React.FC<{
                 return (
                     <div key="vicerrectorado" className="p-5 bg-surface border border-border-thin rounded-xl space-y-3 shadow-xs">
                         <span className="text-[9px] font-black uppercase tracking-wider text-text-dim block border-b border-border-thin/20 pb-1.5">
-                            Resolución: Vicerrectorado Académico
+                            Aprobado por: Vicerrectorado
                         </span>
                         <CoWorkField 
                             name="Firmas_VicerrectorNombre" 
                             cowork={cowork} 
                             label="Título, Apellidos y Nombres" 
-                            onValueChange={(v) => onUpdate('FirmasResponsabilidad', (prev: any) => ({ ...(prev || {}), VicerrectorNombre: v }))}
+                            onValueChange={(v) => onUpdate('FirmasResponsabilidad', (prev: any) => ({ ...(prev || {}), VicerrectorNombre: v, AprobadoNombre: v }))}
                             className="w-full bg-bg-deep border border-border-thin rounded-lg px-3 py-2 text-xs text-text-main font-bold outline-none focus:border-text-main transition-colors" 
-                            placeholder="[Vicerrectorado Académico]"
+                            placeholder="[Título abreviado, Apellidos y Nombres Completos]"
                             readOnly={readOnly}
                         />
                         <div>

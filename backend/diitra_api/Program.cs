@@ -174,7 +174,6 @@ builder.Services.AddSignalR(options =>
 // Infrastructure Services
 builder.Services.AddSingleton<diitra_application.Common.IAppUrlService, diitra_infrastructure.Common.AppUrlService>();
 builder.Services.AddScoped<diitra_infrastructure.Security.IFirmaElectronicaService, diitra_infrastructure.Security.FirmaElectronicaService>();
-builder.Services.AddScoped<IExternalAuthService, ExternalAuthService>();
 
 // DIITRA Firma
 builder.Services.AddSingleton<SignatureHashService>();
@@ -286,6 +285,9 @@ builder.Services.AddScoped<diitra_application.Research.IPeerReviewAdminService, 
 builder.Services.AddScoped<diitra_application.Research.IPeerReviewWorkflowService, PeerReviewWorkflowService>();
 builder.Services.AddScoped<IPeerReviewService, PeerReviewService>();
 builder.Services.AddScoped<diitra_application.Research.IInformeAvanceService, diitra_infrastructure.Research.InformeAvanceService>();
+builder.Services.AddMemoryCache();
+builder.Services.AddScoped<diitra_application.Common.Academic.IAcademicPeriodService, diitra_infrastructure.Common.Academic.AcademicPeriodService>();
+builder.Services.AddScoped<diitra_application.Common.Academic.ISigafiAcademicService, diitra_infrastructure.Common.Academic.SigafiAcademicService>();
 builder.Services.AddScoped<IConvocatoriaService, ConvocatoriaService>();
 builder.Services.AddScoped<diitra_application.Research.IGroupsQueryService, GroupsQueryService>();
 builder.Services.AddScoped<diitra_application.Research.IGroupsWorkflowService, GroupsWorkflowService>();
