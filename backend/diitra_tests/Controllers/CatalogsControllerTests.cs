@@ -16,6 +16,7 @@ namespace diitra_tests.Controllers;
 /// </summary>
 public class CatalogsControllerTests
 {
+    private static readonly string[] ExpectedTopThreePeriods = ["2026-1", "2025-1", "2024-1"];
     private static DiitraContext CreateInMemoryContext(string dbName)
     {
         var options = new DbContextOptionsBuilder<DiitraContext>()
@@ -84,8 +85,39 @@ public class CatalogsControllerTests
         var result = await controller.GetPeriodos() as Microsoft.AspNetCore.Mvc.OkObjectResult;
 
         Assert.NotNull(result);
-        var periodos = Assert.IsAssignableFrom<IEnumerable<diitra_application.Common.Academic.AcademicPeriodDto>>(result!.Value).ToList();
+        var periodos = Assert.IsType<IEnumerable<diitra_application.Common.Academic.AcademicPeriodDto>>(result!.Value, exactMatch: false).ToList();
         Assert.Equal(3, periodos.Count);
-        Assert.Equal(new[] { "2026-1", "2025-1", "2024-1" }, periodos.Select(p => p.IdPeriodo).ToArray());
+        Assert.Equal(ExpectedTopThreePeriods, periodos.Select(p => p.IdPeriodo).ToArray());
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    [Trait("Feature", "Catalogs")]
+    public async Task GetPeriodoActivo_RetornaOkONotFound()
+    {
+        var emptyDb = nameof(GetPeriodoActivo_RetornaOkONotFound) + "_empty";
+        await using var emptyCtx = CreateInMemoryContext(emptyDb);
+        var emptyController = new diitra_api.Controllers.CatalogsController(
+            emptyCtx,
+            new diitra_infrastructure.Common.Academic.AcademicPeriodService(emptyCtx));
+        Assert.IsType<Microsoft.AspNetCore.Mvc.NotFoundObjectResult>(await emptyController.GetPeriodoActivo());
+
+        var activeDb = nameof(GetPeriodoActivo_RetornaOkONotFound) + "_active";
+        await using var activeCtx = CreateInMemoryContext(activeDb);
+        activeCtx.Periodos.Add(new Periodo
+        {
+            IdPeriodo = "2026-1",
+            Detalle = "2026-I",
+            EsInstituto = 1,
+            Periodoactivoinstituto = 1
+        });
+        await activeCtx.SaveChangesAsync();
+
+        var activeController = new diitra_api.Controllers.CatalogsController(
+            activeCtx,
+            new diitra_infrastructure.Common.Academic.AcademicPeriodService(activeCtx));
+        var ok = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(await activeController.GetPeriodoActivo());
+        var dto = Assert.IsType<diitra_application.Common.Academic.AcademicPeriodDto>(ok.Value);
+        Assert.Equal("2026-1", dto.IdPeriodo);
     }
 }

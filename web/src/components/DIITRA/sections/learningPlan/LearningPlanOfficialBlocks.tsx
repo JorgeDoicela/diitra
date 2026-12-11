@@ -120,9 +120,9 @@ export const StudentProfileOfficialBlock: React.FC<OfficialBlockProps> = ({
                 </div>
 
                 <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase tracking-wider text-text-dim block">
+                    <span className="text-[10px] font-black uppercase tracking-wider text-text-dim block">
                         Modalidad de Participación
-                    </label>
+                    </span>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                         {MODALIDADES.map((mod) => {
                             const isSelected = currentModalidad.toLowerCase() === mod.toLowerCase();

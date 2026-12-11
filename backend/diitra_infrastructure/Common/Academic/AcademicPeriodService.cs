@@ -31,7 +31,7 @@ public sealed class AcademicPeriodService : IAcademicPeriodService
     public async Task<AcademicPeriodDto?> GetActivePeriodAsync(CancellationToken ct = default)
     {
         var ordered = await GetAllInstitutoPeriodsOrderedAsync(ct);
-        return ordered.FirstOrDefault();
+        return ordered.Count > 0 ? ordered[0] : null;
     }
 
     public async Task<string?> GetActivePeriodIdAsync(CancellationToken ct = default)

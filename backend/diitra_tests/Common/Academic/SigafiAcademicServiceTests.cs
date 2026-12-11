@@ -11,6 +11,7 @@ namespace diitra_tests.Common.Academic;
 
 public class SigafiAcademicServiceTests
 {
+    private static readonly string[] TestTeacherCedulas = ["1700000001", "1700000002"];
     private static DiitraContext CreateInMemoryContext(string dbName)
     {
         var options = new DbContextOptionsBuilder<DiitraContext>()
@@ -88,7 +89,7 @@ public class SigafiAcademicServiceTests
         await context.SaveChangesAsync();
 
         var sut = new SigafiAcademicService(context);
-        var careers = await sut.GetTeacherCareersAsync(new[] { "1700000001", "1700000002" });
+        var careers = await sut.GetTeacherCareersAsync(TestTeacherCedulas);
 
         Assert.Single(careers);
         Assert.Equal("1700000001", careers[0].IdProfesor);
@@ -125,7 +126,7 @@ public class SigafiAcademicServiceTests
         using var cache = new MemoryCache(new MemoryCacheOptions());
         var sut = new SigafiAcademicService(context, cache: cache);
 
-        var hours = await sut.GetTeacherResearchHoursAsync(new[] { "1700000001", "1700000002" });
+        var hours = await sut.GetTeacherResearchHoursAsync(TestTeacherCedulas);
 
         Assert.Equal(6m, hours["1700000001"]);
         Assert.Equal(4m, hours["1700000002"]);

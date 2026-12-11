@@ -1049,7 +1049,7 @@ export const LearningPlanSection: React.FC<LearningPlanSectionProps> = ({
                                 {!isEvaluationMode ? (
                                     <>
                                         <div className="space-y-1.5">
-                                            <label className="section-label">Fecha de Inicio</label>
+                                            <span className="section-label block">Fecha de Inicio</span>
                                             <GeistDatePicker
                                                 value={toDisplayDate(act.fechaInicio || act.fecha)}
                                                 disabled={effectiveReadOnly}
@@ -1058,7 +1058,7 @@ export const LearningPlanSection: React.FC<LearningPlanSectionProps> = ({
                                             />
                                         </div>
                                         <div className="space-y-1.5">
-                                            <label className="section-label">Fecha de Fin</label>
+                                            <span className="section-label block">Fecha de Fin</span>
                                             <GeistDatePicker
                                                 value={toDisplayDate(act.fechaFin)}
                                                 disabled={effectiveReadOnly}
