@@ -1,5 +1,5 @@
 import React from 'react';
-import { FileText } from 'lucide-react';
+import { DraftBanner } from '../../../../core/drafts';
 import type { PendingDraft } from './types';
 
 interface GroupDraftBannerProps {
@@ -14,34 +14,15 @@ export const GroupDraftBanner: React.FC<GroupDraftBannerProps> = ({
     onDiscard,
 }) => {
     return (
-        <div className="bento-card static p-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 animate-fade-up mb-8">
-            <div className="flex items-center gap-3">
-                <FileText size={18} className="text-text-main shrink-0" />
-                <div className="space-y-1">
-                    <h4 className="text-sm font-semibold text-text-main">Borrador detectado</h4>
-                    <p className="text-xs text-text-dim">
-                        Tienes un borrador sin guardar del grupo <span className="text-text-main font-medium">"{pendingDraft.groupName}"</span>.
-                    </p>
-                    <p className="text-[10px] text-text-dim/60 font-mono">
-                        Guardado automáticamente el {new Date(pendingDraft.timestamp).toLocaleDateString()} a las {new Date(pendingDraft.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                    </p>
-                </div>
-            </div>
-
-            <div className="flex gap-2 w-full md:w-auto shrink-0">
-                <button
-                    onClick={onRestore}
-                    className="btn-vercel-primary !py-1.5 !px-3 !text-xs !normal-case !tracking-normal font-medium flex items-center justify-center gap-1.5"
-                >
-                    Restaurar borrador
-                </button>
-                <button
-                    onClick={onDiscard}
-                    className="btn-vercel-secondary !py-1.5 !px-3 !text-xs !normal-case !tracking-normal font-medium flex items-center justify-center gap-1.5"
-                >
-                    Descartar
-                </button>
-            </div>
-        </div>
+        <DraftBanner
+            status="detected"
+            variant="page"
+            contextText="del grupo"
+            label={pendingDraft.groupName}
+            timestamp={pendingDraft.timestamp}
+            onRestore={onRestore}
+            onDiscard={onDiscard}
+            className="mb-8"
+        />
     );
 };

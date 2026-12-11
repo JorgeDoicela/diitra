@@ -25,7 +25,6 @@ export const ConfiguracionDetailDrawer: React.FC<ConfiguracionDetailDrawerProps>
 
     const {
         handleOpenLineaModal,
-        handleOpenPeriodoModal,
         handleOpenProductoModal,
         handleOpenDominioModal,
         handleOpenIndicadorModal,
@@ -281,20 +280,21 @@ export const ConfiguracionDetailDrawer: React.FC<ConfiguracionDetailDrawerProps>
 
                 <div className="modal-footer">
                     <button onClick={() => setDetailItem(null)} className="btn-vercel-secondary">Cerrar</button>
-                    <button 
-                        onClick={() => {
-                            if (detailItem.type === 'linea') handleOpenLineaModal(detailItem.data as LineaInvestigacion);
-                            if (detailItem.type === 'periodo') handleOpenPeriodoModal(detailItem.data as PeriodoAcademico);
-                            if (detailItem.type === 'producto') handleOpenProductoModal(detailItem.data as TipoProducto);
-                            if (detailItem.type === 'dominio') handleOpenDominioModal(detailItem.data as DominioAcademico);
-                            if (detailItem.type === 'indicador') handleOpenIndicadorModal(detailItem.data as ConfigIndicador);
-                            if (detailItem.type === 'calendario') handleOpenCalendarioModal(detailItem.data as EventoNormativo);
-                            setDetailItem(null);
-                        }}
-                        className="btn-vercel-primary flex items-center gap-2"
-                    >
-                        <Edit2 size={14} /> Editar
-                    </button>
+                    {detailItem.type !== 'periodo' && (
+                        <button 
+                            onClick={() => {
+                                if (detailItem.type === 'linea') handleOpenLineaModal(detailItem.data as LineaInvestigacion);
+                                if (detailItem.type === 'producto') handleOpenProductoModal(detailItem.data as TipoProducto);
+                                if (detailItem.type === 'dominio') handleOpenDominioModal(detailItem.data as DominioAcademico);
+                                if (detailItem.type === 'indicador') handleOpenIndicadorModal(detailItem.data as ConfigIndicador);
+                                if (detailItem.type === 'calendario') handleOpenCalendarioModal(detailItem.data as EventoNormativo);
+                                setDetailItem(null);
+                            }}
+                            className="btn-vercel-primary flex items-center gap-2"
+                        >
+                            <Edit2 size={14} /> Editar
+                        </button>
+                    )}
                 </div>
             </div>
         </div>

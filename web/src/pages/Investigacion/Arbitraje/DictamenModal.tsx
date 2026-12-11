@@ -3,25 +3,12 @@ import { X, Scale, CheckCircle2, XCircle, AlertTriangle, Award, Download, FileTe
 import { DICTAMEN_CONFIG, downloadDictamenPdf } from '../../../services/peerReviewService';
 import type { DictamenDto } from '../../../services/peerReviewService';
 import { useNotifications } from '../../../api/NotificationsContext';
+import { parseLocalDate } from '../../../utils/dateFormat';
 
 interface Props {
     dictamen: DictamenDto;
     onClose: () => void;
 }
-
-const parseLocalDate = (dateStr: string) => {
-    if (!dateStr) return null;
-    const onlyDate = dateStr.split('T')[0];
-    const parts = onlyDate.split('-');
-    if (parts.length === 3) {
-        const [year, month, day] = parts.map(Number);
-        if (!isNaN(year) && !isNaN(month) && !isNaN(day)) {
-            return new Date(year, month - 1, day);
-        }
-    }
-    const d = new Date(dateStr);
-    return isNaN(d.getTime()) ? null : d;
-};
 
 const DictamenModal: React.FC<Props> = ({ dictamen, onClose }) => {
     const { addToast } = useNotifications();

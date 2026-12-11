@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, createElement } from 'react';
 import api from '../../../../../api/axios_config';
-import { fetchCatalogCached } from '../../../../../api/catalogsCache';
+import { fetchCatalogCached } from '../../../../../core/catalogs';
+import { formatCurrency as formatCurrencyBase } from '../../../../../utils/currencyFormat';
 import { useNotifications } from '../../../../../api/NotificationsContext';
 import { useConfirm } from '../../../../../api/ConfirmContext';
 
@@ -48,15 +49,8 @@ export const parseObservation = (obsText: string): ParsedObservations => {
     return parsed;
 };
 
-export const formatCurrency = (val: string) => {
-    const num = parseFloat(val);
-    if (isNaN(num) || num <= 0) return '';
-    return new Intl.NumberFormat('es-EC', {
-        style: 'currency',
-        currency: 'USD',
-        minimumFractionDigits: 2
-    }).format(num);
-};
+export const formatCurrency = (val: string) =>
+    formatCurrencyBase(val, { emptyOnNonPositive: true });
 
 export function usePreproposalState(
     currentProject: any,

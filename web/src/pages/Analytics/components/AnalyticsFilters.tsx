@@ -36,7 +36,7 @@ export const AnalyticsFilters: React.FC<AnalyticsFiltersProps> = ({
                         id="period-filter-select"
                     >
                         <option value="TODOS">Todos los Periodos</option>
-                        {dbPeriods.slice(0, 3).map((p, idx) => (
+                        {dbPeriods.map((p, idx) => (
                             <option key={idx} value={p}>{p}</option>
                         ))}
                     </select>

@@ -27,6 +27,8 @@ namespace Diitra.Application.Research.Dtos
         public DateOnly? FechaFin { get; set; }
         public string? TiempoEjecucion { get; set; }
         public string? ConvocatoriaTitulo { get; set; }
+        public string? IdPeriodo { get; set; }
+        public string? PeriodoDetalle { get; set; }
         public string? RolEnProyecto { get; set; }  // Rol del usuario actual en este proyecto
         public int TotalInvestigadores { get; set; }
         public int TotalProductos { get; set; }

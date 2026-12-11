@@ -5,26 +5,7 @@ import { exportLearningPlanToExcel } from '../../../utils/learningPlanExcelExpor
 import { GeistDatePicker } from '../../Common/GeistDatePicker';
 import { BlockClipboardWrapper } from '../../../core/clipboard/components/BlockClipboardWrapper';
 import { StudentProfileOfficialBlock, OutcomesAndProfileOfficialBlock } from './learningPlan/LearningPlanOfficialBlocks';
-
-const toDisplayDate = (val?: string) => {
-    if (!val) return '';
-    const clean = val.split('T')[0];
-    if (clean.includes('-')) {
-        const [y, m, d] = clean.split('-');
-        if (y && m && d) return `${d.padStart(2, '0')}/${m.padStart(2, '0')}/${y}`;
-    }
-    return clean;
-};
-
-const toISODate = (val?: string) => {
-    if (!val) return '';
-    const clean = val.trim();
-    if (clean.includes('/')) {
-        const [d, m, y] = clean.split('/');
-        if (d && m && y) return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
-    }
-    return clean;
-};
+import { toDisplayDate, toISODate } from '../../../utils/dateFormat';
 
 interface PrerrequisitoItem {
     id: string;

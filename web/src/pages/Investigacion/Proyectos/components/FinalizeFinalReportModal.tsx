@@ -1,26 +1,7 @@
 import React, { useState } from 'react';
 import { Award, X, Loader2, CheckCircle2, RotateCcw, AlertTriangle, Clock } from 'lucide-react';
 import { GeistDatePicker } from '../../../../components/Common/GeistDatePicker';
-
-const toDisplayDate = (val?: string) => {
-    if (!val) return '';
-    const clean = val.split('T')[0];
-    if (clean.includes('-')) {
-        const [y, m, d] = clean.split('-');
-        if (y && m && d) return `${d.padStart(2, '0')}/${m.padStart(2, '0')}/${y}`;
-    }
-    return clean;
-};
-
-const toISODate = (val?: string) => {
-    if (!val) return '';
-    const clean = val.trim();
-    if (clean.includes('/')) {
-        const [d, m, y] = clean.split('/');
-        if (d && m && y) return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
-    }
-    return clean;
-};
+import { toDisplayDate, toISODate } from '../../../../utils/dateFormat';
 
 interface FinalizeFinalReportModalProps {
     isOpen: boolean;

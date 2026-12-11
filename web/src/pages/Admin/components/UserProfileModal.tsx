@@ -1,7 +1,9 @@
-import { useState, useEffect, useRef } from 'react';
-import { Award, Link, BookOpen, Fingerprint, Save, RefreshCw, ChevronRight, FileText, GraduationCap } from 'lucide-react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
+import { Award, Link, BookOpen, Fingerprint, Save, RefreshCw, ChevronRight, GraduationCap } from 'lucide-react';
 import api from '../../../api/axios_config';
 import { useConfirm } from '../../../api/ConfirmContext';
+import { useFormDraft, DraftBanner, stableEqual } from '../../../core/drafts';
+import { formatNombre } from '../../../utils/textFormat';
 
 interface UserProfileModalProps {
     user: {
@@ -19,13 +21,6 @@ interface UserProfileModalProps {
     onDraftCleared?: () => void;
 }
 
-const formatNombre = (nombre: string | null | undefined) => {
-    if (!nombre) return '';
-    return nombre
-        .toLowerCase()
-        .replace(/(^\w|\s\w)/g, (m) => m.toUpperCase());
-};
-
 const UserProfileModal = ({ user, onClose, onDraftCleared }: UserProfileModalProps) => {
     const confirm = useConfirm();
     const [loading, setLoading] = useState(false);
@@ -41,9 +36,18 @@ const UserProfileModal = ({ user, onClose, onDraftCleared }: UserProfileModalPro
         email: ''
     });
 
-    const [officialMetadata, setOfficialMetadata] = useState<any>(null);
-    const [isDraftRestored, setIsDraftRestored] = useState(false);
-    const isInitializedRef = useRef(false);
+    const [officialMetadata, setOfficialMetadata] = useState<typeof metadata | null>(null);
+
+    const normalizeMetadata = useCallback((raw: any) => ({
+        orcid_id: typeof raw?.orcid_id === 'string' ? raw.orcid_id : '',
+        scopus_id: typeof raw?.scopus_id === 'string' ? raw.scopus_id : '',
+        google_scholar_url: typeof raw?.google_scholar_url === 'string' ? raw.google_scholar_url : '',
+        research_gate_url: typeof raw?.research_gate_url === 'string' ? raw.research_gate_url : '',
+        especialidad: typeof raw?.especialidad === 'string' ? raw.especialidad : '',
+        grado_academico_maximo: typeof raw?.grado_academico_maximo === 'string' ? raw.grado_academico_maximo : '',
+        nombre: typeof raw?.nombre === 'string' ? raw.nombre : '',
+        email: typeof raw?.email === 'string' ? raw.email : '',
+    }), []);
 
     useEffect(() => {
         if (user.user_uuid && user.type !== 'ESTUDIANTE') {
@@ -55,43 +59,9 @@ const UserProfileModal = ({ user, onClose, onDraftCleared }: UserProfileModalPro
         setLoading(true);
         try {
             const response = await api.get(`/Admin/metadata/${user.user_uuid}`);
-            const officialData = response.data;
-            setOfficialMetadata(officialData);
-            
-            // Check if there is a draft
-            const draftKey = `edit_user_metadata_draft_${user.user_uuid}`;
-            const draft = localStorage.getItem(draftKey);
-            if (draft) {
-                try {
-                    const parsed = JSON.parse(draft);
-                    if (parsed && typeof parsed === 'object' && parsed.metadata && typeof parsed.metadata === 'object') {
-                        const validated = {
-                            orcid_id: typeof parsed.metadata.orcid_id === 'string' ? parsed.metadata.orcid_id : '',
-                            scopus_id: typeof parsed.metadata.scopus_id === 'string' ? parsed.metadata.scopus_id : '',
-                            google_scholar_url: typeof parsed.metadata.google_scholar_url === 'string' ? parsed.metadata.google_scholar_url : '',
-                            research_gate_url: typeof parsed.metadata.research_gate_url === 'string' ? parsed.metadata.research_gate_url : '',
-                            especialidad: typeof parsed.metadata.especialidad === 'string' ? parsed.metadata.especialidad : '',
-                            grado_academico_maximo: typeof parsed.metadata.grado_academico_maximo === 'string' ? parsed.metadata.grado_academico_maximo : '',
-                            nombre: typeof parsed.metadata.nombre === 'string' ? parsed.metadata.nombre : '',
-                            email: typeof parsed.metadata.email === 'string' ? parsed.metadata.email : ''
-                        };
-                        setMetadata(validated);
-                        setIsDraftRestored(true);
-                    } else {
-                        throw new Error("Estructura de borrador de perfil de usuario inválida");
-                    }
-                } catch (e) {
-                    console.warn("Borrador corrupto o desactualizado detectado. Limpiando almacenamiento...", e);
-                    localStorage.removeItem(draftKey);
-                    localStorage.removeItem('user_metadata_draft_metadata');
-                    setMetadata(officialData);
-                    setIsDraftRestored(false);
-                }
-            } else {
-                setMetadata(officialData);
-                setIsDraftRestored(false);
-            }
-            isInitializedRef.current = true;
+            const normalized = normalizeMetadata(response.data);
+            setOfficialMetadata(normalized);
+            setMetadata(normalized);
         } catch (error) {
             console.error('Error fetching metadata:', error);
         } finally {
@@ -99,48 +69,56 @@ const UserProfileModal = ({ user, onClose, onDraftCleared }: UserProfileModalPro
         }
     };
 
+    const baseline = useMemo(
+        () => officialMetadata ?? normalizeMetadata(null),
+        [officialMetadata, normalizeMetadata]
+    );
+
+    const handleRestoreProfile = useCallback(
+        (restored: typeof metadata) => {
+            setMetadata(normalizeMetadata(restored));
+        },
+        [normalizeMetadata]
+    );
+
+    const {
+        isRestored: isDraftRestored,
+        clear: clearStoredDraft,
+        discard: discardStoredDraft,
+    } = useFormDraft({
+        draftId: user.user_uuid ? `user-profile:edit:${user.user_uuid}` : null,
+        data: metadata,
+        baseline,
+        enabled: user.type !== 'ESTUDIANTE' && !loading && officialMetadata !== null,
+        mode: 'auto',
+        actionType: 'edit',
+        entityId: user.user_uuid,
+        getLabel: () => user.nombre_completo,
+        onRestore: handleRestoreProfile,
+        onReset: () => setMetadata(baseline),
+    });
+
     const clearDraft = () => {
-        localStorage.removeItem(`edit_user_metadata_draft_${user.user_uuid}`);
-        localStorage.removeItem('user_metadata_draft_metadata');
-        setIsDraftRestored(false);
+        clearStoredDraft();
         if (onDraftCleared) {
             onDraftCleared();
         }
     };
 
-    // Auto-save effect
-    useEffect(() => {
-        if (user.type === 'ESTUDIANTE' || loading || !isInitializedRef.current || !user.user_uuid) return;
-
-        const draftData = { metadata };
-        const draftKey = `edit_user_metadata_draft_${user.user_uuid}`;
-        localStorage.setItem(draftKey, JSON.stringify(draftData));
-
-        const meta = {
-            type: 'edit',
-            uuid: user.user_uuid,
-            userName: user.nombre_completo,
-            timestamp: Date.now()
-        };
-        localStorage.setItem('user_metadata_draft_metadata', JSON.stringify(meta));
-    }, [metadata, loading, user.user_uuid, user.nombre_completo, user.type]);
-
     const handleCloseModal = async () => {
-        // Check if metadata has changes from officialMetadata
-        const hasChanges = officialMetadata && JSON.stringify(metadata) !== JSON.stringify(officialMetadata);
+        const hasChanges = officialMetadata !== null && !stableEqual(metadata, officialMetadata);
         if (hasChanges) {
             if (await confirm({
                 title: "Salir del Formulario",
-                message: "¿Está seguro de salir? Perderá todos los cambios no guardados en este formulario.",
-                confirmText: "Salir",
-                cancelText: "Cancelar",
+                message: "Tienes cambios sin guardar. Si sales y descartas, se perderán las modificaciones locales.",
+                confirmText: "Salir y descartar",
+                cancelText: "Permanecer",
                 variant: "warning"
             })) {
                 clearDraft();
                 onClose();
             }
         } else {
-            clearDraft();
             onClose();
         }
     };
@@ -186,31 +164,15 @@ const UserProfileModal = ({ user, onClose, onDraftCleared }: UserProfileModalPro
 
                 <div className="flex-1 overflow-y-auto p-6 space-y-6">
                     {isDraftRestored && (
-                        <div className="border border-border-thin bg-surface-hover rounded-lg p-3 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 animate-fade-in mb-6">
-                            <div className="flex items-center gap-3">
-                                <FileText size={16} className="text-text-main shrink-0" />
-                                <p className="text-xs text-text-dim">
-                                    <span className="text-text-main font-semibold">Borrador restaurado:</span> Se han recuperado tus datos no guardados localmente.
-                                </p>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    if (officialMetadata) {
-                                        setMetadata(officialMetadata);
-                                    }
-                                    localStorage.removeItem(`edit_user_metadata_draft_${user.user_uuid}`);
-                                    localStorage.removeItem('user_metadata_draft_metadata');
-                                    setIsDraftRestored(false);
-                                    if (onDraftCleared) {
-                                        onDraftCleared();
-                                    }
-                                }}
-                                className="text-xs font-medium text-brand hover:underline cursor-pointer shrink-0"
-                            >
-                                Descartar borrador
-                            </button>
-                        </div>
+                        <DraftBanner
+                            status="restored"
+                            variant="inline"
+                            onDiscard={() => {
+                                discardStoredDraft();
+                                onDraftCleared?.();
+                            }}
+                            className="mb-6"
+                        />
                     )}
 
                     {user.type === 'ESTUDIANTE' ? (

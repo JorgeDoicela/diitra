@@ -4,27 +4,9 @@ import { X, Save, FileText, Pencil, Plus, Trash2, Loader2, Check } from 'lucide-
 import { GeistSelect } from '../../../../components/Common/GeistSelect';
 import { GeistDatePicker } from '../../../../components/Common/GeistDatePicker';
 import { useAuth } from '../../../../api/AuthContext';
+import { DraftBanner } from '../../../../core/drafts';
+import { toDisplayDate, toISODate } from '../../../../utils/dateFormat';
 import type { Periodo, Catalogo, Convocatoria } from '../types';
-
-const toDisplayDate = (val?: string) => {
-    if (!val) return '';
-    const clean = val.split('T')[0];
-    if (clean.includes('-')) {
-        const [y, m, d] = clean.split('-');
-        if (y && m && d) return `${d.padStart(2, '0')}/${m.padStart(2, '0')}/${y}`;
-    }
-    return clean;
-};
-
-const toISODate = (val?: string) => {
-    if (!val) return '';
-    const clean = val.trim();
-    if (clean.includes('/')) {
-        const [d, m, y] = clean.split('/');
-        if (d && m && y) return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
-    }
-    return clean;
-};
 
 const extractYear = (dateStr?: string) => {
     if (!dateStr) return '';
@@ -57,10 +39,7 @@ interface ConvocatoriaFormModalProps {
     periodos: Periodo[];
     tiposConv: Catalogo[];
     isDraftRestored: boolean;
-    setIsDraftRestored: (val: boolean) => void;
-    setPendingDraft: (val: unknown) => void;
-    selectedUuid: string | null;
-    convocatorias: Convocatoria[];
+    onDiscardDraft: () => void;
     handleCloseModal: () => void;
     handleSave: (e: React.FormEvent) => void;
     onCreateTipo?: (nombre: string) => Promise<Catalogo | null>;
@@ -78,10 +57,7 @@ export const ConvocatoriaFormModal = ({
     periodos,
     tiposConv,
     isDraftRestored,
-    setIsDraftRestored,
-    setPendingDraft,
-    selectedUuid,
-    convocatorias,
+    onDiscardDraft,
     handleCloseModal,
     handleSave,
     onCreateTipo,
@@ -214,37 +190,7 @@ export const ConvocatoriaFormModal = ({
     };
 
     const handleDiscardDraftAction = () => {
-        if (isEditing && selectedUuid) {
-            const conv = convocatorias.find(c => c.uuid === selectedUuid);
-            if (conv) {
-                setFormData({
-                    codigo_convocatoria: conv.codigo_convocatoria,
-                    titulo: conv.titulo,
-                    id_periodo: conv.id_periodo,
-                    anio: conv.anio,
-                    id_tipo_convocatoria: conv.id_tipo_convocatoria,
-                    fecha_apertura: conv.fecha_apertura,
-                    fecha_cierre: conv.fecha_cierre
-                });
-            }
-        } else {
-            setFormData({
-                codigo_convocatoria: '',
-                titulo: '',
-                id_periodo: periodos[0]?.id_periodo || '',
-                anio: new Date().getFullYear().toString(),
-                id_tipo_convocatoria: undefined,
-                fecha_apertura: '',
-                fecha_cierre: ''
-            });
-        }
-        localStorage.removeItem('new_convocatoria_form_draft');
-        localStorage.removeItem('convocatoria_draft_metadata');
-        if (selectedUuid) {
-            localStorage.removeItem(`edit_convocatoria_form_draft_${selectedUuid}`);
-        }
-        setIsDraftRestored(false);
-        setPendingDraft(null);
+        onDiscardDraft();
     };
 
     return createPortal(
@@ -268,21 +214,12 @@ export const ConvocatoriaFormModal = ({
 
                 <form onSubmit={handleSave} className="modal-body space-y-6">
                     {isDraftRestored && (
-                        <div className="border border-border-thin bg-surface-hover rounded-lg p-3 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 animate-fade-in mb-6">
-                            <div className="flex items-center gap-3">
-                                <FileText size={16} className="text-text-main shrink-0" />
-                                <p className="text-xs text-text-dim">
-                                    <span className="text-text-main font-semibold">Borrador restaurado:</span> Se han recuperado tus datos no guardados localmente.
-                                </p>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={handleDiscardDraftAction}
-                                className="text-xs font-medium text-brand hover:underline cursor-pointer shrink-0"
-                            >
-                                Descartar borrador
-                            </button>
-                        </div>
+                        <DraftBanner
+                            status="restored"
+                            variant="inline"
+                            onDiscard={handleDiscardDraftAction}
+                            className="mb-6"
+                        />
                     )}
                     {/* Fila 1: Código Identificador */}
                     <div className="space-y-2">
@@ -321,7 +258,7 @@ export const ConvocatoriaFormModal = ({
                             <label className="text-[10px] font-bold text-text-dim uppercase tracking-widest ml-1">Periodo SIGAFI (Inicio)</label>
                             <GeistSelect
                                 value={formData.id_periodo}
-                                options={periodos.slice(0, 3).map(p => ({
+                                options={periodos.map(p => ({
                                     value: p.id_periodo,
                                     label: p.detalle
                                 }))}

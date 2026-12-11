@@ -1,5 +1,3 @@
-using System.Security.Cryptography;
-using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using diitra_application.Research;
@@ -452,116 +450,6 @@ public class CalendarioService : ICalendarioService
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // iCAL FEED — RFC 5545
-    // ─────────────────────────────────────────────────────────────────────────
-    public async Task<string?> GenerarIcalFeedAsync(string token)
-    {
-        var record = await _context.InvUsuariosMetadata
-            .FirstOrDefaultAsync(t => t.IcalToken == token && t.IcalTokenActivo);
-        if (record == null) return null;
-
-        // Actualizar timestamp de uso
-        record.IcalFechaUltimoUso = DateTime.UtcNow;
-        await _context.SaveChangesAsync();
-
-        // Obtener usuario para determinar su rol dentro de DIITRA
-        var usuario = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.IdUsuario == record.IdUsuario && u.Activo);
-        var rol = diitra_domain.Identity.Enums.RbacRoles.Docente; // fallback
-        if (usuario != null)
-        {
-            var diitraRoleCodes = await _context.UserRoles
-                .AsNoTracking()
-                .Where(ur => ur.IdUsuario == usuario.IdUsuario
-                          && (ur.EsActivo ?? true)
-                          && ur.Role != null
-                          && (ur.Role.EsActivo ?? true)
-                          && (ur.Role.CodigoRol.ToLower().StartsWith("diitra_")
-                              || ur.Role.RoleModuleOperations.Any(rmo =>
-                                  (rmo.EsActivo ?? true)
-                                  && (rmo.ModuleOperation.EsActivo ?? true)
-                                  && (rmo.ModuleOperation.Module.EsActivo ?? true)
-                                  && rmo.ModuleOperation.Module.Sistema.Codigo.ToLower() == diitra_domain.Identity.Enums.RbacRoles.SystemCode)))
-                .Select(ur => ur.Role.CodigoRol.ToLower())
-                .Distinct()
-                .ToListAsync();
-
-            var primary = diitraRoleCodes
-                .OrderBy(diitra_domain.Identity.Enums.RbacRoles.GetPriority)
-                .FirstOrDefault();
-
-            if (!string.IsNullOrEmpty(primary))
-            {
-                rol = primary;
-            }
-        }
-
-        var desde = DateOnly.FromDateTime(DateTime.Today.AddMonths(-1));
-        var hasta = DateOnly.FromDateTime(DateTime.Today.AddMonths(6));
-        var eventos = await GetEventosAsync(desde, hasta, rol, record.IdUsuario);
-
-        var sb = new StringBuilder();
-        sb.AppendLine("BEGIN:VCALENDAR");
-        sb.AppendLine("VERSION:2.0");
-        sb.AppendLine("PRODID:-//DIITRA//IST Traversari//ES");
-        sb.AppendLine("CALSCALE:GREGORIAN");
-        sb.AppendLine("METHOD:PUBLISH");
-        sb.AppendLine("X-WR-CALNAME:DIITRA — Calendario Institucional");
-        sb.AppendLine("X-WR-TIMEZONE:America/Guayaquil");
-
-        foreach (var ev in eventos)
-        {
-            if (!ev.FechaInicio.HasValue) continue;
-
-            sb.AppendLine("BEGIN:VEVENT");
-            sb.AppendLine($"UID:{ev.IdEventoCalendario}@diitra.isttraversari.edu.ec");
-            sb.AppendLine($"DTSTART;VALUE=DATE:{ev.FechaInicio.Value:yyyyMMdd}");
-            if (ev.FechaFin.HasValue)
-                sb.AppendLine($"DTEND;VALUE=DATE:{ev.FechaFin.Value.AddDays(1):yyyyMMdd}");
-            else
-                sb.AppendLine($"DTEND;VALUE=DATE:{ev.FechaInicio.Value.AddDays(1):yyyyMMdd}");
-            sb.AppendLine($"SUMMARY:{EscapeIcal(ev.Titulo)}");
-            if (!string.IsNullOrEmpty(ev.Descripcion))
-                sb.AppendLine($"DESCRIPTION:{EscapeIcal(ev.Descripcion)}");
-            if (!string.IsNullOrEmpty(ev.UrlAccion))
-                sb.AppendLine($"URL:https://diitra.isttraversari.edu.ec{ev.UrlAccion}");
-            sb.AppendLine($"CATEGORIES:{ev.CategoriaGlobal}");
-            sb.AppendLine("END:VEVENT");
-        }
-
-        sb.AppendLine("END:VCALENDAR");
-        return sb.ToString();
-    }
-
-    public async Task<string> GenerarORegenerarTokenIcalAsync(int idUsuario)
-    {
-        var existing = await _context.InvUsuariosMetadata
-            .FirstOrDefaultAsync(t => t.IdUsuario == idUsuario);
-
-        var nuevoToken = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLower();
-
-        if (existing != null)
-        {
-            existing.IcalToken = nuevoToken;
-            existing.IcalFechaGenerado = DateTime.UtcNow;
-            existing.IcalTokenActivo = true;
-        }
-        else
-        {
-            _context.InvUsuariosMetadata.Add(new InvUsuarioMetadata
-            {
-                Uuid = Guid.NewGuid(),
-                IdUsuario = idUsuario,
-                IcalToken = nuevoToken,
-                IcalTokenActivo = true,
-                IcalFechaGenerado = DateTime.UtcNow
-            });
-        }
-
-        await _context.SaveChangesAsync();
-        return nuevoToken;
-    }
-
-    // ─────────────────────────────────────────────────────────────────────────
     // CRUD Normativos
     // ─────────────────────────────────────────────────────────────────────────
     public async Task<IEnumerable<EventoNormativoDto>> GetNormativosAsync()
@@ -838,7 +726,4 @@ public class CalendarioService : ICalendarioService
         e.EsPrivado, e.Prioridad, e.Estado,
         e.NotaDetalle, e.OrdenBandeja
     );
-
-    private static string EscapeIcal(string s) =>
-        s.Replace("\\", "\\\\").Replace(";", "\\;").Replace(",", "\\,").Replace("\n", "\\n");
 }

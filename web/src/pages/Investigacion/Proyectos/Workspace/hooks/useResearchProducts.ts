@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import api from '../../../../../api/axios_config';
+import { fetchCatalog } from '../../../../../core/catalogs';
 import { useNotifications } from '../../../../../api/NotificationsContext';
 import { useConfirm } from '../../../../../api/ConfirmContext';
 
@@ -50,10 +51,10 @@ export function useResearchProducts(resolvedProjectUuid: string | null, activeDo
 
     const fetchProductTypes = useCallback(async () => {
         try {
-            const res = await api.get('/catalogs/tipo-producto');
-            setProductTypes(res.data);
-            if (res.data.length > 0) {
-                setNewProduct(prev => ({ ...prev, id_tipo_producto: res.data[0].id_tipo_producto }));
+            const data = await fetchCatalog<any[]>('tipos-producto');
+            setProductTypes(data);
+            if (data.length > 0) {
+                setNewProduct(prev => ({ ...prev, id_tipo_producto: data[0].id_tipo_producto }));
             }
         } catch (err) {
             console.error("[DIITRA] Error al cargar tipos de producto", err);

@@ -1,13 +1,16 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { X, BookOpen, Lightbulb, Loader, FileText } from 'lucide-react';
+import { X, BookOpen, Lightbulb, Loader } from 'lucide-react';
 import api from '../../api/axios_config';
 import { useAuth } from '../../api/AuthContext';
 import { useNotifications } from '../../api/NotificationsContext';
 import { useConfirm } from '../../api/ConfirmContext';
 import { DocumentTemplateRegistry } from '../../core/documents/registry/DocumentTemplateRegistry';
 import { GeistSelect } from '../Common/GeistSelect';
+import { useFormDraft, DraftBanner } from '../../core/drafts';
+import { fetchCatalog } from '../../core/catalogs';
+import { parseCurrencyInput, formatCurrency as formatCurrencyBase } from '../../utils/currencyFormat';
 
 interface CreateProjectModalProps {
     preselectedConvocatoriaId?: number | null;
@@ -30,32 +33,8 @@ const isPastDeadline = (fechaCierre: string) => {
     return now > deadline;
 };
 
-const parseCurrencyInput = (val: string | number): number => {
-    if (typeof val === 'number') return isNaN(val) ? 0 : val;
-    if (!val) return 0;
-    let s = String(val).trim();
-    if (s.includes('.') && s.includes(',')) {
-        if (s.lastIndexOf(',') > s.lastIndexOf('.')) {
-            s = s.replace(/\./g, '').replace(',', '.');
-        } else {
-            s = s.replace(/,/g, '');
-        }
-    } else if (s.includes(',')) {
-        s = s.replace(',', '.');
-    }
-    const n = parseFloat(s);
-    return isNaN(n) ? 0 : n;
-};
-
-const formatCurrency = (val: string | number) => {
-    const num = parseCurrencyInput(val);
-    if (isNaN(num) || num <= 0) return '';
-    return new Intl.NumberFormat('es-EC', {
-        style: 'currency',
-        currency: 'USD',
-        minimumFractionDigits: 2
-    }).format(num);
-};
+const formatCurrency = (val: string | number) =>
+    formatCurrencyBase(val, { emptyOnNonPositive: true });
 
 export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
     preselectedConvocatoriaId,
@@ -89,14 +68,6 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
     const [creationStepMsg, setCreationStepMsg] = useState('');
     const [error, setError] = useState<string | null>(null);
 
-    // Draft management states
-    const [isDraftRestored, setIsDraftRestored] = useState(false);
-    const isInitializedRef = useRef(false);
-    const [pendingDraft, setPendingDraft] = useState<{
-        titulo: string;
-        timestamp: number;
-    } | null>(null);
-
     const getCarreraId = (c: any): number => c.idCarrera ?? c.id_carrera ?? 0;
     const getCarreraName = (c: any): string => c.carrera1 ?? c.nombre_carrera ?? c.carrera ?? 'Sin Nombre';
 
@@ -107,123 +78,78 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
         return code ? `${code} - ${title}` : title;
     };
 
-    const justRestoredRef = useRef(false);
+    const draftData = useMemo(
+        () => ({
+            modalidad,
+            titulo,
+            descripcion,
+            presupuestoEstimado,
+            idCarrera,
+            idConvocatoria,
+        }),
+        [modalidad, titulo, descripcion, presupuestoEstimado, idCarrera, idConvocatoria]
+    );
 
-    const handleRestoreDraft = () => {
-        const draftStr = localStorage.getItem('preproposal_form_draft');
-        if (draftStr) {
-            try {
-                const parsed = JSON.parse(draftStr);
-                if (parsed) {
-                    if (parsed.modalidad) setModalidad(parsed.modalidad);
-                    setTitulo(parsed.titulo || '');
-                    setDescripcion(parsed.descripcion || '');
-                    setPresupuestoEstimado(parsed.presupuestoEstimado || '');
-                    if (!careerLocked && parsed.idCarrera) {
-                        setIdCarrera(parsed.idCarrera);
-                    }
-                    if (!preselectedConvocatoriaId && parsed.idConvocatoria) {
-                        setIdConvocatoria(parsed.idConvocatoria);
-                    }
-                    setIsDraftRestored(true);
-                }
-            } catch (e) {
-                console.error("Error restoring draft", e);
+    const draftBaseline = useMemo(
+        () => ({
+            modalidad: initialModalidad || ('INVESTIGACION' as const),
+            titulo: '',
+            descripcion: '',
+            presupuestoEstimado: '',
+            idCarrera: 0,
+            idConvocatoria: preselectedConvocatoriaId || 0,
+        }),
+        [initialModalidad, preselectedConvocatoriaId]
+    );
+
+    const handleRestoreFromDraft = useCallback(
+        (parsed: typeof draftData) => {
+            if (parsed.modalidad) setModalidad(parsed.modalidad);
+            setTitulo(parsed.titulo || '');
+            setDescripcion(parsed.descripcion || '');
+            setPresupuestoEstimado(parsed.presupuestoEstimado || '');
+            if (!careerLocked && parsed.idCarrera) {
+                setIdCarrera(parsed.idCarrera);
             }
-        }
-        justRestoredRef.current = true;
-        isInitializedRef.current = true;
-        setPendingDraft(null);
-    };
-
-    // Load draft metadata on mount & purge ghost drafts without content
-    useEffect(() => {
-        const draftStr = localStorage.getItem('preproposal_form_draft');
-        const metaStr = localStorage.getItem('preproposal_draft_metadata');
-
-        if (metaStr && draftStr) {
-            try {
-                const parsedDraft = JSON.parse(draftStr);
-                // Validar que el borrador contenga contenido sustancial (título o descripción)
-                if (!parsedDraft.titulo?.trim() && !parsedDraft.descripcion?.trim()) {
-                    // Borrador vacío detectado: purgar inmediatamente para evitar inconsistencias
-                    localStorage.removeItem('preproposal_form_draft');
-                    localStorage.removeItem('preproposal_draft_metadata');
-                    setPendingDraft(null);
-                    isInitializedRef.current = true;
-                } else if (restoreDraftOnOpen) {
-                    handleRestoreDraft();
-                } else {
-                    setPendingDraft(JSON.parse(metaStr));
-                    isInitializedRef.current = false;
-                }
-            } catch (e) {
-                console.error("Error reading draft metadata", e);
-                localStorage.removeItem('preproposal_form_draft');
-                localStorage.removeItem('preproposal_draft_metadata');
-                isInitializedRef.current = true;
+            if (!preselectedConvocatoriaId && parsed.idConvocatoria) {
+                setIdConvocatoria(parsed.idConvocatoria);
             }
-        } else {
-            isInitializedRef.current = true;
-        }
-    }, [restoreDraftOnOpen]);
+        },
+        [careerLocked, preselectedConvocatoriaId]
+    );
 
-    // Auto-save draft on state changes - el último borrador siempre es el que cuenta
-    useEffect(() => {
-        if (!isInitializedRef.current) return;
-
-        // Skip the very first save cycle right after a restore to avoid
-        // overwriting localStorage with stale empty state before React applies the restored values.
-        if (justRestoredRef.current) {
-            justRestoredRef.current = false;
-            return;
-        }
-
-        // Solo se considera borrador activo si el docente ha redactado título o descripción
-        const hasContent = titulo.trim() !== '' || descripcion.trim() !== '';
-
-        if (hasContent) {
-            const draftData = {
-                modalidad,
-                titulo,
-                descripcion,
-                presupuestoEstimado,
-                idCarrera,
-                idConvocatoria
-            };
-
-            localStorage.setItem('preproposal_form_draft', JSON.stringify(draftData));
-
-            const meta = {
-                titulo: titulo.trim() || 'Postulación sin título',
-                timestamp: Date.now()
-            };
-            localStorage.setItem('preproposal_draft_metadata', JSON.stringify(meta));
-        } else {
-            localStorage.removeItem('preproposal_form_draft');
-            localStorage.removeItem('preproposal_draft_metadata');
-        }
-    }, [modalidad, titulo, descripcion, presupuestoEstimado, idCarrera, idConvocatoria]);
-
-    const clearDraft = () => {
-        localStorage.removeItem('preproposal_form_draft');
-        localStorage.removeItem('preproposal_draft_metadata');
-        setPendingDraft(null);
-        setIsDraftRestored(false);
-    };
-
-    const handleDiscardDraft = () => {
-        clearDraft();
-        // Resetear todos los campos del formulario para garantizar limpieza absoluta
+    const handleResetForm = useCallback(() => {
         setTitulo('');
         setDescripcion('');
         setPresupuestoEstimado('');
         if (!preselectedConvocatoriaId) {
             setIdConvocatoria(0);
         }
-        setModalidad('INVESTIGACION');
-        isInitializedRef.current = true;
-    };
+        setModalidad(initialModalidad || 'INVESTIGACION');
+    }, [preselectedConvocatoriaId, initialModalidad]);
+
+    const {
+        hasPendingDraft,
+        draftMeta,
+        isRestored: isDraftRestored,
+        restore: handleRestoreDraft,
+        discard: handleDiscardDraft,
+        clear: clearDraft,
+    } = useFormDraft({
+        draftId: 'preproposal:new',
+        data: draftData,
+        baseline: draftBaseline,
+        onRestore: handleRestoreFromDraft,
+        onReset: handleResetForm,
+        getLabel: d => d.titulo.trim() || 'Postulación sin título',
+        isDirty: d =>
+            d.titulo.trim() !== '' ||
+            d.descripcion.trim() !== '' ||
+            d.presupuestoEstimado.trim() !== '',
+        mode: 'prompt',
+        restoreOnOpen,
+        actionType: 'new',
+    });
 
     // Tracking inputs for unsaved changes checks on close
     const stateRef = useRef({ titulo, descripcion, presupuestoEstimado, idCarrera, idConvocatoria });
@@ -262,20 +188,19 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
     useEffect(() => {
         const loadCatalogs = async () => {
             try {
-                const [rConvocatorias, rMiCarrera, rCarreras] = await Promise.all([
-                    api.get('/Convocatorias').catch(() => ({ data: [] })),
-                    isDocente ? api.get('/catalogs/mi-carrera').catch(() => ({ data: [] })) : Promise.resolve({ data: [] }),
-                    api.get('/catalogs/carreras').catch(() => ({ data: [] }))
+                const [allConvs, linkedCareersRaw, carrerasRaw] = await Promise.all([
+                    fetchCatalog<any[]>('convocatorias'),
+                    isDocente ? fetchCatalog<any[]>('mi-carrera') : Promise.resolve([]),
+                    fetchCatalog<any[]>('carreras')
                 ]);
 
-                const allConvs = rConvocatorias.data || [];
-                const activeConvs = allConvs.filter((c: any) => {
+                const activeConvs = (allConvs || []).filter((c: any) => {
                     const isBorradorOrAbierta = c.estado === 'Abierta' || (isAdmin && c.estado === 'Borrador');
                     return isBorradorOrAbierta && !isPastDeadline(c.fecha_cierre || c.fechaCierre);
                 });
 
                 if (preselectedConvocatoriaId && !activeConvs.some((c: any) => getConvocatoriaId(c) === preselectedConvocatoriaId)) {
-                    const preselected = allConvs.find((c: any) => getConvocatoriaId(c) === preselectedConvocatoriaId);
+                    const preselected = (allConvs || []).find((c: any) => getConvocatoriaId(c) === preselectedConvocatoriaId);
                     if (preselected) {
                         activeConvs.push(preselected);
                     }
@@ -283,7 +208,7 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
 
                 setConvocatorias(activeConvs);
 
-                const linkedCareers = Array.isArray(rMiCarrera.data) ? rMiCarrera.data : [];
+                const linkedCareers = Array.isArray(linkedCareersRaw) ? linkedCareersRaw : [];
                 if (isDocente && linkedCareers.length > 0) {
                     setCarreras(linkedCareers);
                     if (linkedCareers.length === 1) {
@@ -300,7 +225,7 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
                         }
                     }
                 } else {
-                    setCarreras(rCarreras.data || []);
+                    setCarreras(Array.isArray(carrerasRaw) ? carrerasRaw : []);
                 }
 
                 if (preselectedConvocatoriaId) {
@@ -509,54 +434,27 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
                     ) : (
                         <form onSubmit={handleSubmit} className="space-y-5">
 
-                            {/* Banner de Recuperación de Borrador */}
-                            {pendingDraft && (
-                                <div className="border border-border-thin bg-surface-hover rounded-lg p-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 animate-fade-in mb-6">
-                                    <div className="flex items-center gap-3">
-                                        <FileText size={18} className="text-text-main shrink-0" />
-                                        <div className="space-y-1">
-                                            <h4 className="text-xs font-bold text-text-main uppercase tracking-wider">Borrador detectado</h4>
-                                            <p className="text-xs text-text-dim">
-                                                Tienes un borrador sin guardar de esta postulación.
-                                            </p>
-                                        </div>
-                                    </div>
-                                    <div className="flex gap-2 w-full sm:w-auto shrink-0">
-                                        <button
-                                            type="button"
-                                            onClick={handleRestoreDraft}
-                                            className="btn-vercel-primary !py-1.5 !px-3 !text-xs !normal-case !tracking-normal font-medium flex-1 sm:flex-initial"
-                                        >
-                                            Restaurar
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={handleDiscardDraft}
-                                            className="btn-vercel-secondary !py-1.5 !px-3 !text-xs !normal-case !tracking-normal font-medium flex-1 sm:flex-initial"
-                                        >
-                                            Descartar
-                                        </button>
-                                    </div>
-                                </div>
+                            {/* Banner de Recuperación o Restauración de Borrador */}
+                            {hasPendingDraft && (
+                                <DraftBanner
+                                    status="detected"
+                                    variant="inline"
+                                    contextText="de esta postulación"
+                                    label={draftMeta?.label}
+                                    timestamp={draftMeta?.timestamp}
+                                    onRestore={handleRestoreDraft}
+                                    onDiscard={handleDiscardDraft}
+                                    className="mb-6"
+                                />
                             )}
 
-                            {/* Banner de Borrador Restaurado */}
                             {isDraftRestored && (
-                                <div className="border border-border-thin bg-surface-hover rounded-lg p-3 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 animate-fade-in mb-6">
-                                    <div className="flex items-center gap-3">
-                                        <FileText size={16} className="text-text-main shrink-0" />
-                                        <p className="text-xs text-text-dim">
-                                            <span className="text-text-main font-semibold">Borrador restaurado:</span> Se han recuperado tus datos no guardados localmente.
-                                        </p>
-                                    </div>
-                                    <button
-                                        type="button"
-                                        onClick={handleDiscardDraft}
-                                        className="text-xs font-medium text-brand hover:underline cursor-pointer shrink-0"
-                                    >
-                                        Descartar borrador
-                                    </button>
-                                </div>
+                                <DraftBanner
+                                    status="restored"
+                                    variant="inline"
+                                    onDiscard={handleDiscardDraft}
+                                    className="mb-6"
+                                />
                             )}
 
                             {error && (

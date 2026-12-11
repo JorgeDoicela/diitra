@@ -7,7 +7,9 @@ using Diitra.Domain.Common.Documents;
 using Diitra.Application.Research;
 using Diitra.Application.Common.Certificates;
 using diitra_application.Security;
+using diitra_application.Common.Academic;
 using diitra_application.Common.Notifications;
+using diitra_infrastructure.Common.Academic;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Diitra.Infrastructure.Research
@@ -18,13 +20,23 @@ namespace Diitra.Infrastructure.Research
         private readonly IAuditService _auditService;
         private readonly INotificationService _notificationService;
         private readonly IServiceScopeFactory _scopeFactory;
+        private readonly IAcademicPeriodService _academicPeriodService;
+        private readonly ISigafiAcademicService _sigafiAcademicService;
 
-        public WorkflowEngineService(DiitraContext context, IAuditService auditService, INotificationService notificationService, IServiceScopeFactory scopeFactory)
+        public WorkflowEngineService(
+            DiitraContext context,
+            IAuditService auditService,
+            INotificationService notificationService,
+            IServiceScopeFactory scopeFactory,
+            IAcademicPeriodService? academicPeriodService = null,
+            ISigafiAcademicService? sigafiAcademicService = null)
         {
             _context = context;
             _auditService = auditService;
             _notificationService = notificationService;
             _scopeFactory = scopeFactory;
+            _academicPeriodService = academicPeriodService ?? new AcademicPeriodService(context);
+            _sigafiAcademicService = sigafiAcademicService ?? new SigafiAcademicService(context, _academicPeriodService);
         }
 
         public async Task<bool> TransicionarEstadoAsync(string proyectoUuid, string nuevoEstado, int idUsuario, string observacion, DateOnly? fechaLimite = null)
@@ -191,25 +203,14 @@ namespace Diitra.Infrastructure.Research
             // 1.2 Validación de Carga Horaria para Docentes (CACES Compliance)
             if (nuevoEstado == "Enviado")
             {
-                var today = DateOnly.FromDateTime(DateTime.UtcNow);
-                var currentPeriod = await _context.Periodos
-                    .Where(p => p.EsInstituto == 1)
-                    .OrderByDescending(p => p.Periodoactivoinstituto == 1)
-                    .ThenByDescending(p => p.Activo == true)
-                    .ThenByDescending(p => p.FechaInicial <= today && p.FechaFinal >= today)
-                    .ThenByDescending(p => p.FechaInicial)
-                    .FirstOrDefaultAsync();
+                var currentPeriod = await _academicPeriodService.GetActivePeriodAsync();
 
                 if (currentPeriod == null)
                 {
                     throw new InvalidOperationException("No se ha configurado un período académico activo en el sistema.");
                 }
 
-                var researchSubcatId = await _context.SubcategoriasActividades.AsNoTracking()
-                    .Where(s => s.Subcategoria != null && (s.Subcategoria.ToLower().Contains("investiga") || s.Subcategoria.ToLower().Contains("i+d")))
-                    .Select(s => s.IdSubcategoria)
-                    .FirstOrDefaultAsync();
-                if (researchSubcatId == 0) researchSubcatId = 7;
+                var researchSubcatId = await _sigafiAcademicService.GetResearchSubcategoryIdAsync();
 
                 // ⚙️ CACES-READY: Estados activos leídos desde BD, no hardcodeados
                 var estadosConCargaHoraria = await _context.InvConfigWorkflows

@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using diitra_application.Common.Academic;
 using diitra_infrastructure.data.models;
 using diitra_domain.Identity.Entities;
 using System.Security.Claims;
@@ -12,10 +13,12 @@ namespace diitra_api.Controllers
     public class CatalogsController : ControllerBase
     {
         private readonly DiitraContext _context;
+        private readonly IAcademicPeriodService _academicPeriodService;
 
-        public CatalogsController(DiitraContext context)
+        public CatalogsController(DiitraContext context, IAcademicPeriodService academicPeriodService)
         {
             _context = context;
+            _academicPeriodService = academicPeriodService;
         }
 
         [HttpGet("tipo-producto")]
@@ -248,14 +251,7 @@ namespace diitra_api.Controllers
             if (dbUser == null)
                 return NotFound(new { message = "Usuario no encontrado." });
 
-            var today = DateOnly.FromDateTime(DateTime.UtcNow);
-            var currentPeriod = await _context.Periodos
-                .Where(p => p.EsInstituto == 1)
-                .OrderByDescending(p => p.Periodoactivoinstituto == 1)
-                .ThenByDescending(p => p.Activo == true)
-                .ThenByDescending(p => p.FechaInicial <= today && p.FechaFinal >= today)
-                .ThenByDescending(p => p.FechaInicial)
-                .FirstOrDefaultAsync();
+            var currentPeriodId = await _academicPeriodService.GetActivePeriodIdAsync();
 
             if (dbUser.TablaSigafi == "profesor")
             {
@@ -266,8 +262,8 @@ namespace diitra_api.Controllers
                                  && pc.EsActivo == 1
                                  && pc.IdCarreraNavigation != null);
 
-                if (currentPeriod != null)
-                    profCareersQuery = profCareersQuery.Where(pc => pc.IdPeriodo == currentPeriod.IdPeriodo);
+                if (!string.IsNullOrEmpty(currentPeriodId))
+                    profCareersQuery = profCareersQuery.Where(pc => pc.IdPeriodo == currentPeriodId);
 
                 var careers = await profCareersQuery
                     .Select(pc => pc.IdCarreraNavigation!)
@@ -346,61 +342,23 @@ namespace diitra_api.Controllers
             return Ok(existing);
         }
 
-        private const int MaxPeriodosVisibles = 3;
-
-        // --- CRUD Periodos Académicos ---
+        // --- Periodos Académicos (Solo Lectura — sincronizado desde SIGAFI) ---
         [HttpGet("periodos")]
-        public async Task<IActionResult> GetPeriodos()
+        public async Task<IActionResult> GetPeriodos(
+            [FromQuery] int? limit = null,
+            [FromQuery] bool includeAll = false,
+            CancellationToken ct = default)
         {
-            var data = await _context.Periodos
-                .AsNoTracking()
-                .Where(p => p.EsInstituto == 1)
-                .OrderByDescending(p => p.IdPeriodo)
-                .Take(MaxPeriodosVisibles)
-                .ToListAsync();
+            var data = await _academicPeriodService.GetVisiblePeriodsAsync(limit, includeAll, ct);
             return Ok(data);
         }
 
-        [HttpPost("periodos")]
-        public async Task<IActionResult> CreatePeriodo([FromBody] Periodo model)
+        [HttpGet("periodos/activo")]
+        public async Task<IActionResult> GetPeriodoActivo(CancellationToken ct = default)
         {
-            if (string.IsNullOrEmpty(model.IdPeriodo)) return BadRequest("Id de período requerido (ej. 2026-A)");
-            if (string.IsNullOrEmpty(model.Detalle)) return BadRequest("Detalle requerido");
-
-            model.Activo = true;
-            model.Cerrado = false;
-            model.EsInstituto = 1;
-            
-            _context.Periodos.Add(model);
-            await _context.SaveChangesAsync();
-            return Created($"/api/catalogs/periodos/{model.IdPeriodo}", model);
-        }
-
-        [HttpPut("periodos/{id}")]
-        public async Task<IActionResult> UpdatePeriodo(string id, [FromBody] Periodo model)
-        {
-            var existing = await _context.Periodos.FirstOrDefaultAsync(p => p.IdPeriodo == id && p.EsInstituto == 1);
-            if (existing == null) return NotFound();
-
-            existing.Detalle = model.Detalle;
-            existing.FechaInicial = model.FechaInicial;
-            existing.FechaFinal = model.FechaFinal;
-            existing.Activo = model.Activo;
-            existing.Cerrado = model.Cerrado;
-
-            await _context.SaveChangesAsync();
-            return Ok(existing);
-        }
-
-        [HttpDelete("periodos/{id}")]
-        public async Task<IActionResult> TogglePeriodo(string id)
-        {
-            var existing = await _context.Periodos.FirstOrDefaultAsync(p => p.IdPeriodo == id && p.EsInstituto == 1);
-            if (existing == null) return NotFound();
-
-            existing.Activo = !(existing.Activo ?? true);
-            await _context.SaveChangesAsync();
-            return Ok(existing);
+            var active = await _academicPeriodService.GetActivePeriodAsync(ct);
+            if (active == null) return NotFound(new { message = "No se encontró un periodo académico activo." });
+            return Ok(active);
         }
 
         [HttpGet("workflow/estados")]

@@ -2,9 +2,11 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Search, UserPlus, X, Briefcase, GraduationCap, Globe, Check, AlertCircle, Loader2, RotateCcw } from 'lucide-react';
 import api from '../../api/axios_config';
 import { GeistSelect } from './GeistSelect';
-import { fetchCatalogCached } from '../../api/catalogsCache';
+import { fetchCatalogCached } from '../../core/catalogs';
 import { type CatRol, PROJECT_ROLES, GROUP_ROLES, isProjectDirector } from '../../utils/roleCatalog';
+import { formatNombre } from '../../utils/textFormat';
 export type { CatRol };
+export { formatNombre };
 
 export interface SelectedMemberResult {
     id_usuario: number;
@@ -40,13 +42,6 @@ interface MemberSearchSelectorProps {
     context?: 'PROJECT' | 'GROUP';
     hasDirector?: boolean;
 }
-
-export const formatNombre = (nombre: string | null | undefined) => {
-    if (!nombre) return '';
-    return nombre
-        .toLowerCase()
-        .replace(/(^\w|\s\w)/g, (m) => m.toUpperCase());
-};
 
 // Caché en memoria para evitar redundancias y re-fetches al conmutar entre tipos (Docentes / Estudiantes)
 const usersSearchMemoryCache = new Map<string, { timestamp: number; data: any[] }>();

@@ -7,60 +7,9 @@ import { formatNombre } from './arbitrajeUtils';
 import ModalRevisorExterno from './ModalRevisorExterno';
 import { GeistSelect } from '../../../components/Common/GeistSelect';
 import { GeistDatePicker } from '../../../components/Common/GeistDatePicker';
-
-const toDisplayDate = (val?: string) => {
-    if (!val) return '';
-    const clean = val.split('T')[0];
-    if (clean.includes('-')) {
-        const [y, m, d] = clean.split('-');
-        if (y && m && d) return `${d.padStart(2, '0')}/${m.padStart(2, '0')}/${y}`;
-    }
-    return clean;
-};
-
-const toISODate = (val?: string) => {
-    if (!val) return '';
-    const clean = val.trim();
-    if (clean.includes('/')) {
-        const [d, m, y] = clean.split('/');
-        if (d && m && y) return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
-    }
-    return clean;
-};
-
-const formatCarrera = (text?: string) => {
-    if (!text) return '';
-    return text.toLowerCase()
-        .replace(/(^\w|\s\w)/g, m => m.toUpperCase())
-        .replace(/\b(De|En|Y|La|El|Los|Las|Con|Para)\b/g, m => m.toLowerCase());
-};
-
-const highlightText = (text: string | null | undefined, search: string) => {
-    if (!text) return '';
-    if (!search.trim()) return <>{text}</>;
-    
-    try {
-        const escapedSearch = search.trim().replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
-        const regex = new RegExp(`(${escapedSearch})`, 'gi');
-        const parts = text.split(regex);
-        
-        return (
-            <>
-                {parts.map((part, i) => 
-                    regex.test(part) ? (
-                        <mark key={i} className="bg-brand/20 text-brand font-semibold px-0.5 rounded-sm">
-                            {part}
-                        </mark>
-                    ) : (
-                        part
-                    )
-                )}
-            </>
-        );
-    } catch (e) {
-        return <>{text}</>;
-    }
-};
+import { toDisplayDate, toISODate } from '../../../utils/dateFormat';
+import { formatCarrera } from '../../../utils/textFormat';
+import { highlightText } from '../../../utils/highlightText';
 
 interface Props {
     proyecto: ArbitrajeProyectoDto;

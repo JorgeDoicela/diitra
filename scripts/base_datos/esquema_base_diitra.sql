@@ -100,7 +100,6 @@ DROP TABLE IF EXISTS
 
     -- Módulo Calendario (orden inverso por FK)
     inv_calendario_alertas_enviadas,
-    inv_ical_tokens,
     inv_calendario_eventos_normativos;
 
 -- #############################################################################
@@ -749,10 +748,6 @@ CREATE TABLE inv_usuarios_metadata (
     aceptoTerminosFirma  TINYINT(1)   DEFAULT 0 COMMENT 'Consentimiento explícito para el uso de la firma digital en memoria RAM',
     fechaConsentimientoFirma TIMESTAMP NULL,
     configuracion        JSON         NULL,
-    ical_token           VARCHAR(64)  NULL UNIQUE COMMENT 'Token seguro de suscripción iCal',
-    ical_token_activo    TINYINT(1)   NOT NULL DEFAULT 1,
-    ical_fecha_generado  DATETIME     NULL,
-    ical_fecha_ultimo_uso DATETIME    NULL,
     firma_imagen_b64     VARCHAR(512) NULL COMMENT 'Ruta al archivo PNG de la firma institucional o Base64',
     iniciales            VARCHAR(10)  NULL,
     cargo                VARCHAR(200) NULL COMMENT 'Cargo institucional para estampar en documentos',

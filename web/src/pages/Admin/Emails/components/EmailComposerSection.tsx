@@ -7,6 +7,7 @@ import type { UseEmailComposerResult } from '../hooks/useEmailComposer';
 import type { Carrera, Proyecto, Convocatoria, PeerReview, EmailTemplate } from '../emailEngineTypes';
 import RecipientPicker from './RecipientPicker';
 import { TEMPLATE_RECOMMENDED_CONTEXT, getTokenLabel } from '../emailEngineConfig';
+import { DraftBanner } from '../../../../core/drafts';
 
 export interface EmailComposerSectionProps {
     composer: UseEmailComposerResult;
@@ -62,7 +63,12 @@ export const EmailComposerSection: React.FC<EmailComposerSectionProps> = ({
         removeAttachment,
         sendResult,
         sending,
-        handleSendEmail
+        handleSendEmail,
+        hasEmailDraft,
+        emailDraftMeta,
+        isEmailDraftRestored,
+        restoreEmailDraft,
+        discardEmailDraft,
     } = composer;
 
     return (
@@ -70,6 +76,26 @@ export const EmailComposerSection: React.FC<EmailComposerSectionProps> = ({
             <h3 className="text-base font-semibold text-text-main uppercase tracking-tight pb-3 border-b border-border-thin flex items-center gap-2">
                 <Send size={16} className="text-brand" /> Asistente de Envío
             </h3>
+
+            {hasEmailDraft && (
+                <DraftBanner
+                    status="detected"
+                    variant="inline"
+                    contextText="de un comunicado"
+                    label={emailDraftMeta?.label}
+                    timestamp={emailDraftMeta?.timestamp}
+                    onRestore={restoreEmailDraft}
+                    onDiscard={discardEmailDraft}
+                />
+            )}
+
+            {isEmailDraftRestored && (
+                <DraftBanner
+                    status="restored"
+                    variant="inline"
+                    onDiscard={discardEmailDraft}
+                />
+            )}
 
             <form onSubmit={handleSendEmail} className="space-y-6">
                 {/* Tipo de comunicación */}

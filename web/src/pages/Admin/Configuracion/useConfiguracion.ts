@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import api from '../../../api/axios_config';
 import { useConfirm } from '../../../api/ConfirmContext';
+import { fetchAcademicPeriods } from '../../../core/periods';
+import { invalidateCatalog } from '../../../core/catalogs';
 
 export interface LineaInvestigacion {
     idLinea?: number;
@@ -104,15 +106,6 @@ export const useConfiguracion = () => {
         descripcion: ''
     });
 
-    const [isPeriodoModalOpen, setIsPeriodoModalOpen] = useState(false);
-    const [editingPeriodo, setEditingPeriodo] = useState<PeriodoAcademico | null>(null);
-    const [periodoForm, setPeriodoForm] = useState({
-        idPeriodo: '',
-        detalle: '',
-        fechaInicial: '',
-        fechaFinal: ''
-    });
-
     const [isProductoModalOpen, setIsProductoModalOpen] = useState(false);
     const [editingProducto, setEditingProducto] = useState<TipoProducto | null>(null);
     const [productoForm, setProductoForm] = useState({
@@ -174,15 +167,14 @@ export const useConfiguracion = () => {
                 }));
                 setLineas(mappedData);
             } else if (activeTab === 'periodos') {
-                const res = await api.get('/catalogs/periodos');
-                const rawData = res.data || [];
-                const mappedData = rawData.map((p: any) => ({
-                    idPeriodo: p.id_periodo || '',
+                const rawData = await fetchAcademicPeriods({ forceRefresh: true });
+                const mappedData: PeriodoAcademico[] = rawData.map(p => ({
+                    idPeriodo: p.id_periodo,
                     detalle: p.detalle,
-                    fechaInicial: p.fecha_inicial,
-                    fechaFinal: p.fecha_final,
+                    fechaInicial: p.fecha_inicial ?? undefined,
+                    fechaFinal: p.fecha_final ?? undefined,
                     activo: p.activo,
-                    cerrado: p.cerrado
+                    cerrado: p.cerrado,
                 }));
                 setPeriodos(mappedData);
             } else if (activeTab === 'productos') {
@@ -295,6 +287,8 @@ export const useConfiguracion = () => {
             } else {
                 await api.post('/catalogs/lineas-investigacion', payload);
             }
+            invalidateCatalog('lineas');
+            invalidateCatalog('lineas-investigacion');
             setIsLineaModalOpen(false);
             fetchData();
         } catch (error: any) {
@@ -312,67 +306,8 @@ export const useConfiguracion = () => {
         })) return;
         try {
             await api.delete(`/catalogs/lineas-investigacion/${item.uuid}`);
-            fetchData();
-        } catch (error: any) {
-            alert('Error al cambiar estado: ' + error.message);
-        }
-    };
-
-    // Periodo Académico actions
-    const handleOpenPeriodoModal = (item: PeriodoAcademico | null = null) => {
-        if (item) {
-            setEditingPeriodo(item);
-            setPeriodoForm({
-                idPeriodo: item.idPeriodo,
-                detalle: item.detalle || '',
-                fechaInicial: item.fechaInicial ? item.fechaInicial.split('T')[0] : '',
-                fechaFinal: item.fechaFinal ? item.fechaFinal.split('T')[0] : ''
-            });
-        } else {
-            setEditingPeriodo(null);
-            setPeriodoForm({
-                idPeriodo: '',
-                detalle: '',
-                fechaInicial: '',
-                fechaFinal: ''
-            });
-        }
-        setIsPeriodoModalOpen(true);
-    };
-
-    const handleSavePeriodo = async (e: React.FormEvent) => {
-        e.preventDefault();
-        try {
-            const payload = {
-                id_periodo: periodoForm.idPeriodo,
-                detalle: periodoForm.detalle,
-                fecha_inicial: periodoForm.fechaInicial || null,
-                fecha_final: periodoForm.fechaFinal || null,
-                activo: editingPeriodo ? editingPeriodo.activo : true,
-                cerrado: editingPeriodo ? editingPeriodo.cerrado : false
-            };
-            if (editingPeriodo) {
-                await api.put(`/catalogs/periodos/${editingPeriodo.idPeriodo}`, payload);
-            } else {
-                await api.post('/catalogs/periodos', payload);
-            }
-            setIsPeriodoModalOpen(false);
-            fetchData();
-        } catch (error: any) {
-            alert('Error al guardar período: ' + (error.response?.data?.message || error.message));
-        }
-    };
-
-    const handleTogglePeriodo = async (item: PeriodoAcademico) => {
-        if (!await confirm({
-            title: "Cambiar Estado de Período",
-            message: `¿Está seguro de cambiar el estado de activación del período "${item.idPeriodo}"?`,
-            confirmText: "Cambiar",
-            cancelText: "Cancelar",
-            variant: "warning"
-        })) return;
-        try {
-            await api.delete(`/catalogs/periodos/${item.idPeriodo}`);
+            invalidateCatalog('lineas');
+            invalidateCatalog('lineas-investigacion');
             fetchData();
         } catch (error: any) {
             alert('Error al cambiar estado: ' + error.message);
@@ -416,6 +351,7 @@ export const useConfiguracion = () => {
             } else {
                 await api.post('/catalogs/tipo-producto', payload);
             }
+            invalidateCatalog('tipos-producto');
             setIsProductoModalOpen(false);
             fetchData();
         } catch (error: any) {
@@ -433,6 +369,7 @@ export const useConfiguracion = () => {
         })) return;
         try {
             await api.delete(`/catalogs/tipo-producto/${item.uuid}`);
+            invalidateCatalog('tipos-producto');
             fetchData();
         } catch (error: any) {
             alert('Error al cambiar estado: ' + error.message);
@@ -470,6 +407,7 @@ export const useConfiguracion = () => {
             } else {
                 await api.post('/catalogs/dominios', payload);
             }
+            invalidateCatalog('dominios');
             setIsDominioModalOpen(false);
             fetchData();
         } catch (error: any) {
@@ -487,6 +425,7 @@ export const useConfiguracion = () => {
         })) return;
         try {
             await api.delete(`/catalogs/dominios/${item.uuid}`);
+            invalidateCatalog('dominios');
             fetchData();
         } catch (error: any) {
             alert('Error al cambiar estado: ' + error.message);
@@ -719,16 +658,6 @@ export const useConfiguracion = () => {
         handleOpenLineaModal,
         handleSaveLinea,
         handleToggleLinea,
-
-        // Periodo states & actions
-        isPeriodoModalOpen,
-        setIsPeriodoModalOpen,
-        editingPeriodo,
-        periodoForm,
-        setPeriodoForm,
-        handleOpenPeriodoModal,
-        handleSavePeriodo,
-        handleTogglePeriodo,
 
         // Producto states & actions
         isProductoModalOpen,

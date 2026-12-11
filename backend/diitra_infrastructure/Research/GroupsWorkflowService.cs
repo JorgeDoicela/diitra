@@ -10,7 +10,9 @@ using diitra_application.Research;
 using diitra_application.Research.Dtos;
 using diitra_application.Research.Groups.Commands.CreateGroup;
 using diitra_application.Security;
+using diitra_application.Common.Academic;
 using diitra_application.Common.Notifications;
+using diitra_infrastructure.Common.Academic;
 using diitra_infrastructure.data.models;
 
 namespace diitra_infrastructure.Research
@@ -23,6 +25,8 @@ namespace diitra_infrastructure.Research
         private readonly IServiceScopeFactory _scopeFactory;
         private readonly ILogger<GroupsWorkflowService> _logger;
         private readonly IMediator _mediator;
+        private readonly IAcademicPeriodService _academicPeriodService;
+        private readonly ISigafiAcademicService _sigafiAcademicService;
 
         public GroupsWorkflowService(
             DiitraContext context,
@@ -30,7 +34,9 @@ namespace diitra_infrastructure.Research
             IAuthService authService,
             IServiceScopeFactory scopeFactory,
             ILogger<GroupsWorkflowService> logger,
-            IMediator mediator)
+            IMediator mediator,
+            IAcademicPeriodService? academicPeriodService = null,
+            ISigafiAcademicService? sigafiAcademicService = null)
         {
             _context = context;
             _auditService = auditService;
@@ -38,6 +44,8 @@ namespace diitra_infrastructure.Research
             _scopeFactory = scopeFactory;
             _logger = logger;
             _mediator = mediator;
+            _academicPeriodService = academicPeriodService ?? new AcademicPeriodService(context);
+            _sigafiAcademicService = sigafiAcademicService ?? new SigafiAcademicService(context, _academicPeriodService);
         }
 
         private void DispatchNotificationsInBackground(Func<IServiceProvider, Task> work)
@@ -137,14 +145,7 @@ namespace diitra_infrastructure.Research
             currentGroupWithCarreras?.IdCarreras.Clear();
             var uniqueCarreraIds = new HashSet<int>(dto.CarrerasIds);
 
-            var today = DateOnly.FromDateTime(DateTime.UtcNow);
-            var currentPeriod = await _context.Periodos
-                .Where(p => p.EsInstituto == 1)
-                .OrderByDescending(p => p.Periodoactivoinstituto == 1)
-                .ThenByDescending(p => p.Activo == true)
-                .ThenByDescending(p => p.FechaInicial <= today && p.FechaFinal >= today)
-                .ThenByDescending(p => p.FechaInicial)
-                .FirstOrDefaultAsync();
+            var currentPeriod = await _academicPeriodService.GetActivePeriodAsync();
 
             if (currentPeriod != null)
             {
@@ -174,10 +175,8 @@ namespace diitra_infrastructure.Research
 
                 if (teacherCedulas.Any())
                 {
-                    var profCareers = await _context.ProfesoresCarrerasPeriodos
-                        .Where(pc => teacherCedulas.Contains(pc.IdProfesor.Trim()) && pc.IdPeriodo == currentPeriod.IdPeriodo && pc.EsActivo == 1 && pc.IdCarrera != null)
-                        .Select(pc => pc.IdCarrera!.Value)
-                        .ToListAsync();
+                    var profCareers = (await _sigafiAcademicService.GetTeacherCareersAsync(
+                        teacherCedulas, currentPeriod.IdPeriodo)).Select(c => c.IdCarrera).ToList();
                     foreach (var idCarrera in profCareers)
                     {
                         uniqueCarreraIds.Add(idCarrera);
@@ -354,21 +353,12 @@ namespace diitra_infrastructure.Research
 
             if (!string.IsNullOrEmpty(memberDto.Cedula))
             {
-                var today = DateOnly.FromDateTime(DateTime.UtcNow);
-                var currentPeriod = await _context.Periodos
-                    .Where(p => p.EsInstituto == 1)
-                    .OrderByDescending(p => p.Periodoactivoinstituto == 1)
-                    .ThenByDescending(p => p.Activo == true)
-                    .ThenByDescending(p => p.FechaInicial <= today && p.FechaFinal >= today)
-                    .ThenByDescending(p => p.FechaInicial)
-                    .FirstOrDefaultAsync();
+                var currentPeriod = await _academicPeriodService.GetActivePeriodAsync();
 
                 if (currentPeriod != null)
                 {
-                    var profCareers = await _context.ProfesoresCarrerasPeriodos
-                        .Where(pc => pc.IdProfesor.Trim() == memberDto.Cedula.Trim() && pc.IdPeriodo == currentPeriod.IdPeriodo && pc.EsActivo == 1 && pc.IdCarrera != null)
-                        .Select(pc => pc.IdCarrera!.Value)
-                        .ToListAsync();
+                    var profCareers = (await _sigafiAcademicService.GetTeacherCareersAsync(
+                        new[] { memberDto.Cedula }, currentPeriod.IdPeriodo)).Select(c => c.IdCarrera).ToList();
 
                     var studentCareers = new List<int>();
                     var matriculas = await _context.Matriculas
@@ -455,14 +445,7 @@ namespace diitra_infrastructure.Research
             if (group != null)
             {
                 group.IdCarreras.Clear();
-                var today = DateOnly.FromDateTime(DateTime.UtcNow);
-                var currentPeriod = await _context.Periodos
-                    .Where(p => p.EsInstituto == 1)
-                    .OrderByDescending(p => p.Periodoactivoinstituto == 1)
-                    .ThenByDescending(p => p.Activo == true)
-                    .ThenByDescending(p => p.FechaInicial <= today && p.FechaFinal >= today)
-                    .ThenByDescending(p => p.FechaInicial)
-                    .FirstOrDefaultAsync();
+                var currentPeriod = await _academicPeriodService.GetActivePeriodAsync();
 
                 var teacherCedulas = new List<string>();
                 if (group.IdCoordinadorNavigation != null && !string.IsNullOrEmpty(group.IdCoordinadorNavigation.IdSigafi))
@@ -489,10 +472,8 @@ namespace diitra_infrastructure.Research
                 var uniqueCarreraIds = new HashSet<int>();
                 if (currentPeriod != null && teacherCedulas.Any())
                 {
-                    var profCareers = await _context.ProfesoresCarrerasPeriodos
-                        .Where(pc => teacherCedulas.Contains(pc.IdProfesor.Trim()) && pc.IdPeriodo == currentPeriod.IdPeriodo && pc.EsActivo == 1 && pc.IdCarrera != null)
-                        .Select(pc => pc.IdCarrera!.Value)
-                        .ToListAsync();
+                    var profCareers = (await _sigafiAcademicService.GetTeacherCareersAsync(
+                        teacherCedulas, currentPeriod.IdPeriodo)).Select(c => c.IdCarrera).ToList();
                     foreach (var idCarrera in profCareers)
                     {
                         uniqueCarreraIds.Add(idCarrera);

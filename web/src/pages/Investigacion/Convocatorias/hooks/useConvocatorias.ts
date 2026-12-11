@@ -1,8 +1,12 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import api from '../../../../api/axios_config';
 import { useNotifications } from '../../../../api/NotificationsContext';
 import { useConfirm } from '../../../../api/ConfirmContext';
+import { useFormDraft, useExternalDraft } from '../../../../core/drafts';
+import { fetchAcademicPeriods } from '../../../../core/periods';
+import { invalidateCatalog } from '../../../../core/catalogs';
+import { toISODate, parseLocalDate } from '../../../../utils/dateFormat';
 import type { Convocatoria, Periodo, Catalogo } from '../types';
 
 // Constants
@@ -37,19 +41,7 @@ export const getConvocatoriaSaveErrorMessage = (error: unknown, fallback = 'Erro
     return fallback;
 };
 
-export const parseLocalDate = (dateStr: string) => {
-    if (!dateStr) return null;
-    const onlyDate = dateStr.split('T')[0];
-    const parts = onlyDate.split('-');
-    if (parts.length === 3) {
-        const [year, month, day] = parts.map(Number);
-        if (!isNaN(year) && !isNaN(month) && !isNaN(day)) {
-            return new Date(year, month - 1, day);
-        }
-    }
-    const d = new Date(dateStr);
-    return isNaN(d.getTime()) ? null : d;
-};
+export { parseLocalDate };
 
 export const getProximasACerrar = (items: Convocatoria[]) => {
     const hoy = new Date();
@@ -119,16 +111,6 @@ export const useConvocatorias = () => {
     const [publishDrawerTarget, setPublishDrawerTarget] = useState<Convocatoria | null>(null);
     const [isPublishDrawerOpen, setIsPublishDrawerOpen] = useState(false);
 
-    // Draft management states
-    const [isDraftRestored, setIsDraftRestored] = useState(false);
-    const isInitializedRef = useRef(false);
-    const [pendingDraft, setPendingDraft] = useState<{
-        type: 'new' | 'edit';
-        uuid?: string;
-        groupName: string;
-        timestamp: number;
-    } | null>(null);
-
     const [formData, setFormData] = useState({
         codigo_convocatoria: '',
         titulo: '',
@@ -137,6 +119,84 @@ export const useConvocatorias = () => {
         id_tipo_convocatoria: undefined as number | undefined,
         fecha_apertura: '',
         fecha_cierre: ''
+    });
+
+    const emptyFormBaseline = useMemo(
+        () => ({
+            codigo_convocatoria: '',
+            titulo: '',
+            id_periodo: '',
+            anio: new Date().getFullYear().toString(),
+            id_tipo_convocatoria: undefined as number | undefined,
+            fecha_apertura: '',
+            fecha_cierre: '',
+        }),
+        []
+    );
+
+    const editingBaseline = useMemo(() => {
+        if (!isEditing || !selectedUuid) return emptyFormBaseline;
+        const orig = convocatorias.find(c => c.uuid === selectedUuid);
+        if (!orig) return emptyFormBaseline;
+        return {
+            codigo_convocatoria: orig.codigo_convocatoria || '',
+            titulo: orig.titulo || '',
+            id_periodo: orig.id_periodo || '',
+            anio: orig.anio || new Date().getFullYear().toString(),
+            id_tipo_convocatoria: orig.id_tipo_convocatoria,
+            fecha_apertura: orig.fecha_apertura || '',
+            fecha_cierre: orig.fecha_cierre || '',
+        };
+    }, [isEditing, selectedUuid, convocatorias, emptyFormBaseline]);
+
+    const {
+        latestDraft: rawConvDraft,
+        discardDraft: discardExternalConvDraft,
+    } = useExternalDraft('convocatoria:');
+
+    const pendingDraft = useMemo(
+        () =>
+            rawConvDraft
+                ? {
+                      type: (rawConvDraft.actionType === 'edit' ? 'edit' : 'new') as 'new' | 'edit',
+                      uuid: rawConvDraft.entityId,
+                      groupName: rawConvDraft.label,
+                      timestamp: rawConvDraft.timestamp,
+                  }
+                : null,
+        [rawConvDraft]
+    );
+
+    const handleRestoreConvDraft = useCallback((restored: typeof formData) => {
+        setFormData({
+            codigo_convocatoria: restored.codigo_convocatoria || '',
+            titulo: restored.titulo || '',
+            id_periodo: restored.id_periodo || '',
+            anio:
+                typeof restored.anio === 'number' || typeof restored.anio === 'string'
+                    ? String(restored.anio)
+                    : new Date().getFullYear().toString(),
+            id_tipo_convocatoria: restored.id_tipo_convocatoria,
+            fecha_apertura: restored.fecha_apertura || '',
+            fecha_cierre: restored.fecha_cierre || '',
+        });
+    }, []);
+
+    const {
+        isRestored: isDraftRestored,
+        clear: clearDraft,
+        discard: discardActiveDraft,
+    } = useFormDraft({
+        draftId: isEditing && selectedUuid ? `convocatoria:edit:${selectedUuid}` : 'convocatoria:new',
+        data: formData,
+        baseline: editingBaseline,
+        enabled: showModal,
+        mode: 'auto',
+        actionType: isEditing ? 'edit' : 'new',
+        entityId: isEditing ? selectedUuid || undefined : undefined,
+        getLabel: d => d.titulo.trim() || (isEditing ? 'Convocatoria sin título' : 'Nueva Convocatoria'),
+        onRestore: handleRestoreConvDraft,
+        onReset: () => setFormData(editingBaseline),
     });
 
     const fetchConvocatorias = async () => {
@@ -175,82 +235,26 @@ export const useConvocatorias = () => {
 
     const fetchCatalogos = async () => {
         try {
-            const [pRes, tRes] = await Promise.all([
-                api.get('/Convocatorias/periodos'),
+            const [pList, tRes] = await Promise.all([
+                fetchAcademicPeriods(),
                 api.get('/Convocatorias/catalogos/tipos')
             ]);
-            setPeriodos(pRes.data);
+            setPeriodos(pList);
             setTiposConv(tRes.data);
 
-            if (pRes.data.length > 0 && !formData.id_periodo) {
-                setFormData(prev => ({ ...prev, id_periodo: pRes.data[0].id_periodo }));
+            if (pList.length > 0 && !formData.id_periodo) {
+                setFormData(prev => ({ ...prev, id_periodo: pList[0].id_periodo }));
             }
         } catch (error) {
             console.error('Error fetching catalogos:', error);
         }
     };
 
-    // Load draft metadata on mount
+    // Load convocatorias and catalogos on mount
     useEffect(() => {
         fetchConvocatorias();
         fetchCatalogos();
-
-        const metaStr = localStorage.getItem('convocatoria_draft_metadata');
-        if (metaStr) {
-            try {
-                setPendingDraft(JSON.parse(metaStr));
-            } catch (e) {
-                console.error("Error reading draft metadata", e);
-            }
-        }
     }, []);
-
-    // Reset init reference when modal closes
-    useEffect(() => {
-        if (!showModal) {
-            isInitializedRef.current = false;
-            setIsDraftRestored(false);
-        }
-    }, [showModal]);
-
-    // Auto-save draft on state changes
-    useEffect(() => {
-        if (!showModal || !isInitializedRef.current) return;
-
-        const draftData = { formData };
-
-        if (isEditing && selectedUuid) {
-            const draftKey = `edit_convocatoria_form_draft_${selectedUuid}`;
-            localStorage.setItem(draftKey, JSON.stringify(draftData));
-
-            const meta = {
-                type: 'edit',
-                uuid: selectedUuid,
-                groupName: formData.titulo || 'Convocatoria sin título',
-                timestamp: Date.now()
-            };
-            localStorage.setItem('convocatoria_draft_metadata', JSON.stringify(meta));
-        } else {
-            localStorage.setItem('new_convocatoria_form_draft', JSON.stringify(draftData));
-
-            const meta = {
-                type: 'new',
-                groupName: formData.titulo || 'Nueva Convocatoria',
-                timestamp: Date.now()
-            };
-            localStorage.setItem('convocatoria_draft_metadata', JSON.stringify(meta));
-        }
-    }, [formData, showModal, isEditing, selectedUuid]);
-
-    const clearDraft = () => {
-        localStorage.removeItem('new_convocatoria_form_draft');
-        localStorage.removeItem('convocatoria_draft_metadata');
-        if (selectedUuid) {
-            localStorage.removeItem(`edit_convocatoria_form_draft_${selectedUuid}`);
-        }
-        setPendingDraft(null);
-        setIsDraftRestored(false);
-    };
 
     const handleRestoreDraft = () => {
         if (!pendingDraft) return;
@@ -258,89 +262,27 @@ export const useConvocatorias = () => {
         if (pendingDraft.type === 'new') {
             setIsEditing(false);
             setSelectedUuid(null);
-            const draftKey = 'new_convocatoria_form_draft';
-            const draft = localStorage.getItem(draftKey);
-            if (draft) {
-                try {
-                    const parsed = JSON.parse(draft);
-                    if (parsed && typeof parsed === 'object' && parsed.formData && typeof parsed.formData === 'object') {
-                        const validated = {
-                            codigo_convocatoria: parsed.formData.codigo_convocatoria || '',
-                            titulo: parsed.formData.titulo || '',
-                            id_periodo: parsed.formData.id_periodo || '',
-                            anio: (typeof parsed.formData.anio === 'number' || typeof parsed.formData.anio === 'string') ? parsed.formData.anio : new Date().getFullYear().toString(),
-                            descripcion: parsed.formData.descripcion || '',
-                            url_bases: parsed.formData.url_bases || '',
-                            requisitos_minimos: parsed.formData.requisitos_minimos || '',
-                            id_tipo_convocatoria: parsed.formData.id_tipo_convocatoria,
-                            fecha_apertura: parsed.formData.fecha_apertura || '',
-                            fecha_cierre: parsed.formData.fecha_cierre || ''
-                        };
-                        setFormData(validated);
-                        setIsDraftRestored(true);
-                    } else {
-                        throw new Error("Estructura de borrador de nueva convocatoria inválida");
-                    }
-                } catch (e) {
-                    console.warn("Borrador corrupto o desactualizado detectado. Limpiando almacenamiento...", e);
-                    localStorage.removeItem(draftKey);
-                    localStorage.removeItem('convocatoria_draft_metadata');
-                    setIsDraftRestored(false);
-                }
-            }
-            isInitializedRef.current = true;
+            setFormData(emptyFormBaseline);
             setShowModal(true);
         } else if (pendingDraft.type === 'edit' && pendingDraft.uuid) {
             const item = convocatorias.find(c => c.uuid === pendingDraft.uuid);
             if (item && !canEditConvocatoria(item.estado)) {
                 addToast('Edición no permitida', 'No se puede editar una convocatoria cerrada.', 'error');
-                clearDraft();
+                discardExternalConvDraft();
                 return;
             }
             if (item) {
                 setIsEditing(true);
                 setSelectedUuid(item.uuid);
-                const draftKey = `edit_convocatoria_form_draft_${item.uuid}`;
-                const draft = localStorage.getItem(draftKey);
-                if (draft) {
-                    try {
-                        const parsed = JSON.parse(draft);
-                        if (parsed && typeof parsed === 'object' && parsed.formData && typeof parsed.formData === 'object') {
-                            const validated = {
-                                codigo_convocatoria: parsed.formData.codigo_convocatoria || '',
-                                titulo: parsed.formData.titulo || '',
-                                id_periodo: parsed.formData.id_periodo || '',
-                                anio: (typeof parsed.formData.anio === 'number' || typeof parsed.formData.anio === 'string') ? parsed.formData.anio : new Date().getFullYear().toString(),
-                                descripcion: parsed.formData.descripcion || '',
-                                url_bases: parsed.formData.url_bases || '',
-                                requisitos_minimos: parsed.formData.requisitos_minimos || '',
-                                id_tipo_convocatoria: parsed.formData.id_tipo_convocatoria,
-                                fecha_apertura: parsed.formData.fecha_apertura || '',
-                                fecha_cierre: parsed.formData.fecha_cierre || ''
-                            };
-                            setFormData(validated);
-                            setIsDraftRestored(true);
-                        } else {
-                            throw new Error("Estructura de borrador de edición de convocatoria inválida");
-                        }
-                    } catch (e) {
-                        console.warn("Borrador corrupto o desactualizado detectado. Limpiando almacenamiento...", e);
-                        localStorage.removeItem(draftKey);
-                        localStorage.removeItem('convocatoria_draft_metadata');
-                        setIsDraftRestored(false);
-                    }
-                } else {
-                    setFormData({
-                        codigo_convocatoria: item.codigo_convocatoria,
-                        titulo: item.titulo,
-                        id_periodo: item.id_periodo,
-                        anio: item.anio,
-                        id_tipo_convocatoria: item.id_tipo_convocatoria,
-                        fecha_apertura: item.fecha_apertura,
-                        fecha_cierre: item.fecha_cierre
-                    });
-                }
-                isInitializedRef.current = true;
+                setFormData({
+                    codigo_convocatoria: item.codigo_convocatoria,
+                    titulo: item.titulo,
+                    id_periodo: item.id_periodo,
+                    anio: item.anio,
+                    id_tipo_convocatoria: item.id_tipo_convocatoria,
+                    fecha_apertura: item.fecha_apertura,
+                    fecha_cierre: item.fecha_cierre,
+                });
                 setShowModal(true);
             } else {
                 addToast('Error', 'No se pudo encontrar el registro original de la convocatoria.', 'error');
@@ -349,45 +291,15 @@ export const useConvocatorias = () => {
     };
 
     const handleDiscardDraft = () => {
-        localStorage.removeItem('convocatoria_draft_metadata');
-        localStorage.removeItem('new_convocatoria_form_draft');
-        if (pendingDraft?.type === 'edit' && pendingDraft.uuid) {
-            localStorage.removeItem(`edit_convocatoria_form_draft_${pendingDraft.uuid}`);
+        if (showModal) {
+            discardActiveDraft();
+        } else {
+            discardExternalConvDraft();
         }
-        setPendingDraft(null);
-        setIsDraftRestored(false);
     };
 
     const handleNewConvocatoria = () => {
         resetForm();
-        const draftKey = 'new_convocatoria_form_draft';
-        const draft = localStorage.getItem(draftKey);
-        if (draft) {
-            try {
-                const parsed = JSON.parse(draft);
-                if (parsed && typeof parsed === 'object' && parsed.formData && typeof parsed.formData === 'object') {
-                    const validated = {
-                        codigo_convocatoria: parsed.formData.codigo_convocatoria || '',
-                        titulo: parsed.formData.titulo || '',
-                        id_periodo: parsed.formData.id_periodo || '',
-                        anio: (typeof parsed.formData.anio === 'number' || typeof parsed.formData.anio === 'string') ? parsed.formData.anio : new Date().getFullYear().toString(),
-                        id_tipo_convocatoria: parsed.formData.id_tipo_convocatoria,
-                        fecha_apertura: parsed.formData.fecha_apertura || '',
-                        fecha_cierre: parsed.formData.fecha_cierre || ''
-                    };
-                    setFormData(validated);
-                    setIsDraftRestored(true);
-                } else {
-                    throw new Error("Estructura de borrador de nueva convocatoria inválida");
-                }
-            } catch (e) {
-                console.warn("Borrador corrupto o desactualizado detectado. Limpiando almacenamiento...", e);
-                localStorage.removeItem(draftKey);
-                localStorage.removeItem('convocatoria_draft_metadata');
-                setIsDraftRestored(false);
-            }
-        }
-        isInitializedRef.current = true;
         setShowModal(true);
     };
 
@@ -481,16 +393,6 @@ export const useConvocatorias = () => {
                 return;
             }
 
-            const toISODate = (val?: string) => {
-                if (!val) return '';
-                const clean = val.trim();
-                if (clean.includes('/')) {
-                    const [d, m, y] = clean.split('/');
-                    if (d && m && y) return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
-                }
-                return clean;
-            };
-
             const aperturaStr = toISODate(formData.fecha_apertura);
             const cierreStr = toISODate(formData.fecha_cierre);
 
@@ -515,12 +417,14 @@ export const useConvocatorias = () => {
             };
             if (isEditing && selectedUuid) {
                 await api.put(`/Convocatorias/${selectedUuid}`, payload);
+                invalidateCatalog('convocatorias');
                 clearDraft();
                 setShowModal(false);
                 fetchConvocatorias();
                 resetForm();
             } else {
                 const res = await api.post('/Convocatorias', payload);
+                invalidateCatalog('convocatorias');
                 clearDraft();
                 setShowModal(false);
                 resetForm();
@@ -552,46 +456,15 @@ export const useConvocatorias = () => {
         }
         setIsEditing(true);
         setSelectedUuid(conv.uuid);
-
-        const draftKey = `edit_convocatoria_form_draft_${conv.uuid}`;
-        const draft = localStorage.getItem(draftKey);
-        if (draft) {
-            try {
-                const parsed = JSON.parse(draft);
-                if (parsed && typeof parsed === 'object' && parsed.formData && typeof parsed.formData === 'object') {
-                    const validated = {
-                        codigo_convocatoria: parsed.formData.codigo_convocatoria || '',
-                        titulo: parsed.formData.titulo || '',
-                        id_periodo: parsed.formData.id_periodo || '',
-                        anio: (typeof parsed.formData.anio === 'number' || typeof parsed.formData.anio === 'string') ? parsed.formData.anio : new Date().getFullYear().toString(),
-                        id_tipo_convocatoria: parsed.formData.id_tipo_convocatoria,
-                        fecha_apertura: parsed.formData.fecha_apertura || '',
-                        fecha_cierre: parsed.formData.fecha_cierre || ''
-                    };
-                    setFormData(validated);
-                    setIsDraftRestored(true);
-                } else {
-                    throw new Error("Estructura de borrador de edición de convocatoria inválida");
-                }
-            } catch (e) {
-                console.warn("Borrador corrupto o desactualizado detectado. Limpiando almacenamiento...", e);
-                localStorage.removeItem(draftKey);
-                localStorage.removeItem('convocatoria_draft_metadata');
-                setIsDraftRestored(false);
-            }
-        } else {
-            setFormData({
-                codigo_convocatoria: conv.codigo_convocatoria,
-                titulo: conv.titulo,
-                id_periodo: conv.id_periodo,
-                anio: conv.anio,
-                id_tipo_convocatoria: conv.id_tipo_convocatoria,
-                fecha_apertura: conv.fecha_apertura,
-                fecha_cierre: conv.fecha_cierre
-            });
-            setIsDraftRestored(false);
-        }
-        isInitializedRef.current = true;
+        setFormData({
+            codigo_convocatoria: conv.codigo_convocatoria,
+            titulo: conv.titulo,
+            id_periodo: conv.id_periodo,
+            anio: conv.anio,
+            id_tipo_convocatoria: conv.id_tipo_convocatoria,
+            fecha_apertura: conv.fecha_apertura,
+            fecha_cierre: conv.fecha_cierre,
+        });
         setShowModal(true);
     };
 
@@ -650,6 +523,7 @@ export const useConvocatorias = () => {
 
         try {
             await api.patch(`/Convocatorias/${uuid}/status?status=${newStatus}`);
+            invalidateCatalog('convocatorias');
             if (newStatus === 'Abierta') {
                 addToast('Publicación Exitosa', 'Convocatoria publicada exitosamente. Se ha notificado a los docentes en segundo plano.', 'success');
             } else {
@@ -694,6 +568,7 @@ export const useConvocatorias = () => {
     };
 
     const handlePublishSuccess = () => {
+        invalidateCatalog('convocatorias');
         addToast('Convocatoria Publicada', 'La convocatoria ha sido abierta y los comunicados se han despachado a los destinatarios seleccionados.', 'success');
         fetchConvocatorias();
     };
@@ -820,9 +695,7 @@ export const useConvocatorias = () => {
         formFieldErrors,
         setFormFieldErrors,
         isDraftRestored,
-        setIsDraftRestored,
         pendingDraft,
-        setPendingDraft,
         formData,
         setFormData,
         convocatoriasAbiertas,

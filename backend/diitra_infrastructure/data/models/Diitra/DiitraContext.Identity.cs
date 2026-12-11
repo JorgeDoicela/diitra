@@ -164,11 +164,6 @@ public partial class DiitraContext
             entity.Property(e => e.AceptoTerminosFirma).HasColumnName("aceptoTerminosFirma").HasColumnType("tinyint(1)").HasDefaultValue(false);
             entity.Property(e => e.FechaConsentimientoFirma).HasColumnName("fechaConsentimientoFirma");
             entity.Property(e => e.Configuracion).HasColumnName("configuracion").HasColumnType("json");
-            entity.Property(e => e.IcalToken).HasColumnName("ical_token").HasMaxLength(64);
-            entity.HasIndex(e => e.IcalToken).IsUnique();
-            entity.Property(e => e.IcalTokenActivo).HasColumnName("ical_token_activo").HasColumnType("tinyint(1)").HasDefaultValue(true);
-            entity.Property(e => e.IcalFechaGenerado).HasColumnName("ical_fecha_generado");
-            entity.Property(e => e.IcalFechaUltimoUso).HasColumnName("ical_fecha_ultimo_uso");
             entity.Property(e => e.FirmaImagenB64).HasColumnName("firma_imagen_b64").HasMaxLength(512);
             entity.Property(e => e.Iniciales).HasColumnName("iniciales").HasMaxLength(10);
             entity.Property(e => e.Cargo).HasColumnName("cargo").HasMaxLength(200);

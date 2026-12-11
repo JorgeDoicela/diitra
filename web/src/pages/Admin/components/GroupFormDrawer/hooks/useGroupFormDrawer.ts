@@ -3,13 +3,9 @@ import api from '../../../../../api/axios_config';
 import type { GroupFormData, GroupFormDrawerProps } from '../types';
 import { useGroupFormDraft } from './useGroupFormDraft';
 import { useGroupMembers } from './useGroupMembers';
+import { formatNombre } from '../../../../../utils/textFormat';
 
-export const formatNombre = (nombre: string | null | undefined) => {
-    if (!nombre) return '';
-    return nombre
-        .toLowerCase()
-        .replace(/(^\w|\s\w)/g, (m) => m.toUpperCase());
-};
+export { formatNombre };
 
 export function useGroupFormDrawer({
     isOpen,

@@ -1,5 +1,6 @@
 import React from 'react';
-import { Globe, X, AlertTriangle, FileText, Shield } from 'lucide-react';
+import { Globe, X, AlertTriangle, Shield } from 'lucide-react';
+import { DraftBanner } from '../../../../core/drafts';
 import type { ExternalForm } from '../../hooks/useUsersPage';
 
 interface ExternalEvaluatorModalProps {
@@ -9,8 +10,7 @@ interface ExternalEvaluatorModalProps {
     isExternalDraftRestored: boolean;
     externalForm: ExternalForm;
     setExternalForm: React.Dispatch<React.SetStateAction<ExternalForm>> | ((form: ExternalForm | ((prev: ExternalForm) => ExternalForm)) => void);
-    setIsExternalDraftRestored: (restored: boolean) => void;
-    setPendingExternalDraft: (draft: any) => void;
+    onDiscardExternalDraft: () => void;
     handleRegisterExternal: (e: React.FormEvent) => void;
 }
 
@@ -21,8 +21,7 @@ export const ExternalEvaluatorModal: React.FC<ExternalEvaluatorModalProps> = ({
     isExternalDraftRestored,
     externalForm,
     setExternalForm,
-    setIsExternalDraftRestored,
-    setPendingExternalDraft,
+    onDiscardExternalDraft,
     handleRegisterExternal
 }) => {
     if (!showExternalForm) return null;
@@ -50,36 +49,12 @@ export const ExternalEvaluatorModal: React.FC<ExternalEvaluatorModalProps> = ({
 
                 <form id="external-register-form" onSubmit={handleRegisterExternal} className="modal-body">
                     {isExternalDraftRestored && (
-                        <div className="col-span-2 border border-border-thin bg-surface-hover rounded-lg p-3 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 animate-fade-in mb-6">
-                            <div className="flex items-center gap-3">
-                                <FileText size={16} className="text-text-main shrink-0" />
-                                <p className="text-xs text-text-dim">
-                                    <span className="text-text-main font-semibold">Borrador restaurado:</span> Se han recuperado los datos del evaluador no guardados.
-                                </p>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setExternalForm({
-                                        cedula: '',
-                                        nombres: '',
-                                        apellidos: '',
-                                        email: '',
-                                        especialidad: '',
-                                        grado_academico: '',
-                                        institucion: '',
-                                        orcid_id: ''
-                                    });
-                                    localStorage.removeItem('new_external_form_draft');
-                                    localStorage.removeItem('external_draft_metadata');
-                                    setIsExternalDraftRestored(false);
-                                    setPendingExternalDraft(null);
-                                }}
-                                className="text-xs font-medium text-brand hover:underline cursor-pointer shrink-0"
-                            >
-                                Descartar borrador
-                            </button>
-                        </div>
+                        <DraftBanner
+                            status="restored"
+                            variant="inline"
+                            onDiscard={onDiscardExternalDraft}
+                            className="col-span-2 mb-6"
+                        />
                     )}
                     <div className="grid grid-cols-2 gap-6">
                         <div className="col-span-2 space-y-4">

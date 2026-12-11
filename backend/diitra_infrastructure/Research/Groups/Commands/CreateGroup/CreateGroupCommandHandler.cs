@@ -10,7 +10,9 @@ using MediatR;
 using diitra_application.Research.Dtos;
 using diitra_application.Research.Groups.Commands.CreateGroup;
 using diitra_application.Security;
+using diitra_application.Common.Academic;
 using diitra_application.Common.Notifications;
+using diitra_infrastructure.Common.Academic;
 using diitra_infrastructure.data.models;
 
 namespace diitra_infrastructure.Research.Groups.Commands.CreateGroup
@@ -22,19 +24,25 @@ namespace diitra_infrastructure.Research.Groups.Commands.CreateGroup
         private readonly IAuthService _authService;
         private readonly IServiceScopeFactory _scopeFactory;
         private readonly ILogger<CreateGroupCommandHandler> _logger;
+        private readonly IAcademicPeriodService _academicPeriodService;
+        private readonly ISigafiAcademicService _sigafiAcademicService;
 
         public CreateGroupCommandHandler(
             DiitraContext context,
             IAuditService auditService,
             IAuthService authService,
             IServiceScopeFactory scopeFactory,
-            ILogger<CreateGroupCommandHandler> logger)
+            ILogger<CreateGroupCommandHandler> logger,
+            IAcademicPeriodService? academicPeriodService = null,
+            ISigafiAcademicService? sigafiAcademicService = null)
         {
             _context = context;
             _auditService = auditService;
             _authService = authService;
             _scopeFactory = scopeFactory;
             _logger = logger;
+            _academicPeriodService = academicPeriodService ?? new AcademicPeriodService(context);
+            _sigafiAcademicService = sigafiAcademicService ?? new SigafiAcademicService(context, _academicPeriodService);
         }
 
         private void DispatchNotificationsInBackground(Func<IServiceProvider, Task> work)
@@ -97,14 +105,7 @@ namespace diitra_infrastructure.Research.Groups.Commands.CreateGroup
 
             var uniqueCarreraIds = new HashSet<int>(dto.CarrerasIds);
 
-            var today = DateOnly.FromDateTime(DateTime.UtcNow);
-            var currentPeriod = await _context.Periodos
-                .Where(p => p.EsInstituto == 1)
-                .OrderByDescending(p => p.Periodoactivoinstituto == 1)
-                .ThenByDescending(p => p.Activo == true)
-                .ThenByDescending(p => p.FechaInicial <= today && p.FechaFinal >= today)
-                .ThenByDescending(p => p.FechaInicial)
-                .FirstOrDefaultAsync(cancellationToken);
+            var currentPeriod = await _academicPeriodService.GetActivePeriodAsync(cancellationToken);
 
             if (currentPeriod != null)
             {
@@ -126,13 +127,11 @@ namespace diitra_infrastructure.Research.Groups.Commands.CreateGroup
 
                 if (teacherCedulas.Any())
                 {
-                    var profCareers = await _context.ProfesoresCarrerasPeriodos
-                        .Where(pc => teacherCedulas.Contains(pc.IdProfesor.Trim()) && pc.IdPeriodo == currentPeriod.IdPeriodo && pc.EsActivo == 1 && pc.IdCarrera != null)
-                        .Select(pc => pc.IdCarrera!.Value)
-                        .ToListAsync(cancellationToken);
-                    foreach (var idCarrera in profCareers)
+                    var profCareers = await _sigafiAcademicService.GetTeacherCareersAsync(
+                        teacherCedulas, currentPeriod.IdPeriodo, cancellationToken);
+                    foreach (var career in profCareers)
                     {
-                        uniqueCarreraIds.Add(idCarrera);
+                        uniqueCarreraIds.Add(career.IdCarrera);
                     }
 
                     var matriculas = await _context.Matriculas

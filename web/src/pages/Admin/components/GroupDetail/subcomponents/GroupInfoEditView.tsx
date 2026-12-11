@@ -7,26 +7,8 @@ import { formatNombre } from '../utils/groupInfoHelpers';
 import { MemberSearchSelector } from '../../../../../components/Common/MemberSearchSelector';
 import { CoordinatorSection } from '../../GroupFormDrawer/components/CoordinatorSection';
 import { GeistDatePicker } from '../../../../../components/Common/GeistDatePicker';
-
-const toDisplayDate = (val?: string) => {
-    if (!val) return '';
-    const clean = val.split('T')[0];
-    if (clean.includes('-')) {
-        const [y, m, d] = clean.split('-');
-        if (y && m && d) return `${d.padStart(2, '0')}/${m.padStart(2, '0')}/${y}`;
-    }
-    return clean;
-};
-
-const toISODate = (val?: string) => {
-    if (!val) return '';
-    const clean = val.trim();
-    if (clean.includes('/')) {
-        const [d, m, y] = clean.split('/');
-        if (d && m && y) return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
-    }
-    return clean;
-};
+import { DraftBanner } from '../../../../../core/drafts';
+import { toDisplayDate, toISODate } from '../../../../../utils/dateFormat';
 
 export interface Domain {
     id_dominio: number;
@@ -79,19 +61,11 @@ export const GroupInfoEditView: React.FC<GroupInfoEditViewProps> = ({
     return (
         <div className="space-y-6">
             {isDraftRestored && (
-                <div className="p-3.5 rounded-xl border border-amber-500/20 bg-amber-500/5 text-amber-500 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 animate-fade-up">
-                    <div className="flex items-center gap-2">
-                        <AlertTriangle size={14} className="text-amber-500 shrink-0" />
-                        <p className="text-xs font-semibold">Edición restaurada desde un borrador local no guardado.</p>
-                    </div>
-                    <button
-                        type="button"
-                        onClick={clearDraft}
-                        className="px-2 py-0.5 rounded text-[8px] font-black uppercase tracking-wider border border-amber-500/20 hover:bg-amber-500/10 text-amber-500 active:scale-95 transition-all cursor-pointer"
-                    >
-                        Descartar Borrador
-                    </button>
-                </div>
+                <DraftBanner
+                    status="restored"
+                    variant="inline"
+                    onDiscard={clearDraft}
+                />
             )}
             
             {/* Basic Settings */}

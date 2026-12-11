@@ -1,9 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
     Activity, BarChart3,
-    Megaphone,
     Fingerprint, FileText, Layers, ExternalLink,
-    HelpCircle, Folder, Lightbulb
+    HelpCircle
 } from 'lucide-react';
 import { DashboardHeader } from '../Components/DashboardHeader';
 import { useAuth } from '../../../api/AuthContext';
@@ -123,31 +122,6 @@ export const AdminDashboard: React.FC = () => {
                 title={`Panel de Control, ${firstName}`}
                 subtitle="Supervisión global del DIITRA · Investigación, Innovación y Cumplimiento CACES."
                 roleName="Director / Administrador"
-                actions={
-                    <>
-                        <Link
-                            to="/investigacion"
-                            className="btn-vercel-secondary flex-1 md:flex-none no-underline"
-                        >
-                            <Folder size={14} />
-                            <span>Investigación</span>
-                        </Link>
-                        <Link
-                            to="/innovacion"
-                            className="btn-vercel-secondary flex-1 md:flex-none no-underline"
-                        >
-                            <Lightbulb size={14} />
-                            <span>Innovación</span>
-                        </Link>
-                        <Link
-                            to="/convocatorias"
-                            className="btn-vercel-primary flex-1 md:flex-none no-underline"
-                        >
-                            <Megaphone size={16} />
-                            <span>Convocatorias</span>
-                        </Link>
-                    </>
-                }
             />
 
             {loading ? (

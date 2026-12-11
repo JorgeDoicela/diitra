@@ -1,9 +1,4 @@
-export const formatNombre = (nombre: string | null | undefined): string => {
-    if (!nombre) return '';
-    return nombre
-        .toLowerCase()
-        .replace(/(^\w|\s\w)/g, (m) => m.toUpperCase());
-};
+export { formatNombre } from '../../../../../utils/textFormat';
 
 export const formatWhatsappLink = (phone: string | null | undefined): string => {
     if (!phone) return '';

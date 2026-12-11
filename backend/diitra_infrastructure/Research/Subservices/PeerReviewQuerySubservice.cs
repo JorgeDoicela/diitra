@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
+using diitra_application.Common.Academic;
 using diitra_application.Research.Dtos;
+using diitra_infrastructure.Common.Academic;
 using diitra_infrastructure.data.models;
 
 namespace diitra_infrastructure.Research.Subservices
@@ -11,23 +13,22 @@ namespace diitra_infrastructure.Research.Subservices
     public class PeerReviewQuerySubservice : IPeerReviewQuerySubservice
     {
         private readonly DiitraContext _context;
+        private readonly IAcademicPeriodService _academicPeriodService;
+        private readonly ISigafiAcademicService _sigafiAcademicService;
 
-        public PeerReviewQuerySubservice(DiitraContext context)
+        public PeerReviewQuerySubservice(
+            DiitraContext context,
+            IAcademicPeriodService? academicPeriodService = null,
+            ISigafiAcademicService? sigafiAcademicService = null)
         {
             _context = context;
+            _academicPeriodService = academicPeriodService ?? new AcademicPeriodService(context);
+            _sigafiAcademicService = sigafiAcademicService ?? new SigafiAcademicService(context, _academicPeriodService);
         }
 
         public async Task<IEnumerable<ArbitrajeProyectoDto>> GetArbitrajesActivosAsync()
         {
-            var today = DateOnly.FromDateTime(DateTime.UtcNow);
-            var currentPeriod = await _context.Periodos
-                .Where(p => p.EsInstituto == 1)
-                .OrderByDescending(p => p.Periodoactivoinstituto == 1)
-                .ThenByDescending(p => p.Activo == true)
-                .ThenByDescending(p => p.FechaInicial <= today && p.FechaFinal >= today)
-                .ThenByDescending(p => p.FechaInicial)
-                .FirstOrDefaultAsync();
-            var periodId = currentPeriod?.IdPeriodo;
+            var periodId = await _academicPeriodService.GetActivePeriodIdAsync();
 
             var proyectosEnRevision = await _context.InvProyectos
                 .Include(p => p.IdConvocatoriaNavigation)
@@ -74,12 +75,12 @@ namespace diitra_infrastructure.Research.Subservices
                     if (user != null && user.TablaSigafi == "profesor" && !string.IsNullOrEmpty(user.IdSigafi) && !string.IsNullOrEmpty(periodId))
                     {
                         var teacherId = user.IdSigafi.Trim();
-                        var linkedCareers = await _context.ProfesoresCarrerasPeriodos
-                            .Include(pc => pc.IdCarreraNavigation)
-                            .Where(pc => pc.IdProfesor.Trim() == teacherId && pc.IdPeriodo == periodId && pc.EsActivo == 1 && pc.IdCarreraNavigation != null)
-                            .Select(pc => pc.IdCarreraNavigation!.Carrera1)
+                        var linkedCareers = (await _sigafiAcademicService.GetTeacherCareersAsync(
+                            new[] { teacherId }, periodId))
+                            .Select(c => c.NombreCarrera)
+                            .Where(n => !string.IsNullOrEmpty(n))
                             .Distinct()
-                            .ToListAsync();
+                            .ToList();
                         careerNom = linkedCareers.Any() ? string.Join(", ", linkedCareers) : "Docente";
                     }
 
@@ -154,15 +155,7 @@ namespace diitra_infrastructure.Research.Subservices
 
         public async Task<ArbitrajeProyectoDto?> GetArbitrajeByProjectAsync(string projectUuid)
         {
-            var today = DateOnly.FromDateTime(DateTime.UtcNow);
-            var currentPeriod = await _context.Periodos
-                .Where(p => p.EsInstituto == 1)
-                .OrderByDescending(p => p.Periodoactivoinstituto == 1)
-                .ThenByDescending(p => p.Activo == true)
-                .ThenByDescending(p => p.FechaInicial <= today && p.FechaFinal >= today)
-                .ThenByDescending(p => p.FechaInicial)
-                .FirstOrDefaultAsync();
-            var periodId = currentPeriod?.IdPeriodo;
+            var periodId = await _academicPeriodService.GetActivePeriodIdAsync();
 
             var proyecto = await _context.InvProyectos
                 .Include(p => p.IdConvocatoriaNavigation)
@@ -195,12 +188,12 @@ namespace diitra_infrastructure.Research.Subservices
                 if (user != null && user.TablaSigafi == "profesor" && !string.IsNullOrEmpty(user.IdSigafi) && !string.IsNullOrEmpty(periodId))
                 {
                     var teacherId = user.IdSigafi.Trim();
-                    var linkedCareers = await _context.ProfesoresCarrerasPeriodos
-                        .Include(pc => pc.IdCarreraNavigation)
-                        .Where(pc => pc.IdProfesor.Trim() == teacherId && pc.IdPeriodo == periodId && pc.EsActivo == 1 && pc.IdCarreraNavigation != null)
-                        .Select(pc => pc.IdCarreraNavigation!.Carrera1)
+                    var linkedCareers = (await _sigafiAcademicService.GetTeacherCareersAsync(
+                        new[] { teacherId }, periodId))
+                        .Select(c => c.NombreCarrera)
+                        .Where(n => !string.IsNullOrEmpty(n))
                         .Distinct()
-                        .ToListAsync();
+                        .ToList();
                     careerNom = linkedCareers.Any() ? string.Join(", ", linkedCareers) : "Docente";
                 }
 
@@ -231,15 +224,7 @@ namespace diitra_infrastructure.Research.Subservices
 
         public async Task<IEnumerable<PeerReviewDto>> GetProjectReviewsAsync(int projectId)
         {
-            var today = DateOnly.FromDateTime(DateTime.UtcNow);
-            var currentPeriod = await _context.Periodos
-                .Where(p => p.EsInstituto == 1)
-                .OrderByDescending(p => p.Periodoactivoinstituto == 1)
-                .ThenByDescending(p => p.Activo == true)
-                .ThenByDescending(p => p.FechaInicial <= today && p.FechaFinal >= today)
-                .ThenByDescending(p => p.FechaInicial)
-                .FirstOrDefaultAsync();
-            var periodId = currentPeriod?.IdPeriodo;
+            var periodId = await _academicPeriodService.GetActivePeriodIdAsync();
 
             var revisiones = await _context.Set<InvRevisionesPares>()
                 .Include(r => r.Proyecto)
@@ -258,12 +243,12 @@ namespace diitra_infrastructure.Research.Subservices
                 if (user != null && user.TablaSigafi == "profesor" && !string.IsNullOrEmpty(user.IdSigafi) && !string.IsNullOrEmpty(periodId))
                 {
                     var teacherId = user.IdSigafi.Trim();
-                    var linkedCareers = await _context.ProfesoresCarrerasPeriodos
-                        .Include(pc => pc.IdCarreraNavigation)
-                        .Where(pc => pc.IdProfesor.Trim() == teacherId && pc.IdPeriodo == periodId && pc.EsActivo == 1 && pc.IdCarreraNavigation != null)
-                        .Select(pc => pc.IdCarreraNavigation!.Carrera1)
+                    var linkedCareers = (await _sigafiAcademicService.GetTeacherCareersAsync(
+                        new[] { teacherId }, periodId))
+                        .Select(c => c.NombreCarrera)
+                        .Where(n => !string.IsNullOrEmpty(n))
                         .Distinct()
-                        .ToListAsync();
+                        .ToList();
                     careerNom = linkedCareers.Any() ? string.Join(", ", linkedCareers) : "Docente";
                 }
 

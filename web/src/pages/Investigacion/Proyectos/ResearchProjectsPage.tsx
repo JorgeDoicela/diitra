@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import api from '../../../api/axios_config';
 import { CreateProjectModal } from '../../../components/DIITRA/CreateProjectModal';
+import { useExternalDraft, DraftBanner } from '../../../core/drafts';
 import DocumentTray from '../../../components/DIITRA/DocumentTray';
 import { buildWorkspacePath } from '../../../core/documents/templateUrl';
 import { useWorkflowStates } from '../../../hooks/useWorkflowStates';
@@ -14,6 +15,7 @@ import { useNotifications } from '../../../api/NotificationsContext';
 import { useConfirm } from '../../../api/ConfirmContext';
 import { useProjectPreferences } from './hooks/useProjectPreferences';
 import { GeistSelect } from '../../../components/Common/GeistSelect';
+import { formatNombre } from '../../../utils/textFormat';
 
 export interface ProyectoResumen {
     uuid: string;
@@ -44,21 +46,13 @@ export interface ProyectoResumen {
     carrera?: string;
 }
 
-const formatNombre = (name?: string) => {
-    if (!name) return '';
-    return name
-        .toLowerCase()
-        .split(' ')
-        .filter(Boolean)
-        .map(w => ['de', 'la', 'del', 'los', 'las', 'y'].includes(w) ? w : w.charAt(0).toUpperCase() + w.slice(1))
-        .join(' ');
-};
-
 const ResearchProjectsPage = () => {
     const { states, getEstadoConfig } = useWorkflowStates();
     const { addToast } = useNotifications();
     const confirm = useConfirm();
     const [showWizard, setShowWizard] = useState(false);
+    const [restoreDraftOnOpen, setRestoreDraftOnOpen] = useState(false);
+    const { latestDraft: pendingDraft, discardDraft } = useExternalDraft('preproposal:new');
     
     const [proyectos, setProyectos] = useState<ProyectoResumen[]>([]);
     const [loading, setLoading] = useState(true);
@@ -306,6 +300,25 @@ const ResearchProjectsPage = () => {
                 </div>
             </PageHeader>
 
+            {pendingDraft && (
+                <DraftBanner
+                    status="detected"
+                    variant="page"
+                    contextText="de una postulación"
+                    label={pendingDraft.label}
+                    timestamp={pendingDraft.timestamp}
+                    onRestore={() => {
+                        setRestoreDraftOnOpen(true);
+                        setShowWizard(true);
+                    }}
+                    onDiscard={() => {
+                        discardDraft();
+                        setRestoreDraftOnOpen(false);
+                    }}
+                    className="mb-6"
+                />
+            )}
+
             {error && (
                 <div className="badge-vercel-error !rounded-xl !p-4 mb-6 w-full text-sm flex items-center gap-3">
                     <AlertCircle size={18} />
@@ -549,7 +562,15 @@ const ResearchProjectsPage = () => {
                 </div>
             </section>
 
-            {showWizard && <CreateProjectModal onClose={() => setShowWizard(false)} />}
+            {showWizard && (
+                <CreateProjectModal
+                    restoreDraftOnOpen={restoreDraftOnOpen}
+                    onClose={() => {
+                        setShowWizard(false);
+                        setRestoreDraftOnOpen(false);
+                    }}
+                />
+            )}
 
         </main>
     );

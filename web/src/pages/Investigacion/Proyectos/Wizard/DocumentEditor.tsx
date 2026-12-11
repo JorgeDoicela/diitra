@@ -82,7 +82,7 @@ const PROTOCOLO_STRING_FIELDS: ReadonlyArray<string> = [
 //   5. PERSISTENCIA: El documento se guardará automáticamente como snapshot JSON sin requerir
 //      crear tablas relacionales a menos que sea un dato crítico a consultar por SQL.
 
-import { fetchCatalogCached } from '../../../../api/catalogsCache';
+import { fetchCatalogCached } from '../../../../core/catalogs';
 
 // Conectar con el cache global de promesas de DIITRA para deduplicación total
 const getCachedOrFetch = (key: string, fetchFn: () => Promise<any>) => {

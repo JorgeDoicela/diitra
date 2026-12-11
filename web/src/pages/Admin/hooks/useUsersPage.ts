@@ -1,6 +1,7 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import api from '../../../api/axios_config';
+import { useFormDraft, useExternalDraft } from '../../../core/drafts';
 
 export interface ManagedUser {
     id_profesor: string;
@@ -107,14 +108,6 @@ export const useUsersPage = () => {
     const [showExternalForm, setShowExternalForm] = useState(false);
     const [error, setError] = useState('');
 
-    // Researcher profile metadata draft states
-    const [pendingUserDraft, setPendingUserDraft] = useState<PendingUserDraft | null>(null);
-
-    // External reviewer registration draft states
-    const [isExternalDraftRestored, setIsExternalDraftRestored] = useState(false);
-    const [pendingExternalDraft, setPendingExternalDraft] = useState<PendingExternalDraft | null>(null);
-    const isExternalInitializedRef = useRef(false);
-
     const [confirmDialog, setConfirmDialog] = useState<ConfirmDialog>({
         isOpen: false,
         title: '',
@@ -123,15 +116,77 @@ export const useUsersPage = () => {
         type: 'warning'
     });
 
-    const [externalForm, setExternalForm] = useState<ExternalForm>({
-        cedula: '',
-        nombres: '',
-        apellidos: '',
-        email: '',
-        especialidad: '',
-        grado_academico: '',
-        institucion: '',
-        orcid_id: ''
+    const emptyExternalForm = useMemo<ExternalForm>(
+        () => ({
+            cedula: '',
+            nombres: '',
+            apellidos: '',
+            email: '',
+            especialidad: '',
+            grado_academico: '',
+            institucion: '',
+            orcid_id: '',
+        }),
+        []
+    );
+
+    const [externalForm, setExternalForm] = useState<ExternalForm>(emptyExternalForm);
+
+    // Researcher profile metadata external draft
+    const {
+        latestDraft: rawUserDraft,
+        discardDraft: discardExternalUserDraft,
+    } = useExternalDraft('user-profile:edit:');
+
+    const pendingUserDraft: PendingUserDraft | null = rawUserDraft
+        ? {
+              type: 'edit',
+              uuid: rawUserDraft.entityId || rawUserDraft.draftId.replace('user-profile:edit:', ''),
+              userName: rawUserDraft.label,
+              timestamp: rawUserDraft.timestamp,
+          }
+        : null;
+
+    // External reviewer registration draft
+    const {
+        latestDraft: rawExternalDraft,
+        discardDraft: discardExternalFormDraftMeta,
+    } = useExternalDraft('external-evaluator:new');
+
+    const pendingExternalDraft: PendingExternalDraft | null = rawExternalDraft
+        ? {
+              name: rawExternalDraft.label,
+              timestamp: rawExternalDraft.timestamp,
+          }
+        : null;
+
+    const handleRestoreExternalPayload = useCallback((restored: ExternalForm) => {
+        setExternalForm({
+            cedula: typeof restored.cedula === 'string' ? restored.cedula : '',
+            nombres: typeof restored.nombres === 'string' ? restored.nombres : '',
+            apellidos: typeof restored.apellidos === 'string' ? restored.apellidos : '',
+            email: typeof restored.email === 'string' ? restored.email : '',
+            especialidad: typeof restored.especialidad === 'string' ? restored.especialidad : '',
+            grado_academico: typeof restored.grado_academico === 'string' ? restored.grado_academico : '',
+            institucion: typeof restored.institucion === 'string' ? restored.institucion : '',
+            orcid_id: typeof restored.orcid_id === 'string' ? restored.orcid_id : '',
+        });
+    }, []);
+
+    const {
+        isRestored: isExternalDraftRestored,
+        clear: clearExternalDraft,
+        discard: discardActiveExternalDraft,
+    } = useFormDraft<ExternalForm>({
+        draftId: 'external-evaluator:new',
+        data: externalForm,
+        baseline: emptyExternalForm,
+        enabled: showExternalForm,
+        mode: 'auto',
+        actionType: 'new',
+        getLabel: f => `${f.nombres} ${f.apellidos}`.trim() || 'Evaluador sin nombre',
+        onRestore: handleRestoreExternalPayload,
+        onReset: () => setExternalForm(emptyExternalForm),
     });
 
     const fetchUsers = async () => {
@@ -242,26 +297,6 @@ export const useUsersPage = () => {
     useEffect(() => {
         fetchRoles();
         fetchDepartments();
-
-        // Check researcher draft
-        const userMetaStr = localStorage.getItem('user_metadata_draft_metadata');
-        if (userMetaStr) {
-            try {
-                setPendingUserDraft(JSON.parse(userMetaStr));
-            } catch (e) {
-                console.error("Error reading user draft metadata", e);
-            }
-        }
-
-        // Check external evaluator draft
-        const extMetaStr = localStorage.getItem('external_draft_metadata');
-        if (extMetaStr) {
-            try {
-                setPendingExternalDraft(JSON.parse(extMetaStr));
-            } catch (e) {
-                console.error("Error reading external draft metadata", e);
-            }
-        }
     }, []);
 
     useEffect(() => {
@@ -297,34 +332,6 @@ export const useUsersPage = () => {
         return () => clearTimeout(timer);
     }, [search, userType, page, soloConHoras, estadoEstudiante, origenEstudiante, departamento]);
 
-    // Auto-save externalForm
-    useEffect(() => {
-        if (!showExternalForm) {
-            isExternalInitializedRef.current = false;
-            setIsExternalDraftRestored(false);
-            return;
-        }
-
-        if (!isExternalInitializedRef.current) {
-            isExternalInitializedRef.current = true;
-            return;
-        }
-
-        const hasData = Object.values(externalForm).some(v => v.trim() !== '');
-        if (hasData) {
-            localStorage.setItem('new_external_form_draft', JSON.stringify(externalForm));
-            const name = `${externalForm.nombres} ${externalForm.apellidos}`.trim() || 'Evaluador sin nombre';
-            const meta = {
-                name,
-                timestamp: Date.now()
-            };
-            localStorage.setItem('external_draft_metadata', JSON.stringify(meta));
-        } else {
-            localStorage.removeItem('new_external_form_draft');
-            localStorage.removeItem('external_draft_metadata');
-        }
-    }, [externalForm, showExternalForm]);
-
     // Researcher profile draft handlers
     const handleRestoreUserDraft = () => {
         if (!pendingUserDraft) return;
@@ -347,69 +354,21 @@ export const useUsersPage = () => {
     };
 
     const handleDiscardUserDraft = () => {
-        localStorage.removeItem('user_metadata_draft_metadata');
-        if (pendingUserDraft?.uuid) {
-            localStorage.removeItem(`edit_user_metadata_draft_${pendingUserDraft.uuid}`);
-        }
-        setPendingUserDraft(null);
+        discardExternalUserDraft();
     };
 
     // External reviewer draft handlers
     const handleRestoreExternalDraft = () => {
-        const draftKey = 'new_external_form_draft';
-        const draft = localStorage.getItem(draftKey);
-        if (draft) {
-            try {
-                const parsed = JSON.parse(draft);
-                if (parsed && typeof parsed === 'object') {
-                    const validated = {
-                        cedula: typeof parsed.cedula === 'string' ? parsed.cedula : '',
-                        nombres: typeof parsed.nombres === 'string' ? parsed.nombres : '',
-                        apellidos: typeof parsed.apellidos === 'string' ? parsed.apellidos : '',
-                        email: typeof parsed.email === 'string' ? parsed.email : '',
-                        especialidad: typeof parsed.especialidad === 'string' ? parsed.especialidad : '',
-                        grado_academico: typeof parsed.grado_academico === 'string' ? parsed.grado_academico : '',
-                        institucion: typeof parsed.institucion === 'string' ? parsed.institucion : '',
-                        orcid_id: typeof parsed.orcid_id === 'string' ? parsed.orcid_id : ''
-                    };
-                    setExternalForm(validated);
-                    setIsExternalDraftRestored(true);
-                    setShowExternalForm(true);
-                } else {
-                    throw new Error("Estructura de borrador de evaluador externo inválida");
-                }
-            } catch (e) {
-                console.warn("Borrador corrupto o desactualizado detectado. Limpiando almacenamiento...", e);
-                localStorage.removeItem(draftKey);
-                localStorage.removeItem('external_draft_metadata');
-                setPendingExternalDraft(null);
-                setIsExternalDraftRestored(false);
-            }
-        }
+        setShowExternalForm(true);
     };
 
     const handleDiscardExternalDraft = () => {
-        localStorage.removeItem('new_external_form_draft');
-        localStorage.removeItem('external_draft_metadata');
-        setPendingExternalDraft(null);
-        setExternalForm({
-            cedula: '',
-            nombres: '',
-            apellidos: '',
-            email: '',
-            especialidad: '',
-            grado_academico: '',
-            institucion: '',
-            orcid_id: ''
-        });
-        setIsExternalDraftRestored(false);
-    };
-
-    const clearExternalDraft = () => {
-        localStorage.removeItem('new_external_form_draft');
-        localStorage.removeItem('external_draft_metadata');
-        setPendingExternalDraft(null);
-        setIsExternalDraftRestored(false);
+        if (showExternalForm) {
+            discardActiveExternalDraft();
+        } else {
+            discardExternalFormDraftMeta();
+            setExternalForm(emptyExternalForm);
+        }
     };
 
     const handleCloseExternalModal = () => {
@@ -536,11 +495,8 @@ export const useUsersPage = () => {
         error,
         setError,
         pendingUserDraft,
-        setPendingUserDraft,
         isExternalDraftRestored,
-        setIsExternalDraftRestored,
         pendingExternalDraft,
-        setPendingExternalDraft,
         confirmDialog,
         setConfirmDialog,
         externalForm,

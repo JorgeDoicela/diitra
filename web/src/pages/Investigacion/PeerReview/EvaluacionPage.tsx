@@ -8,6 +8,7 @@ import { useEvaluacionPage } from './hooks/useEvaluacionPage';
 import { ProtocoloDocument } from './components/ProtocoloDocument';
 import { CriterioCard } from './components/CriterioCard';
 import { EvaluacionExito } from './components/EvaluacionExito';
+import { DraftBanner } from '../../../core/drafts';
 import type { CriterioRubricaDto } from '../../../services/peerReviewService';
 
 const EvaluacionPage: React.FC = () => {
@@ -28,6 +29,8 @@ const EvaluacionPage: React.FC = () => {
         dictamenPreview,
         dictamenCfg,
         isReadOnly,
+        isDraftRestored,
+        handleDiscardDraft,
         animatedTotalScore,
         porcentajeCompletado,
         criteriosEvaluadosCount,
@@ -175,6 +178,16 @@ const EvaluacionPage: React.FC = () => {
                                     <Lock size={14} className="shrink-0" />
                                     <span>EVALUACIÓN REGISTRADA — MODO SÓLO LECTURA</span>
                                 </div>
+                            )}
+
+                            {/* Banner de Borrador Restaurado */}
+                            {!isReadOnly && isDraftRestored && (
+                                <DraftBanner
+                                    status="restored"
+                                    variant="inline"
+                                    onDiscard={handleDiscardDraft}
+                                    className="mb-4"
+                                />
                             )}
 
                             {detalles.map((det, idx) => {

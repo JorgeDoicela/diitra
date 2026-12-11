@@ -4,17 +4,8 @@ import { Clock, X } from 'lucide-react';
 import { format, addDays } from 'date-fns';
 import { GeistDatePicker } from '../../../components/Common/GeistDatePicker';
 import type { PlanificandoState } from '../types/calendarioTypes';
+import { toISODate } from '../../../utils/dateFormat';
 import './KanbanView.css';
-
-const toISODate = (val?: string) => {
-    if (!val) return '';
-    const clean = val.trim();
-    if (clean.includes('/')) {
-        const [d, m, y] = clean.split('/');
-        if (d && m && y) return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
-    }
-    return clean;
-};
 
 interface PlanificacionPopoverProps {
     planificando: PlanificandoState | null;

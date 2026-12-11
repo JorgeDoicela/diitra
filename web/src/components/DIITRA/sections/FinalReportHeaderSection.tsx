@@ -1,7 +1,7 @@
 import React from 'react';
 import { BookOpen, Calendar, Users, Target, Plus, Trash2, CheckCircle2 } from 'lucide-react';
 import type { CoWorkHandle } from '../../../core/cowork/types';
-import { fetchCatalogCached } from '../../../api/catalogsCache';
+import { fetchCatalogCached } from '../../../core/catalogs';
 
 const DEFAULT_TIPOS_INVESTIGACION = [
     { idTipo: 1, nombre: 'BÁSICA PURA' },
