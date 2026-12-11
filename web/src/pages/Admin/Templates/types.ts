@@ -160,205 +160,161 @@ export interface TechnicalSubsection {
     borderStyle?: 'solid' | 'accent_left' | 'none' | string;
 }
 
+type TechnicalSubsectionSeed = Pick<
+    TechnicalSubsection,
+    'id' | 'fieldKey' | 'title' | 'placeholder' | 'requirementText' | 'scribanVariable'
+> & Partial<Omit<TechnicalSubsection, 'id' | 'fieldKey' | 'title' | 'placeholder' | 'requirementText' | 'scribanVariable'>>;
+
+function createTechnicalSubsection(seed: TechnicalSubsectionSeed): TechnicalSubsection {
+    return {
+        numberPrefix: '',
+        enabled: true,
+        colSpan: 2,
+        variant: 'standard',
+        hasContent: true,
+        ...seed
+    };
+}
+
 export const DEFAULT_TECHNICAL_SUBSECTIONS: TechnicalSubsection[] = [
-    {
+    createTechnicalSubsection({
         id: 'sec_descripcion',
         fieldKey: 'DescripcionProyecto',
-        numberPrefix: '',
         title: 'DESCRIPCIÓN DE LA PROPUESTA',
         placeholder: '[Definir el propósito del proyecto, detallando qué se pretende lograr y cuál es su impacto esperado. Además, delimitar el alcance, especificando los límites, las áreas involucradas y los aspectos que serán abordados dentro de la ejecución del proyecto. DETALLAR EN UN PÁRRAFO DE 8 A 12 LÍNEAS MÍNIMO]',
         requirementText: 'DETALLAR EN UN PÁRRAFO DE 8 A 12 LÍNEAS MÍNIMO',
-        enabled: true,
         scribanVariable: 'descripcion_proyecto',
         legacyKey: 'showDescripcionProyecto',
-        colSpan: 2,
-        variant: 'banner_navy',
-        hasContent: true
-    },
-    {
+        variant: 'banner_navy'
+    }),
+    createTechnicalSubsection({
         id: 'sec_problematica',
         fieldKey: 'Problematica',
-        numberPrefix: '',
         title: 'PROBLEMÁTICA',
         placeholder: '[Identificar y analizar estudios previos, datos relevantes y casos similares que evidencien la existencia y magnitud del problema abordado en el proyecto. Se debe incluir información contextual que respalde la necesidad de la propuesta, citando fuentes en formato APA 7ª edición. DETALLAR EN DOS PÁRRAFO DE 8 A 12 LÍNEAS MÍNIMO, CITAR USANDO NORMAS APA 7MA EDICIÓN]',
         requirementText: 'DETALLAR EN DOS PÁRRAFO DE 8 A 12 LÍNEAS MÍNIMO, CITAR USANDO NORMAS APA 7MA EDICIÓN',
-        enabled: true,
         scribanVariable: 'problematica',
         legacyKey: 'showProblematica',
-        colSpan: 2,
-        variant: 'banner_navy',
-        hasContent: true
-    },
-    {
+        variant: 'banner_navy'
+    }),
+    createTechnicalSubsection({
         id: 'sec_antecedentes',
         fieldKey: 'Antecedentes',
-        numberPrefix: '',
         title: 'ANTECEDENTES',
         placeholder: '[Identificar y analizar estudios previos, datos relevantes y casos similares que evidencien la existencia y magnitud del problema abordado en el proyecto. Se debe incluir información contextual que respalde la necesidad de la propuesta, citando fuentes en formato APA 7ª edición. DETALLAR EN DOS PÁRRAFO DE 8 A 12 LÍNEAS MÍNIMO, CITAR USANDO NORMAS APA 7MA EDICIÓN]',
         requirementText: 'DETALLAR EN DOS PÁRRAFO DE 8 A 12 LÍNEAS MÍNIMO, CITAR USANDO NORMAS APA 7MA EDICIÓN',
-        enabled: true,
         scribanVariable: 'antecedentes',
         legacyKey: 'showAntecedentes',
-        colSpan: 2,
-        variant: 'banner_navy',
-        hasContent: true
-    },
-    {
+        variant: 'banner_navy'
+    }),
+    createTechnicalSubsection({
         id: 'sec_justificacion',
         fieldKey: 'Justificacion',
-        numberPrefix: '',
         title: 'JUSTIFICACIÓN',
         placeholder: '[Especificar en DOS PÁRRAFOS DE 5 A 9 LÍNEAS, de manera fluida y coherente, lo siguiente:\nLa justificación de un proyecto es un ejercicio argumentativo donde se exponen las razones por las cuales se realiza una investigación. Estas razones deben resaltar la importancia y pertinencia del trabajo en el contexto. CITAR USANDO NORMAS APA 7MA EDICIÓN]',
         requirementText: 'DOS PÁRRAFOS DE 5 A 9 LÍNEAS, CITAR USANDO NORMAS APA 7MA EDICIÓN',
-        enabled: true,
         scribanVariable: 'justificacion',
         legacyKey: 'showJustificacion',
-        colSpan: 2,
-        variant: 'banner_navy',
-        hasContent: true
-    },
-    {
+        variant: 'banner_navy'
+    }),
+    createTechnicalSubsection({
         id: 'sec_banner_objetivos',
         fieldKey: 'BannerObjetivos',
-        numberPrefix: '',
         title: 'OBJETIVOS',
         placeholder: '',
         requirementText: '',
-        enabled: true,
         scribanVariable: 'banner_objetivos',
-        colSpan: 2,
         variant: 'banner_gold',
         hasContent: false,
         isGroupHeader: true
-    },
-    {
+    }),
+    createTechnicalSubsection({
         id: 'sec_objetivo_general',
         fieldKey: 'ObjetivoGeneral',
-        numberPrefix: '',
         title: 'GENERAL',
         placeholder: '[Oraciones cortas, coherentes y concisas]\nVERBO EN INFINITIVO + ¿QUÉ? + ¿CÓMO? + ¿PARA QUÉ? (+ PLAZO OPCIONAL)\nTodo objetivo proporcionado en esta sección debe ser S.M.A.R.T. (específico, medible, alcanzable, realista y con límite de tiempo).',
         requirementText: 'VERBO EN INFINITIVO + ¿QUÉ? + ¿CÓMO? + ¿PARA QUÉ? (+ PLAZO OPCIONAL) — S.M.A.R.T.',
-        enabled: true,
         scribanVariable: 'objetivo_general',
         legacyKey: 'showObjetivoGeneral',
         colSpan: 1,
         variant: 'banner_navy',
-        hasContent: true,
         parentId: 'sec_banner_objetivos'
-    },
-    {
+    }),
+    createTechnicalSubsection({
         id: 'sec_objetivos_especificos',
         fieldKey: 'ObjetivosEspecificos',
-        numberPrefix: '',
         title: 'ESPECÍFICOS',
         placeholder: '[Oraciones cortas, coherentes y concisas]\nINFINITIVO + ACCIÓN ESPECÍFICA + MEDIO O METODOLOGÍA + PROPÓSITO (+ PLAZO OPCIONAL)\nCada objetivo debe incluir al menos un indicador, cada indicador una meta, y cada meta sus actividades específicas con responsables y tiempos.',
         requirementText: 'INFINITIVO + ACCIÓN ESPECÍFICA + MEDIO O METODOLOGÍA + PROPÓSITO (+ PLAZO OPCIONAL)',
-        enabled: true,
         scribanVariable: 'objetivos_especificos',
         legacyKey: 'showObjetivosEspecificos',
         colSpan: 1,
         variant: 'banner_navy',
-        hasContent: true,
         parentId: 'sec_banner_objetivos'
-    },
-    {
+    }),
+    createTechnicalSubsection({
         id: 'sec_ods',
         fieldKey: 'ObjetivosDesarrolloSostenible',
-        numberPrefix: '',
         title: 'OBJETIVOS DE DESARROLLO SOSTENIBLE',
         placeholder: '[Los objetivos de desarrollo sostenible son 17; el proyecto de investigación debe estar alineado a algunos de los objetivos.]\nhttps://www.un.org/sustainabledevelopment/es/objetivos-de-desarrollo-sostenible/\nEl proyecto se encuentra alineado bajo los siguientes objetivos:\n[Especificar por qué está alineado a ese ODS]',
         requirementText: 'Alineación con Objetivos de Desarrollo Sostenible ONU',
-        enabled: true,
         scribanVariable: 'objetivos_desarrollo_sostenible',
-        legacyKey: 'showOds',
-        colSpan: 2,
-        variant: 'standard',
-        hasContent: true
-    },
-    {
+        legacyKey: 'showOds'
+    }),
+    createTechnicalSubsection({
         id: 'sec_hipotesis',
         fieldKey: 'HipotesisSupuesto',
-        numberPrefix: '',
         title: 'HIPÓTESIS (SI ES CUANTITATIVO) / SUPUESTO (SI ES CUALITATIVO)',
         placeholder: '[Hipótesis: Aplicar únicamente si el estudio es de enfoque cuantitativo o mixto con componente cuantitativo. Redactar una hipótesis clara, medible y coherente con el problema, los objetivos y las variables de investigación. En investigaciones cualitativas no es obligatorio formular hipótesis; en su lugar, puede trabajarse con supuestos, categorías de análisis o preguntas orientadoras.]',
         requirementText: 'HIPÓTESIS (CUANTITATIVO) O SUPUESTO / CATEGORÍAS DE ANÁLISIS (CUALITATIVO)',
-        enabled: true,
         scribanVariable: 'hipotesis_supuesto',
-        legacyKey: 'showHipotesis',
-        colSpan: 2,
-        variant: 'standard',
-        hasContent: true
-    },
-    {
+        legacyKey: 'showHipotesis'
+    }),
+    createTechnicalSubsection({
         id: 'sec_variables',
         fieldKey: 'Variables',
-        numberPrefix: '',
         title: 'VARIABLES (INDEPENDIENTE Y DEPENDIENTE)',
         placeholder: '[Identificar la variable independiente y la variable dependiente, de acuerdo con el enfoque del estudio.]\nVariable independiente: [Escribir la variable que genera, influye o interviene en el problema de investigación.]\nVariable dependiente: [Escribir la variable que será observada, medida o analizada como resultado del estudio.]',
         requirementText: 'VARIABLE INDEPENDIENTE Y VARIABLE DEPENDIENTE',
-        enabled: true,
         scribanVariable: 'variables',
-        legacyKey: 'showVariables',
-        colSpan: 2,
-        variant: 'standard',
-        hasContent: true
-    },
-    {
+        legacyKey: 'showVariables'
+    }),
+    createTechnicalSubsection({
         id: 'sec_marco_teorico',
         fieldKey: 'MarcoTeorico',
-        numberPrefix: '',
         title: 'MARCO TEÓRICO',
         placeholder: '[Describir los conceptos clave, antecedentes y fundamentos teóricos que respaldan el proyecto, incluyendo referencias a estudios previos, normativas o metodologías relacionadas. EL TEXTO MÁXIMO DEBE ABARCAR DOS PÁGINAS, CITAR USANDO NORMAS APA 7MA EDICIÓN]',
         requirementText: 'EL TEXTO MÁXIMO DEBE ABARCAR DOS PÁGINAS, CITAR USANDO NORMAS APA 7MA EDICIÓN',
-        enabled: true,
         scribanVariable: 'marco_teorico',
-        legacyKey: 'showMarcoTeorico',
-        colSpan: 2,
-        variant: 'standard',
-        hasContent: true
-    },
-    {
+        legacyKey: 'showMarcoTeorico'
+    }),
+    createTechnicalSubsection({
         id: 'sec_metodologia',
         fieldKey: 'Metodologia',
-        numberPrefix: '',
         title: 'METODOLOGÍA',
         placeholder: '[Describir el enfoque metodológico, la población, la muestra, el contexto de la muestra, las etapas o fases del proyecto si este las tuviera, detalle de los procedimientos DETALLAR EN MÍNIMO 3 PÁRRAFOS DE 5 LÍNEAS, recursos y el tiempo estimado para alcanzar los objetivos DETALLAR EN MÍNIMO 2 PÁRRAFOS DE 5 LÍNEAS]',
         requirementText: 'POBLACIÓN, MUESTRA, PROCEDIMIENTOS (MÍN. 3 PÁRRAFOS DE 5 LÍNEAS) + RECURSOS Y TIEMPO (MÍN. 2 PÁRRAFOS DE 5 LÍNEAS)',
-        enabled: true,
         scribanVariable: 'metodologia',
-        legacyKey: 'showMetodologia',
-        colSpan: 2,
-        variant: 'standard',
-        hasContent: true
-    },
-    {
+        legacyKey: 'showMetodologia'
+    }),
+    createTechnicalSubsection({
         id: 'sec_evaluacion',
         fieldKey: 'Evaluacion',
-        numberPrefix: '',
         title: 'EVALUACIÓN',
         placeholder: '[Describir los criterios e indicadores que se utilizarán para medir el cumplimiento de los objetivos, así como los métodos e instrumentos de evaluación. DETALLAR EN MÍNIMO 2 PÁRRAFOS DE 5 LINEAS, PARA PROFUNDIZAR LOS ASPECTOS RELACIONADOS CON INTRUMENTOS Y TÉCNICAS A UTILIZAR PUEDEN EXTENDERSE EN LAS LÍNEAS ADICIONALES QUE CONSIDEREN PERTINENTES.]',
         requirementText: 'DETALLAR EN MÍNIMO 2 PÁRRAFOS DE 5 LÍNEAS',
-        enabled: true,
         scribanVariable: 'evaluacion',
-        legacyKey: 'showEvaluacion',
-        colSpan: 2,
-        variant: 'standard',
-        hasContent: true
-    },
-    {
+        legacyKey: 'showEvaluacion'
+    }),
+    createTechnicalSubsection({
         id: 'sec_resultados_esperados',
         fieldKey: 'ResultadosEsperados',
-        numberPrefix: '',
         title: 'RESULTADOS ESPERADOS',
         placeholder: '[Describir de manera clara y concreta los productos, efectos o logros que se esperan obtener al finalizar el proyecto. Los resultados deben guardar coherencia con los objetivos planteados, la metodología propuesta y el alcance real de la investigación.]',
         requirementText: 'PRODUCTOS, EFECTOS O LOGROS ESPERADOS COHERENTES CON OBJETIVOS Y METODOLOGÍA',
-        enabled: true,
         scribanVariable: 'resultados_esperados',
-        legacyKey: 'showResultadosEsperados',
-        colSpan: 2,
-        variant: 'standard',
-        hasContent: true
-    }
+        legacyKey: 'showResultadosEsperados'
+    })
 ];
 
 export interface FinalReportWritingSubsection {

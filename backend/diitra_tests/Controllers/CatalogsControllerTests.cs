@@ -16,6 +16,7 @@ namespace diitra_tests.Controllers;
 /// </summary>
 public class CatalogsControllerTests
 {
+    private static readonly string[] ExpectedTopThreePeriods = ["2026-1", "2025-1", "2024-1"];
     private static DiitraContext CreateInMemoryContext(string dbName)
     {
         var options = new DbContextOptionsBuilder<DiitraContext>()
@@ -84,8 +85,8 @@ public class CatalogsControllerTests
         var result = await controller.GetPeriodos() as Microsoft.AspNetCore.Mvc.OkObjectResult;
 
         Assert.NotNull(result);
-        var periodos = Assert.IsAssignableFrom<IEnumerable<diitra_application.Common.Academic.AcademicPeriodDto>>(result!.Value).ToList();
+        var periodos = Assert.IsType<IEnumerable<diitra_application.Common.Academic.AcademicPeriodDto>>(result!.Value, exactMatch: false).ToList();
         Assert.Equal(3, periodos.Count);
-        Assert.Equal(new[] { "2026-1", "2025-1", "2024-1" }, periodos.Select(p => p.IdPeriodo).ToArray());
+        Assert.Equal(ExpectedTopThreePeriods, periodos.Select(p => p.IdPeriodo).ToArray());
     }
 }

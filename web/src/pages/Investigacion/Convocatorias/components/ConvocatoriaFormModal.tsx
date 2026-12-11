@@ -334,13 +334,12 @@ export const ConvocatoriaFormModal = ({
                                             onKeyDown={e => {
                                                 if (e.key === 'Enter') {
                                                     e.preventDefault();
-                                                    handleAddTipo();
+                                                    void handleAddTipo();
                                                 }
                                             }}
                                             placeholder="Nuevo tipo de convocatoria..."
                                             className="input-vercel !py-2 text-xs flex-1 min-w-0"
                                             disabled={isSavingTipo}
-                                            autoFocus
                                         />
                                         <button
                                             type="button"
@@ -367,7 +366,7 @@ export const ConvocatoriaFormModal = ({
                                                                 onKeyDown={e => {
                                                                     if (e.key === 'Enter') {
                                                                         e.preventDefault();
-                                                                        handleSaveEditTipo();
+                                                                        void handleSaveEditTipo();
                                                                     } else if (e.key === 'Escape') {
                                                                         e.stopPropagation();
                                                                         handleCancelEditTipo();
@@ -375,7 +374,6 @@ export const ConvocatoriaFormModal = ({
                                                                 }}
                                                                 className="input-vercel !py-1 text-xs flex-1 min-w-0"
                                                                 disabled={isUpdatingTipo}
-                                                                autoFocus
                                                             />
                                                             <div className="flex items-center gap-1 shrink-0">
                                                                 <button

@@ -757,10 +757,11 @@ public class ConvocatoriaService : IConvocatoriaService
         if (string.IsNullOrWhiteSpace(nombre))
             throw new InvalidOperationException("El nombre del tipo de convocatoria es obligatorio.");
 
-        var nombreLower = nombre.ToLower();
-        var exists = await _context.InvTiposConvocatoria
+        var existingNames = await _context.InvTiposConvocatoria
             .AsNoTracking()
-            .AnyAsync(t => t.Nombre.ToLower() == nombreLower);
+            .Select(t => t.Nombre)
+            .ToListAsync();
+        var exists = existingNames.Any(n => string.Equals(n, nombre, StringComparison.OrdinalIgnoreCase));
 
         if (exists)
             throw new InvalidOperationException("Ya existe un tipo de convocatoria con ese nombre.");
@@ -791,10 +792,12 @@ public class ConvocatoriaService : IConvocatoriaService
         if (string.IsNullOrWhiteSpace(nombre))
             throw new InvalidOperationException("El nombre del tipo de convocatoria es obligatorio.");
 
-        var nombreLower = nombre.ToLower();
-        var duplicate = await _context.InvTiposConvocatoria
+        var otherNames = await _context.InvTiposConvocatoria
             .AsNoTracking()
-            .AnyAsync(t => t.IdTipoConvocatoria != id && t.Nombre.ToLower() == nombreLower);
+            .Where(t => t.IdTipoConvocatoria != id)
+            .Select(t => t.Nombre)
+            .ToListAsync();
+        var duplicate = otherNames.Any(n => string.Equals(n, nombre, StringComparison.OrdinalIgnoreCase));
 
         if (duplicate)
             throw new InvalidOperationException("Ya existe un tipo de convocatoria con ese nombre.");

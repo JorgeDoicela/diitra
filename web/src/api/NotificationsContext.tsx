@@ -200,7 +200,7 @@ export const NotificationsProvider: React.FC<{ children: React.ReactNode }> = ({
 
     const addToast = useCallback((title: string, body: string, type: ToastType = 'default', url?: string, onUndo?: () => void | Promise<void>, actionLabel?: string, silent = false) => {
         // Limpiar etiquetas HTML para que el toast en app se vea limpio y profesional
-        const cleanBody = body.replace(/<\/?[^>]+(>|$)/g, '').trim();
+        const cleanBody = body.replace(/<[^>]*>/g, '').trim();
 
         // Control defensivo de doble disparo inmediato (doble clic / doble evento en < 400ms)
         const toastKey = `${type}:::${title}:::${cleanBody}`;
