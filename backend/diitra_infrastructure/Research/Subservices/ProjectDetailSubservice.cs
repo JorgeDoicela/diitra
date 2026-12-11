@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Diitra.Application.Research.Dtos;
+using diitra_application.Common.Academic;
+using diitra_infrastructure.Common.Academic;
 using diitra_infrastructure.data.models;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,11 +14,19 @@ namespace diitra_infrastructure.Research.Subservices
     {
         private readonly DiitraContext _context;
         private readonly IProjectLookupSubservice _lookupSubservice;
+        private readonly IAcademicPeriodService _academicPeriodService;
+        private readonly ISigafiAcademicService _sigafiAcademicService;
 
-        public ProjectDetailSubservice(DiitraContext context, IProjectLookupSubservice lookupSubservice)
+        public ProjectDetailSubservice(
+            DiitraContext context,
+            IProjectLookupSubservice lookupSubservice,
+            IAcademicPeriodService? academicPeriodService = null,
+            ISigafiAcademicService? sigafiAcademicService = null)
         {
             _context = context;
             _lookupSubservice = lookupSubservice;
+            _academicPeriodService = academicPeriodService ?? new AcademicPeriodService(context);
+            _sigafiAcademicService = sigafiAcademicService ?? new SigafiAcademicService(context, _academicPeriodService);
         }
 
         public async Task<ProyectoDto?> GetProjectDetailAsync(string uuid)
@@ -171,14 +181,7 @@ namespace diitra_infrastructure.Research.Subservices
                 dto = new ProyectoDto();
             }
 
-            var today = DateOnly.FromDateTime(DateTime.UtcNow);
-            var currentPeriod = await _context.Periodos
-                .Where(pr => pr.EsInstituto == 1)
-                .OrderByDescending(pr => pr.Periodoactivoinstituto == 1)
-                .ThenByDescending(pr => pr.Activo == true)
-                .ThenByDescending(pr => pr.FechaInicial <= today && pr.FechaFinal >= today)
-                .ThenByDescending(pr => pr.FechaInicial)
-                .FirstOrDefaultAsync();
+            var currentPeriod = await _academicPeriodService.GetActivePeriodAsync();
             var periodId = currentPeriod?.IdPeriodo;
 
             var researchSubcatId = await GetResearchSubcatIdAsync();
@@ -640,14 +643,7 @@ namespace diitra_infrastructure.Research.Subservices
             return list;
         }
 
-        private async Task<int> GetResearchSubcatIdAsync()
-        {
-            var researchSubcatId = await _context.SubcategoriasActividades.AsNoTracking()
-                .Where(s => s.Subcategoria != null && (s.Subcategoria.ToLower().Contains("investiga") || s.Subcategoria.ToLower().Contains("i+d")))
-                .Select(s => s.IdSubcategoria)
-                .FirstOrDefaultAsync();
-            if (researchSubcatId == 0) researchSubcatId = 7;
-            return researchSubcatId;
-        }
+        private Task<int> GetResearchSubcatIdAsync() =>
+            _sigafiAcademicService.GetResearchSubcategoryIdAsync();
     }
 }

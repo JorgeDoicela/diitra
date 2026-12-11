@@ -4,10 +4,17 @@ import { Plus, Sparkles } from 'lucide-react';
 import { useAuth } from '../../api/AuthContext';
 import { CreateProjectModal } from '../../components/DIITRA/CreateProjectModal';
 import { InnovationProjectsTab } from './components/InnovationProjectsTab';
+import { useExternalDraft, DraftBanner } from '../../core/drafts';
 
 const InnovationPage: React.FC = () => {
     const { isEstudiante } = useAuth();
     const [isCreateOpen, setIsCreateOpen] = useState(false);
+    const [restoreDraftOnOpen, setRestoreDraftOnOpen] = useState(false);
+
+    const { latestDraft: pendingDraft, discardDraft } = useExternalDraft(
+        'preproposal:new',
+        !isEstudiante
+    );
 
     return (
         <main className="flex-1 bg-bg-deep p-4 md:p-10 overflow-y-auto space-y-8 animate-fade-up">
@@ -31,6 +38,25 @@ const InnovationPage: React.FC = () => {
                 )}
             </PageHeader>
 
+            {/* Banner de Recuperación de Borrador */}
+            {pendingDraft && !isEstudiante && (
+                <DraftBanner
+                    status="detected"
+                    variant="page"
+                    contextText="de una postulación"
+                    label={pendingDraft.label}
+                    timestamp={pendingDraft.timestamp}
+                    onRestore={() => {
+                        setRestoreDraftOnOpen(true);
+                        setIsCreateOpen(true);
+                    }}
+                    onDiscard={() => {
+                        discardDraft();
+                        setRestoreDraftOnOpen(false);
+                    }}
+                />
+            )}
+
             {/* Listado y Gestión de Proyectos de Innovación */}
             <InnovationProjectsTab />
 
@@ -38,9 +64,14 @@ const InnovationPage: React.FC = () => {
             {isCreateOpen && (
                 <CreateProjectModal
                     initialModalidad="INNOVACION"
-                    onClose={() => setIsCreateOpen(false)}
+                    restoreDraftOnOpen={restoreDraftOnOpen}
+                    onClose={() => {
+                        setIsCreateOpen(false);
+                        setRestoreDraftOnOpen(false);
+                    }}
                     onSuccess={() => {
                         setIsCreateOpen(false);
+                        setRestoreDraftOnOpen(false);
                         window.dispatchEvent(new CustomEvent('diitra-projects-changed'));
                     }}
                 />

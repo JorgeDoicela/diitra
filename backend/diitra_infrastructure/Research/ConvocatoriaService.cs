@@ -4,7 +4,9 @@ using Microsoft.Extensions.DependencyInjection;
 using diitra_application.Research;
 using diitra_application.Research.Dtos;
 using diitra_application.Security;
+using diitra_application.Common.Academic;
 using diitra_application.Common.Notifications;
+using diitra_infrastructure.Common.Academic;
 using diitra_infrastructure.data.models;
 
 namespace diitra_infrastructure.Research;
@@ -16,19 +18,22 @@ public class ConvocatoriaService : IConvocatoriaService
     private readonly IAuditService _auditService;
     private readonly ILogger<ConvocatoriaService> _logger;
     private readonly IServiceScopeFactory _scopeFactory;
+    private readonly IAcademicPeriodService _academicPeriodService;
 
     public ConvocatoriaService(
         DiitraContext context,
         INotificationService notificationService,
         IAuditService auditService,
         ILogger<ConvocatoriaService> logger,
-        IServiceScopeFactory scopeFactory)
+        IServiceScopeFactory scopeFactory,
+        IAcademicPeriodService? academicPeriodService = null)
     {
         _context = context;
         _notificationService = notificationService;
         _auditService = auditService;
         _logger = logger;
         _scopeFactory = scopeFactory;
+        _academicPeriodService = academicPeriodService ?? new AcademicPeriodService(context);
     }
 
     private void DispatchNotificationsInBackground(Func<IServiceProvider, Task> work)
@@ -340,16 +345,13 @@ public class ConvocatoriaService : IConvocatoriaService
                 // 3. Docentes con horas de investigación
                 if (request.IncluirDocentesConHoras)
                 {
-                    var researchSubcatId = await db.SubcategoriasActividades.AsNoTracking()
-                        .Where(s => s.Subcategoria != null && (s.Subcategoria.ToLower().Contains("investiga") || s.Subcategoria.ToLower().Contains("i+d")))
-                        .Select(s => (int?)s.IdSubcategoria)
-                        .FirstOrDefaultAsync();
-                    if (!researchSubcatId.HasValue || researchSubcatId == 0) researchSubcatId = 7;
+                    var sigafiService = sp.GetRequiredService<ISigafiAcademicService>();
+                    var researchSubcatId = await sigafiService.GetResearchSubcategoryIdAsync();
 
                     var profsWithHours = await db.Profesores.AsNoTracking().Where(p => p.Activo == 1 &&
                         db.ProfesoresActividades.Any(pa =>
                             pa.IdProfesor == p.IdProfesor &&
-                            pa.IdSubcategoria == researchSubcatId.Value &&
+                            pa.IdSubcategoria == researchSubcatId &&
                             (string.IsNullOrEmpty(periodoId) || pa.IdPeriodo == periodoId)))
                         .ToListAsync();
 
@@ -731,24 +733,103 @@ public class ConvocatoriaService : IConvocatoriaService
 
     public async Task<IEnumerable<PeriodoDto>> GetActivePeriodsAsync()
     {
-        // Filtrar utilizando la columna esInstituto de la base de datos (SIGAFI Compliance)
-        return await _context.Periodos
-            .Where(p => p.EsInstituto == 1)
-            .OrderByDescending(p => p.IdPeriodo)
-            .Select(p => new PeriodoDto
-            {
-                IdPeriodo = p.IdPeriodo,
-                Detalle = p.Detalle,
-                Activo = p.Activo == true || p.Periodoactivoinstituto == 1
-            })
-            .ToListAsync();
+        var periods = await _academicPeriodService.GetVisiblePeriodsAsync();
+        return periods.Select(p => new PeriodoDto
+        {
+            IdPeriodo = p.IdPeriodo,
+            Detalle = p.Detalle,
+            Activo = p.Activo
+        });
     }
 
     public async Task<IEnumerable<object>> GetCatalogosTiposAsync()
     {
         return await _context.InvTiposConvocatoria
+            .AsNoTracking()
+            .OrderBy(t => t.IdTipoConvocatoria)
             .Select(t => new { id = t.IdTipoConvocatoria, nombre = t.Nombre })
             .ToListAsync();
+    }
+
+    public async Task<TipoConvocatoriaDto> CreateCatalogoTipoAsync(CreateTipoConvocatoriaDto dto)
+    {
+        var nombre = dto.Nombre?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(nombre))
+            throw new InvalidOperationException("El nombre del tipo de convocatoria es obligatorio.");
+
+        var nombreLower = nombre.ToLower();
+        var exists = await _context.InvTiposConvocatoria
+            .AsNoTracking()
+            .AnyAsync(t => t.Nombre.ToLower() == nombreLower);
+
+        if (exists)
+            throw new InvalidOperationException("Ya existe un tipo de convocatoria con ese nombre.");
+
+        var entity = new InvTipoConvocatoria
+        {
+            Nombre = nombre,
+            Descripcion = string.IsNullOrWhiteSpace(dto.Descripcion) ? null : dto.Descripcion.Trim()
+        };
+
+        _context.InvTiposConvocatoria.Add(entity);
+        await _context.SaveChangesAsync();
+
+        return new TipoConvocatoriaDto
+        {
+            Id = entity.IdTipoConvocatoria,
+            Nombre = entity.Nombre,
+            Descripcion = entity.Descripcion
+        };
+    }
+
+    public async Task<TipoConvocatoriaDto?> UpdateCatalogoTipoAsync(int id, CreateTipoConvocatoriaDto dto)
+    {
+        var entity = await _context.InvTiposConvocatoria.FirstOrDefaultAsync(t => t.IdTipoConvocatoria == id);
+        if (entity == null) return null;
+
+        var nombre = dto.Nombre?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(nombre))
+            throw new InvalidOperationException("El nombre del tipo de convocatoria es obligatorio.");
+
+        var nombreLower = nombre.ToLower();
+        var duplicate = await _context.InvTiposConvocatoria
+            .AsNoTracking()
+            .AnyAsync(t => t.IdTipoConvocatoria != id && t.Nombre.ToLower() == nombreLower);
+
+        if (duplicate)
+            throw new InvalidOperationException("Ya existe un tipo de convocatoria con ese nombre.");
+
+        entity.Nombre = nombre;
+        if (dto.Descripcion != null)
+        {
+            entity.Descripcion = string.IsNullOrWhiteSpace(dto.Descripcion) ? null : dto.Descripcion.Trim();
+        }
+
+        await _context.SaveChangesAsync();
+
+        return new TipoConvocatoriaDto
+        {
+            Id = entity.IdTipoConvocatoria,
+            Nombre = entity.Nombre,
+            Descripcion = entity.Descripcion
+        };
+    }
+
+    public async Task<bool> DeleteCatalogoTipoAsync(int id)
+    {
+        var entity = await _context.InvTiposConvocatoria.FirstOrDefaultAsync(t => t.IdTipoConvocatoria == id);
+        if (entity == null) return false;
+
+        var inUse = await _context.InvConvocatorias
+            .AsNoTracking()
+            .AnyAsync(c => c.IdTipoConvocatoria == id);
+
+        if (inUse)
+            throw new InvalidOperationException("No se puede eliminar este tipo porque está asignado a una o más convocatorias.");
+
+        _context.InvTiposConvocatoria.Remove(entity);
+        await _context.SaveChangesAsync();
+        return true;
     }
 
     public async Task<IEnumerable<object>> GetCatalogosRubricasAsync()

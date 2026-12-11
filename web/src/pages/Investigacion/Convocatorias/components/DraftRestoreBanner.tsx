@@ -1,4 +1,4 @@
-import { FileText } from 'lucide-react';
+import { DraftBanner } from '../../../../core/drafts';
 
 interface PendingDraft {
     type: 'new' | 'edit';
@@ -16,39 +16,19 @@ interface DraftRestoreBannerProps {
 export const DraftRestoreBanner = ({
     pendingDraft,
     handleRestoreDraft,
-    handleDiscardDraft
+    handleDiscardDraft,
 }: DraftRestoreBannerProps) => {
     if (!pendingDraft) return null;
 
     return (
-        <div className="bento-card static p-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 animate-fade-up mb-8">
-            <div className="flex items-center gap-3">
-                <FileText size={18} className="text-text-main shrink-0" />
-                <div className="space-y-1">
-                    <h4 className="text-sm font-semibold text-text-main">Borrador detectado</h4>
-                    <p className="text-xs text-text-dim">
-                        Tienes un borrador sin guardar de: <span className="text-text-main font-medium">"{pendingDraft.groupName}"</span>.
-                    </p>
-                    <p className="text-[10px] text-text-dim/60 font-mono">
-                        Guardado automáticamente el {new Date(pendingDraft.timestamp).toLocaleDateString()} a las {new Date(pendingDraft.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                    </p>
-                </div>
-            </div>
-
-            <div className="flex gap-2 w-full md:w-auto shrink-0">
-                <button
-                    onClick={handleRestoreDraft}
-                    className="btn-vercel-primary !py-1.5 !px-3 !text-xs !normal-case !tracking-normal font-medium flex items-center justify-center gap-1.5"
-                >
-                    Restaurar borrador
-                </button>
-                <button
-                    onClick={handleDiscardDraft}
-                    className="btn-vercel-secondary !py-1.5 !px-3 !text-xs !normal-case !tracking-normal font-medium flex items-center justify-center gap-1.5"
-                >
-                    Descartar
-                </button>
-            </div>
-        </div>
+        <DraftBanner
+            status="detected"
+            variant="page"
+            label={pendingDraft.groupName}
+            timestamp={pendingDraft.timestamp}
+            onRestore={handleRestoreDraft}
+            onDiscard={handleDiscardDraft}
+            className="mb-8"
+        />
     );
 };

@@ -176,16 +176,21 @@ export const buildFullDocumentMarkdown = (
         sections.push(`\n## 2. EQUIPO DE INVESTIGACIÓN\n${formatStructuredCollection('investigadores', investigadores as DataRecord[])}`);
     }
 
-    // Especificación Técnica
+    // Especificación / Descripción del Proyecto
     const techSections: { label: string; value: string }[] = [
-        { label: '3.1 Antecedentes de la Problemática',          value: fd(formData, 'Antecedentes', 'antecedentes') },
-        { label: '3.2 Descripción y Alcance del Proyecto',       value: fd(formData, 'DescripcionProyecto', 'descripcion_proyecto') },
-        { label: '3.3 Justificación Académica e Institucional',  value: fd(formData, 'Justificacion', 'justificacion') },
-        { label: '3.4.1 Objetivo General',                       value: fd(formData, 'ObjetivoGeneral', 'objetivo_general') },
-        { label: '3.4.2 Objetivos Específicos',                  value: fd(formData, 'ObjetivosEspecificos', 'objetivos_especificos') },
-        { label: '3.5 Marco Teórico y Conceptual',               value: fd(formData, 'MarcoTeorico', 'marco_teorico') },
-        { label: '3.6 Metodología y Procedimientos Científicos', value: fd(formData, 'Metodologia', 'metodologia') },
-        { label: '3.7 Criterios y Métricas de Evaluación',       value: fd(formData, 'Evaluacion', 'evaluacion') },
+        { label: 'Descripción de la propuesta',                          value: fd(formData, 'DescripcionProyecto', 'descripcion_proyecto') },
+        { label: 'Problemática',                                         value: fd(formData, 'Problematica', 'problematica') },
+        { label: 'Antecedentes',                                         value: fd(formData, 'Antecedentes', 'antecedentes') },
+        { label: 'Justificación',                                        value: fd(formData, 'Justificacion', 'justificacion') },
+        { label: 'Objetivo General',                                     value: fd(formData, 'ObjetivoGeneral', 'objetivo_general') },
+        { label: 'Objetivos Específicos',                                value: fd(formData, 'ObjetivosEspecificos', 'objetivos_especificos') },
+        { label: 'Objetivos de Desarrollo Sostenible (ODS)',             value: fd(formData, 'ObjetivosDesarrolloSostenible', 'objetivos_desarrollo_sostenible') },
+        { label: 'Hipótesis / Supuesto',                                 value: fd(formData, 'HipotesisSupuesto', 'hipotesis_supuesto') },
+        { label: 'Variables (independiente y dependiente)',              value: fd(formData, 'Variables', 'variables') },
+        { label: 'Marco Teórico',                                        value: fd(formData, 'MarcoTeorico', 'marco_teorico') },
+        { label: 'Metodología',                                          value: fd(formData, 'Metodologia', 'metodologia') },
+        { label: 'Evaluación',                                           value: fd(formData, 'Evaluacion', 'evaluacion') },
+        { label: 'Resultados Esperados',                                 value: fd(formData, 'ResultadosEsperados', 'resultados_esperados') },
     ];
 
     const hasAnyTech = techSections.some(s => s.value && s.value.trim().length > 0);
@@ -215,9 +220,10 @@ export const buildFullDocumentMarkdown = (
         sections.push(`\n## 4. PRODUCTOS ESPERADOS (ENTREGABLES CACES)\n${productosText}`);
     }
 
-    // Matriz de Impactos — almacenados como campos planos: Impacto_social, Impacto_cientifico, etc.
+    // Alcance e Impacto
+    const alcance = fd(formData, 'AlcanceProyecto', 'alcance_proyecto');
     const impactoKeys = Object.keys(formData).filter(k => k.startsWith('Impacto_'));
-    if (impactoKeys.length > 0) {
+    if (alcance || impactoKeys.length > 0) {
         const impactoLines = impactoKeys
             .map(k => {
                 const label = k.replace('Impacto_', '').replace(/_/g, ' ');
@@ -225,10 +231,10 @@ export const buildFullDocumentMarkdown = (
                 const value = stripHtml(formData[k]);
                 return value ? `• ${capitalized}: ${value}` : null;
             })
-            .filter(Boolean)
-            .join('\n');
-        if (impactoLines) {
-            sections.push(`\n## 5. MATRIZ DE IMPACTO\n${impactoLines}`);
+            .filter(Boolean);
+        const alcanceBlock = alcance ? `• Alcance: ${alcance}\n` : '';
+        if (alcanceBlock || impactoLines.length > 0) {
+            sections.push(`\n## 5. ALCANCE E IMPACTO\n${alcanceBlock}${impactoLines.join('\n')}`);
         }
     }
 
@@ -241,7 +247,13 @@ export const buildFullDocumentMarkdown = (
     // Bibliografía
     const biblio = fd(formData, 'Bibliografia', 'bibliografia');
     if (biblio) {
-        sections.push(`\n## 7. REFERENCIAS BIBLIOGRÁFICAS (APA 7ma Ed.)\n${biblio}`);
+        sections.push(`\n## 7. REFERENCIAS BIBLIOGRÁFICAS (APA 7ma Ed. — 15 a 20 fuentes)\n${biblio}`);
+    }
+
+    // Anexos
+    const anexos = fd(formData, 'Anexos', 'anexos');
+    if (anexos) {
+        sections.push(`\n## 8. ANEXOS\n${anexos}`);
     }
 
     if (data.role === 'reviewer') {

@@ -204,9 +204,9 @@ export const useCalendarioEvents = (fetchStickyNotesRefetch?: () => void) => {
         rolesVisibles: formRolesVisibles,
     });
 
-    const handleSaveEvent = async (e: React.FormEvent) => {
+    const handleSaveEvent = async (e: React.FormEvent): Promise<boolean> => {
         e.preventDefault();
-        if (!formTitulo.trim()) return;
+        if (!formTitulo.trim()) return false;
         try {
             setLoading(true);
             if (isAdmin && formEsNormativo) {
@@ -224,8 +224,10 @@ export const useCalendarioEvents = (fetchStickyNotesRefetch?: () => void) => {
             }
             setIsFormOpen(false);
             fetchEventos(currentDate);
+            return true;
         } catch (error) {
             console.error('Error al guardar evento:', error);
+            return false;
         } finally {
             setLoading(false);
         }

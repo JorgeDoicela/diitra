@@ -36,9 +36,7 @@ const ConvocatoriasPage = () => {
         formFieldErrors,
         setFormFieldErrors,
         isDraftRestored,
-        setIsDraftRestored,
         pendingDraft,
-        setPendingDraft,
         formData,
         setFormData,
         convocatoriasAbiertas,
@@ -58,7 +56,10 @@ const ConvocatoriasPage = () => {
         handleStatusChange,
         handleOpenPublishDrawer,
         handleClosePublishDrawer,
-        handlePublishSuccess
+        handlePublishSuccess,
+        handleCreateTipoConvocatoria,
+        handleUpdateTipoConvocatoria,
+        handleDeleteTipoConvocatoria
     } = useConvocatorias();
 
     return (
@@ -244,12 +245,12 @@ const ConvocatoriasPage = () => {
                 periodos={periodos}
                 tiposConv={tiposConv}
                 isDraftRestored={isDraftRestored}
-                setIsDraftRestored={setIsDraftRestored}
-                setPendingDraft={setPendingDraft}
-                selectedUuid={selectedUuid}
-                convocatorias={convocatorias}
+                onDiscardDraft={handleDiscardDraft}
                 handleCloseModal={handleCloseModal}
                 handleSave={handleSave}
+                onCreateTipo={handleCreateTipoConvocatoria}
+                onUpdateTipo={handleUpdateTipoConvocatoria}
+                onDeleteTipo={handleDeleteTipoConvocatoria}
             />
 
             {/* Detail Panel */}

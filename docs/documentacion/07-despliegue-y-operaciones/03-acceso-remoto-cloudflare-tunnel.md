@@ -9,7 +9,7 @@ Este documento detalla la arquitectura de exposicion y acceso remoto seguro para
 El flujo de trafico para DIITRA opera bajo el esquema de tunel de origen inverso saliente:
 
 ```
-[ Navegador del Usuario / Cliente Movil ]
+[ Navegador del Usuario ]
                    |
                    |  HTTPS (TLS 1.3 - Dominio: https://diitra.doicela.dev)
                    v

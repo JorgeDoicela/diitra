@@ -116,6 +116,8 @@ export const generateResearchersTableHtml = (block: DocumentBlock): string => {
     const showTelefono = c.mostrarTelefono !== false;
     const showNivelAcademico = c.mostrarNivelAcademico !== false;
     const showHoras = Boolean(c.mostrarHoras);
+    const titleNivelAcademico = c.titleNivelAcademico || 'NIVEL ACADÉMICO';
+    const titleRol = c.titleRol || 'ROL';
 
     return `
   <!-- BLOQUE: 2. INVESTIGADORES -->
@@ -126,10 +128,10 @@ export const generateResearchersTableHtml = (block: DocumentBlock): string => {
         <th style="background-color: ${headerBg} !important; color: #ffffff !important; padding: 6px 4px; font-weight: bold; font-size: 8pt; text-align: center; text-transform: uppercase; border: 1px solid #000000;">NOMBRE</th>
         ${showCedula ? `<th style="background-color: ${headerBg} !important; color: #ffffff !important; padding: 6px 4px; font-weight: bold; font-size: 8pt; text-align: center; text-transform: uppercase; border: 1px solid #000000;">NÚMERO DE CÉDULA</th>` : ''}
         ${showEmail ? `<th style="background-color: ${headerBg} !important; color: #ffffff !important; padding: 6px 4px; font-weight: bold; font-size: 8pt; text-align: center; text-transform: uppercase; border: 1px solid #000000;">EMAIL</th>` : ''}
-        ${showTelefono ? `<th style="background-color: ${headerBg} !important; color: #ffffff !important; padding: 6px 4px; font-weight: bold; font-size: 8pt; text-align: center; text-transform: uppercase; border: 1px solid #000000;">TELEFONO</th>` : ''}
-        ${showNivelAcademico ? `<th style="background-color: ${headerBg} !important; color: #ffffff !important; padding: 6px 4px; font-weight: bold; font-size: 8pt; text-align: center; text-transform: uppercase; border: 1px solid #000000;">NIVEL ACADÉMICO</th>` : ''}
+        ${showTelefono ? `<th style="background-color: ${headerBg} !important; color: #ffffff !important; padding: 6px 4px; font-weight: bold; font-size: 8pt; text-align: center; text-transform: uppercase; border: 1px solid #000000;">TELÉFONO</th>` : ''}
+        ${showNivelAcademico ? `<th style="background-color: ${headerBg} !important; color: #ffffff !important; padding: 6px 4px; font-weight: bold; font-size: 8pt; text-align: center; text-transform: uppercase; border: 1px solid #000000;">${titleNivelAcademico}</th>` : ''}
         ${showHoras ? `<th style="background-color: ${headerBg} !important; color: #ffffff !important; padding: 6px 4px; font-weight: bold; font-size: 8pt; text-align: center; text-transform: uppercase; border: 1px solid #000000;">HORAS</th>` : ''}
-        <th style="background-color: ${headerBg} !important; color: #ffffff !important; padding: 6px 4px; font-weight: bold; font-size: 8pt; text-align: center; text-transform: uppercase; border: 1px solid #000000;">ROL</th>
+        <th style="background-color: ${headerBg} !important; color: #ffffff !important; padding: 6px 4px; font-weight: bold; font-size: 8pt; text-align: center; text-transform: uppercase; border: 1px solid #000000;">${titleRol}</th>
       </tr>
     </thead>
     <tbody>

@@ -1,5 +1,6 @@
 import React from 'react';
-import { Award, ChevronRight, FileText, Shield } from 'lucide-react';
+import { Award, ChevronRight, Shield } from 'lucide-react';
+import { DraftBanner } from '../../../core/drafts';
 import type { GroupFormDrawerProps } from './GroupFormDrawer/types';
 import { useGroupFormDrawer } from './GroupFormDrawer/hooks/useGroupFormDrawer';
 import { BasicConfigSection } from './GroupFormDrawer/components/BasicConfigSection';
@@ -63,21 +64,11 @@ export const GroupFormDrawer: React.FC<GroupFormDrawerProps> = (props) => {
                     {/* Form body */}
                     <form onSubmit={handleSubmitForm} className="flex-1 overflow-y-auto p-4 md:p-8 space-y-8">
                         {isDraftRestored && (
-                            <div className="border border-border-thin bg-surface-hover rounded-lg p-3 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 animate-fade-in">
-                                <div className="flex items-center gap-3">
-                                    <FileText size={16} className="text-text-main shrink-0" />
-                                    <p className="text-xs text-text-dim">
-                                        <span className="text-text-main font-semibold">Borrador restaurado:</span> Se han recuperado tus datos no guardados localmente.
-                                    </p>
-                                </div>
-                                <button
-                                    type="button"
-                                    onClick={discardDraft}
-                                    className="text-xs font-medium text-brand hover:underline cursor-pointer shrink-0"
-                                >
-                                    Descartar borrador
-                                </button>
-                            </div>
+                            <DraftBanner
+                                status="restored"
+                                variant="inline"
+                                onDiscard={discardDraft}
+                            />
                         )}
 
                         <div className="space-y-3 animate-fade-up">

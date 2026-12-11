@@ -37,8 +37,8 @@ namespace Diitra.Infrastructure.Common.Documents
                 supportsBlind: true,
                 requiresTraceability: true,
                 requiresSignature: true,
-                collaborativeFields: "[\"programa\", \"grupo_investigacion\", \"dominio\", \"linea_investigacion\", \"sublinea_investigacion\", \"tipo_investigacion\", \"campo_amplio\", \"campo_especifico\", \"campo_detallado\", \"antecedentes\", \"descripcion_proyecto\", \"justificacion\", \"objetivo_general\", \"objetivos_especificos\", \"ods\", \"marco_teorico\", \"metodologia\", \"evaluacion\", \"bibliografia\"]",
-                version: 411,
+                collaborativeFields: "[\"programa\", \"grupo_investigacion\", \"dominio\", \"linea_investigacion\", \"sublinea_investigacion\", \"tipo_investigacion\", \"campo_amplio\", \"campo_especifico\", \"campo_detallado\", \"vinculacion_sociedad\", \"descripcion_proyecto\", \"problematica\", \"antecedentes\", \"justificacion\", \"objetivo_general\", \"objetivos_especificos\", \"ods\", \"hipotesis_supuesto\", \"variables\", \"marco_teorico\", \"metodologia\", \"evaluacion\", \"resultados_esperados\", \"alcance_proyecto\", \"bibliografia\", \"anexos\"]",
+                version: 412,
                 regulatoryCode: "F – ISTPET – 001 – INDIV – ABR 2026");
 
             // 2. FORMATO PROYECTO DE INNOVACIÓN
@@ -56,19 +56,19 @@ namespace Diitra.Infrastructure.Common.Documents
                 version: 100,
                 regulatoryCode: "F – ISTPET – 001 – INNOV – ABR 2026");
 
-            // 3. PLAN DE APRENDIZAJE DE PROYECTO (ELABORACIÓN DIRECTOR / EQUIPO)
+            // 3. PLAN DE APRENDIZAJE DEL ESTUDIANTE (ELABORACIÓN DIRECTOR / EQUIPO)
             yield return DocumentTemplate.Create(
                 code: "PLAN_APRENDIZAJE",
-                name: "Plan de Aprendizaje de Proyecto (Docencia - APE)",
-                description: "Planificación de articulación de la investigación con la docencia y prácticas formativas APE - ISTPET.",
+                name: "2. Formato Plan de Aprendizaje",
+                description: "Plan de Aprendizaje del Estudiante — Articulación de la investigación con la docencia y prácticas formativas APE - ISTPET.",
                 category: DocumentCategory.Protocolo,
-                htmlContent: "<!-- Cargado desde Templates/PLAN_APRENDIZAJE.html -->",
+                htmlContent: "<!-- Cargado desde Templates/Investigacion/PlanAprendizaje.html -->",
                 requiresLopdp: true,
                 supportsBlind: false,
                 requiresTraceability: true,
                 requiresSignature: true,
-                collaborativeFields: "[\"NombreProyecto\", \"LineaInvestigacion\", \"SublineaInvestigacion\", \"Carrera\", \"DirectorProyecto\", \"NumeroEstudiantes\", \"FechaAprobacion\", \"FechaTerminacion\", \"PeriodoAcademico\", \"NombreEstudiante\", \"ObjetivoGeneral\", \"PrerrequisitosCognitivos\", \"PrerrequisitosProcedimentales\", \"ActividadesPlan\", \"FirmasResponsabilidad\"]",
-                version: 201,
+                collaborativeFields: "[\"NombreProyecto\", \"CodigoProyecto\", \"PeriodoAcademico\", \"LineaInvestigacion\", \"SublineaInvestigacion\", \"TipoInvestigacion\", \"FechaAprobacion\", \"FechaTerminacion\", \"DirectorProyecto\", \"ParticipantesProyecto\", \"NombreEstudiante\", \"Carrera\", \"NivelSemestre\", \"Paralelo\", \"CorreoInstitucional\", \"RolEstudiante\", \"FechaIncorporacion\", \"ResponsableAcompanamiento\", \"ModalidadParticipacion\", \"PrerrequisitosCognitivos\", \"PrerrequisitosProcedimentales\", \"ResultadoProcedimental\", \"ResultadoCognitivo\", \"PerfilCompetencias\", \"PerfilConocimientos\", \"PerfilHabilidades\", \"PerfilAporteFormativo\", \"ActividadesPlan\", \"EstudiantesEvaluaciones\", \"FirmasResponsabilidad\"]",
+                version: 202,
                 regulatoryCode: "F – ISTPET – 002 – INDIV – ABR 2026");
 
             // 4. INSTRUMENTO DE EVALUACIÓN DEL PLAN DE APRENDIZAJE (REVISIÓN ADMINISTRADOR)

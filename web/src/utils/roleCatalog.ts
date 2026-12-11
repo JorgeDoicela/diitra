@@ -9,7 +9,7 @@
  */
 
 import api from '../api/axios_config';
-import { fetchCatalogCached } from '../api/catalogsCache';
+import { fetchCatalogCached } from '../core/catalogs';
 
 export interface CatRol {
     id_rol?: number;

@@ -19,7 +19,8 @@ import { generateActividadesEjecutadasList } from '../../../modules/schedule/uti
 import { CoWorkEditor } from '../../../core/cowork/components/CoWorkEditor';
 import type { ToolbarMode } from '../../../core/cowork/types';
 import { GeistDatePicker } from '../../Common/GeistDatePicker';
-import { fetchCatalogCached } from '../../../api/catalogsCache';
+import { fetchCatalogCached } from '../../../core/catalogs';
+import { toDisplayDate, toISODate } from '../../../utils/dateFormat';
 import { BlockClipboardWrapper } from '../../../core/clipboard/components/BlockClipboardWrapper';
 
 const DEFAULT_TIPOS_INVESTIGACION = [
@@ -28,26 +29,6 @@ const DEFAULT_TIPOS_INVESTIGACION = [
     { idTipo: 3, nombre: 'APLICADA' },
     { idTipo: 4, nombre: 'DESARROLLO EXPERIMENTAL' }
 ];
-
-const toDisplayDate = (val?: string) => {
-    if (!val) return '';
-    const clean = val.split('T')[0];
-    if (clean.includes('-')) {
-        const [y, m, d] = clean.split('-');
-        if (y && m && d) return `${d.padStart(2, '0')}/${m.padStart(2, '0')}/${y}`;
-    }
-    return clean;
-};
-
-const toISODate = (val?: string) => {
-    if (!val) return '';
-    const clean = val.trim();
-    if (clean.includes('/')) {
-        const [d, m, y] = clean.split('/');
-        if (d && m && y) return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
-    }
-    return clean;
-};
 
 interface ProgressReportSectionProps {
     formData: any;

@@ -7,13 +7,7 @@ import {
 import { GeistSelect } from '../../../../../components/Common/GeistSelect';
 import { MemberSearchSelector, type SelectedMemberResult } from '../../../../../components/Common/MemberSearchSelector';
 import { normalizeProjectRole } from '../../../../../utils/roleCatalog';
-
-const formatNombre = (nombre: string | null | undefined) => {
-    if (!nombre) return '';
-    return nombre
-        .toLowerCase()
-        .replace(/(^\w|\s\w)/g, (m) => m.toUpperCase());
-};
+import { formatNombre } from '../../../../../utils/textFormat';
 
 const normalizeRole = (role: string | null | undefined): string => {
     return normalizeProjectRole(role);

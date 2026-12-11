@@ -13,10 +13,9 @@ export interface Convocatoria {
     proyectos?: { uuid: string; titulo: string; codigo_institucional?: string; estado: string }[];
 }
 
-export interface Periodo {
-    id_periodo: string;
-    detalle: string;
-}
+import type { AcademicPeriod } from '../../../core/periods';
+
+export type Periodo = AcademicPeriod;
 
 export interface Catalogo {
     id: number;

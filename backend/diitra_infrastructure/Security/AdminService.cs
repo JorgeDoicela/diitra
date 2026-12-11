@@ -2,8 +2,10 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Http;
 using System;
 using System.Linq;
+using diitra_application.Common.Academic;
 using diitra_application.Security;
 using diitra_application.Security.DTOs;
+using diitra_infrastructure.Common.Academic;
 using diitra_infrastructure.data.models;
 using diitra_domain.Identity.Entities;
 using diitra_domain.Identity.Enums;
@@ -15,12 +17,21 @@ public class AdminService : IAdminService
     private readonly DiitraContext _context;
     private readonly IAuditService _auditService;
     private readonly IRbacService _rbacService;
+    private readonly IAcademicPeriodService _academicPeriodService;
+    private readonly ISigafiAcademicService _sigafiAcademicService;
 
-    public AdminService(DiitraContext context, IAuditService auditService, IRbacService rbacService)
+    public AdminService(
+        DiitraContext context,
+        IAuditService auditService,
+        IRbacService rbacService,
+        IAcademicPeriodService? academicPeriodService = null,
+        ISigafiAcademicService? sigafiAcademicService = null)
     {
         _context = context;
         _auditService = auditService;
         _rbacService = rbacService;
+        _academicPeriodService = academicPeriodService ?? new AcademicPeriodService(context);
+        _sigafiAcademicService = sigafiAcademicService ?? new SigafiAcademicService(context, _academicPeriodService);
     }
 
     public async Task<PagedResult<UserManagementDto>> GetUsersAsync(
@@ -39,22 +50,9 @@ public class AdminService : IAdminService
         if (page < 1) page = 1;
         if (pageSize < 1) pageSize = 10;
 
-        // Obtener periodo académico (Lógica Resiliente de Descubrimiento con AsNoTracking y Proyección Directa)
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
-        var periodId = await _context.Periodos.AsNoTracking()
-            .Where(p => p.EsInstituto == 1)
-            .OrderByDescending(p => p.Periodoactivoinstituto == 1) // 1. Marcado explícitamente para el sistema
-            .ThenByDescending(p => p.Activo == true)             // 2. Marcado como activo genérico
-            .ThenByDescending(p => p.FechaInicial <= today && p.FechaFinal >= today) // 3. El que cubre la fecha de hoy
-            .ThenByDescending(p => p.FechaInicial)               // 4. El más reciente cronológicamente
-            .Select(p => p.IdPeriodo)
-            .FirstOrDefaultAsync();
+        var periodId = await _academicPeriodService.GetActivePeriodIdAsync();
 
-        var researchSubcatId = await _context.SubcategoriasActividades.AsNoTracking()
-            .Where(s => s.Subcategoria != null && (s.Subcategoria.ToLower().Contains("investiga") || s.Subcategoria.ToLower().Contains("i+d")))
-            .Select(s => s.IdSubcategoria)
-            .FirstOrDefaultAsync();
-        if (researchSubcatId == 0) researchSubcatId = 7;
+        var researchSubcatId = await _sigafiAcademicService.GetResearchSubcategoryIdAsync();
 
         var result = new PagedResult<UserManagementDto>
         {

@@ -54,10 +54,10 @@ export interface PublicGroupsPageProps {
     toggleTheme?: () => void;
 }
 
-export const formatNombre = (nombre?: string) => {
-    if (!nombre) return 'No asignado';
-    return nombre.toLowerCase().replace(/(^\w|\s\w)/g, m => m.toUpperCase());
-};
+import { formatNombre as formatNombreBase } from '../../../utils/textFormat';
+
+export const formatNombre = (nombre?: string | null): string =>
+    formatNombreBase(nombre) || 'No asignado';
 
 export const formatFecha = (fechaStr?: string) => {
     if (!fechaStr) return 'N/A';

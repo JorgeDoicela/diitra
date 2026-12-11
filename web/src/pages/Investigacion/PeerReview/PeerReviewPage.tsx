@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import {
     ShieldCheck, Clock, CheckCircle, FileText,
@@ -10,43 +10,33 @@ import {
     ESTADO_REVISION_CONFIG
 } from '../../../services/peerReviewService';
 import type { PeerReviewDto } from '../../../services/peerReviewService';
-
-const parseLocalDate = (dateStr: string) => {
-    if (!dateStr) return null;
-    const onlyDate = dateStr.split('T')[0];
-    const parts = onlyDate.split('-');
-    if (parts.length === 3) {
-        const [year, month, day] = parts.map(Number);
-        if (!isNaN(year) && !isNaN(month) && !isNaN(day)) {
-            return new Date(year, month - 1, day);
-        }
-    }
-    const d = new Date(dateStr);
-    return isNaN(d.getTime()) ? null : d;
-};
+import { useExternalDraft } from '../../../core/drafts';
+import { parseLocalDate } from '../../../utils/dateFormat';
 
 const PeerReviewPage: React.FC = () => {
     const [reviews, setReviews] = useState<PeerReviewDto[]>([]);
     const [loading, setLoading] = useState(true);
-    const [drafts, setDrafts] = useState<Record<string, boolean>>({});
+    const { drafts: peerReviewDrafts } = useExternalDraft('peer-review:');
+
+    const drafts = useMemo(() => {
+        const map: Record<string, boolean> = {};
+        const pendingSet = new Set(
+            reviews.filter(r => r.estado === 'Pendiente').map(r => r.uuid)
+        );
+        peerReviewDrafts.forEach(d => {
+            const uuid = d.entityId || d.draftId.replace('peer-review:', '');
+            if (pendingSet.has(uuid)) {
+                map[uuid] = true;
+            }
+        });
+        return map;
+    }, [reviews, peerReviewDrafts]);
 
     const fetchReviews = async () => {
         setLoading(true);
         try {
             const data = await getMyReviews();
             setReviews(data);
-            
-            // Check for local drafts
-            const foundDrafts: Record<string, boolean> = {};
-            data.forEach(r => {
-                if (r.estado === 'Pendiente') {
-                    const draft = localStorage.getItem(`diitra_peer_review_draft_${r.uuid}`);
-                    if (draft) {
-                        foundDrafts[r.uuid] = true;
-                    }
-                }
-            });
-            setDrafts(foundDrafts);
         } catch (err) {
             console.error('[DIITRA] Error fetching reviews:', err);
         } finally {

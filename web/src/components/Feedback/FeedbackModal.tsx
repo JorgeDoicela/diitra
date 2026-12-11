@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { 
     X, Send, Bug, HelpCircle, 
@@ -9,6 +9,7 @@ import {
 import { useAuth } from '../../api/AuthContext';
 import { useLocation } from 'react-router-dom';
 import { getSupportConfig, sendFeedback, type SupportConfig } from '../../services/feedbackService';
+import { useFormDraft, DraftBanner } from '../../core/drafts';
 
 interface FeedbackModalProps {
     isOpen: boolean;
@@ -86,6 +87,45 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
     const [tipo, setTipo] = useState<FeedbackType>('ERROR');
     const [titulo, setTitulo] = useState('');
     const [descripcion, setDescripcion] = useState('');
+
+    const feedbackDraftData = useMemo(
+        () => ({ tipo, titulo, descripcion }),
+        [tipo, titulo, descripcion]
+    );
+    const feedbackDraftBaseline = useMemo(
+        () => ({ tipo: 'ERROR' as FeedbackType, titulo: '', descripcion: '' }),
+        []
+    );
+    const handleRestoreFeedbackDraft = useCallback((restored: { tipo: FeedbackType; titulo: string; descripcion: string }) => {
+        if (restored.tipo === 'ERROR' || restored.tipo === 'DUDA') setTipo(restored.tipo);
+        setTitulo(restored.titulo || '');
+        setDescripcion(restored.descripcion || '');
+    }, []);
+    const handleResetFeedbackDraft = useCallback(() => {
+        setTipo('ERROR');
+        setTitulo('');
+        setDescripcion('');
+    }, []);
+
+    const {
+        hasPendingDraft: hasFeedbackDraft,
+        draftMeta: feedbackDraftMeta,
+        isRestored: isFeedbackDraftRestored,
+        restore: restoreFeedbackDraft,
+        discard: discardFeedbackDraft,
+        clear: clearFeedbackDraft,
+    } = useFormDraft({
+        draftId: 'feedback:new',
+        data: feedbackDraftData,
+        baseline: feedbackDraftBaseline,
+        enabled: isOpen,
+        mode: 'prompt',
+        actionType: 'new',
+        getLabel: d => d.titulo.trim() || 'Reporte sin título',
+        isDirty: d => d.titulo.trim() !== '' || d.descripcion.trim() !== '',
+        onRestore: handleRestoreFeedbackDraft,
+        onReset: handleResetFeedbackDraft,
+    });
     const [archivos, setArchivos] = useState<File[]>([]);
     const [previews, setPreviews] = useState<{ name: string; url: string; isVideo: boolean; size: string }[]>([]);
     const [isDraggingOver, setIsDraggingOver] = useState(false);
@@ -435,6 +475,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
             });
 
             await sendFeedback(formData);
+            clearFeedbackDraft();
             window.dispatchEvent(new CustomEvent('diitra-feedback-changed'));
             setIsSuccess(true);
             setTimeout(() => {
@@ -556,6 +597,24 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                         </div>
                     ) : (
                         <form onSubmit={handleSubmit} id="feedback-drawer-form" className="space-y-4">
+                            {hasFeedbackDraft && (
+                                <DraftBanner
+                                    status="detected"
+                                    variant="inline"
+                                    contextText="de un reporte"
+                                    label={feedbackDraftMeta?.label}
+                                    timestamp={feedbackDraftMeta?.timestamp}
+                                    onRestore={restoreFeedbackDraft}
+                                    onDiscard={discardFeedbackDraft}
+                                />
+                            )}
+                            {isFeedbackDraftRestored && (
+                                <DraftBanner
+                                    status="restored"
+                                    variant="inline"
+                                    onDiscard={discardFeedbackDraft}
+                                />
+                            )}
                             {/* Selector de Tipo - Vercel Choice Cards */}
                             <div>
                                 <label className="block text-[11px] font-mono font-semibold text-text-dim uppercase tracking-wider mb-2">

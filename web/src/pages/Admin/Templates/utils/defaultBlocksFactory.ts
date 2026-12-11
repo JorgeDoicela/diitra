@@ -134,7 +134,8 @@ export const DEFAULT_PROJECT_GENERAL_CONFIG = {
     req_showLinea: ' Define el área general del conocimiento del proyecto; deben escribir una línea institucional vigente. ',
     req_showSublinea: ' Especifica el enfoque particular dentro de la línea; deben escribir la sublínea que se relacione directamente con el tema. ',
     showTipo: true,
-    showCaces: false,
+    showCaces: true,
+    showVinculacion: true,
     showCarrera: true,
     req_showCarrera: ' Indica la carrera(s) o área académica involucrada; deben escribir una o varias carreras relacionadas con el proyecto. ',
     showConvocatoria: true,
@@ -153,7 +154,9 @@ export const DEFAULT_PROJECT_GENERAL_CONFIG = {
         'showCarrera',
         'showConvocatoria',
         'showDirector',
-        'showFechas'
+        'showFechas',
+        'showCaces',
+        'showVinculacion'
     ]
 };
 
@@ -280,7 +283,7 @@ export function generateDefaultBlocksForTemplate(
         ];
     }
 
-    // B. PROTOCOLO DE INVESTIGACIÓN (I+D+i)
+    // B. PROTOCOLO DE INVESTIGACIÓN (I+D+i — Alineado 100% a 1. Formato Proyecto de Investigación.docx)
     if (code === 'PROTOCOLO_INVESTIGACION' || code === '1. FORMATO PROYECTO DE INVESTIGACIÓN') {
         return [
             createBaseCoverBlock('PROYECTO DE INVESTIGACIÓN', { colorTitle: 'gold', tituloItalica: true, showInstitution: false }),
@@ -292,22 +295,9 @@ export function generateDefaultBlocksForTemplate(
                 config: { ...DEFAULT_PROJECT_GENERAL_CONFIG }
             },
             {
-                id: 'block-researchers',
-                type: 'researchers_table' as BlockType,
-                title: '2. INVESTIGADORES',
-                isActive: true,
-                config: {
-                    mostrarCedula: true,
-                    mostrarEmail: true,
-                    mostrarTelefono: true,
-                    mostrarNivelAcademico: true,
-                    mostrarHoras: false
-                }
-            },
-            {
                 id: 'block-technical',
                 type: 'project_technical_section' as BlockType,
-                title: '3. ESPECIFICACIÓN DEL PROYECTO',
+                title: '2. DESCRIPCIÓN DEL PROYECTO',
                 isActive: true,
                 config: {
                     pageBreakBefore: true,
@@ -319,9 +309,25 @@ export function generateDefaultBlocksForTemplate(
                 }
             },
             {
+                id: 'block-researchers',
+                type: 'researchers_table' as BlockType,
+                title: '3. RESPONSABLES Y PARTICIPANTES',
+                isActive: true,
+                config: {
+                    title: '3. RESPONSABLES Y PARTICIPANTES',
+                    mostrarCedula: true,
+                    mostrarEmail: true,
+                    mostrarTelefono: true,
+                    mostrarNivelAcademico: true,
+                    titleNivelAcademico: 'TÍTULO ACADÉMICO',
+                    titleRol: 'ROL DENTRO DE LA INVESTIGACIÓN',
+                    mostrarHoras: false
+                }
+            },
+            {
                 id: 'block-budget',
                 type: 'project_budget_section' as BlockType,
-                title: '4. RECURSOS, COSTO Y FINANCIAMIENTO',
+                title: '4. PRESUPUESTO Y FINANCIAMIENTO',
                 isActive: true,
                 config: {
                     pageBreakBefore: true,
@@ -345,7 +351,7 @@ export function generateDefaultBlocksForTemplate(
                     productsBorderStyle: 'solid',
                     productsBorderColor: '#000000',
                     productsBorderWidth: 1,
-                    titleTipo: 'TIPO',
+                    titleTipo: 'PRODUCTO',
                     titleCantidad: 'CANTIDAD',
                     guidelineTipo: '[Indique que tipo de productos generará su proyecto Eje. Publicaciones Científicas, Desarrollo Tangible de un producto, Publicaciones Docentes]',
                     guidelineCantidad: '[Defina cantidad de productos]',
@@ -360,10 +366,11 @@ export function generateDefaultBlocksForTemplate(
             {
                 id: 'block-impacts',
                 type: 'impacts' as BlockType,
-                title: '6.  IMPACTO DEL PROYECTO',
+                title: '6. ALCANCE E IMPACTO',
                 isActive: true,
                 config: {
-                    impactsTitle: '6.  IMPACTO DEL PROYECTO',
+                    impactsTitle: '6. ALCANCE E IMPACTO',
+                    showAlcance: true,
                     impactLayoutMode: 'table',
                     impactHeaderColor: '#222c57',
                     impactBorderStyle: 'solid',
@@ -371,7 +378,7 @@ export function generateDefaultBlocksForTemplate(
                     impactBorderWidth: 1,
                     titleImpactoCol: 'IMPACTO DEL PROYECTO',
                     titleAplicaCol: 'Aplica (X)',
-                    titleNoAplicaCol: 'No aplica (x)',
+                    titleNoAplicaCol: 'No aplica (X)',
                     titleDescripcionCol: 'DESCRIPCIÓN BREVE (Solamente si aplica)',
                     impactCategories: DEFAULT_IMPACT_CATEGORIES,
                     showImpactoSocial: true,
@@ -404,19 +411,50 @@ export function generateDefaultBlocksForTemplate(
             {
                 id: 'block-bibliography',
                 type: 'rich_text' as BlockType,
-                title: '8.  BIBLIOGRAFÍA',
+                title: '8. BIBLIOGRAFÍA',
                 isActive: true,
                 config: {
-                    title: '8.  BIBLIOGRAFÍA',
+                    title: '8. BIBLIOGRAFÍA',
                     headerColor: '#222c57',
-                    guidelineText: '[El proyecto debe tener mínimo 10 y máximo 15 fuentes bibliográficas]',
-                    placeholder: '[El proyecto debe tener mínimo 10 y máximo 15 fuentes bibliográficas]'
+                    guidelineText: '[El proyecto debe tener mínimo 15 y máximo 20 fuentes bibliográficas]',
+                    placeholder: '[El proyecto debe tener mínimo 15 y máximo 20 fuentes bibliográficas]'
                 }
             },
-            createBaseSignaturesBlock([
-                { label: 'Director del Proyecto', name: '{{director_proyecto}}', role: 'Director de Proyecto' },
-                { label: 'Coordinación de Carrera', name: '{{coordinador_carrera}}', role: 'Coordinador de Carrera' }
-            ])
+            {
+                id: 'block-signatures',
+                type: 'signatures' as BlockType,
+                title: 'FIRMAS DE RESPONSABILIDAD',
+                isActive: true,
+                config: {
+                    signaturesMode: 'institutional_chain',
+                    showParticipantsTable: true,
+                    includeDirector: true,
+                    includeDocentes: true,
+                    includeEstudiantes: true,
+                    includeColaboradorExterno: true,
+                    includeCoordinadorCarrera: false,
+                    includeCoordinadorDiitra: true,
+                    includeVicerrectorado: true,
+                    includeFecha: true,
+                    signatories: [
+                        { label: 'Elaborado por:', name: '{{director_proyecto}}', role: 'Director del Proyecto' },
+                        { label: 'Revisado por:', name: '{{coordinador_investigacion}}', role: 'Unidad de Investigación, Desarrollo e Innovación' },
+                        { label: 'Aprobado por:', name: '{{vicerrector_academico}}', role: 'Vicerrectorado' }
+                    ]
+                }
+            },
+            {
+                id: 'block-annexes',
+                type: 'rich_text' as BlockType,
+                title: 'ANEXOS',
+                isActive: true,
+                config: {
+                    title: 'ANEXOS',
+                    headerColor: '#222c57',
+                    guidelineText: '[Colocar las proformas]',
+                    placeholder: '[Colocar las proformas]'
+                }
+            }
         ];
     }
 
@@ -480,25 +518,47 @@ export function generateDefaultBlocksForTemplate(
         ];
     }
 
-    // E. PLAN DE APRENDIZAJE DE LOS ESTUDIANTES
+    // E. PLAN DE APRENDIZAJE DEL ESTUDIANTE (Alineado 100% a 2. Formato Plan de Aprendizaje.docx)
     if (code === 'PLAN_APRENDIZAJE') {
         return [
             {
-                id: 'block-plan-1', type: 'learning_plan_header_section' as BlockType, title: '1. Identificación del Proyecto & Estudiante', isActive: true,
-                config: { learningPlanHeaderColor: 'navy', showObjetivoGeneral: true, allowMultipleEstudiantes: true }
+                id: 'block-plan-1',
+                type: 'learning_plan_header_section' as BlockType,
+                title: '1. Identificación del Proyecto y Datos del Estudiante',
+                isActive: true,
+                config: {
+                    formatVersion: 'oficial_2026',
+                    learningPlanHeaderColor: '#222c57',
+                    showObjetivoGeneral: false,
+                    allowMultipleEstudiantes: true
+                }
             },
             {
-                id: 'block-plan-2', type: 'learning_plan_prerequisites_section' as BlockType, title: '2. Prerrequisitos Previos (Cognitivos y Procedimentales)', isActive: true,
-                config: { learningPlanHeaderColor: 'navy', minCognitivos: 3, minProcedimentales: 5 }
+                id: 'block-plan-2',
+                type: 'learning_plan_prerequisites_section' as BlockType,
+                title: '2. Prerrequisitos, Resultados, Perfil de Egreso, Ética y Evaluación',
+                isActive: true,
+                config: {
+                    formatVersion: 'oficial_2026',
+                    learningPlanHeaderColor: '#222c57',
+                    minCognitivos: 3,
+                    minProcedimentales: 5
+                }
             },
             {
-                id: 'block-plan-3', type: 'learning_plan_activities_section' as BlockType, title: '3. Plan de Aprendizaje (Actividades APE)', isActive: true,
-                config: { learningPlanHeaderColor: 'navy', showHorasTrabajo: true, showResultadosAprendizaje: true }
-            },
-            createBaseSignaturesBlock([
-                { label: 'Elaborado por:', name: 'Ing. {{director_proyecto}}', role: 'Director del Proyecto' },
-                { label: 'Revisado por:', name: 'MSc. Christian Castro', role: 'Coordinador de la Unidad de Investigación' }
-            ])
+                id: 'block-plan-3',
+                type: 'learning_plan_activities_section' as BlockType,
+                title: '3. Plan de Aprendizaje (Matriz APE y Firmas — Horizontal)',
+                isActive: true,
+                config: {
+                    formatVersion: 'oficial_2026',
+                    learningPlanHeaderColor: '#222c57',
+                    showLineaInvestigacion: false,
+                    showHorasTrabajo: true,
+                    showResultadosAprendizaje: true,
+                    includeOfficialSignaturesInLandscape: true
+                }
+            }
         ];
     }
 
