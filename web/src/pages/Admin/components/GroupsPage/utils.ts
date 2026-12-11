@@ -1,3 +1,6 @@
+import { formatCarrera } from '../../../../utils/textFormat';
+export { formatNombre } from '../../../../utils/textFormat';
+
 export const formatUserDetails = (u: any) => {
     if (!u) return '';
     const parts = [`C.I. ${u.cedula || 'S/D'}`];
@@ -5,29 +8,12 @@ export const formatUserDetails = (u: any) => {
         parts.push(u.email);
     }
     if (u.carrera && u.carrera.trim() !== '' && u.carrera !== 'S/D') {
-        const formattedCarrera = u.carrera
-            .toLowerCase()
-            .replace(/(^\w|\s\w)/g, (m: string) => m.toUpperCase())
-            .replace(/\b(De|En|Y|La|El|Los|Las|Con|Para)\b/g, (m: string) => m.toLowerCase());
-        parts.push(formattedCarrera);
+        parts.push(formatCarrera(u.carrera));
     }
     return parts.join(' | ');
 };
 
-export const formatCareerName = (name: string) => {
-    if (!name) return '';
-    return name
-        .toLowerCase()
-        .replace(/(^\w|\s\w)/g, (m: string) => m.toUpperCase())
-        .replace(/\b(De|En|Y|La|El|Los|Las|Con|Para)\b/g, (m: string) => m.toLowerCase());
-};
-
-export const formatNombre = (nombre: string | null | undefined) => {
-    if (!nombre) return '';
-    return nombre
-        .toLowerCase()
-        .replace(/(^\w|\s\w)/g, (m) => m.toUpperCase());
-};
+export const formatCareerName = formatCarrera;
 
 export const getGroupChanges = (fresh: any, local: any, skipMembers = false): string[] => {
     if (!fresh || !local) return [];

@@ -1,12 +1,6 @@
 import { RefreshCw } from 'lucide-react';
 import { GeistSelect } from '../../../../../components/Common/GeistSelect';
-
-const formatNombre = (nombre: string | null | undefined) => {
-    if (!nombre) return '';
-    return nombre
-        .toLowerCase()
-        .replace(/(^\w|\s\w)/g, (m) => m.toUpperCase());
-};
+import { formatNombre } from '../../../../../utils/textFormat';
 
 interface DirectorTransferModalProps {
     isOpen: boolean;

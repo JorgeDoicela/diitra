@@ -79,11 +79,12 @@ public class CatalogsControllerTests
         );
         await context.SaveChangesAsync();
 
-        var controller = new diitra_api.Controllers.CatalogsController(context);
+        var periodService = new diitra_infrastructure.Common.Academic.AcademicPeriodService(context);
+        var controller = new diitra_api.Controllers.CatalogsController(context, periodService);
         var result = await controller.GetPeriodos() as Microsoft.AspNetCore.Mvc.OkObjectResult;
 
         Assert.NotNull(result);
-        var periodos = Assert.IsAssignableFrom<IEnumerable<Periodo>>(result!.Value).ToList();
+        var periodos = Assert.IsAssignableFrom<IEnumerable<diitra_application.Common.Academic.AcademicPeriodDto>>(result!.Value).ToList();
         Assert.Equal(3, periodos.Count);
         Assert.Equal(new[] { "2026-1", "2025-1", "2024-1" }, periodos.Select(p => p.IdPeriodo).ToArray());
     }

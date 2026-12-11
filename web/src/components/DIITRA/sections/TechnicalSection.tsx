@@ -3,7 +3,7 @@ import { CoWorkEditor } from '../../../core/cowork/components/CoWorkEditor';
 import type { CoWorkHandle, ToolbarMode } from '../../../core/cowork/types';
 import { SectionBlockGuard } from '../../DIITRA/SectionBlockGuard';
 import api from '../../../api/axios_config';
-import { fetchCatalogCached } from '../../../api/catalogsCache';
+import { fetchCatalogCached } from '../../../core/catalogs';
 import {
     BookOpen,
     FileText,

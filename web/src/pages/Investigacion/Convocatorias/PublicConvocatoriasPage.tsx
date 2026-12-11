@@ -5,6 +5,8 @@ import api from '../../../api/axios_config';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { CreateProjectModal } from '../../../components/DIITRA/CreateProjectModal';
+import { useExternalDraft, DraftBanner } from '../../../core/drafts';
+import { parseLocalDate } from '../../../utils/dateFormat';
 import { useAuth } from '../../../api/AuthContext';
 import { useSearchParams, Link, useNavigate } from 'react-router-dom';
 import { useConfirm } from '../../../api/ConfirmContext';
@@ -18,20 +20,6 @@ interface Convocatoria {
     estado: string;
     codigo_convocatoria: string;
 }
-
-const parseLocalDate = (dateStr: string) => {
-    if (!dateStr) return null;
-    const onlyDate = dateStr.split('T')[0];
-    const parts = onlyDate.split('-');
-    if (parts.length === 3) {
-        const [year, month, day] = parts.map(Number);
-        if (!isNaN(year) && !isNaN(month) && !isNaN(day)) {
-            return new Date(year, month - 1, day);
-        }
-    }
-    const d = new Date(dateStr);
-    return isNaN(d.getTime()) ? null : d;
-};
 
 const formatLocalDate = (dateStr: string, formatStr = 'dd MMM, yyyy') => {
     const date = parseLocalDate(dateStr);
@@ -68,32 +56,12 @@ const PublicConvocatoriasPage = () => {
     const postularId = searchParams.get('postular');
 
     const confirm = useConfirm();
-    const [pendingDraft, setPendingDraft] = useState<{ titulo: string; timestamp: number } | null>(null);
     const [restoreDraftOnOpen, setRestoreDraftOnOpen] = useState(false);
 
-    const checkPendingDraft = () => {
-        const metaStr = localStorage.getItem('preproposal_draft_metadata');
-        const draftStr = localStorage.getItem('preproposal_form_draft');
-        if (metaStr && draftStr) {
-            try {
-                const parsedDraft = JSON.parse(draftStr);
-                if (!parsedDraft.titulo?.trim() && !parsedDraft.descripcion?.trim()) {
-                    localStorage.removeItem('preproposal_form_draft');
-                    localStorage.removeItem('preproposal_draft_metadata');
-                    setPendingDraft(null);
-                } else {
-                    setPendingDraft(JSON.parse(metaStr));
-                }
-            } catch (e) {
-                console.error("Error reading draft metadata", e);
-                localStorage.removeItem('preproposal_form_draft');
-                localStorage.removeItem('preproposal_draft_metadata');
-                setPendingDraft(null);
-            }
-        } else {
-            setPendingDraft(null);
-        }
-    };
+    const {
+        latestDraft: pendingDraft,
+        discardDraft: discardExternalDraft,
+    } = useExternalDraft('preproposal:new', !isEstudiante);
 
     const handleRestoreDraftExternal = () => {
         setRestoreDraftOnOpen(true);
@@ -101,9 +69,7 @@ const PublicConvocatoriasPage = () => {
     };
 
     const handleDiscardDraftExternal = () => {
-        localStorage.removeItem('preproposal_form_draft');
-        localStorage.removeItem('preproposal_draft_metadata');
-        setPendingDraft(null);
+        discardExternalDraft();
         setRestoreDraftOnOpen(false);
     };
 
@@ -133,15 +99,6 @@ const PublicConvocatoriasPage = () => {
             }
         }
     }, [postularId, convocatorias]);
-
-    useEffect(() => {
-        checkPendingDraft();
-        const handleFocus = () => {
-            checkPendingDraft();
-        };
-        window.addEventListener('focus', handleFocus);
-        return () => window.removeEventListener('focus', handleFocus);
-    }, [showNewProject]);
 
     useEffect(() => {
         const fetchConvocatorias = async () => {
@@ -238,35 +195,16 @@ const PublicConvocatoriasPage = () => {
 
             {/* Banner de Recuperación de Borrador */}
             {pendingDraft && (
-                <div className="bento-card static p-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 animate-fade-up max-w-4xl">
-                    <div className="flex items-center gap-3">
-                        <FileText size={18} className="text-text-main shrink-0" />
-                        <div className="space-y-1">
-                            <h4 className="text-sm font-semibold text-text-main">Borrador detectado</h4>
-                            <p className="text-xs text-text-dim">
-                                Tienes un borrador sin guardar de una postulación: <span className="text-text-main font-medium">"{pendingDraft.titulo}"</span>.
-                            </p>
-                            <p className="text-[10px] text-text-dim/60 font-mono">
-                                Guardado automáticamente el {new Date(pendingDraft.timestamp).toLocaleDateString()} a las {new Date(pendingDraft.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                            </p>
-                        </div>
-                    </div>
-
-                    <div className="flex gap-2 w-full md:w-auto shrink-0">
-                        <button
-                            onClick={handleRestoreDraftExternal}
-                            className="btn-vercel-primary !py-1.5 !px-3 !text-xs !normal-case !tracking-normal font-medium flex items-center justify-center gap-1.5"
-                        >
-                            Restaurar borrador
-                        </button>
-                        <button
-                            onClick={handleDiscardDraftExternal}
-                            className="btn-vercel-secondary !py-1.5 !px-3 !text-xs !normal-case !tracking-normal font-medium flex items-center justify-center gap-1.5"
-                        >
-                            Descartar
-                        </button>
-                    </div>
-                </div>
+                <DraftBanner
+                    status="detected"
+                    variant="page"
+                    contextText="de una postulación"
+                    label={pendingDraft.label}
+                    timestamp={pendingDraft.timestamp}
+                    onRestore={handleRestoreDraftExternal}
+                    onDiscard={handleDiscardDraftExternal}
+                    className="max-w-4xl"
+                />
             )}
 
 
@@ -450,7 +388,6 @@ const PublicConvocatoriasPage = () => {
                         setShowNewProject(false);
                         setPreselectedConvocatoriaId(null);
                         setRestoreDraftOnOpen(false);
-                        checkPendingDraft();
                         setSearchParams(prev => {
                             const next = new URLSearchParams(prev);
                             next.delete('postular');

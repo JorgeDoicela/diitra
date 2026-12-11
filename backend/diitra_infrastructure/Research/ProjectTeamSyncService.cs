@@ -5,7 +5,9 @@ using System.Collections.Generic;
 using Diitra.Application.Research;
 using Diitra.Application.Research.Dtos;
 using diitra_application.Security;
+using diitra_application.Common.Academic;
 using diitra_application.Common.Notifications;
+using diitra_infrastructure.Common.Academic;
 using diitra_infrastructure.data.models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -18,17 +20,20 @@ namespace diitra_infrastructure.Research
         private readonly IAuthService _authService;
         private readonly INotificationService _notificationService;
         private readonly ILogger<ProjectTeamSyncService> _logger;
+        private readonly ISigafiAcademicService _sigafiAcademicService;
 
         public ProjectTeamSyncService(
             DiitraContext context,
             IAuthService authService,
             INotificationService notificationService,
-            ILogger<ProjectTeamSyncService> logger)
+            ILogger<ProjectTeamSyncService> logger,
+            ISigafiAcademicService? sigafiAcademicService = null)
         {
             _context = context;
             _authService = authService;
             _notificationService = notificationService;
             _logger = logger;
+            _sigafiAcademicService = sigafiAcademicService ?? new SigafiAcademicService(context);
         }
 
         public async Task<InvGrupoInvestigacion?> ResolveApprovedGroupAsync(string? groupUuid)
@@ -459,15 +464,8 @@ namespace diitra_infrastructure.Research
             }
         }
 
-        public async Task<int> GetResearchSubcatIdAsync()
-        {
-            var researchSubcatId = await _context.SubcategoriasActividades.AsNoTracking()
-                .Where(s => s.Subcategoria != null && (s.Subcategoria.ToLower().Contains("investiga") || s.Subcategoria.ToLower().Contains("i+d")))
-                .Select(s => s.IdSubcategoria)
-                .FirstOrDefaultAsync();
-            if (researchSubcatId == 0) researchSubcatId = 7;
-            return researchSubcatId;
-        }
+        public Task<int> GetResearchSubcatIdAsync() =>
+            _sigafiAcademicService.GetResearchSubcategoryIdAsync();
 
         public async Task<List<string>> GetEstadosConCargaHorariaAsync()
         {

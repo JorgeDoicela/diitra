@@ -1,17 +1,11 @@
 import React from 'react';
 import { BookOpen, ChevronRight } from 'lucide-react';
 import { useGroupDetail } from './useGroupDetail';
+import { formatNombre } from '../../../../utils/textFormat';
 
 interface GroupProjectsTabProps {
     hook: ReturnType<typeof useGroupDetail>;
 }
-
-const formatNombre = (nombre: string | null | undefined) => {
-    if (!nombre) return '';
-    return nombre
-        .toLowerCase()
-        .replace(/(^\w|\s\w)/g, (m) => m.toUpperCase());
-};
 
 export const GroupProjectsTab: React.FC<GroupProjectsTabProps> = ({ hook }) => {
     const { detailGroup } = hook;

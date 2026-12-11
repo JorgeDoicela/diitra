@@ -23,7 +23,6 @@ const ConfiguracionPage: React.FC<ConfiguracionPageProps> = ({ embedded = false 
         search,
         setSearch,
         handleOpenLineaModal,
-        handleOpenPeriodoModal,
         handleOpenProductoModal,
         handleOpenDominioModal,
         handleOpenIndicadorModal,
@@ -71,15 +70,6 @@ const ConfiguracionPage: React.FC<ConfiguracionPageProps> = ({ embedded = false 
                         >
                             <Plus size={14} strokeWidth={3} />
                             Nueva Línea
-                        </button>
-                    )}
-                    {activeTab === 'periodos' && (
-                        <button 
-                            onClick={() => handleOpenPeriodoModal()}
-                            className="btn-vercel-primary"
-                        >
-                            <Plus size={14} strokeWidth={3} />
-                            Nuevo Período
                         </button>
                     )}
                     {activeTab === 'productos' && (

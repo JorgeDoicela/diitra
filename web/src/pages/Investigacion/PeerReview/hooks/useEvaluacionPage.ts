@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
     getRubricaForRevision, submitEvaluation,
@@ -7,6 +7,7 @@ import {
 import type { RubricaDinamicaDto, CriterioRubricaDto } from '../../../../services/peerReviewService';
 import api from '../../../../api/axios_config';
 import { useNotifications } from '../../../../api/NotificationsContext';
+import { useFormDraft } from '../../../../core/drafts';
 
 export interface EvaluacionDetalle {
     idCriterio: number;
@@ -110,8 +111,8 @@ export const useEvaluacionPage = () => {
                 setRubrica(data);
 
                 const isCompletada = data.estado_revision === 'Completada';
-                let initialObservaciones = data.observaciones_gral || '';
-                let initialDetalles = data.criterios.map((c: CriterioRubricaDto) => ({
+                const initialObservaciones = data.observaciones_gral || '';
+                const initialDetalles: EvaluacionDetalle[] = data.criterios.map((c: CriterioRubricaDto) => ({
                     idCriterio: c.id_criterio,
                     criterio: c.nombre,
                     puntaje: isCompletada ? (c.puntaje_obtenido ?? 0) : 0,
@@ -119,34 +120,7 @@ export const useEvaluacionPage = () => {
                     max: c.puntaje_maximo
                 }));
 
-                // Cargar borrador local si no está completada
-                if (!isCompletada) {
-                    const draftStr = localStorage.getItem(`diitra_peer_review_draft_${revisionUuid}`);
-                    if (draftStr) {
-                        try {
-                            const draft = JSON.parse(draftStr);
-                            if (draft && draft.detalles) {
-                                initialDetalles = initialDetalles.map((fetched: EvaluacionDetalle) => {
-                                    const draftDet = draft.detalles.find((d: any) => d.idCriterio === fetched.idCriterio);
-                                    if (draftDet) {
-                                        return {
-                                            ...fetched,
-                                            puntaje: draftDet.puntaje,
-                                            observaciones: draftDet.observaciones || ''
-                                        };
-                                    }
-                                    return fetched;
-                                });
-                            }
-                            if (draft && typeof draft.observacionesGral === 'string') {
-                                initialObservaciones = draft.observacionesGral;
-                            }
-                        } catch (e) {
-                            console.error('[DIITRA] Error al parsear borrador local:', e);
-                        }
-                    }
-                }
-
+                setBaselineDraft({ detalles: initialDetalles, observacionesGral: initialObservaciones });
                 setObservacionesGral(initialObservaciones);
                 setDetalles(initialDetalles);
             })
@@ -154,27 +128,68 @@ export const useEvaluacionPage = () => {
             .finally(() => setLoading(false));
     }, [revisionUuid]);
 
+    const [baselineDraft, setBaselineDraft] = useState<{
+        detalles: EvaluacionDetalle[];
+        observacionesGral: string;
+    }>({ detalles: [], observacionesGral: '' });
+
     const puntajeTotal = detalles.reduce((acc, d) => acc + d.puntaje, 0);
     const minimo = rubrica?.puntaje_minimo_aprobacion ?? 70;
     const dictamenPreview = getDictamenPreview(puntajeTotal, minimo);
     const dictamenCfg = DICTAMEN_CONFIG[dictamenPreview];
     const isReadOnly = rubrica?.estado_revision === 'Completada';
 
-    // Auto-save
-    useEffect(() => {
-        if (isReadOnly || loading || !revisionUuid || detalles.length === 0) return;
+    const currentDraftPayload = useMemo(
+        () => ({ detalles, observacionesGral }),
+        [detalles, observacionesGral]
+    );
 
-        const timer = setTimeout(() => {
-            const draftData = {
-                detalles,
-                observacionesGral,
-                timestamp: Date.now()
-            };
-            localStorage.setItem(`diitra_peer_review_draft_${revisionUuid}`, JSON.stringify(draftData));
-        }, 1000);
+    const handleRestorePeerDraft = useCallback(
+        (restored: { detalles: EvaluacionDetalle[]; observacionesGral: string }) => {
+            if (Array.isArray(restored.detalles)) {
+                setDetalles(prev =>
+                    prev.map(fetched => {
+                        const draftDet = restored.detalles.find(d => d.idCriterio === fetched.idCriterio);
+                        if (draftDet) {
+                            return {
+                                ...fetched,
+                                puntaje: draftDet.puntaje,
+                                observaciones: draftDet.observaciones || '',
+                            };
+                        }
+                        return fetched;
+                    })
+                );
+            }
+            if (typeof restored.observacionesGral === 'string') {
+                setObservacionesGral(restored.observacionesGral);
+            }
+        },
+        []
+    );
 
-        return () => clearTimeout(timer);
-    }, [detalles, observacionesGral, isReadOnly, loading, revisionUuid]);
+    const handleResetPeerDraft = useCallback(() => {
+        setDetalles(baselineDraft.detalles);
+        setObservacionesGral(baselineDraft.observacionesGral);
+    }, [baselineDraft]);
+
+    const {
+        isRestored: isDraftRestored,
+        clear: clearPeerDraft,
+        discard: handleDiscardDraft,
+    } = useFormDraft({
+        draftId: revisionUuid ? `peer-review:${revisionUuid}` : null,
+        data: currentDraftPayload,
+        baseline: baselineDraft,
+        enabled: !isReadOnly && !loading && Boolean(revisionUuid) && detalles.length > 0,
+        mode: 'auto',
+        actionType: 'edit',
+        entityId: revisionUuid,
+        debounceMs: 600,
+        getLabel: () => rubrica?.proyecto_titulo || 'Evaluación por pares',
+        onRestore: handleRestorePeerDraft,
+        onReset: handleResetPeerDraft,
+    });
 
     // Puntaje animado
     const animatedTotalScore = useAnimatedScore(puntajeTotal);
@@ -216,7 +231,7 @@ export const useEvaluacionPage = () => {
                 observaciones_gral: observacionesGral,
             });
 
-            localStorage.removeItem(`diitra_peer_review_draft_${revisionUuid}`);
+            clearPeerDraft();
             setEnviado(true);
             window.dispatchEvent(new CustomEvent('diitra-review-submitted'));
         } catch (err: any) {
@@ -309,6 +324,8 @@ export const useEvaluacionPage = () => {
         dictamenPreview,
         dictamenCfg,
         isReadOnly,
+        isDraftRestored,
+        handleDiscardDraft,
         animatedTotalScore,
         porcentajeCompletado,
         criteriosEvaluadosCount,

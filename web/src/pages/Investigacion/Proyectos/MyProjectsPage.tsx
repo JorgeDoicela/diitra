@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import api from '../../../api/axios_config';
 import { CreateProjectModal } from '../../../components/DIITRA/CreateProjectModal';
+import { useExternalDraft, DraftBanner } from '../../../core/drafts';
 import { useAuth } from '../../../api/AuthContext';
 import { buildWorkspacePath } from '../../../core/documents/templateUrl';
 import { useWorkflowStates } from '../../../hooks/useWorkflowStates';
@@ -63,9 +64,6 @@ const MyProjectsPage: React.FC = () => {
     const [filterConvocatoria, setFilterConvocatoria] = useState<string>('todas');
     const [sortBy, setSortBy] = useState<string>('mi_actividad');
     const [showNewProject, setShowNewProject] = useState(false);
-
-    // Draft external management states
-    const [pendingDraft, setPendingDraft] = useState<{ titulo: string; timestamp: number } | null>(null);
     const [restoreDraftOnOpen, setRestoreDraftOnOpen] = useState(false);
 
     const confirmarEliminar = async (uuid: string, titulo: string) => {
@@ -133,29 +131,10 @@ const MyProjectsPage: React.FC = () => {
         }
     };
 
-    const checkPendingDraft = () => {
-        const metaStr = localStorage.getItem('preproposal_draft_metadata');
-        const draftStr = localStorage.getItem('preproposal_form_draft');
-        if (metaStr && draftStr) {
-            try {
-                const parsedDraft = JSON.parse(draftStr);
-                if (!parsedDraft.titulo?.trim() && !parsedDraft.descripcion?.trim()) {
-                    localStorage.removeItem('preproposal_form_draft');
-                    localStorage.removeItem('preproposal_draft_metadata');
-                    setPendingDraft(null);
-                } else {
-                    setPendingDraft(JSON.parse(metaStr));
-                }
-            } catch (e) {
-                console.error("Error reading draft metadata", e);
-                localStorage.removeItem('preproposal_form_draft');
-                localStorage.removeItem('preproposal_draft_metadata');
-                setPendingDraft(null);
-            }
-        } else {
-            setPendingDraft(null);
-        }
-    };
+    const {
+        latestDraft: pendingDraft,
+        discardDraft: discardExternalDraft,
+    } = useExternalDraft('preproposal:new', !isEstudiante);
 
     const handleRestoreDraftExternal = () => {
         setRestoreDraftOnOpen(true);
@@ -163,27 +142,22 @@ const MyProjectsPage: React.FC = () => {
     };
 
     const handleDiscardDraftExternal = () => {
-        localStorage.removeItem('preproposal_form_draft');
-        localStorage.removeItem('preproposal_draft_metadata');
-        setPendingDraft(null);
+        discardExternalDraft();
         setRestoreDraftOnOpen(false);
     };
 
     useEffect(() => {
         loadProjects();
-        checkPendingDraft();
     }, []);
 
     useEffect(() => {
         const handleFocus = () => {
             if (Date.now() - lastFetchRef.current > 30000) {
                 loadProjects(false, true);
-                checkPendingDraft();
             }
         };
         const handleProjectsChanged = () => {
             loadProjects(false, true);
-            checkPendingDraft();
         };
 
         window.addEventListener('focus', handleFocus);
@@ -200,7 +174,6 @@ const MyProjectsPage: React.FC = () => {
         const interval = setInterval(() => {
             if (document.visibilityState === 'visible' && Date.now() - lastFetchRef.current > 30000) {
                 loadProjects(false, true);
-                checkPendingDraft();
             }
         }, 60000);
         return () => clearInterval(interval);
@@ -352,35 +325,16 @@ const MyProjectsPage: React.FC = () => {
 
             {/* Banner de Recuperación de Borrador */}
             {pendingDraft && !isEstudiante && (
-                <div className="bento-card static p-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 animate-fade-up mb-8">
-                    <div className="flex items-center gap-3">
-                        <FileText size={18} className="text-text-main shrink-0" />
-                        <div className="space-y-1">
-                            <h4 className="text-sm font-semibold text-text-main">Borrador detectado</h4>
-                            <p className="text-xs text-text-dim">
-                                Tienes un borrador sin guardar de una postulación: <span className="text-text-main font-medium">"{pendingDraft.titulo}"</span>.
-                            </p>
-                            <p className="text-[10px] text-text-dim/60 font-mono">
-                                Guardado automáticamente el {new Date(pendingDraft.timestamp).toLocaleDateString()} a las {new Date(pendingDraft.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                            </p>
-                        </div>
-                    </div>
-
-                    <div className="flex gap-2 w-full md:w-auto shrink-0">
-                        <button
-                            onClick={handleRestoreDraftExternal}
-                            className="btn-vercel-primary !py-1.5 !px-3 !text-xs !normal-case !tracking-normal font-medium flex items-center justify-center gap-1.5"
-                        >
-                            Restaurar borrador
-                        </button>
-                        <button
-                            onClick={handleDiscardDraftExternal}
-                            className="btn-vercel-secondary !py-1.5 !px-3 !text-xs !normal-case !tracking-normal font-medium flex items-center justify-center gap-1.5"
-                        >
-                            Descartar
-                        </button>
-                    </div>
-                </div>
+                <DraftBanner
+                    status="detected"
+                    variant="page"
+                    contextText="de una postulación"
+                    label={pendingDraft.label}
+                    timestamp={pendingDraft.timestamp}
+                    onRestore={handleRestoreDraftExternal}
+                    onDiscard={handleDiscardDraftExternal}
+                    className="mb-8"
+                />
             )}
 
             <div className="flex flex-col gap-4 mb-8 animate-fade-up [animation-delay:100ms] bg-surface p-5 rounded-2xl border border-border-thin shadow-sm">
@@ -614,7 +568,6 @@ const MyProjectsPage: React.FC = () => {
                     onClose={() => {
                         setShowNewProject(false);
                         setRestoreDraftOnOpen(false);
-                        checkPendingDraft();
                     }}
                     restoreDraftOnOpen={restoreDraftOnOpen}
                 />

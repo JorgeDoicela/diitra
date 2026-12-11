@@ -1,19 +1,14 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import api from '../../../../../api/axios_config';
-import { fetchCatalogCached } from '../../../../../api/catalogsCache';
+import { fetchCatalogCached } from '../../../../../core/catalogs';
 import { useAuth } from '../../../../../api/AuthContext';
 import { useNotifications } from '../../../../../api/NotificationsContext';
 import { useConfirm } from '../../../../../api/ConfirmContext';
 import { mapInvestigador } from './useProjectCore';
 import { mapGroupRoleToProjectRole, isProjectDirector, PROJECT_ROLES } from '../../../../../utils/roleCatalog';
+import { formatCarrera as formatCareerName } from '../../../../../utils/textFormat';
 
-export const formatCareerName = (name: string) => {
-    if (!name) return '';
-    return name
-        .toLowerCase()
-        .replace(/(^\w|\s\w)/g, (m: string) => m.toUpperCase())
-        .replace(/\b(De|En|Y|La|El|Los|Las|Con|Para)\b/g, (m: string) => m.toLowerCase());
-};
+export { formatCareerName };
 
 export function useProjectTeam(
     currentProject: any,

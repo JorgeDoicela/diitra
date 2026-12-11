@@ -43,11 +43,8 @@ const UsersPage = () => {
         error,
         setError,
         pendingUserDraft,
-        setPendingUserDraft,
         isExternalDraftRestored,
-        setIsExternalDraftRestored,
         pendingExternalDraft,
-        setPendingExternalDraft,
         confirmDialog,
         setConfirmDialog,
         externalForm,
@@ -135,8 +132,7 @@ const UsersPage = () => {
                 isExternalDraftRestored={isExternalDraftRestored}
                 externalForm={externalForm}
                 setExternalForm={setExternalForm}
-                setIsExternalDraftRestored={setIsExternalDraftRestored}
-                setPendingExternalDraft={setPendingExternalDraft}
+                onDiscardExternalDraft={handleDiscardExternalDraft}
                 handleRegisterExternal={handleRegisterExternal}
             />
 
@@ -144,7 +140,6 @@ const UsersPage = () => {
                 <UserProfileModal
                     user={selectedUser}
                     onClose={() => { setSelectedUser(null); fetchUsers(); }}
-                    onDraftCleared={() => setPendingUserDraft(null)}
                 />
             )}
 

@@ -1,31 +1,13 @@
-import React from 'react';
+import React, { useMemo, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Bell, RotateCcw } from 'lucide-react';
 import { COLORES_OPCIONES } from '../../../services/calendarioService';
 import { GeistSelect } from '../../../components/Common/GeistSelect';
 import { GeistDatePicker } from '../../../components/Common/GeistDatePicker';
 import { useAuth } from '../../../api/AuthContext';
+import { useFormDraft, DraftBanner } from '../../../core/drafts';
+import { toDisplayDate, toISODate } from '../../../utils/dateFormat';
 import './EventoDrawers.css';
-
-const toDisplayDate = (val?: string) => {
-    if (!val) return '';
-    const clean = val.split('T')[0];
-    if (clean.includes('-')) {
-        const [y, m, d] = clean.split('-');
-        if (y && m && d) return `${d.padStart(2, '0')}/${m.padStart(2, '0')}/${y}`;
-    }
-    return clean;
-};
-
-const toISODate = (val?: string) => {
-    if (!val) return '';
-    const clean = val.trim();
-    if (clean.includes('/')) {
-        const [d, m, y] = clean.split('/');
-        if (d && m && y) return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
-    }
-    return clean;
-};
 
 const TIPO_OPCIONES = [
     { value: 'Personal', label: 'Personal / Nota' },
@@ -52,7 +34,7 @@ interface EventoFormDrawerProps {
     isOpen: boolean;
     onClose: () => void;
     isEditing: boolean;
-    handleSaveEvent: (e: React.FormEvent) => void;
+    handleSaveEvent: (e: React.FormEvent) => Promise<boolean> | void;
     formTitulo: string;
     setFormTitulo: (v: string) => void;
     formDescripcion: string;
@@ -114,6 +96,81 @@ export const EventoFormDrawer: React.FC<EventoFormDrawerProps> = ({
     setFormRolesVisibles,
 }) => {
     const { isAdmin } = useAuth();
+
+    const eventDraftData = useMemo(
+        () => ({
+            titulo: formTitulo,
+            descripcion: formDescripcion,
+            tipo: formTipo,
+            fechaInicio: formFechaInicio,
+            fechaFin: formFechaFin,
+            color: formColor,
+            prioridad: formPrioridad,
+            esPrivado: formEsPrivado,
+        }),
+        [formTitulo, formDescripcion, formTipo, formFechaInicio, formFechaFin, formColor, formPrioridad, formEsPrivado]
+    );
+
+    const eventDraftBaseline = useMemo(
+        () => ({
+            titulo: '',
+            descripcion: '',
+            tipo: 'Personal',
+            fechaInicio: '',
+            fechaFin: '',
+            color: COLORES_OPCIONES[0]?.hex || '#3B82F6',
+            prioridad: 'Media',
+            esPrivado: true,
+        }),
+        []
+    );
+
+    const handleRestoreEventDraft = useCallback(
+        (restored: typeof eventDraftData) => {
+            setFormTitulo(restored.titulo || '');
+            setFormDescripcion(restored.descripcion || '');
+            if (restored.tipo) setFormTipo(restored.tipo);
+            if (restored.fechaInicio !== undefined) setFormFechaInicio(restored.fechaInicio);
+            if (restored.fechaFin !== undefined) setFormFechaFin(restored.fechaFin);
+            if (restored.color) setFormColor(restored.color);
+            if (restored.prioridad) setFormPrioridad(restored.prioridad);
+            if (typeof restored.esPrivado === 'boolean') setFormEsPrivado(restored.esPrivado);
+        },
+        [setFormTitulo, setFormDescripcion, setFormTipo, setFormFechaInicio, setFormFechaFin, setFormColor, setFormPrioridad, setFormEsPrivado]
+    );
+
+    const handleResetEventDraft = useCallback(() => {
+        setFormTitulo('');
+        setFormDescripcion('');
+    }, [setFormTitulo, setFormDescripcion]);
+
+    const {
+        hasPendingDraft: hasEventDraft,
+        draftMeta: eventDraftMeta,
+        isRestored: isEventDraftRestored,
+        restore: restoreEventDraft,
+        discard: discardEventDraft,
+        clear: clearEventDraft,
+    } = useFormDraft({
+        draftId: !isEditing ? 'calendario:evento:new' : null,
+        data: eventDraftData,
+        baseline: eventDraftBaseline,
+        enabled: isOpen && !isEditing,
+        mode: 'prompt',
+        actionType: 'new',
+        getLabel: d => d.titulo.trim() || 'Evento sin título',
+        isDirty: d => d.titulo.trim() !== '' || d.descripcion.trim() !== '',
+        onRestore: handleRestoreEventDraft,
+        onReset: handleResetEventDraft,
+    });
+
+    const handleFormSubmit = async (e: React.FormEvent) => {
+        const saved = await handleSaveEvent(e);
+        if (saved !== false && !isEditing) {
+            clearEventDraft();
+        }
+    };
+
     if (!isOpen) return null;
 
     return createPortal(
@@ -124,7 +181,7 @@ export const EventoFormDrawer: React.FC<EventoFormDrawerProps> = ({
             />
 
             <form
-                onSubmit={handleSaveEvent}
+                onSubmit={handleFormSubmit}
                 className="relative w-full max-w-2xl h-full bg-surface border-l border-border-thin flex flex-col z-10 animate-slide-in-right"
             >
                 <div className="flex items-center justify-between px-8 py-6 border-b border-border-thin bg-surface">
@@ -143,6 +200,24 @@ export const EventoFormDrawer: React.FC<EventoFormDrawerProps> = ({
                 </div>
 
                 <div className="flex-1 overflow-y-auto p-8 space-y-6 bg-surface">
+                    {!isEditing && hasEventDraft && (
+                        <DraftBanner
+                            status="detected"
+                            variant="inline"
+                            contextText="de un evento"
+                            label={eventDraftMeta?.label}
+                            timestamp={eventDraftMeta?.timestamp}
+                            onRestore={restoreEventDraft}
+                            onDiscard={discardEventDraft}
+                        />
+                    )}
+                    {!isEditing && isEventDraftRestored && (
+                        <DraftBanner
+                            status="restored"
+                            variant="inline"
+                            onDiscard={discardEventDraft}
+                        />
+                    )}
                     {/* Selector de Ámbito para Administradores */}
                     {isAdmin && setFormEsNormativo && (
                         <div className="space-y-2 pb-4 border-b border-border-thin">
@@ -325,7 +400,7 @@ export const EventoFormDrawer: React.FC<EventoFormDrawerProps> = ({
                                     Hito Institucional Oficial
                                 </span>
                                 <span className="text-[11px] opacity-80 leading-snug">
-                                    Este evento se publicará en el calendario institucional de los roles seleccionados y se sincronizará con los feeds iCal correspondientes.
+                                    Este evento se publicará en el calendario institucional de los roles seleccionados.
                                 </span>
                             </div>
                         </div>

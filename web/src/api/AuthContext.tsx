@@ -1,6 +1,8 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import api from './axios_config';
 import { RBAC_ROLES, normalizeRoleCode } from '../core/auth/rbacRoles';
+import { invalidateAllCatalogs } from '../core/catalogs';
+import { clearAcademicPeriodsCache } from '../core/periods';
 
 interface User {
     id_referencia: string;
@@ -165,6 +167,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setUser(null);
         localStorage.removeItem('diitra_logged_in');
         localStorage.removeItem('web_push_active');
+        invalidateAllCatalogs();
+        clearAcademicPeriodsCache();
 
         // 2. Ejecutar desuscripción y logout en segundo plano de forma no bloqueante
         (async () => {

@@ -5,6 +5,8 @@ import { useAuth } from '../../../../../api/AuthContext';
 import { useNotifications } from '../../../../../api/NotificationsContext';
 import type { Group, ResearchLine, Domain, Career, PendingDraft, ConfirmDialogState } from '../types';
 import { useGroupsReview } from './useGroupsReview';
+import { useExternalDraft } from '../../../../../core/drafts';
+import { fetchCatalog } from '../../../../../core/catalogs';
 
 export function useGroupsPage() {
     const { user, isAdmin, isSuperAdmin, isEstudiante } = useAuth();
@@ -32,8 +34,21 @@ export function useGroupsPage() {
     const [isReadOnly, setIsReadOnly] = useState(false);
     const [editingGroup, setEditingGroup] = useState<Group | null>(null);
 
-    // Draft state
-    const [pendingDraft, setPendingDraft] = useState<PendingDraft | null>(null);
+    // Draft state (centralizado vía core/drafts)
+    const {
+        latestDraft: rawGroupDraft,
+        discardDraft: discardExternalGroupDraft,
+        refresh: refreshDraftMetadata,
+    } = useExternalDraft('group:', !isEstudiante);
+
+    const pendingDraft: PendingDraft | null = rawGroupDraft
+        ? {
+              type: rawGroupDraft.actionType === 'edit' ? 'edit' : 'new',
+              uuid: rawGroupDraft.entityId,
+              groupName: rawGroupDraft.label,
+              timestamp: rawGroupDraft.timestamp,
+          }
+        : null;
 
     // Detail drawer state
     const [detailGroup, setDetailGroup] = useState<Group | null>(null);
@@ -55,15 +70,15 @@ export function useGroupsPage() {
         let isMounted = true;
         const loadCatalogs = async () => {
             try {
-                const [linesRes, dominiosRes, carrerasRes] = await Promise.all([
-                    api.get('/Convocatorias/catalogos/lineas'),
-                    api.get('/catalogs/dominios'),
-                    api.get('/catalogs/carreras')
+                const [linesData, dominiosData, carrerasData] = await Promise.all([
+                    fetchCatalog<ResearchLine[]>('lineas'),
+                    fetchCatalog<Domain[]>('dominios'),
+                    fetchCatalog<Career[]>('carreras')
                 ]);
                 if (isMounted) {
-                    setLines(linesRes.data || []);
-                    setDominios(dominiosRes.data || []);
-                    setCarreras(carrerasRes.data || []);
+                    setLines(linesData || []);
+                    setDominios(dominiosData || []);
+                    setCarreras(carrerasData || []);
                 }
             } catch (err) {
                 console.error("Error fetching static catalogs:", err);
@@ -150,34 +165,6 @@ export function useGroupsPage() {
         setDetailGroupIsEditing(false);
     };
 
-    const refreshDraftMetadata = () => {
-        if (isEstudiante) {
-            setPendingDraft(null);
-            return;
-        }
-        const metaStr = localStorage.getItem('groups_draft_metadata');
-        if (metaStr) {
-            try {
-                setPendingDraft(JSON.parse(metaStr));
-            } catch (e) {
-                console.error("Error reading draft metadata", e);
-                setPendingDraft(null);
-            }
-        } else {
-            setPendingDraft(null);
-        }
-    };
-
-    useEffect(() => {
-        refreshDraftMetadata();
-
-        const handleRefresh = () => refreshDraftMetadata();
-        window.addEventListener('diitra:group-draft-cleared', handleRefresh);
-        return () => {
-            window.removeEventListener('diitra:group-draft-cleared', handleRefresh);
-        };
-    }, []);
-
     const handleRestoreDraft = () => {
         if (!pendingDraft) return;
 
@@ -198,12 +185,7 @@ export function useGroupsPage() {
     };
 
     const handleDiscardDraft = () => {
-        localStorage.removeItem('groups_draft_metadata');
-        localStorage.removeItem('new_group_form_draft');
-        if (pendingDraft?.type === 'edit' && pendingDraft.uuid) {
-            localStorage.removeItem(`edit_group_form_draft_${pendingDraft.uuid}`);
-        }
-        setPendingDraft(null);
+        discardExternalGroupDraft();
     };
 
     const handleOpenModal = (group?: Group, readOnly = false) => {

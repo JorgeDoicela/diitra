@@ -3,7 +3,8 @@ import { CoWorkField } from '../../../core/cowork/components/CoWorkField';
 import type { CoWorkHandle } from '../../../core/cowork/types';
 import type { IdentificationField } from '../../../pages/Admin/Templates/types';
 import { GeistSelect } from '../../Common/GeistSelect';
-import { fetchCatalogCached } from '../../../api/catalogsCache';
+import { fetchCatalogCached } from '../../../core/catalogs';
+import { parseLocalDate } from '../../../utils/dateFormat';
 
 const DEFAULT_TIPOS_INVESTIGACION = [
     { idTipo: 1, nombre: 'BÁSICA PURA' },
@@ -219,44 +220,6 @@ export const GeneralSection: React.FC<GeneralSectionProps> = ({
         const lineId = selectedLine.id ?? selectedLine.idLinea;
         return sublineas.filter((s: any) => (s.id_linea ?? s.idLinea) === lineId);
     }, [selectedLine, sublineas]);
-
-    // Función auxiliar para parsear formato dd/mm/aaaa o yyyy-mm-dd a Date en hora local
-    const parseLocalDate = (dateStr: string): Date | null => {
-        if (!dateStr || typeof dateStr !== 'string') return null;
-        let day = 0, month = 0, year = 0;
-        if (dateStr.includes('/')) {
-            const parts = dateStr.split('/');
-            if (parts.length !== 3) return null;
-            day = parseInt(parts[0], 10);
-            month = parseInt(parts[1], 10);
-            year = parseInt(parts[2], 10);
-        } else if (dateStr.includes('-')) {
-            const parts = dateStr.split('-');
-            if (parts.length !== 3) return null;
-            if (parts[0].length === 4) {
-                year = parseInt(parts[0], 10);
-                month = parseInt(parts[1], 10);
-                day = parseInt(parts[2], 10);
-            } else {
-                day = parseInt(parts[0], 10);
-                month = parseInt(parts[1], 10);
-                year = parseInt(parts[2], 10);
-            }
-        } else {
-            return null;
-        }
-        
-        if (isNaN(day) || isNaN(month) || isNaN(year)) return null;
-        if (year < 1000 || year > 9999) return null;
-        if (month < 1 || month > 12) return null;
-
-        const date = new Date(year, month - 1, day);
-        date.setHours(0, 0, 0, 0);
-        if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) {
-            return null;
-        }
-        return date;
-    };
 
     // Obtener convocatoria activa seleccionada
     const selectedConvocatoria = React.useMemo(() => {

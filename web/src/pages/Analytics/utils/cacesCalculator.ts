@@ -141,9 +141,7 @@ export const getProjectClassification = (projects: ProyectoResumen[], code: stri
     return { poor, warning, great };
 };
 
-export const formatCurrency = (val: number) => {
-    return new Intl.NumberFormat('es-EC', { style: 'currency', currency: 'USD' }).format(val);
-};
+export { formatCurrency } from '../../../utils/currencyFormat';
 
 export const formatDate = (dateStr: string) => {
     try {

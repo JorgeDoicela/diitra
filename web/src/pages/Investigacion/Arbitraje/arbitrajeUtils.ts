@@ -1,17 +1,4 @@
-export const formatNombre = (name: string) => {
-    if (!name) return '';
-    return name
-        .toLowerCase()
-        .split(' ')
-        .filter(Boolean)
-        .map(word => {
-            const preps = ['de', 'la', 'del', 'los', 'las', 'y'];
-            if (preps.includes(word)) return word;
-            return word.charAt(0).toUpperCase() + word.slice(1);
-        })
-        .join(' ')
-        .replace(/^\w/, c => c.toUpperCase());
-};
+export { formatNombre } from '../../../utils/textFormat';
 
 export const getAvatarStyle = (name: string) => {
     const colors = [

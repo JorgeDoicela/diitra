@@ -9,6 +9,8 @@ import type {
     EstadoConteo
 } from '../types/analytics.types';
 import { calculateCacesIndicators } from '../utils/cacesCalculator';
+import { useAcademicPeriods } from '../../../core/periods';
+import { fetchCatalog } from '../../../core/catalogs';
 
 export const useAnalyticsData = (period: string, carrera: string) => {
     const [loading, setLoading] = useState(true);
@@ -18,21 +20,22 @@ export const useAnalyticsData = (period: string, carrera: string) => {
     const [stats, setStats] = useState<DashboardStats | null>(null);
     const [groups, setGroups] = useState<GrupoInvestigacion[]>([]);
     const [allCareers, setAllCareers] = useState<any[]>([]);
+    const { periods: officialPeriods } = useAcademicPeriods();
 
     const loadData = async () => {
         setRefreshing(true);
         try {
-            const [projectsRes, statsRes, groupsRes, careersRes] = await Promise.all([
+            const [projectsRes, statsRes, groupsRes, careersData] = await Promise.all([
                 api.get('/projects'),
                 api.get('/projects/stats'),
                 api.get('/groups'),
-                api.get('/catalogs/carreras')
+                fetchCatalog<any[]>('carreras')
             ]);
 
             if (projectsRes.data) setProjects(projectsRes.data);
             if (statsRes.data) setStats(statsRes.data);
             if (groupsRes.data) setGroups(groupsRes.data);
-            if (careersRes.data) setAllCareers(careersRes.data);
+            if (careersData) setAllCareers(careersData);
 
         } catch (error) {
             console.error("[Analytics System API Error]", error);
@@ -48,10 +51,16 @@ export const useAnalyticsData = (period: string, carrera: string) => {
 
     // ── PROCESAMIENTO REACTIVO DE CORTE (FILTROS) ──
     const processed: ProcessedAnalyticsData = useMemo(() => {
-        // 1. Filtrar proyectos por periodo y carrera
+        // 1. Filtrar proyectos por periodo oficial (IdPeriodo / PeriodoDetalle) y carrera
         const filteredProjects = projects.filter(p => {
-            const matchesPeriod = period === 'TODOS' || 
-                (p.convocatoriaTitulo && p.convocatoriaTitulo.toLowerCase().includes(period.toLowerCase()));
+            const pIdPeriodo = p.id_periodo ?? p.idPeriodo ?? '';
+            const pPeriodoDetalle = p.periodo_detalle ?? p.periodoDetalle ?? '';
+            const normalizedPeriod = period.toLowerCase();
+
+            const matchesPeriod = period === 'TODOS' ||
+                (pIdPeriodo !== '' && pIdPeriodo.toLowerCase() === normalizedPeriod) ||
+                (pPeriodoDetalle !== '' && pPeriodoDetalle.toLowerCase().includes(normalizedPeriod)) ||
+                Boolean(p.convocatoriaTitulo && p.convocatoriaTitulo.toLowerCase().includes(normalizedPeriod));
             
             const matchesCarrera = carrera === 'TODAS' || 
                 (p.carrera && p.carrera.toUpperCase() === carrera.toUpperCase());
@@ -104,15 +113,17 @@ export const useAnalyticsData = (period: string, carrera: string) => {
         // 5. CACES compliance indicators
         const cacesIndicators = calculateCacesIndicators(filteredProjects, stats);
 
-        // 6. Lista dinámica de periodos disponibles en la BD (máximo 3 más recientes)
-        const dbPeriods = (Array.from(new Set(
-            projects.map(p => {
-                const match = p.convocatoriaTitulo?.match(/\d{4}-(?:I|II)/i);
-                return match ? match[0].toUpperCase() : p.convocatoriaTitulo;
-            }).filter(Boolean)
-        )) as string[])
-            .sort((a, b) => b.localeCompare(a))
-            .slice(0, 3);
+        // 6. Lista de periodos oficiales centralizados desde SIGAFI (con fallback a proyectos si aún cargan)
+        const dbPeriods = officialPeriods.length > 0
+            ? officialPeriods.map(p => p.id_periodo)
+            : (Array.from(new Set(
+                projects.map(p => {
+                    const match = p.convocatoriaTitulo?.match(/\d{4}-(?:I|II)/i);
+                    return match ? match[0].toUpperCase() : p.convocatoriaTitulo;
+                }).filter(Boolean)
+            )) as string[])
+                .sort((a, b) => b.localeCompare(a))
+                .slice(0, 3);
 
         // 7. Lista dinámica de carreras que tienen proyectos en la BD
         const dbCareers = Array.from(new Set(
@@ -130,7 +141,7 @@ export const useAnalyticsData = (period: string, carrera: string) => {
             dbCareers
         };
 
-    }, [projects, stats, groups, period, carrera]);
+    }, [projects, stats, groups, period, carrera, officialPeriods]);
 
     return {
         loading,

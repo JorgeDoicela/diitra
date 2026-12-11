@@ -2,6 +2,8 @@ import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import api from '../../../../api/axios_config';
 import { buildWorkspacePath } from '../../../../core/documents/templateUrl';
 import { useConfirm } from '../../../../api/ConfirmContext';
+import { useFormDraft } from '../../../../core/drafts';
+import type { DraftMeta } from '../../../../core/drafts';
 import type { SelectedPerson } from '../components/RecipientPicker';
 import type {
     EmailTemplate, Proyecto, Convocatoria, PeerReview, AttachmentFile
@@ -78,6 +80,11 @@ export interface UseEmailComposerResult {
     handleFileChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
     removeAttachment: (index: number) => void;
     handleSendEmail: (e: React.FormEvent) => Promise<void>;
+    hasEmailDraft: boolean;
+    emailDraftMeta: DraftMeta | null;
+    isEmailDraftRestored: boolean;
+    restoreEmailDraft: () => void;
+    discardEmailDraft: () => void;
 }
 
 export const useEmailComposer = ({
@@ -357,6 +364,74 @@ export const useEmailComposer = ({
         setAttachments(prev => prev.filter((_, i) => i !== index));
     };
 
+    const emailDraftData = useMemo(
+        () => ({
+            customSubject,
+            additionalMessage,
+            emailSubject,
+            emailBody,
+            tokenValues,
+        }),
+        [customSubject, additionalMessage, emailSubject, emailBody, tokenValues]
+    );
+
+    const emailDraftBaseline = useMemo(
+        () => ({
+            customSubject: '',
+            additionalMessage: '',
+            emailSubject: '',
+            emailBody: '',
+            tokenValues: {} as Record<string, string>,
+        }),
+        []
+    );
+
+    const handleRestoreEmailDraft = useCallback(
+        (restored: typeof emailDraftData) => {
+            if (typeof restored.customSubject === 'string') setCustomSubject(restored.customSubject);
+            if (typeof restored.additionalMessage === 'string') setAdditionalMessage(restored.additionalMessage);
+            if (typeof restored.emailSubject === 'string') setEmailSubject(restored.emailSubject);
+            if (typeof restored.emailBody === 'string') setEmailBody(restored.emailBody);
+            if (restored.tokenValues && typeof restored.tokenValues === 'object') {
+                setTokenValues(restored.tokenValues);
+            }
+        },
+        []
+    );
+
+    const handleResetEmailDraft = useCallback(() => {
+        setCustomSubject('');
+        setAdditionalMessage('');
+        setTokenValues({});
+        if (!selectedTemplateId) {
+            setEmailSubject('');
+            setEmailBody('');
+        }
+    }, [selectedTemplateId]);
+
+    const {
+        hasPendingDraft: hasEmailDraft,
+        draftMeta: emailDraftMeta,
+        isRestored: isEmailDraftRestored,
+        restore: restoreEmailDraft,
+        discard: discardEmailDraft,
+        clear: clearEmailDraft,
+    } = useFormDraft({
+        draftId: 'email:composer',
+        data: emailDraftData,
+        baseline: emailDraftBaseline,
+        mode: 'prompt',
+        actionType: 'new',
+        getLabel: d => d.customSubject.trim() || d.emailSubject.trim() || 'Comunicado sin asunto',
+        isDirty: d =>
+            d.customSubject.trim() !== '' ||
+            d.additionalMessage.trim() !== '' ||
+            Object.values(d.tokenValues).some(v => v.trim() !== '') ||
+            (!selectedTemplateId && (d.emailSubject.trim() !== '' || d.emailBody.trim() !== '')),
+        onRestore: handleRestoreEmailDraft,
+        onReset: handleResetEmailDraft,
+    });
+
     const handleSendEmail = async (e: React.FormEvent) => {
         e.preventDefault();
         setSending(true);
@@ -484,6 +559,7 @@ export const useEmailComposer = ({
             setAdditionalMessage('');
             setSignatureFile(null);
             setSignaturePassword('');
+            clearEmailDraft();
             if (selectedTemplateId) applyTemplate(selectedTemplateId);
         } catch (err: any) {
             console.error('[DIITRA EMAIL ENGINE] Error sending templated email:', err);
@@ -546,6 +622,11 @@ export const useEmailComposer = ({
         handleTokenValChange,
         handleFileChange,
         removeAttachment,
-        handleSendEmail
+        handleSendEmail,
+        hasEmailDraft,
+        emailDraftMeta,
+        isEmailDraftRestored,
+        restoreEmailDraft,
+        discardEmailDraft,
     };
 };

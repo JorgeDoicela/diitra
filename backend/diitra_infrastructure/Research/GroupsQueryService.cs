@@ -3,8 +3,10 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
+using diitra_application.Common.Academic;
 using diitra_application.Research;
 using diitra_application.Research.Dtos;
+using diitra_infrastructure.Common.Academic;
 using diitra_infrastructure.data.models;
 
 namespace diitra_infrastructure.Research
@@ -12,10 +14,17 @@ namespace diitra_infrastructure.Research
     public class GroupsQueryService : IGroupsQueryService
     {
         private readonly DiitraContext _context;
+        private readonly IAcademicPeriodService _academicPeriodService;
+        private readonly ISigafiAcademicService _sigafiAcademicService;
 
-        public GroupsQueryService(DiitraContext context)
+        public GroupsQueryService(
+            DiitraContext context,
+            IAcademicPeriodService? academicPeriodService = null,
+            ISigafiAcademicService? sigafiAcademicService = null)
         {
             _context = context;
+            _academicPeriodService = academicPeriodService ?? new AcademicPeriodService(context);
+            _sigafiAcademicService = sigafiAcademicService ?? new SigafiAcademicService(context, _academicPeriodService);
         }
 
         public async Task<IEnumerable<GroupDto>> GetAllAsync(string? search = null, string? userSigafiId = null, bool isAdmin = false, string? memberCedula = null)
@@ -101,15 +110,7 @@ namespace diitra_infrastructure.Research
             dto.LineasIds = group.IdLineas.Select(l => l.IdLinea).ToList();
             dto.CarrerasIds = group.IdCarreras.Select(c => c.IdCarrera).ToList();
 
-            var today = DateOnly.FromDateTime(DateTime.UtcNow);
-            var currentPeriod = await _context.Periodos
-                .Where(p => p.EsInstituto == 1)
-                .OrderByDescending(p => p.Periodoactivoinstituto == 1)
-                .ThenByDescending(p => p.Activo == true)
-                .ThenByDescending(p => p.FechaInicial <= today && p.FechaFinal >= today)
-                .ThenByDescending(p => p.FechaInicial)
-                .FirstOrDefaultAsync();
-            var periodId = currentPeriod?.IdPeriodo;
+            var periodId = await _academicPeriodService.GetActivePeriodIdAsync();
 
             var memberCedulas = group.InvGruposMiembros
                 .Select(m => m.IdUsuarioNavigation?.IdSigafi?.Trim())
@@ -117,13 +118,10 @@ namespace diitra_infrastructure.Research
                 .Cast<string>()
                 .ToList();
 
-            var teacherCareers = new List<ProfesoresCarrerasPeriodo>();
+            IReadOnlyList<TeacherCareerLinkDto> teacherCareers = Array.Empty<TeacherCareerLinkDto>();
             if (memberCedulas.Any() && !string.IsNullOrEmpty(periodId))
             {
-                teacherCareers = await _context.ProfesoresCarrerasPeriodos
-                    .Include(pc => pc.IdCarreraNavigation)
-                    .Where(pc => memberCedulas.Contains(pc.IdProfesor.Trim()) && pc.IdPeriodo == periodId && pc.EsActivo == 1)
-                    .ToListAsync();
+                teacherCareers = await _sigafiAcademicService.GetTeacherCareersAsync(memberCedulas, periodId);
             }
 
             var studentCareers = new List<AlumnosCarrera>();
@@ -167,12 +165,11 @@ namespace diitra_infrastructure.Research
             if (group.IdCoordinadorNavigation != null && !string.IsNullOrEmpty(group.IdCoordinadorNavigation.IdSigafi) && !string.IsNullOrEmpty(periodId))
             {
                 var coordCedula = group.IdCoordinadorNavigation.IdSigafi.Trim();
-                var coordCareers = await _context.ProfesoresCarrerasPeriodos
-                    .Include(pc => pc.IdCarreraNavigation)
-                    .Where(pc => pc.IdProfesor.Trim() == coordCedula && pc.IdPeriodo == periodId && pc.EsActivo == 1 && pc.IdCarreraNavigation != null)
-                    .Select(pc => pc.IdCarreraNavigation!.Carrera1)
+                var coordCareers = (await _sigafiAcademicService.GetTeacherCareersAsync(new[] { coordCedula }, periodId))
+                    .Select(c => c.NombreCarrera)
+                    .Where(n => !string.IsNullOrEmpty(n))
                     .Distinct()
-                    .ToListAsync();
+                    .ToList();
                 if (coordCareers.Any())
                 {
                     dto.CarreraCoordinador = string.Join(", ", coordCareers);
@@ -192,8 +189,8 @@ namespace diitra_infrastructure.Research
                 if (!string.IsNullOrEmpty(cedula))
                 {
                     var tCareers = teacherCareers
-                        .Where(pc => pc.IdProfesor.Trim() == cedula && pc.IdCarreraNavigation != null)
-                        .Select(pc => pc.IdCarreraNavigation!.Carrera1)
+                        .Where(pc => pc.IdProfesor.Equals(cedula, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrEmpty(pc.NombreCarrera))
+                        .Select(pc => pc.NombreCarrera)
                         .Distinct()
                         .ToList();
                     if (tCareers.Any())
