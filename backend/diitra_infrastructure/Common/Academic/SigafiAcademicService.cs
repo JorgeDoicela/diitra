@@ -40,12 +40,17 @@ public sealed class SigafiAcademicService : ISigafiAcademicService
             return cachedId;
         }
 
-        var foundId = await _context.SubcategoriasActividades
+        var subcategorias = await _context.SubcategoriasActividades
             .AsNoTracking()
-            .Where(s => s.Subcategoria != null &&
-                        (s.Subcategoria.ToLower().Contains("investiga") || s.Subcategoria.ToLower().Contains("i+d")))
+            .Where(s => s.Subcategoria != null)
+            .Select(s => new { s.IdSubcategoria, s.Subcategoria })
+            .ToListAsync(ct);
+
+        var foundId = subcategorias
+            .Where(s => s.Subcategoria!.Contains("investiga", StringComparison.OrdinalIgnoreCase)
+                        || s.Subcategoria!.Contains("i+d", StringComparison.OrdinalIgnoreCase))
             .Select(s => s.IdSubcategoria)
-            .FirstOrDefaultAsync(ct);
+            .FirstOrDefault();
 
         var resolvedId = foundId > 0 ? foundId : ISigafiAcademicService.DefaultResearchSubcategoryId;
 

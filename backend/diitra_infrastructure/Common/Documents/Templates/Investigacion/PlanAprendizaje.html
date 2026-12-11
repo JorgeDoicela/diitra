@@ -310,9 +310,9 @@
     <table style="width: 100%; border-collapse: collapse; margin-bottom: 12px; border: 1px solid #000000;">
       <tbody>
         <tr>
-          <td style="background-color: #222c57 !important; color: #ffffff !important; padding: 7px 10px; text-align: center; font-size: 10.5pt; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px; border: 1px solid #000000;">
+          <th scope="col" style="background-color: #222c57 !important; color: #ffffff !important; padding: 7px 10px; text-align: center; font-size: 10.5pt; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px; border: 1px solid #000000;">
             PLAN DE APRENDIZAJE DEL ESTUDIANTE
-          </td>
+          </th>
         </tr>
       </tbody>
     </table>
@@ -327,11 +327,11 @@
       </colgroup>
       <tbody>
         <tr style="page-break-inside: avoid;">
-          <td style="background-color: #222c57 !important; color: #ffffff !important; font-weight: bold; padding: 5px 8px; border: 1px solid #000000;">Nombre del Proyecto:</td>
+          <th scope="row" style="background-color: #222c57 !important; color: #ffffff !important; font-weight: bold; text-align: left; padding: 5px 8px; border: 1px solid #000000;">Nombre del Proyecto:</th>
           <td colspan="3" style="padding: 5px 8px; border: 1px solid #000000; color: #000000;">{{default NombreProyecto Titulo titulo "[Escribir el título completo del proyecto de investigación al cual se vinculará el estudiante.]"}}</td>
         </tr>
         <tr style="page-break-inside: avoid;">
-          <td style="background-color: #222c57 !important; color: #ffffff !important; font-weight: bold; padding: 5px 8px; border: 1px solid #000000;">Código del Proyecto:</td>
+          <th scope="row" style="background-color: #222c57 !important; color: #ffffff !important; font-weight: bold; text-align: left; padding: 5px 8px; border: 1px solid #000000;">Código del Proyecto:</th>
           <td style="padding: 5px 8px; border: 1px solid #000000; color: #000000;">{{default CodigoProyecto codigo_proyecto "[Colocar el código del proyecto.]"}}</td>
           <td style="background-color: #222c57 !important; color: #ffffff !important; font-weight: bold; padding: 5px 8px; border: 1px solid #000000;">Periodo Académico:</td>
           <td style="padding: 5px 8px; border: 1px solid #000000; color: #000000;">{{default PeriodoAcademico periodo "[Escriba el periodo]"}}</td>
@@ -436,9 +436,9 @@
           </td>
         </tr>
         <tr>
-          <th style="background-color: #222c57 !important; color: #ffffff !important; padding: 5px 8px; text-align: left; border: 1px solid #000000;">Cognitivos</th>
-          <th style="background-color: #222c57 !important; color: #ffffff !important; padding: 5px 4px; text-align: center; border: 1px solid #000000;">Cumple</th>
-          <th style="background-color: #222c57 !important; color: #ffffff !important; padding: 5px 4px; text-align: center; border: 1px solid #000000;">No cumple</th>
+          <th scope="col" style="background-color: #222c57 !important; color: #ffffff !important; padding: 5px 8px; text-align: left; border: 1px solid #000000;">Cognitivos</th>
+          <th scope="col" style="background-color: #222c57 !important; color: #ffffff !important; padding: 5px 4px; text-align: center; border: 1px solid #000000;">Cumple</th>
+          <th scope="col" style="background-color: #222c57 !important; color: #ffffff !important; padding: 5px 4px; text-align: center; border: 1px solid #000000;">No cumple</th>
         </tr>
         {{#if PrerrequisitosCognitivos}}
           {{#each PrerrequisitosCognitivos}}
@@ -454,9 +454,9 @@
           <tr><td style="padding: 5px 8px; border: 1px solid #000000;">&nbsp;</td><td style="border: 1px solid #000000;">&nbsp;</td><td style="border: 1px solid #000000;">&nbsp;</td></tr>
         {{/if}}
         <tr>
-          <th style="background-color: #222c57 !important; color: #ffffff !important; padding: 5px 8px; text-align: left; border: 1px solid #000000;">Procedimentales</th>
-          <th style="background-color: #222c57 !important; color: #ffffff !important; padding: 5px 4px; text-align: center; border: 1px solid #000000;">Cumple</th>
-          <th style="background-color: #222c57 !important; color: #ffffff !important; padding: 5px 4px; text-align: center; border: 1px solid #000000;">No cumple</th>
+          <th scope="col" style="background-color: #222c57 !important; color: #ffffff !important; padding: 5px 8px; text-align: left; border: 1px solid #000000;">Procedimentales</th>
+          <th scope="col" style="background-color: #222c57 !important; color: #ffffff !important; padding: 5px 4px; text-align: center; border: 1px solid #000000;">Cumple</th>
+          <th scope="col" style="background-color: #222c57 !important; color: #ffffff !important; padding: 5px 4px; text-align: center; border: 1px solid #000000;">No cumple</th>
         </tr>
         {{#if PrerrequisitosProcedimentales}}
           {{#each PrerrequisitosProcedimentales}}
@@ -484,11 +484,11 @@
       </colgroup>
       <tbody>
         <tr style="page-break-inside: avoid;">
-          <td style="background-color: #222c57 !important; color: #ffffff !important; font-weight: bold; padding: 6px 8px; border: 1px solid #000000;">Resultado procedimental:</td>
+          <th scope="row" style="background-color: #222c57 !important; color: #ffffff !important; font-weight: bold; text-align: left; padding: 6px 8px; border: 1px solid #000000;">Resultado procedimental:</th>
           <td style="padding: 6px 8px; border: 1px solid #000000;">{{{default ResultadoProcedimental resultado_procedimental "[Escribe un párrafo los resultados esperados.]"}}}</td>
         </tr>
         <tr style="page-break-inside: avoid;">
-          <td style="background-color: #222c57 !important; color: #ffffff !important; font-weight: bold; padding: 6px 8px; border: 1px solid #000000;">Resultado cognitivo:</td>
+          <th scope="row" style="background-color: #222c57 !important; color: #ffffff !important; font-weight: bold; text-align: left; padding: 6px 8px; border: 1px solid #000000;">Resultado cognitivo:</th>
           <td style="padding: 6px 8px; border: 1px solid #000000;">{{{default ResultadoCognitivo resultado_cognitivo "[Escribe un párrafo los resultados esperados.]"}}}</td>
         </tr>
       </tbody>
@@ -594,36 +594,30 @@
       </tbody>
     </table>
 
-    <table style="width: 100%; border-collapse: collapse; font-size: 8pt; border: 1px solid #000000; margin-bottom: 8px;">
-      <tbody>
-        <tr>
-          <td style="padding: 6px 8px; background-color: #f8fafc; border: 1px solid #000000; text-align: justify; line-height: 1.35;">
-            <strong>Observación final:</strong> El cumplimiento satisfactorio del plan de aprendizaje será requisito para validar la participación del estudiante en el proyecto de investigación y para la emisión de la certificación institucional correspondiente, siempre que se evidencie su asistencia, responsabilidad, aporte académico y cumplimiento ético durante el proceso.
-          </td>
-        </tr>
-      </tbody>
-    </table>
+    <div style="width: 100%; box-sizing: border-box; font-size: 8pt; border: 1px solid #000000; margin-bottom: 8px; padding: 6px 8px; background-color: #f8fafc; text-align: justify; line-height: 1.35;">
+      <strong>Observación final:</strong> El cumplimiento satisfactorio del plan de aprendizaje será requisito para validar la participación del estudiante en el proyecto de investigación y para la emisión de la certificación institucional correspondiente, siempre que se evidencie su asistencia, responsabilidad, aporte académico y cumplimiento ético durante el proceso.
+    </div>
   </div>
   <!-- START_LANDSCAPE_SECTION -->
   <div class="landscape-section" data-page-orientation="landscape" style="page-break-before: always; width: 100%; font-family: {{ theme.typography.font_family }};">
     <table style="width: 100%; border-collapse: collapse; font-size: 7.8pt; border: 1px solid #000000; table-layout: fixed;">
       <thead>
         <tr>
-          <th colspan="7" style="background-color: #222c57 !important; color: #ffffff !important; padding: 6px 8px; text-align: center; font-size: 9pt; font-weight: bold; text-transform: uppercase; border: 1px solid #000000;">
+          <th scope="colgroup" colspan="7" style="background-color: #222c57 !important; color: #ffffff !important; padding: 6px 8px; text-align: center; font-size: 9pt; font-weight: bold; text-transform: uppercase; border: 1px solid #000000;">
             PLAN DE APRENDIZAJE
           </th>
         </tr>
         <tr style="background-color: #f1f5f9; color: #000000; font-weight: bold; text-align: center;">
-          <th rowspan="2" style="padding: 5px 4px; border: 1px solid #000000; width: 17%;">Objetivos del proyecto de investigación</th>
-          <th rowspan="2" style="padding: 5px 4px; border: 1px solid #000000; width: 13%;">Asignatura</th>
-          <th colspan="3" style="padding: 4px; border: 1px solid #000000;">Actividades a ejecutar</th>
-          <th rowspan="2" style="padding: 5px 4px; border: 1px solid #000000; width: 20%;">Resultados de aprendizaje asociado a la actividad</th>
-          <th rowspan="2" style="padding: 5px 4px; border: 1px solid #000000; width: 13%;">Observaciones</th>
+          <th scope="col" rowspan="2" style="padding: 5px 4px; border: 1px solid #000000; width: 17%;">Objetivos del proyecto de investigación</th>
+          <th scope="col" rowspan="2" style="padding: 5px 4px; border: 1px solid #000000; width: 13%;">Asignatura</th>
+          <th scope="colgroup" colspan="3" style="padding: 4px; border: 1px solid #000000;">Actividades a ejecutar</th>
+          <th scope="col" rowspan="2" style="padding: 5px 4px; border: 1px solid #000000; width: 20%;">Resultados de aprendizaje asociado a la actividad</th>
+          <th scope="col" rowspan="2" style="padding: 5px 4px; border: 1px solid #000000; width: 13%;">Observaciones</th>
         </tr>
         <tr style="background-color: #f8fafc; color: #000000; font-weight: bold; text-align: center; font-size: 7.2pt;">
-          <th style="padding: 4px; border: 1px solid #000000; width: 19%;">Actividad</th>
-          <th style="padding: 4px; border: 1px solid #000000; width: 11%;">Fecha</th>
-          <th style="padding: 4px; border: 1px solid #000000; width: 7%;">Horas de trabajo</th>
+          <th scope="col" style="padding: 4px; border: 1px solid #000000; width: 19%;">Actividad</th>
+          <th scope="col" style="padding: 4px; border: 1px solid #000000; width: 11%;">Fecha</th>
+          <th scope="col" style="padding: 4px; border: 1px solid #000000; width: 7%;">Horas de trabajo</th>
         </tr>
       </thead>
       <tbody>

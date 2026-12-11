@@ -18,7 +18,7 @@ export function parseCurrencyInput(val: string | number | null | undefined): num
         s = s.replace(',', '.');
     }
 
-    const n = parseFloat(s);
+    const n = Number.parseFloat(s);
     return Number.isNaN(n) ? 0 : n;
 }
 

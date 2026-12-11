@@ -220,7 +220,7 @@ export function useGroupsPage() {
                             try {
                                 await api.post(`/recyclebin/restore/group/${uuid}`);
                                 addToast('Acción Revertida', `El grupo "${name}" ha sido restaurado con éxito.`, 'success');
-                                fetchData();
+                                await fetchData();
                             } catch (err: unknown) {
                                 console.error('[Undo Delete Group] Failed:', err);
                                 const errMsg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message
