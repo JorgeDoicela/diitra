@@ -156,7 +156,9 @@ public partial class DiitraContext : DbContext
     private static readonly SystemScopeSaveChangesInterceptor _systemScopeInterceptor =
         new(() => SistemaIds.Diitra);
 
-    private int CurrentSistemaId => SistemaIds.Diitra;
+    private readonly Func<int> _sistemaIdProvider = () => SistemaIds.Diitra;
+
+    private int CurrentSistemaId => _sistemaIdProvider();
 
     public async Task<int> ResolveSystemIdFromDatabaseAsync(CancellationToken cancellationToken = default)
     {
