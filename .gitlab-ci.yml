@@ -1,6 +1,4 @@
-# Pipeline institucional ISTPET: plantilla global (ADR 0009).
-# Backend .NET + web de cualquier framework + app móvil de cualquier framework (Expo, Capacitor/Ionic,
-# React Native, Flutter, Kotlin/Swift) con PWA en IIS y subida a Google Play / App Store vía Fastlane.
+# Pipeline institucional ISTPET: Backend .NET + Portal Web (React/Vite) con despliegue en IIS.
 #
 # Al incorporar una app SOLO se edita el bloque "Configuración por App". Los módulos de
 # .gitlab/ci/ no se tocan: se copian tal cual al actualizar la plantilla.
@@ -14,9 +12,6 @@ include:
   - local: .gitlab/ci/comun.gitlab-ci.yml
   - local: .gitlab/ci/backend.gitlab-ci.yml
   - local: .gitlab/ci/web.gitlab-ci.yml
-  - local: .gitlab/ci/mobile-pwa.gitlab-ci.yml
-  - local: .gitlab/ci/mobile-android.gitlab-ci.yml
-  - local: .gitlab/ci/mobile-ios.gitlab-ci.yml
   - local: .gitlab/ci/sonarqube.gitlab-ci.yml
 
 workflow:
@@ -37,16 +32,11 @@ stages:
 
 variables:
   # ===================== Configuración por App (cámbialos al incorporar una app) =====================
-  PLANTILLA_APPS_VERSION: "2.1.0"
-  APP_NOMBRE: "Diitra"                         # rutas IIS: /api<APP>, /app<APP>, /pwa<APP> (solo letras y números)
-  APP_IDENTIFIER: "ec.edu.istpet.diitra"       # paquete Android / bundle iOS
+  APP_NOMBRE: "Diitra"                         # rutas IIS: /api<APP>, /app<APP> (solo letras y números)
 
   # --- Módulos activos ("true" / "false"). Desplegar en IIS requiere BACKEND y WEB. ---
   MODULO_BACKEND: "true"
   MODULO_WEB: "true"
-  MODULO_PWA: "false"
-  MODULO_ANDROID: "false"
-  MODULO_IOS: "false"                          # necesita runner [macos] (ADR 0007)
 
   # --- Backend .NET ---
   DOTNET_IMAGE: "mcr.microsoft.com/dotnet/sdk:8.0"
@@ -63,18 +53,6 @@ variables:
   WEB_INSTALAR: ""                             # vacío = detecta pnpm / yarn / npm
   WEB_PRUEBAS: ""                              # vacío = <gestor> run ci:test
   WEB_CONSTRUIR: ""                            # vacío = <gestor> run ci:build
-
-  # --- Móvil y PWA (/pwa<APP>). Contrato: scripts ci:test y ci:build en package.json ---
-  MOBILE_DIR: "mobile"
-  MOVIL_FRAMEWORK: "expo"                      # expo | capacitor | react-native | flutter | nativo
-  MOBILE_INSTALAR: ""                          # p. ej. "flutter pub get"
-  MOBILE_PRUEBAS: ""                           # p. ej. "flutter test"
-  PWA_IMAGEN: "node:24-bookworm-slim"          # Flutter: ghcr.io/cirruslabs/flutter:stable
-  PWA_SALIDA: "dist"                           # Flutter: build/web; Capacitor: carpeta webDir
-  PWA_CONSTRUIR: ""                            # p. ej. "flutter build web --base-href $BASE_HREF"
-  ANDROID_IMAGEN: "ghcr.io/cirruslabs/android-sdk:34"
-  NODE_VERSION: "22.21.1"                      # Node que se instala en la imagen de Android si falta
-  KEYSTORE_ARCHIVO: "release-keystore.jks"     # nombre del Secure File de firma (ADR 0008)
   ESCRIBIR_CONFIG_SPA: "false"
 
   # --- Entornos IIS. Obligatorios si se despliega: sin valores de otra app (ADR 0009) ---
@@ -134,8 +112,6 @@ gitflow:destino:
       optional: true
     - job: "paquete:web"
       optional: true
-    - job: "paquete:pwa"
-      optional: true
   before_script:
     - |
       if [ -z "$SITIO_RAIZ" ] || [ -z "$URL_BASE" ]; then
@@ -161,11 +137,11 @@ gitflow:destino:
     - PUERTO="${DEPLOY_PORT:-22}"
     - TRABAJO="${PROYECTO}-${ENTORNO}"
     - |
-      # Arma el zip unificado con los componentes que se hayan empaquetado (api, app, pwa).
+      # Arma el zip unificado con los componentes que se hayan empaquetado (api, app).
       if [ ! -f release.zip ]; then
         cd paquete
         partes=""
-        for d in api app pwa; do [ -d "$d" ] && partes="$partes $d"; done
+        for d in api app; do [ -d "$d" ] && partes="$partes $d"; done
         [ -n "$partes" ] || { echo "ERROR: no hay nada empaquetado en paquete/."; exit 1; }
         zip -qr ../release.zip $partes
         cd ..

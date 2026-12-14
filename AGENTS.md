@@ -2,15 +2,13 @@
 
 Reglas para agentes de IA (y personas) que trabajan en este repositorio. Idioma: **español** en código, commits, documentos y mensajes.
 
-> **Al incorporar una app**: reemplaza todo lo que esté entre `<...>`, borra las filas de los componentes que no uses y elimina este aviso. Plantilla base: [istpet/demos/plantilla-apps-moviles](https://gitlab.istpet.edu.ec/istpet/demos/plantilla-apps-moviles) 2.0.
-
 ---
 
 ## Qué es
 
-<Una o dos frases: qué hace la app, para quién y qué componentes tiene.> Más contexto en [README.md](README.md).
+Sistema de gestión del ciclo de vida de proyectos de investigación, desarrollo tecnológico e innovación (DIITRA) del ISTPET, compuesto por API REST en .NET 8 y portal web SPA en React + Vite. Más contexto en [README.md](README.md).
 
-- **Repositorio**: `<grupo>/<proyecto>` en el GitLab institucional.
+- **Repositorio**: `istpet/diitra/istpet-diitra` en el GitLab institucional.
 - **Reglas del flujo Git**: se incluyen desde [istpet/demos/plantillas](https://gitlab.istpet.edu.ec/istpet/demos/plantillas); no se copian.
 
 ---
@@ -18,14 +16,13 @@ Reglas para agentes de IA (y personas) que trabajan en este repositorio. Idioma:
 ## Estructura
 
 ```
-backend/            API .NET (IIS /api<APP>)
-web/                Portal web (IIS /app<APP>)
-mobile/             App móvil y PWA (IIS /pwa<APP> + tiendas por Fastlane)
+backend/            API .NET 8 (IIS /apiDiitra)
+web/                Portal web React + Vite (IIS /appDiitra)
 deploy/             Despliegue a IIS por SSH y CA interna
-scripts/            Verificación del contrato de la plantilla
-docs/decisiones/    Decisiones de arquitectura (ADR)
+scripts/            Scripts de base de datos, despliegue y verificación
+docs/               Documentación técnica del sistema
 .gitlab-ci.yml      Pipeline raíz: SOLO se edita el bloque "Configuración por App"
-.gitlab/ci/         Módulos de la plantilla: no se editan, se copian al actualizar
+.gitlab/ci/         Módulos de CI (backend, web, común, SonarQube)
 ```
 
 ---
@@ -34,10 +31,9 @@ docs/decisiones/    Decisiones de arquitectura (ADR)
 
 | Componente | Tecnología | Carpeta |
 | :--- | :--- | :--- |
-| Backend | <.NET X, Clean Architecture, EF Core, MySQL> | `backend/` |
-| Web | <Angular / React / Vue / ...> | `web/` |
-| Móvil | <Expo / Capacitor / React Native / Flutter / Kotlin / Swift> (`MOVIL_FRAMEWORK`) | `mobile/` |
-| Base de datos | <MySQL `esquema`> | — |
+| Backend | .NET 8, Clean Architecture, EF Core, Pomelo MySQL | `backend/` |
+| Web | React 18, Vite, TypeScript | `web/` |
+| Base de datos | MySQL `sigafi_es` | — |
 
 ---
 
@@ -45,17 +41,15 @@ docs/decisiones/    Decisiones de arquitectura (ADR)
 
 ```bash
 # Backend
-dotnet build <backend/App.sln>
-dotnet test <backend/App.sln> --filter "<BACKEND_FILTRO_PRUEBAS>"
+dotnet build backend/Diitra.sln
+dotnet test backend/Diitra.sln
 
-# Web y móvil: el mismo contrato que usa el CI
+# Web: el mismo contrato que usa el CI
 npm --prefix web run ci:test
 npm --prefix web run ci:build
-npm --prefix mobile run ci:test
-npm --prefix mobile run ci:build
 
-# Contrato de la plantilla (antes de un MR que toque CI, deploy/ o la estructura)
-bash scripts/verificar-app-movil.sh .
+# Verificación de contrato del repositorio
+bash scripts/verificar-app.sh .
 ```
 
 Ejecutar compilación y pruebas antes de dar una tarea por terminada, y reportar la salida real.
@@ -69,12 +63,11 @@ Ejecutar compilación y pruebas antes de dar una tarea por terminada, y reportar
 | Merge request | Validaciones `gitflow` y `gitleaks` + pruebas de los módulos activos |
 | Push a `develop` | Despliegue a **desarrollo** |
 | Push a `main` | Despliegue a **staging** |
-| Tag `vX.Y.Z` | Despliegue a **producción** (API + web + PWA) |
-| Tag `app-vX.Y.Z` | Compilación y subida a tiendas (Android / iOS) |
+| Tag `vX.Y.Z` | Despliegue a **producción** (API + web) |
 
-- La configuración de la app vive **solo** en el bloque *Configuración por App* de `.gitlab-ci.yml` (`APP_NOMBRE`, `MODULO_*`, `MOVIL_FRAMEWORK`, rutas, imágenes, entornos).
+- La configuración de la app vive **solo** en el bloque *Configuración por App* de `.gitlab-ci.yml` (`APP_NOMBRE`, `MODULO_*`, rutas, imágenes, entornos).
 - Contrato de componentes: `package.json` define `ci:test` y `ci:build`; sin npm, se usan `*_PRUEBAS`, `*_CONSTRUIR` e `*_INSTALAR`. La ruta pública llega en `BASE_HREF`.
-- Secretos (`DEPLOY_*`, `TAG_TOKEN`, `KEYSTORE_*`, llaves de tiendas) solo en **Settings > CI/CD > Variables** y **Secure Files**.
+- Secretos (`DEPLOY_*`, `TAG_TOKEN`) solo en **Settings > CI/CD > Variables** y **Secure Files**.
 
 ---
 
