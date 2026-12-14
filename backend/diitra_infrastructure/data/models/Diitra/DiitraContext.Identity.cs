@@ -126,11 +126,13 @@ public partial class DiitraContext
         modelBuilder.Entity<InvNotificacion>(entity =>
         {
             entity.HasKey(e => e.IdNotificacion).HasName("PRIMARY");
-            entity.ToTable("inv_notificaciones");
+            entity.ToTable("doc_notificaciones");
             entity.Property(e => e.IdNotificacion).HasColumnName("idNotificacion");
+            entity.Property(e => e.IdSistema).HasColumnName("id_sistema").IsRequired();
             entity.Property(e => e.Uuid).HasColumnName("uuid").HasMaxLength(36).IsRequired();
             entity.HasIndex(e => e.Uuid).IsUnique().HasDatabaseName("uq_notif_uuid");
-            entity.Property(e => e.IdProyecto).HasColumnName("idProyecto");
+            entity.Property(e => e.EntidadTipo).HasColumnName("entidad_tipo").HasMaxLength(50);
+            entity.Property(e => e.EntidadId).HasColumnName("entidad_id").HasMaxLength(64);
             entity.Property(e => e.Destinatario).HasColumnName("destinatario");
             entity.Property(e => e.TipoDestinatario).HasColumnName("tipoDestinatario").HasColumnType("enum('Usuario','Profesor','Alumno')").HasDefaultValueSql("'Usuario'");
             entity.Property(e => e.Categoria).HasColumnName("categoria").HasMaxLength(50).HasDefaultValueSql("'SISTEMA'");
@@ -143,7 +145,6 @@ public partial class DiitraContext
             entity.Property(e => e.FechaLectura).HasColumnName("fechaLectura");
             entity.Property(e => e.Version).HasColumnName("version").HasDefaultValueSql("'1'");
 
-            entity.HasOne(d => d.IdProyectoNavigation).WithMany().HasForeignKey(d => d.IdProyecto).OnDelete(DeleteBehavior.SetNull).HasConstraintName("fk_notif_proyecto");
             entity.HasOne(d => d.DestinatarioNavigation).WithMany().HasForeignKey(d => d.Destinatario).OnDelete(DeleteBehavior.Restrict).HasConstraintName("fk_notif_usuario");
         });
 
@@ -164,12 +165,6 @@ public partial class DiitraContext
             entity.Property(e => e.AceptoTerminosFirma).HasColumnName("aceptoTerminosFirma").HasColumnType("tinyint(1)").HasDefaultValue(false);
             entity.Property(e => e.FechaConsentimientoFirma).HasColumnName("fechaConsentimientoFirma");
             entity.Property(e => e.Configuracion).HasColumnName("configuracion").HasColumnType("json");
-            entity.Property(e => e.FirmaImagenB64).HasColumnName("firma_imagen_b64").HasMaxLength(512);
-            entity.Property(e => e.Iniciales).HasColumnName("iniciales").HasMaxLength(10);
-            entity.Property(e => e.Cargo).HasColumnName("cargo").HasMaxLength(200);
-            entity.Property(e => e.Departamento).HasColumnName("departamento").HasMaxLength(200);
-            entity.Property(e => e.FirmaConfigurada).HasColumnName("firma_configurada").HasColumnType("tinyint(1)").HasDefaultValue(false);
-            entity.Property(e => e.FirmaActualizadoEn).HasColumnName("firma_actualizado_en");
             entity.Property(e => e.FechaRegistro).HasColumnName("fechaRegistro").HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.FechaUltimoAcceso).HasColumnName("fechaUltimoAcceso");
             entity.Property(e => e.Version).HasColumnName("version").HasDefaultValueSql("'1'");
@@ -215,8 +210,9 @@ public partial class DiitraContext
         modelBuilder.Entity<InvLopdpAuditoriaDatos>(entity =>
         {
             entity.HasKey(e => e.IdAuditoriaDatos).HasName("PRIMARY");
-            entity.ToTable("inv_lopdp_auditoria_datos");
+            entity.ToTable("doc_lopdp_auditoria_datos");
             entity.Property(e => e.IdAuditoriaDatos).HasColumnName("idAuditoriaDatos");
+            entity.Property(e => e.IdSistema).HasColumnName("id_sistema").IsRequired();
             entity.Property(e => e.Uuid).HasColumnName("uuid").HasMaxLength(36).IsRequired().HasConversion<string>();
             entity.HasIndex(e => e.Uuid).IsUnique();
             entity.Property(e => e.IdUsuarioActor).HasColumnName("idUsuarioActor");
@@ -260,13 +256,18 @@ public partial class DiitraContext
         modelBuilder.Entity<InvAuditAdmin>(entity =>
         {
             entity.HasKey(e => e.IdAudit).HasName("PRIMARY");
-            entity.ToTable("inv_audit_admin");
+            entity.ToTable("doc_audit_admin");
             entity.Property(e => e.IdAudit).HasColumnName("idAudit");
+            entity.Property(e => e.IdSistema).HasColumnName("id_sistema").IsRequired();
             entity.Property(e => e.IdUsuarioAdmin).HasColumnName("idUsuarioAdmin");
             entity.Property(e => e.IdUsuarioAfectado).HasColumnName("idUsuarioAfectado");
             entity.Property(e => e.Accion).HasColumnName("accion").HasMaxLength(100).IsRequired();
+            entity.Property(e => e.Modulo).HasColumnName("modulo").HasMaxLength(100);
             entity.Property(e => e.Detalle).HasColumnName("detalle").HasColumnType("text");
             entity.Property(e => e.IpOrigen).HasColumnName("ipOrigen").HasMaxLength(45);
+            entity.Property(e => e.UserAgent).HasColumnName("userAgent").HasColumnType("text");
+            entity.Property(e => e.ValoresAnteriores).HasColumnName("valoresAnteriores").HasColumnType("text");
+            entity.Property(e => e.ValoresNuevos).HasColumnName("valoresNuevos").HasColumnType("text");
             entity.Property(e => e.Fecha).HasColumnName("fecha").HasDefaultValueSql("CURRENT_TIMESTAMP");
 
             entity.HasOne(d => d.UserAdmin).WithMany()
@@ -316,15 +317,26 @@ public partial class DiitraContext
                 .HasConstraintName("fk_magic_link_usuario");
         });
 
+        modelBuilder.Entity<InvConfigGeneral>(entity =>
+        {
+            entity.HasKey(e => new { e.IdSistema, e.Clave }).HasName("PRIMARY");
+            entity.ToTable("doc_config_general");
+            entity.Property(e => e.IdSistema).HasColumnName("id_sistema").IsRequired();
+            entity.Property(e => e.Clave).HasColumnName("Clave").HasMaxLength(100).IsRequired();
+            entity.Property(e => e.Valor).HasColumnName("Valor").HasColumnType("longtext").IsRequired();
+            entity.Property(e => e.Descripcion).HasColumnName("Descripcion").HasMaxLength(255);
+        });
+
         modelBuilder.Entity<InvEmailTemplate>(entity =>
         {
             entity.HasKey(e => e.IdEmailTemplate).HasName("PRIMARY");
-            entity.ToTable("inv_email_templates");
+            entity.ToTable("doc_email_templates");
             entity.Property(e => e.IdEmailTemplate).HasColumnName("idEmailTemplate");
+            entity.Property(e => e.IdSistema).HasColumnName("id_sistema").IsRequired();
             entity.Property(e => e.Uuid).HasColumnName("uuid").HasMaxLength(36).IsRequired();
             entity.HasIndex(e => e.Uuid).IsUnique();
             entity.Property(e => e.Codigo).HasColumnName("codigo").HasMaxLength(100).IsRequired();
-            entity.HasIndex(e => e.Codigo).IsUnique();
+            entity.HasIndex(e => new { e.IdSistema, e.Codigo }).IsUnique().HasDatabaseName("uq_doc_email_tpl_sistema_codigo");
             entity.Property(e => e.Nombre).HasColumnName("nombre").HasMaxLength(255).IsRequired();
             entity.Property(e => e.Descripcion).HasColumnName("descripcion").HasColumnType("text");
             entity.Property(e => e.Asunto).HasColumnName("asunto").HasMaxLength(255).IsRequired();
@@ -337,8 +349,9 @@ public partial class DiitraContext
         modelBuilder.Entity<InvEmailHistorial>(entity =>
         {
             entity.HasKey(e => e.IdEmailHistorial).HasName("PRIMARY");
-            entity.ToTable("inv_email_historial");
+            entity.ToTable("doc_email_historial");
             entity.Property(e => e.IdEmailHistorial).HasColumnName("idEmailHistorial");
+            entity.Property(e => e.IdSistema).HasColumnName("id_sistema").IsRequired();
             entity.Property(e => e.Uuid).HasColumnName("uuid").HasMaxLength(36).IsRequired();
             entity.HasIndex(e => e.Uuid).IsUnique();
             entity.Property(e => e.Destinatario).HasColumnName("destinatario").HasMaxLength(255).IsRequired();

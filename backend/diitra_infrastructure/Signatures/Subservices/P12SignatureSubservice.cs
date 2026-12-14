@@ -158,7 +158,7 @@ public class P12SignatureSubservice : IP12SignatureSubservice
         var firmanteIdStr = $"USR-{idUsuario}";
         var hmacHash = _hashService.GenerateHmac(docHash, firmanteIdStr, firmadoEn, firmaCode);
 
-        var signatureProfile = await _context.InvUsuariosMetadata
+        var signatureProfile = await _context.DocUserSignaturePerfiles
             .AsNoTracking()
             .FirstOrDefaultAsync(p => p.IdUsuario == idUsuario);
 
@@ -208,7 +208,7 @@ public class P12SignatureSubservice : IP12SignatureSubservice
             // 11. Auditoría LOPDP
             var lopdpService = _serviceProvider.GetRequiredService<diitra_application.Security.ILopdpService>();
             await lopdpService.AuditoriaAccesoDatosAsync(
-                idUsuario, idUsuario, "inv_documentos_firmas", "firma_code", "ESCRITURA",
+                idUsuario, idUsuario, "doc_documentos_firmas", "firma_code", "ESCRITURA",
                 $"Firma digital avanzada (.p12) de documento exitosa. Código: {firmaCode}.", ipAddress, userAgent);
 
             // Persistir cambios de la instancia y firma antes de evaluar transiciones de workflow en la base de datos

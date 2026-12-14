@@ -1,10 +1,10 @@
 -- =============================================================================
 --  ADVERTENCIA DE SEGURIDAD - AMBIENTE DE DESARROLLO
---  Este script está diseñado para el despliegue del módulo de INVESTIGACIÓN.
---  SOLO AFECTA A TABLAS CON PREFIJO 'inv_'.
---  NO MODIFICA, ELIMINA NI ALTERA TABLAS INSTITUCIONALES (periodos, carreras,
---  profesores, alumnos, etc.).
---  Uso: Instalación inicial o reinicio del módulo de investigación.
+--  Este script está diseñado para el despliegue del módulo de INVESTIGACIÓN (DIITRA).
+--  PRERREQUISITO: Debe ejecutarse después de 'dosier/scripts/base_datos/01_sistema_base.sql',
+--  el cual define la plataforma compartida multi-sistema ('doc_*' con id_sistema -> rbac_sistema).
+--  SOLO RECREA TABLAS DE DOMINIO 'inv_' Y SEMILLAS DE DIITRA (id_sistema = 10) EN 'doc_*'.
+--  NO MODIFICA, ELIMINA NI ALTERA TABLAS INSTITUCIONALES SIGAFI NI DATOS DE DOSIER (id_sistema = 9).
 -- =============================================================================
 
 USE sigafi_es;
@@ -12,40 +12,27 @@ USE sigafi_es;
 SET FOREIGN_KEY_CHECKS = 0;
 SET SQL_SAFE_UPDATES = 0;
 
+-- Garantizar registro idempotente de 'diitra' en rbac_sistema antes de semillas en doc_*
+INSERT INTO rbac_sistema (codigo, detalle, url, icono)
+SELECT 'diitra', 'Dpto. Investigación e Innovación Traversari', NULL, NULL
+FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM rbac_sistema WHERE LOWER(codigo) = 'diitra');
+
+SET @id_sistema_diitra := COALESCE((SELECT idSistema FROM rbac_sistema WHERE LOWER(codigo) = 'diitra' LIMIT 1), 10);
+
 -- =============================================================================
--- LIMPIEZA PREVIA (Solo tablas del módulo Investigación 'inv_')
+-- LIMPIEZA PREVIA (Solo tablas de dominio exclusivo DIITRA 'inv_')
 -- =============================================================================
 
 DROP TABLE IF EXISTS
-    -- Grupo K (Seguridad y Notificaciones)
-    inv_feedback_reportes,
+    -- Infraestructura exclusiva DIITRA (las 18 tablas transversales + firma viven en doc_*)
     inv_backup_logs,
     inv_lopdp_consentimientos,
-    inv_lopdp_auditoria_datos,
-    inv_notificaciones,
     inv_tokens_acceso,
     inv_usuarios_metadata,
     inv_dispositivos_tokens,
     inv_config_indicadores,
-    inv_config_general,
-    inv_audit_admin,
-    inv_email_templates,
-    inv_email_historial,
     inv_magic_links,
-
-    -- DIITRA Document Engine (Plantillas y Auditoría)
-    inv_document_audit,
-    inv_documentos_firmas,
-    inv_documentos_instancias,
-    inv_document_templates,
-    inv_user_signature_profiles,
-
-    -- DIITRA CoWork (Coordinación Team Pulse & Colaboración)
-    inv_collaboration_comments,
-    inv_documentos_secciones_metadata,
-    inv_cowork_updates,
-    inv_cowork_sesiones,
-    inv_cowork_documentos,
 
     -- Núcleo V3 (Secciones 1-9)
     inv_transferencias,
@@ -96,11 +83,7 @@ DROP TABLE IF EXISTS
     inv_cat_tipo_producto,
     inv_cat_tipo_evidencia,
     inv_entidades_externas,
-    inv_config_workflow,
-
-    -- Módulo Calendario (orden inverso por FK)
-    inv_calendario_alertas_enviadas,
-    inv_calendario_eventos_normativos;
+    inv_config_workflow;
 
 -- #############################################################################
 -- SECCIÓN 1: CATÁLOGOS BASE
@@ -410,22 +393,7 @@ CREATE TABLE inv_trazabilidad_proyectos (
     FOREIGN KEY (idUsuario) REFERENCES usuarios(idUsuario) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- Auditoría Administrativa Forense (CACES/SENESCYT)
-CREATE TABLE inv_audit_admin (
-    idAudit            INT AUTO_INCREMENT PRIMARY KEY,
-    idUsuarioAdmin     INT NULL,
-    idUsuarioAfectado  INT NULL,
-    accion             VARCHAR(100) NOT NULL,
-    modulo             VARCHAR(100),
-    detalle            TEXT,
-    ipOrigen           VARCHAR(45),
-    userAgent          TEXT,
-    valoresAnteriores  TEXT, -- Snapshot JSON del estado previo
-    valoresNuevos      TEXT, -- Snapshot JSON del estado posterior
-    fecha              TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (idUsuarioAdmin) REFERENCES usuarios(idUsuario) ON DELETE SET NULL,
-    FOREIGN KEY (idUsuarioAfectado) REFERENCES usuarios(idUsuario) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+-- Nota: Auditoría administrativa (doc_audit_admin) gestionada en 01_sistema_base.sql (id_sistema = 10)
 
 CREATE TABLE inv_proyectos_carreras (
     idProyectoCarrera INT          AUTO_INCREMENT PRIMARY KEY,
@@ -706,34 +674,11 @@ CREATE INDEX idx_proyectos_estado           ON inv_proyectos(estado);
 CREATE INDEX idx_rev_pares_completado       ON inv_revisiones_pares(fechaCompletado);
 
 -- =============================================================================
--- GRUPO K: NOTIFICACIONES, SEGURIDAD Y METADATA
+-- GRUPO K: SEGURIDAD Y METADATA EXCLUSIVA DE INVESTIGACIÓN (DIITRA)
+-- Nota: Notificaciones (doc_notificaciones), LOPDP (doc_lopdp_auditoria_datos),
+--       Soporte (doc_feedback_reportes), Configuración (doc_config_general) y
+--       Firma Única (doc_user_signature_profiles) se definen en 01_sistema_base.sql.
 -- =============================================================================
-
-CREATE TABLE inv_notificaciones (
-    idNotificacion   INT          AUTO_INCREMENT PRIMARY KEY,
-    uuid             VARCHAR(36)     NOT NULL,
-    idProyecto       INT          NULL,
-    destinatario     INT(11)      NOT NULL,
-    tipoDestinatario ENUM('Usuario','Profesor','Alumno') DEFAULT 'Usuario',
-    categoria        VARCHAR(50)  DEFAULT 'SISTEMA',
-    prioridad        VARCHAR(20)  DEFAULT 'NORMAL',
-    titulo           VARCHAR(255) NOT NULL,
-    mensaje          TEXT,
-    urlAccion        VARCHAR(255) NULL,
-    leido            TINYINT(1)   DEFAULT 0,
-    fechaEnvio       TIMESTAMP    DEFAULT CURRENT_TIMESTAMP,
-    fechaLectura     TIMESTAMP    NULL,
-    version          INT          DEFAULT 1,
-    UNIQUE KEY uq_notif_uuid (uuid),
-    FOREIGN KEY (idProyecto) REFERENCES inv_proyectos(idProyecto) ON DELETE SET NULL,
-    FOREIGN KEY (destinatario) REFERENCES usuarios(idUsuario) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='[SISTEMA] Notificaciones con prioridad y redirección (Deep Linking)';
-
-DELIMITER $$
-CREATE TRIGGER trg_notif_uuid
-BEFORE INSERT ON inv_notificaciones FOR EACH ROW
-BEGIN IF NEW.uuid IS NULL OR NEW.uuid = '' THEN SET NEW.uuid = UUID(); END IF; END$$
-DELIMITER ;
 
 CREATE TABLE inv_usuarios_metadata (
     idMetadata           INT          AUTO_INCREMENT PRIMARY KEY,
@@ -748,12 +693,6 @@ CREATE TABLE inv_usuarios_metadata (
     aceptoTerminosFirma  TINYINT(1)   DEFAULT 0 COMMENT 'Consentimiento explícito para el uso de la firma digital en memoria RAM',
     fechaConsentimientoFirma TIMESTAMP NULL,
     configuracion        JSON         NULL,
-    firma_imagen_b64     VARCHAR(512) NULL COMMENT 'Ruta al archivo PNG de la firma institucional o Base64',
-    iniciales            VARCHAR(10)  NULL,
-    cargo                VARCHAR(200) NULL COMMENT 'Cargo institucional para estampar en documentos',
-    departamento         VARCHAR(200) NULL COMMENT 'Departamento o área del firmante',
-    firma_configurada    TINYINT(1)   NOT NULL DEFAULT 0,
-    firma_actualizado_en DATETIME     NULL,
     fechaRegistro        TIMESTAMP    DEFAULT CURRENT_TIMESTAMP,
     fechaUltimoAcceso    TIMESTAMP    NULL,
     version              INT          DEFAULT 1,
@@ -762,22 +701,6 @@ CREATE TABLE inv_usuarios_metadata (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='[SISTEMA] Perfil CACES y SENESCYT';
 
 -- Los consentimientos LOPDP se gestionan globalmente en SIGAFI (pd_terminos_condiciones y pd_aceptaciones_usuarios).
-
-CREATE TABLE inv_lopdp_auditoria_datos (
-    idAuditoriaDatos     INT          AUTO_INCREMENT PRIMARY KEY,
-    uuid                 VARCHAR(36)  NOT NULL UNIQUE,
-    idUsuarioActor       INT(11)      NULL COMMENT 'Usuario que accede al dato (ej. Administrador o Director)',
-    idUsuarioAfectado    INT(11)      NOT NULL COMMENT 'El titular de los datos personales expuestos',
-    tablaAfectada        VARCHAR(100) NOT NULL,
-    columnaAfectada      VARCHAR(100) NULL COMMENT 'Columna sensible (ej: rutaFirmaP12, orcidId, telefono)',
-    operacion            ENUM('LECTURA', 'ESCRITURA', 'ELIMINACION', 'DESCARGA') NOT NULL,
-    motivo               VARCHAR(255) NULL COMMENT 'Propósito legal o administrativo (ej: Validacion de Carga Horaria CACES)',
-    ipDireccion          VARCHAR(45)  NULL,
-    userAgent            VARCHAR(255) NULL,
-    fechaAcceso          TIMESTAMP    DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (idUsuarioActor) REFERENCES usuarios(idUsuario) ON DELETE SET NULL,
-    FOREIGN KEY (idUsuarioAfectado) REFERENCES usuarios(idUsuario) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='[LOPDP] Registro inalterable de acceso a datos sensibles (Auditoría CACES)';
 
 CREATE TABLE inv_backup_logs (
     idBackup            INT           AUTO_INCREMENT PRIMARY KEY,
@@ -794,37 +717,11 @@ CREATE TABLE inv_backup_logs (
     FOREIGN KEY (ejecutadoPor) REFERENCES usuarios(idUsuario) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='[SEGURIDAD] Registro y trazabilidad de copias de seguridad (LOPDP Art. 47 & EGSI)';
 
-CREATE TABLE inv_feedback_reportes (
-    idFeedback          INT           AUTO_INCREMENT PRIMARY KEY,
-    uuid                VARCHAR(36)   NOT NULL UNIQUE,
-    idUsuario           INT(11)       NULL,
-    cedula              VARCHAR(20)   NULL,
-    nombreUsuario       VARCHAR(255)  NOT NULL,
-    rolUsuario          VARCHAR(50)   NOT NULL,
-    tipo                VARCHAR(30)   NOT NULL DEFAULT 'SUGERENCIA' COMMENT 'SUGERENCIA, ERROR, DUDA',
-    titulo              VARCHAR(200)  NOT NULL,
-    descripcion         TEXT          NOT NULL,
-    rutaOrigen          VARCHAR(255)  NULL,
-    archivosAdjuntosJson JSON         NULL COMMENT 'Array JSON de metadatos de evidencias multimedia adjuntas',
-    estado              VARCHAR(30)   NOT NULL DEFAULT 'PENDIENTE' COMMENT 'PENDIENTE, EN_REVISION, ATENDIDO, DESCARTADO',
-    observacionAdmin    TEXT          NULL COMMENT 'Respuesta o resolución emitida por el equipo de desarrollo/admin',
-    fechaCreacion       TIMESTAMP     DEFAULT CURRENT_TIMESTAMP,
-    fechaActualizacion  TIMESTAMP     NULL ON UPDATE CURRENT_TIMESTAMP,
-    INDEX idx_feedback_estado  (estado),
-    INDEX idx_feedback_tipo    (tipo),
-    INDEX idx_feedback_usuario (idUsuario),
-    FOREIGN KEY (idUsuario) REFERENCES usuarios(idUsuario) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='[SISTEMA] Canal directo de soporte, sugerencias e incidencias (v1.0)';
-
 DELIMITER $$
 CREATE TRIGGER trg_usermeta_uuid
 BEFORE INSERT ON inv_usuarios_metadata FOR EACH ROW
 BEGIN IF NEW.uuid IS NULL OR NEW.uuid = '' THEN SET NEW.uuid = UUID(); END IF; END$$
-CREATE TRIGGER trg_lopdp_auditoria_uuid BEFORE INSERT ON inv_lopdp_auditoria_datos FOR EACH ROW
-BEGIN IF NEW.uuid IS NULL OR NEW.uuid = '' THEN SET NEW.uuid = UUID(); END IF; END$$
 CREATE TRIGGER trg_backup_logs_uuid BEFORE INSERT ON inv_backup_logs FOR EACH ROW
-BEGIN IF NEW.uuid IS NULL OR NEW.uuid = '' THEN SET NEW.uuid = UUID(); END IF; END$$
-CREATE TRIGGER trg_feedback_reportes_uuid BEFORE INSERT ON inv_feedback_reportes FOR EACH ROW
 BEGIN IF NEW.uuid IS NULL OR NEW.uuid = '' THEN SET NEW.uuid = UUID(); END IF; END$$
 DELIMITER ;
 
@@ -854,14 +751,6 @@ CREATE TABLE inv_magic_links (
     UNIQUE KEY uk_token_hash (token_hash),
     FOREIGN KEY (id_usuario) REFERENCES usuarios(idUsuario) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='[SISTEMA] Token pool: magic links de autenticación y recuperación de contraseña';
-
-
--- CONFIGURACIÓN GENERAL (Llave-Valor)
-CREATE TABLE inv_config_general (
-    Clave       VARCHAR(100) NOT NULL PRIMARY KEY,
-    Valor       LONGTEXT NOT NULL,
-    Descripcion VARCHAR(255) NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='[SISTEMA] Configuración general llave-valor';
 
 
 -- NÚCLEO: CONFIGURACIÓN DE INDICADORES (CACES/SENESCYT)
@@ -906,10 +795,9 @@ TRUNCATE TABLE inv_dominios;
 TRUNCATE TABLE inv_cat_tipo_producto;
 TRUNCATE TABLE inv_cat_tipo_evidencia;
 TRUNCATE TABLE inv_config_indicadores;
-TRUNCATE TABLE inv_config_general;
+DELETE FROM doc_config_general WHERE id_sistema = @id_sistema_diitra;
 TRUNCATE TABLE inv_pnd_objetivos;
 
-SET SQL_SAFE_UPDATES = 1;
 SET FOREIGN_KEY_CHECKS = 1;
 
 -- 1. Tipos de Convocatoria
@@ -940,25 +828,25 @@ INSERT INTO inv_cat_tipo_evidencia (uuid, nombre, descripcion) VALUES
 (UUID(), 'Lista de Asistencia', 'Evidencia de eventos o validación de campo'),
 (UUID(), 'Factura / Comprobante', 'Evidencia de ejecución presupuestaria');
 
--- Configuración General Semilla
-INSERT INTO inv_config_general (Clave, Valor, Descripcion) VALUES
-('PeerReview.AutoExtendDeadlines',    'false',              'Indica si se deben extender los plazos de manera automática'),
-('PeerReview.AutoExtendDays',         '7',                  'Días de prórroga automática al expirar plazo'),
-('Backup.AutoSchedule',               '0 2 * * *',          'Frecuencia en formato CRON para el respaldo automático (Ej: todos los días a las 2:00 AM)'),
-('Backup.RetentionDays',              '30',                 'Cantidad de días que se conservarán las copias de seguridad locales'),
-('Backup.CloudBackupEnabled',         'false',              'Indica si se deben subir los respaldos a la nube configurada'),
-('Backup.DestinationPath',            'C:\\diitra_backups\\', 'Ruta local donde se almacenarán temporal o permanentemente los respaldos'),
+-- Configuración General Semilla (DIITRA — id_sistema = @id_sistema_diitra)
+INSERT INTO doc_config_general (id_sistema, Clave, Valor, Descripcion) VALUES
+(@id_sistema_diitra, 'PeerReview.AutoExtendDeadlines',    'false',              'Indica si se deben extender los plazos de manera automática'),
+(@id_sistema_diitra, 'PeerReview.AutoExtendDays',         '7',                  'Días de prórroga automática al expirar plazo'),
+(@id_sistema_diitra, 'Backup.AutoSchedule',               '0 2 * * *',          'Frecuencia en formato CRON para el respaldo automático (Ej: todos los días a las 2:00 AM)'),
+(@id_sistema_diitra, 'Backup.RetentionDays',              '30',                 'Cantidad de días que se conservarán las copias de seguridad locales'),
+(@id_sistema_diitra, 'Backup.CloudBackupEnabled',         'false',              'Indica si se deben subir los respaldos a la nube configurada'),
+(@id_sistema_diitra, 'Backup.DestinationPath',            'C:\\diitra_backups\\', 'Ruta local donde se almacenarán temporal o permanentemente los respaldos'),
 -- ADAPTABILIDAD SIGAFI: Cambia el id de subcategoría sin recompilar el backend.
 -- Si SIGAFI actualiza su estructura, solo actualizar este valor aquí.
 -- WorkflowEngineService y CatalogsController deben leer esta clave en lugar del fallback = 7.
-('Sigafi.InvestigacionSubcategoriaId', '7',                 'ID de la subcategoría de INVESTIGACIÓN en la tabla subcategorias_actividades de SIGAFI. Actualizar si SIGAFI reorganiza su catálogo.'),
-('Sigafi.InvestigacionSubcategoriaNombre', 'INVESTIGACION', 'Nombre de búsqueda alternativo de la subcategoría de investigación en SIGAFI (usado si el ID cambia)'),
-('Caces.TrlMinimoInnovacion',          '5',                 'TRL mínimo para que un proyecto cuente como innovación en los indicadores CACES (E3.INNO). Cambiar si el CACES actualiza el umbral.'),
-('Caces.AñoModelo',                    '2024',              'Año del modelo de evaluación CACES vigente. Afecta qué indicadores en inv_config_indicadores se usan en el reporte.'),
-('Workflow.EstadosEditables',          'Borrador,En Corrección', 'Lista CSV de estados en los que un proyecto puede ser editado por su director.'),
-('Caces.RangosEvaluacion',           '[{"label":"Insatisfactorio","max":50,"badgeClass":"text-error bg-error/10 border-error/20"},{"label":"Poco Satisfactorio","max":70,"badgeClass":"text-warning bg-warning/10 border-warning/20"},{"label":"Satisfactorio","max":90,"badgeClass":"text-info bg-info/10 border-info/20"},{"label":"Excelente","max":100,"badgeClass":"text-success bg-success/10 border-success/20"}]', 'Rangos cualitativos y estilos visuales de calificación del CACES.'),
-('DocumentMaintenance.RetentionDays', '1825',              'Cantidad de días de retención legal para evidencias físicas de proyectos de investigación del CACES (por defecto 5 años / 1825 días).'),
-('Theme.GlobalConfigJson', '{"colors":{"primary":"#222c57","secondary":"#c4a857","text":"#1a1a1a","tableHeaderBg":"#222c57","tableHeaderColor":"#ffffff","accent":"#9ad3de"},"typography":{"fontFamily":"\'Calibri\', \'Open Sans\', Arial, sans-serif","baseSize":"10pt","lineHeight":"1.4"},"layout":{"marginTop":"3cm","marginBottom":"2cm","marginLeft":"2cm","marginRight":"2cm","landscapeMarginTop":"1.8cm","landscapeMarginLeft":"1.2cm"},"brand":{"showCoverPage":true,"logoScale":"100%"}}', 'Diseño y branding global institucional (colores, márgenes, tipografía).');
+(@id_sistema_diitra, 'Sigafi.InvestigacionSubcategoriaId', '7',                 'ID de la subcategoría de INVESTIGACIÓN en la tabla subcategorias_actividades de SIGAFI. Actualizar si SIGAFI reorganiza su catálogo.'),
+(@id_sistema_diitra, 'Sigafi.InvestigacionSubcategoriaNombre', 'INVESTIGACION', 'Nombre de búsqueda alternativo de la subcategoría de investigación en SIGAFI (usado si el ID cambia)'),
+(@id_sistema_diitra, 'Caces.TrlMinimoInnovacion',          '5',                 'TRL mínimo para que un proyecto cuente como innovación en los indicadores CACES (E3.INNO). Cambiar si el CACES actualiza el umbral.'),
+(@id_sistema_diitra, 'Caces.AñoModelo',                    '2024',              'Año del modelo de evaluación CACES vigente. Afecta qué indicadores en inv_config_indicadores se usan en el reporte.'),
+(@id_sistema_diitra, 'Workflow.EstadosEditables',          'Borrador,En Corrección', 'Lista CSV de estados en los que un proyecto puede ser editado por su director.'),
+(@id_sistema_diitra, 'Caces.RangosEvaluacion',           '[{"label":"Insatisfactorio","max":50,"badgeClass":"text-error bg-error/10 border-error/20"},{"label":"Poco Satisfactorio","max":70,"badgeClass":"text-warning bg-warning/10 border-warning/20"},{"label":"Satisfactorio","max":90,"badgeClass":"text-info bg-info/10 border-info/20"},{"label":"Excelente","max":100,"badgeClass":"text-success bg-success/10 border-success/20"}]', 'Rangos cualitativos y estilos visuales de calificación del CACES.'),
+(@id_sistema_diitra, 'DocumentMaintenance.RetentionDays', '1825',              'Cantidad de días de retención legal para evidencias físicas de proyectos de investigación del CACES (por defecto 5 años / 1825 días).'),
+(@id_sistema_diitra, 'Theme.GlobalConfigJson', '{"colors":{"primary":"#222c57","secondary":"#c4a857","text":"#1a1a1a","tableHeaderBg":"#222c57","tableHeaderColor":"#ffffff","accent":"#9ad3de"},"typography":{"fontFamily":"\'Calibri\', \'Open Sans\', Arial, sans-serif","baseSize":"10pt","lineHeight":"1.4"},"layout":{"marginTop":"3cm","marginBottom":"2cm","marginLeft":"2cm","marginRight":"2cm","landscapeMarginTop":"1.8cm","landscapeMarginLeft":"1.2cm"},"brand":{"showCoverPage":true,"logoScale":"100%"}}', 'Diseño y branding global institucional (colores, márgenes, tipografía).');
 
 -- 12. Configuración de Indicadores CACES (Modelo 2024-2025)
 -- ADAPTABILIDAD: umbralCumplido y umbralEnProceso son ahora campos de BD.
@@ -1033,149 +921,13 @@ INSERT INTO inv_pnd_objetivos (uuid, codigo, nombre, descripcion) VALUES
 (UUID(), 'PND-OBJ-5', 'Empleo y Emprendimiento', 'Fomentar la generación de empleo digno y el fortalecimiento del ecosistema emprendedor.');
 
 -- #############################################################################
--- SECCIÓN: DIITRA Document Engine — Plantillas y Auditoría Documental
+-- SECCIÓN: PLATAFORMA COMPARTIDA (Document Engine, Firmas y CoWork)
+-- Nota: doc_document_templates, doc_documentos_instancias, doc_documentos_firmas,
+--       doc_document_audit, doc_cowork_documentos, doc_cowork_sesiones,
+--       doc_cowork_updates, doc_documentos_secciones_metadata y
+--       doc_collaboration_comments se definen en 01_sistema_base.sql (id_sistema = 10).
 -- #############################################################################
 
-CREATE TABLE inv_document_templates (
-    id                      INT           AUTO_INCREMENT PRIMARY KEY,
-    code                    VARCHAR(100)  NOT NULL UNIQUE COMMENT 'Código único (ej: PROTOCOLO_INVESTIGACION)',
-    regulatory_code         VARCHAR(100)  NULL COMMENT 'Código normativo CACES/ISTPET (ej: F – ISTPET – 001 – INDIV – ABR 2026)',
-    name                    VARCHAR(255)  NOT NULL,
-    description             TEXT,
-    html_content            LONGTEXT      NOT NULL,
-    custom_css              TEXT,
-    collaborative_fields_json TEXT          NULL COMMENT 'JSON con los campos que usan CoWork (ej: ["antecedentes", "justificacion"])',
-    theme_config_json       LONGTEXT      NULL COMMENT 'JSON que define los Design Tokens de tematización (colores, márgenes, tipografías)',
-    version                 INT           NOT NULL DEFAULT 1,
-    category                INT           NOT NULL COMMENT 'Enum DocumentCategory',
-    requires_lopdp          TINYINT(1)    NOT NULL DEFAULT 1,
-    supports_blind_mode     TINYINT(1)    NOT NULL DEFAULT 0,
-    requires_traceability   TINYINT(1)    NOT NULL DEFAULT 1,
-    requires_signature      TINYINT(1)    NOT NULL DEFAULT 0,
-    signature_type          VARCHAR(50)   NOT NULL DEFAULT 'DIITRA' COMMENT 'DIITRA, ECUADOR_P12, HIBRIDO',
-    is_active               TINYINT(1)    NOT NULL DEFAULT 1,
-    created_at              TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at              TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    updated_by              VARCHAR(100),
-    INDEX idx_templates_regulatory_code (regulatory_code)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
-CREATE TABLE inv_documentos_instancias (
-    id                      INT           AUTO_INCREMENT PRIMARY KEY,
-    uuid                    VARCHAR(36)   NOT NULL UNIQUE COMMENT 'UUID público de la instancia',
-    template_code           VARCHAR(100)  NOT NULL,
-    template_version        INT           NOT NULL,
-    regulatory_code         VARCHAR(100)  NULL COMMENT 'Snapshot del código normativo oficial para auditorías CACES en el momento de creación',
-    entity_uuid             VARCHAR(36)   NOT NULL        COMMENT 'UUID de la entidad a la que pertenece (Proyecto, Informe, etc)',
-    entity_type             VARCHAR(50)   NOT NULL DEFAULT 'Proyecto' COMMENT 'Tipo de entidad (Proyecto, Informe, etc)',
-    titulo_instancia        VARCHAR(255)  NULL            COMMENT 'Título descriptivo para el usuario',
-    estado                  INT           NOT NULL DEFAULT 1 COMMENT '1=Borrador, 2=EnRevision, 3=Finalizado, 4=Firmado',
-    created_at              TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at              TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    created_by              VARCHAR(100)  NOT NULL,
-    final_pdf_path          VARCHAR(512)  NULL            COMMENT 'Ruta al PDF generado físicamente',
-    file_hash               VARCHAR(100)  NULL            COMMENT 'Hash SHA-256 del PDF final',
-    traceability_code       VARCHAR(100)  NULL            COMMENT 'Código impreso en el PDF para validación externa',
-    data_snapshot_json      LONGTEXT      NULL            COMMENT 'Snapshot forense de los datos inyectados',
-    template_config_snapshot_json LONGTEXT NULL           COMMENT 'Snapshot del JSON de bloques dinámicos en el momento de creación',
-    is_file_purged          TINYINT(1)    NOT NULL DEFAULT 0 COMMENT 'Indica si el PDF físico fue eliminado para liberar espacio',
-    purged_at               TIMESTAMP     NULL            COMMENT 'Fecha y hora de la depuración del archivo físico',
-    purged_by               VARCHAR(100)  NULL            COMMENT 'Usuario o Job que ejecutó la depuración del archivo',
-    INDEX idx_entity (entity_uuid),
-    INDEX idx_instancias_regulatory_code (regulatory_code),
-    CONSTRAINT fk_instancia_template FOREIGN KEY (template_code) REFERENCES inv_document_templates(code)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
-CREATE TABLE inv_documentos_firmas (
-    idFirma                 INT           AUTO_INCREMENT PRIMARY KEY,
-    uuid                    VARCHAR(36)   NOT NULL UNIQUE COMMENT 'UUID público del registro de firma',
-    documento_uuid          VARCHAR(36)   NOT NULL,
-    firmante_id             VARCHAR(100)  NOT NULL COMMENT 'ID o Email del firmante (ej. c.c. o correo)',
-    firmante_rol            VARCHAR(50)   NOT NULL COMMENT 'Rol del firmante en el documento (ej. Director, Autor)',
-    fecha_firma             TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    tipo_firma              ENUM('FirmaEC', 'DIITRA') NOT NULL DEFAULT 'DIITRA' COMMENT 'Tipo de firma aplicada',
-    firma_code              VARCHAR(50)   NULL UNIQUE COMMENT 'Código legible para verificación (ej: DFRM-2026-A1B2C3)',
-    hmac_hash               VARCHAR(128)  NULL COMMENT 'Prueba criptográfica de autenticidad HMAC-SHA256',
-    doc_hash                VARCHAR(64)   NULL COMMENT 'SHA-256 del PDF en el momento exacto de la firma',
-    ip_address              VARCHAR(45)   NULL COMMENT 'IP de auditoría forense',
-    user_agent              TEXT          NULL COMMENT 'Navegador de auditoría forense',
-    firma_metadata          TEXT          NULL COMMENT 'Datos extraídos del certificado PAdES .p12 o JSON de la firma DIITRA',
-    archivo_pdf_firmado     VARCHAR(512)  NOT NULL COMMENT 'Ruta relativa al documento final firmado por este usuario',
-    es_valida               TINYINT(1)    NOT NULL DEFAULT 1,
-    revocada_en             TIMESTAMP     NULL,
-    motivo_revocacion       TEXT          NULL,
-    INDEX idx_doc_firma (documento_uuid),
-    CONSTRAINT fk_firma_documento FOREIGN KEY (documento_uuid) REFERENCES inv_documentos_instancias(uuid) ON DELETE RESTRICT
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
-CREATE TABLE inv_document_audit (
-    id                      INT           AUTO_INCREMENT PRIMARY KEY,
-    traceability_code       VARCHAR(100)  NOT NULL UNIQUE,
-    template_code           VARCHAR(100)  NOT NULL,
-    template_version        INT           NOT NULL,
-    project_uuid            VARCHAR(36)   NULL,
-    entity_uuid             VARCHAR(36)   NULL COMMENT 'UUID de la entidad origen (Proyecto, Informe, etc)',
-    generated_by            VARCHAR(255)  NOT NULL,
-    generated_at            TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    was_blind_mode          TINYINT(1)    NOT NULL DEFAULT 0,
-    file_name               VARCHAR(255)  NOT NULL,
-    file_hash               VARCHAR(100)  NULL COMMENT 'Hash SHA-256 para verificación de integridad',
-    data_snapshot_json      LONGTEXT      NULL COMMENT 'Snapshot forense de los datos inyectados (Resiliencia CACES 2026)',
-    INDEX idx_entity (entity_uuid),
-    INDEX idx_trace (traceability_code)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
--- =============================================================================
--- SECCIÓN: DIITRA CoWork — Persistencia de Colaboración en Tiempo Real
--- Módulo: Motor DIITRA CoWork (Yjs + SignalR)
--- Propósito: Almacena el estado binario Yjs de cada documento colaborativo.
---            Garantiza que:
---              1. Los usuarios que se conectan tarde reciben el documento completo.
---              2. El contenido NO se pierde si el servidor se reinicia.
---              3. El historial de quién editó qué queda registrado.
--- Normativa: LOPDP Art. 26 — Registro de acceso a datos sensibles (PI).
--- =============================================================================
-
-CREATE TABLE inv_cowork_documentos (
-    idDocumento       INT           AUTO_INCREMENT PRIMARY KEY,
-    uuid              VARCHAR(100)  NOT NULL UNIQUE COMMENT 'UUID público del documento (puede incluir sufijo de sección: {uuid}_{CAMPO})',
-    entidadTipo       VARCHAR(50)   NOT NULL DEFAULT 'PROYECTO',
-    entidadUuid       VARCHAR(100)  NOT NULL        COMMENT 'UUID de la entidad a la que pertenece este documento',
-    campoNombre       VARCHAR(100)  NOT NULL        COMMENT 'Campo específico del formulario: antecedentes, metodologia, etc.',
-    yjsState          LONGBLOB      NULL            COMMENT 'Snapshot binario del Yjs Doc (Base64). NULL si nunca fue editado.',
-    contentHtml       LONGTEXT      NULL            COMMENT 'Snapshot en HTML para el motor de PDFs',
-    contentJson       LONGTEXT      NULL            COMMENT 'Snapshot en JSON para el motor de búsqueda/IA',
-    version           INT           NOT NULL DEFAULT 0 COMMENT 'Contador de actualizaciones para detectar conflictos',
-    creadoEn          TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    actualizadoEn     TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    UNIQUE KEY uk_entidad_campo (entidadUuid, campoNombre)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='DIITRA CoWork — Estado persistente de documentos colaborativos Yjs';
-
--- Registro de sesiones: quién se conectó a qué documento y cuándo.
--- Cumple con LOPDP: trazabilidad de acceso a documentos con propiedad intelectual.
-CREATE TABLE inv_cowork_sesiones (
-    idSesion          INT           AUTO_INCREMENT PRIMARY KEY,
-    documentoUuid     VARCHAR(100)  NOT NULL        COMMENT 'UUID del documento en inv_cowork_documentos',
-    usuarioUuid       VARCHAR(36)   NOT NULL        COMMENT 'UUID del usuario (de inv_usuarios_metadata)',
-    nombreUsuario     VARCHAR(255)  NOT NULL        COMMENT 'Nombre completo del colaborador (snapshot para auditoría)',
-    rolUsuario        VARCHAR(100)  NOT NULL        COMMENT 'Rol en el momento de la sesión (Investigador, Director, etc.)',
-    signalrConId      VARCHAR(255)  NULL            COMMENT 'ID de conexión SignalR (para debug)',
-    seccionNombre     VARCHAR(100)  NULL            COMMENT 'Nombre de la sección visitada (NULL para sesión base)',
-    accion            VARCHAR(255)  NULL            COMMENT 'Acción realizada (NULL para sesión base)',
-    conectadoEn       TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    desconectadoEn    TIMESTAMP     NULL            COMMENT 'NULL si la sesión sigue activa',
-    INDEX idx_documento (documentoUuid),
-    INDEX idx_usuario   (usuarioUuid)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='DIITRA CoWork — Auditoría LOPDP de acceso a documentos colaborativos';
-
--- Registro de deltas binarios (Estrategia Append-Only para integridad)
-CREATE TABLE inv_cowork_updates (
-    idUpdate          INT           AUTO_INCREMENT PRIMARY KEY,
-    documentoUuid     VARCHAR(100)  NOT NULL,
-    updateData        LONGBLOB      NOT NULL COMMENT 'Delta binario generado por Yjs',
-    creadoEn          TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    INDEX idx_doc_upd (documentoUuid)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='DIITRA CoWork — Historial de cambios para sincronización en tiempo real';
 -- =============================================================================
 -- SECCIÓN: DIITRA Workflow Engine — Configuración de Estados
 -- =============================================================================
@@ -1249,120 +1001,18 @@ VALUES
 ('Enviado',          'Anulado',         'DIITRA_ADMIN',   1,                   0,                       0,                     0,                      0,                    1,             'Anulado',        '#94A3B8', 1),
 ('En Revisión',      'Anulado',         'DIITRA_ADMIN',   1,                   0,                       0,                     0,                      0,                    1,             'Anulado',        '#94A3B8', 1);
 
--- ═══════════════════════════════════════════════════════════════════
--- DIITRA CoWork — Coordinación Team Pulse & Colaboración Premium
--- ═══════════════════════════════════════════════════════════════════
-
--- Metadatos de Secciones (Estado y Progreso)
-CREATE TABLE IF NOT EXISTS inv_documentos_secciones_metadata (
-    idMetadata          INT           AUTO_INCREMENT PRIMARY KEY,
-    instanceUuid        VARCHAR(100)  NOT NULL COMMENT 'UUID de la instancia del documento',
-    sectionName         VARCHAR(100)  NOT NULL COMMENT 'Nombre de la sección (ej: resumen, presupuesto)',
-    status              VARCHAR(50)   NOT NULL DEFAULT 'Borrador' COMMENT 'Borrador, Revisión, Aprobado',
-    lastUserUuid        VARCHAR(36)   NULL,
-    lastUserName        VARCHAR(255)  NULL,
-    actualizadoEn       TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    UNIQUE INDEX idx_instance_section (instanceUuid, sectionName)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Gestión de estados por sección para coordinación Team Pulse';
-
--- Comentarios Colaborativos (Hilos de Discusión)
-CREATE TABLE IF NOT EXISTS inv_collaboration_comments (
-    idComment           INT           AUTO_INCREMENT PRIMARY KEY,
-    instanceUuid        VARCHAR(100)  NOT NULL,
-    userUuid            VARCHAR(36)   NOT NULL,
-    userName            VARCHAR(255)  NOT NULL,
-    content             TEXT          NOT NULL,
-    parentId            INT           NULL COMMENT 'Para hilos de conversación',
-    lecturas            JSON          NULL COMMENT 'Array de lecturas: [{"usuarioUuid":"...","nombreUsuario":"...","leidoEn":"..."}]',
-    creadoEn            TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    INDEX idx_instance (instanceUuid),
-    CONSTRAINT fk_comment_parent FOREIGN KEY (parentId) REFERENCES inv_collaboration_comments(idComment) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Hilos de discusión real-time dentro de los documentos';
-
-/*
-=============================================================================
-RESPALDO HISTÓRICO: INSERCIONES DE SEMILLAS ORIGINALES (MIGRACIÓN ANTERIOR)
-=============================================================================
-A continuación se conserva el respaldo comentado de las semillas SQL originales:
-
-INSERT INTO inv_document_templates
-    (code, name, description, html_content, category, collaborative_fields_json, requires_signature, supports_blind_mode, requires_traceability, requires_lopdp)
-VALUES
-    (
-        'PROTOCOLO_INVESTIGACION',
-        'Protocolo de Investigación',
-        'Template oficial para la presentación de proyectos SENESCYT/CACES.',
-        '<!-- DIITRA_SECTIONS_JSON: W3siaWQiOiJibG9... -->\n<div class="protocolo-container"...',
-        1, -- category
-        '["antecedentes", "justificacion", "marco_teorico", "metodologia", "evaluacion"]',
-        1, -- requires_signature
-        0, -- supports_blind_mode
-        1, -- requires_traceability
-        1  -- requires_lopdp
-    ),
-    (
-        'INFORME_FINAL_INVESTIGACION',
-        'Informe Final de Investigación',
-        'Template consolidado para el cierre de proyectos CACES 2026.',
-                    </tr>
-                </table>
-            </section>
-        </div>',
-        2,    -- category: 2 = Arbitraje
-        NULL, -- collaborative_fields_json: NULL (no CoWork)
-        1,    -- requires_signature = TRUE
-        1,    -- supports_blind_mode = TRUE
-        1,    -- requires_traceability = TRUE
-        0     -- requires_lopdp = FALSE (no datos personales sensibles en el acta)
-    );
-*/
+-- Nota: doc_documentos_secciones_metadata y doc_collaboration_comments se definen en 01_sistema_base.sql.
 
 -- =============================================================================
--- SECCIÓN: MOTOR DE CORREOS PERSONALIZADO (DIITRA)
+-- SEMILLAS: MOTOR DE CORREOS PERSONALIZADO (DIITRA -> doc_email_templates, id_sistema = @id_sistema_diitra)
 -- =============================================================================
 
-CREATE TABLE inv_email_templates (
-    idEmailTemplate INT           AUTO_INCREMENT PRIMARY KEY,
-    uuid            VARCHAR(36)   NOT NULL UNIQUE,
-    codigo          VARCHAR(100)  NOT NULL UNIQUE COMMENT 'Código único del template',
-    nombre          VARCHAR(255)  NOT NULL,
-    descripcion     TEXT          NULL,
-    asunto          VARCHAR(255)  NOT NULL,
-    cuerpoHtml      LONGTEXT      NOT NULL,
-    activo          TINYINT(1)    NOT NULL DEFAULT 1,
-    fechaCreado     TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    fechaActualizado TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
-CREATE TABLE inv_email_historial (
-    idEmailHistorial INT          AUTO_INCREMENT PRIMARY KEY,
-    uuid             VARCHAR(36)  NOT NULL UNIQUE,
-    destinatario     VARCHAR(255) NOT NULL COMMENT 'Correo electrónico destino',
-    idUsuarioDestinatario INT(11) NULL COMMENT 'Vínculo al usuario en la tabla usuarios si aplica',
-    asunto           VARCHAR(255) NOT NULL,
-    cuerpo           LONGTEXT     NOT NULL,
-    estado           ENUM('Pendiente', 'Enviado', 'Fallido', 'Rebotado') NOT NULL DEFAULT 'Pendiente',
-    errorMensaje     TEXT         NULL,
-    fechaEnvio       TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    adjuntosJson     JSON         NULL COMMENT 'JSON array con metadatos de archivos adjuntos',
-    metadataJson     JSON         NULL COMMENT 'JSON con metadatos del sistema (proyecto_uuid, etc)',
-    FOREIGN KEY (idUsuarioDestinatario) REFERENCES usuarios(idUsuario) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
-DELIMITER $$
-CREATE TRIGGER trg_email_tpl_uuid BEFORE INSERT ON inv_email_templates FOR EACH ROW
-BEGIN IF NEW.uuid IS NULL OR NEW.uuid = '' THEN SET NEW.uuid = UUID(); END IF; END$$
-CREATE TRIGGER trg_email_hist_uuid BEFORE INSERT ON inv_email_historial FOR EACH ROW
-BEGIN IF NEW.uuid IS NULL OR NEW.uuid = '' THEN SET NEW.uuid = UUID(); END IF; END$$
-DELIMITER ;
-
--- =============================================================================
--- SEMILLAS: MOTOR DE CORREOS PERSONALIZADO (DIITRA)
--- =============================================================================
+DELETE FROM doc_email_templates WHERE id_sistema = @id_sistema_diitra;
 
 -- Plantilla 1: Proyecto Inconcluso Disponible para Adopción
-INSERT INTO inv_email_templates (uuid, codigo, nombre, descripcion, asunto, cuerpoHtml, activo) VALUES
+INSERT INTO doc_email_templates (id_sistema, uuid, codigo, nombre, descripcion, asunto, cuerpoHtml, activo) VALUES
 (
+    @id_sistema_diitra,
     UUID(),
     'PROYECTO_INCONCLUSO_DISPONIBLE',
     'Proyecto Inconcluso Disponible para Adopción',
@@ -1408,8 +1058,9 @@ INSERT INTO inv_email_templates (uuid, codigo, nombre, descripcion, asunto, cuer
 );
 
 -- Plantilla 2: Nueva Convocatoria Abierta
-INSERT INTO inv_email_templates (uuid, codigo, nombre, descripcion, asunto, cuerpoHtml, activo) VALUES
+INSERT INTO doc_email_templates (id_sistema, uuid, codigo, nombre, descripcion, asunto, cuerpoHtml, activo) VALUES
 (
+    @id_sistema_diitra,
     UUID(),
     'NUEVA_CONVOCATORIA',
     'Apertura de Nueva Convocatoria de Proyectos',
@@ -1456,8 +1107,9 @@ INSERT INTO inv_email_templates (uuid, codigo, nombre, descripcion, asunto, cuer
 );
 
 -- Plantilla 3: Proyecto Postulado con Éxito
-INSERT INTO inv_email_templates (uuid, codigo, nombre, descripcion, asunto, cuerpoHtml, activo) VALUES
+INSERT INTO doc_email_templates (id_sistema, uuid, codigo, nombre, descripcion, asunto, cuerpoHtml, activo) VALUES
 (
+    @id_sistema_diitra,
     UUID(),
     'PROYECTO_POSTULADO',
     'Confirmación de Postulación de Proyecto',
@@ -1503,8 +1155,9 @@ INSERT INTO inv_email_templates (uuid, codigo, nombre, descripcion, asunto, cuer
 );
 
 -- Plantilla 4: Asignación de Arbitraje (Revisor Par Ciego)
-INSERT INTO inv_email_templates (uuid, codigo, nombre, descripcion, asunto, cuerpoHtml, activo) VALUES
+INSERT INTO doc_email_templates (id_sistema, uuid, codigo, nombre, descripcion, asunto, cuerpoHtml, activo) VALUES
 (
+    @id_sistema_diitra,
     UUID(),
     'ASIGNACION_REVISOR',
     'Asignación de Evaluación por Pares',
@@ -1550,8 +1203,9 @@ INSERT INTO inv_email_templates (uuid, codigo, nombre, descripcion, asunto, cuer
 );
 
 -- Plantilla 5: Dictamen de Evaluación Final Disponible
-INSERT INTO inv_email_templates (uuid, codigo, nombre, descripcion, asunto, cuerpoHtml, activo) VALUES
+INSERT INTO doc_email_templates (id_sistema, uuid, codigo, nombre, descripcion, asunto, cuerpoHtml, activo) VALUES
 (
+    @id_sistema_diitra,
     UUID(),
     'DICTAMEN_DISPONIBLE',
     'Dictamen Final de Evaluación de Proyecto',
@@ -1593,8 +1247,9 @@ INSERT INTO inv_email_templates (uuid, codigo, nombre, descripcion, asunto, cuer
 );
 
 -- Plantilla 6: Alerta de Vencimiento de Hito de Cronograma (Autómata Scheduler)
-INSERT INTO inv_email_templates (uuid, codigo, nombre, descripcion, asunto, cuerpoHtml, activo) VALUES
+INSERT INTO doc_email_templates (id_sistema, uuid, codigo, nombre, descripcion, asunto, cuerpoHtml, activo) VALUES
 (
+    @id_sistema_diitra,
     UUID(),
     'ALERTA_HITO_VENCIMIENTO',
     'Alerta de Vencimiento de Hito de Cronograma',
@@ -1653,304 +1308,22 @@ INSERT INTO inv_email_templates (uuid, codigo, nombre, descripcion, asunto, cuer
 -- No se requiere redespliegue del backend.
 -- #############################################################################
 
-CREATE TABLE inv_calendario_eventos_normativos (
-    idEvento          INT           AUTO_INCREMENT PRIMARY KEY,
-    uuid              VARCHAR(36)   NOT NULL UNIQUE,
-    titulo            VARCHAR(255)  NOT NULL  COMMENT 'Nombre visible del evento (ej: Plazo subida SIIES)',
-    descripcion       TEXT          NULL      COMMENT 'Detalle informativo para el usuario',
-    -- Tipo de evento flexible: Normativo, Academico, Institucional, Feriado, Personal, Reunion, etc.
-    tipoEvento        VARCHAR(50)   NOT NULL DEFAULT 'Normativo',
-    -- Fechas del evento
-    fechaInicio       DATE          NULL,
-    fechaFin          DATE          NULL      COMMENT 'NULL si es evento de un solo día',
-    esTodoElDia       TINYINT(1)    NOT NULL DEFAULT 1,
-    -- RECURRENCIA ANUAL
-    recurrenciaAnual  TINYINT(1)    NOT NULL DEFAULT 0 COMMENT '1 = el evento se repite cada año en la misma fecha',
-    recurrenciaHasta  DATE          NULL     COMMENT 'Año hasta el que se repite (NULL = indefinidamente)',
-    -- Visibilidad y Privacidad (Organización Profesional)
-    rolesVisibles     VARCHAR(255)  NULL      COMMENT 'Roles que pueden ver este evento. NULL = todos.',
-    esPrivado         TINYINT(1)    NOT NULL DEFAULT 1  COMMENT '1 = privado del creador, 0 = visible/compartido para otros',
-    prioridad         VARCHAR(15)   NOT NULL DEFAULT 'Media' COMMENT 'Baja, Media, Alta',
-    estado            VARCHAR(20)   NOT NULL DEFAULT 'Pendiente' COMMENT 'Pendiente, EnProgreso, Completado, Cancelado',
-    -- Referencia a módulo del sistema
-    moduloOrigen      VARCHAR(50)   NULL      COMMENT 'Módulo al que aplica: CONVOCATORIAS, PROYECTOS, SIIES, PERSONAL, etc.',
-    urlAccion         VARCHAR(255)  NULL      COMMENT 'Ruta interna del sistema (ej: /convocatorias)',
-    colorHex          VARCHAR(7)    NULL DEFAULT '#6B7280' COMMENT 'Color personalizado del evento en el calendario',
-    -- ALERTAS AUTOMÁTICAS por email
-    alertaDias        INT           NULL DEFAULT 7 COMMENT 'Días antes del evento para enviar alerta. NULL = sin alerta.',
-    -- Notas Rápidas — campos extendidos
-    notaDetalle       TEXT          NULL      COMMENT 'Descripción extendida opcional de la nota rápida (campo expandible en UI)',
-    ordenBandeja      INT           NULL      COMMENT 'Posición manual de la nota en la bandeja Inbox (drag-to-reorder). NULL = no ordenada',
-    -- Trazabilidad
-    activo            TINYINT(1)    NOT NULL DEFAULT 1,
-    creadoPor         INT(11)       NULL,
-    fechaRegistro     TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    fechaModificacion TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    FOREIGN KEY (creadoPor) REFERENCES usuarios(idUsuario) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
-  COMMENT 'Hitos normativos y académicos editables por el Admin sin redespliegue';
-
--- =============================================================================
--- TRAZABILIDAD DE ALERTAS: Evita alertas duplicadas del job diario
--- =============================================================================
--- Cada vez que el cron envía una alerta, registra aquí.
--- El job verifica esta tabla antes de enviar para no duplicar correos.
-CREATE TABLE inv_calendario_alertas_enviadas (
-    idAlerta          INT           AUTO_INCREMENT PRIMARY KEY,
-    -- Referencia al evento origen (normativo o dinámico)
-    idEventoCalendario VARCHAR(50)  NOT NULL COMMENT 'ID compuesto del evento (ej: NORM-3, INF-12, PROY-FIN-5)',
-    idUsuario         INT(11)       NOT NULL COMMENT 'Usuario al que se envió la alerta',
-    fechaEvento       DATE          NOT NULL COMMENT 'Fecha del evento para el que se alertó',
-    fechaEnvio        TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE KEY uk_alerta (idEventoCalendario, idUsuario, fechaEvento),
-    FOREIGN KEY (idUsuario) REFERENCES usuarios(idUsuario) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
-  COMMENT 'Trazabilidad del cron de alertas — evita correos duplicados';
-
-DELIMITER $$
-CREATE TRIGGER trg_cal_norm_uuid
-BEFORE INSERT ON inv_calendario_eventos_normativos FOR EACH ROW
-BEGIN IF NEW.uuid IS NULL OR NEW.uuid = '' THEN SET NEW.uuid = UUID(); END IF; END$$
-DELIMITER ;
-
--- =============================================================================
--- VISTA AGREGADORA: v_calendario_eventos
--- =============================================================================
--- Consolida en un único dataset TODAS las fuentes de eventos del sistema:
---   1. Hitos normativos editables (inv_calendario_eventos_normativos)
---   2. Apertura de convocatorias   (inv_convocatorias.fechaApertura)
---   3. Cierre de convocatorias     (inv_convocatorias.fechaCierre)
---   4. Hitos internos de convoc.   (inv_convocatorias_hitos)
---   5. Inicio y fin de proyectos   (inv_proyectos)
---   6. Vencimiento informes avance (inv_informes_avance.fechaReporte)
---   7. Plazos de peer review       (inv_revisiones_pares.fechaLimite)
---
--- El CalendarioController solo necesita:
---   SELECT * FROM v_calendario_eventos WHERE fechaInicio BETWEEN @from AND @to
---   AND activo = 1 [AND (rolesVisibles IS NULL OR FIND_IN_SET(@rol, rolesVisibles))]
--- =============================================================================
-
-CREATE OR REPLACE VIEW v_calendario_eventos AS
-
--- 1. Hitos normativos e individuales (inv_calendario_eventos_normativos)
-SELECT
-    CONCAT('NORM-', idEvento)               AS idEventoCalendario,
-    uuid,
-    titulo,
-    descripcion,
-    IF(tipoEvento IN ('Normativo','Academico','Institucional','Feriado'), 'Normativo', 'Personal') AS categoriaGlobal,
-    tipoEvento                              AS subcategoria,
-    fechaInicio,
-    fechaFin,
-    esTodoElDia,
-    colorHex,
-    NULL                                    AS idEntidadOrigen,
-    NULL                                    AS uuidEntidadOrigen,
-    'CALENDARIO_NORMATIVO'                  AS tipoEntidadOrigen,
-    urlAccion,
-    rolesVisibles,
-    activo,
-    esPrivado,
-    prioridad,
-    estado,
-    creadoPor,
-    alertaDias,
-    recurrenciaAnual
-FROM inv_calendario_eventos_normativos
-
-UNION ALL
-
--- 2. Apertura de convocatorias
-SELECT
-    CONCAT('CONV-APE-', idConvocatoria),
-    uuid,
-    CONCAT('Apertura: ', titulo),
-    CONCAT('Convocatoria ', codigoConvocatoria, ' - Inicio del período de postulación.'),
-    'Convocatoria', 'AperturaConvocatoria',
-    fechaApertura, NULL, 1,
-    '#3B82F6',
-    idConvocatoria, uuid, 'CONVOCATORIA',
-    NULL, NULL,
-    IF(estado IN ('Borrador','Abierta','Cerrada'), 1, 0),
-    0                                       AS esPrivado,
-    'Media'                                 AS prioridad,
-    'Pendiente'                             AS estado,
-    NULL                                    AS creadoPor,
-    NULL                                    AS alertaDias,
-    0                                       AS recurrenciaAnual
-FROM inv_convocatorias
-
-UNION ALL
-
--- 3. Cierre de convocatorias
-SELECT
-    CONCAT('CONV-CIE-', idConvocatoria),
-    uuid,
-    CONCAT('Cierre: ', titulo),
-    CONCAT('Convocatoria ', codigoConvocatoria, ' - Fecha límite de postulación.'),
-    'Convocatoria', 'CierreConvocatoria',
-    fechaCierre, NULL, 1,
-    '#F97316',
-    idConvocatoria, uuid, 'CONVOCATORIA',
-    NULL, NULL,
-    IF(estado IN ('Borrador','Abierta','Cerrada'), 1, 0),
-    0                                       AS esPrivado,
-    'Media'                                 AS prioridad,
-    'Pendiente'                             AS estado,
-    NULL                                    AS creadoPor,
-    NULL                                    AS alertaDias,
-    0                                       AS recurrenciaAnual
-FROM inv_convocatorias
-
-UNION ALL
-
--- 5. Inicio de proyectos activos
-SELECT
-    CONCAT('PROY-INI-', idProyecto),
-    uuid,
-    CONCAT('Inicio: ', titulo),
-    CONCAT('Fecha de inicio del proyecto ', COALESCE(codigoInstitucional, uuid)),
-    'Proyecto', 'InicioProyecto',
-    fechaInicio, NULL, 1,
-    '#10B981',
-    idProyecto, uuid, 'PROYECTO',
-    NULL, 'DIITRA_ADMIN',
-    IF(estado NOT IN ('Borrador','Anulado','Rechazado') AND activo = 1, 1, 0),
-    0                                       AS esPrivado,
-    'Media'                                 AS prioridad,
-    'Pendiente'                             AS estado,
-    NULL                                    AS creadoPor,
-    NULL                                    AS alertaDias,
-    0                                       AS recurrenciaAnual
-FROM inv_proyectos
-WHERE fechaInicio IS NOT NULL
-
-UNION ALL
-
--- 6. Vencimiento de proyectos activos
-SELECT
-    CONCAT('PROY-FIN-', idProyecto),
-    uuid,
-    CONCAT('Vencimiento: ', titulo),
-    CONCAT('Fecha de cierre planificada del proyecto ', COALESCE(codigoInstitucional, uuid)),
-    'Proyecto', 'VencimientoProyecto',
-    fechaFin, NULL, 1,
-    '#EF4444',
-    idProyecto, uuid, 'PROYECTO',
-    NULL, NULL,
-    IF(estado IN ('En Ejecución','Aprobado') AND activo = 1, 1, 0),
-    0                                       AS esPrivado,
-    'Alta'                                  AS prioridad,
-    'Pendiente'                             AS estado,
-    NULL                                    AS creadoPor,
-    NULL                                    AS alertaDias,
-    0                                       AS recurrenciaAnual
-FROM inv_proyectos
-WHERE fechaFin IS NOT NULL
-
-UNION ALL
-
--- 7. Entrega de informes de avance pendientes
-SELECT
-    CONCAT('INF-', ia.idInforme),
-    ia.uuid,
-    CONCAT('Informe #', ia.numeroInforme, ': ', p.titulo),
-    CONCAT('Entrega del Informe de Avance N° ', ia.numeroInforme),
-    'Monitoreo', 'InformeAvance',
-    ia.fechaReporte, NULL, 1,
-    '#8B5CF6',
-    ia.idProyecto, p.uuid, 'INFORME_AVANCE',
-    NULL, NULL,
-    IF(ia.estado = 'Pendiente', 1, 0),
-    0                                       AS esPrivado,
-    'Media'                                 AS prioridad,
-    'Pendiente'                             AS estado,
-    NULL                                    AS creadoPor,
-    NULL                                    AS alertaDias,
-    0                                       AS recurrenciaAnual
-FROM inv_informes_avance ia
-JOIN inv_proyectos p ON p.idProyecto = ia.idProyecto
-
-UNION ALL
-
--- 8. Plazos de peer review pendientes
-SELECT
-    CONCAT('REV-', r.idRevision),
-    r.uuid,
-    CONCAT('Plazo de evaluación: ', p.titulo),
-    'Fecha límite para completar la evaluación por pares del proyecto.',
-    'PeerReview', 'PlazoPeerReview',
-    r.fechaLimite, NULL, 1,
-    '#EC4899',
-    r.idProyecto, p.uuid, 'PEER_REVIEW',
-    NULL, 'DIITRA_ADMIN,DIITRA_REVISOR_EXTERNO',
-    IF(r.estado = 'Pendiente', 1, 0),
-    0                                       AS esPrivado,
-    'Alta'                                  AS prioridad,
-    'Pendiente'                             AS estado,
-    NULL                                    AS creadoPor,
-    NULL                                    AS alertaDias,
-    0                                       AS recurrenciaAnual
-FROM inv_revisiones_pares r
-JOIN inv_proyectos p ON p.idProyecto = r.idProyecto
-
-UNION ALL
-
--- 9. Plazo de subsanación de protocolo (Fase 1/2)
-SELECT
-    CONCAT('SUB-PROT-', p.idProyecto),
-    p.uuid,
-    CONCAT('Plazo de Subsanación: ', p.titulo),
-    'Fecha límite para corregir y reenviar el protocolo de investigación.',
-    'Proyecto', 'SubsanacionProtocolo',
-    p.fechaLimiteSubsanacion, NULL, 1,
-    '#F59E0B',
-    p.idProyecto, p.uuid, 'PROYECTO',
-    NULL, NULL,
-    IF(p.estado = 'En Corrección' AND p.activo = 1, 1, 0),
-    0                                       AS esPrivado,
-    'Alta'                                  AS prioridad,
-    'Pendiente'                             AS estado,
-    NULL                                    AS creadoPor,
-    NULL                                    AS alertaDias,
-    0                                       AS recurrenciaAnual
-FROM inv_proyectos p
-WHERE p.fechaLimiteSubsanacion IS NOT NULL
-
-UNION ALL
-
--- 10. Plazo de entrega de informe final (Fase 6)
-SELECT
-    CONCAT('INF-FIN-', p.idProyecto),
-    p.uuid,
-    CONCAT('Entrega Informe Final: ', p.titulo),
-    'Fecha límite para la consolidación, firma y entrega del informe final.',
-    'Proyecto', 'EntregaInformeFinal',
-    COALESCE(p.fechaLimiteSubsanacionFinal, p.fechaLimiteInformeFinal, p.fechaFin), NULL, 1,
-    '#3B82F6',
-    p.idProyecto, p.uuid, 'PROYECTO',
-    NULL, NULL,
-    IF(p.estado = 'En Ejecución' AND p.activo = 1, 1, 0),
-    0                                       AS esPrivado,
-    'Alta'                                  AS prioridad,
-    'Pendiente'                             AS estado,
-    NULL                                    AS creadoPor,
-    NULL                                    AS alertaDias,
-    0                                       AS recurrenciaAnual
-FROM inv_proyectos p
-WHERE (p.fechaLimiteInformeFinal IS NOT NULL OR p.fechaLimiteSubsanacionFinal IS NOT NULL);
-
+-- Nota: doc_calendario_eventos_normativos y doc_calendario_alertas_enviadas se definen en 01_sistema_base.sql.
+--       La vista agregadora única v_inv_calendario_eventos se define tras las semillas de calendario.
 
 -- =============================================================================
 -- SEMILLAS: Eventos Normativos CACES 2025-2026 (referencia inicial)
 -- Actualizar desde /parametros-normativos cuando el CACES publique cambios.
 -- =============================================================================
 
-INSERT INTO inv_calendario_eventos_normativos
-    (uuid, titulo, descripcion, tipoEvento, fechaInicio, fechaFin, esTodoElDia,
+DELETE FROM doc_calendario_eventos_normativos WHERE id_sistema = @id_sistema_diitra;
+
+INSERT INTO doc_calendario_eventos_normativos
+    (id_sistema, uuid, titulo, descripcion, tipoEvento, fechaInicio, fechaFin, esTodoElDia,
      rolesVisibles, moduloOrigen, urlAccion, colorHex, alertaDias, activo)
 VALUES
 (
+    @id_sistema_diitra,
     UUID(),
     'Ventana de Autoevaluación Institucional CACES',
     'Período en que los IST completan la autoevaluación interna para el proceso de acreditación CACES 2025-2026. Asegurar que todos los proyectos y evidencias estén actualizados en DIITRA.',
@@ -1958,6 +1331,7 @@ VALUES
     NULL, 'SIIES', '/analiticas', '#1E3A8A', 14, 1
 ),
 (
+    @id_sistema_diitra,
     UUID(),
     'Plazo límite carga masiva SIIES — Indicadores I+D',
     'Fecha de corte para la subida de evidencias estructuradas (CSV) a la plataforma SIIES del CACES. Exportar reportes desde Analíticas antes de esta fecha.',
@@ -1965,6 +1339,7 @@ VALUES
     'DIITRA_ADMIN', 'SIIES', '/analiticas', '#DC2626', 30, 1
 ),
 (
+    @id_sistema_diitra,
     UUID(),
     'Inicio del Período Académico 2025-2026 II',
     'Apertura del segundo período académico. Los docentes deben registrar su distributivo y horas de investigación asignadas.',
@@ -1972,6 +1347,7 @@ VALUES
     NULL, 'DISTRIBUTIVO', '/investigacion', '#0891B2', 7, 1
 ),
 (
+    @id_sistema_diitra,
     UUID(),
     'Cierre de Convocatoria Interna — Proyectos 2025-II',
     'Fecha máxima para la recepción de protocolos de investigación aplicada del segundo semestre 2025.',
@@ -1979,6 +1355,7 @@ VALUES
     NULL, 'CONVOCATORIAS', '/convocatorias', '#D97706', 7, 1
 ),
 (
+    @id_sistema_diitra,
     UUID(),
     'Evaluación Externa CACES — Visita de Pares',
     'Período estimado de la visita de evaluadores externos del CACES. Todas las evidencias deben estar firmadas digitalmente y disponibles en DIITRA.',
@@ -1986,41 +1363,37 @@ VALUES
     NULL, 'SIIES', '/analiticas', '#7C3AED', 45, 1
 );
 
--- Índices para rendimiento del módulo de calendario
-CREATE INDEX idx_cal_norm_fechas ON inv_calendario_eventos_normativos(fechaInicio, fechaFin);
-CREATE INDEX idx_cal_norm_tipo   ON inv_calendario_eventos_normativos(tipoEvento, activo);
-CREATE INDEX idx_cal_nota_bandeja ON inv_calendario_eventos_normativos(creadoPor, fechaInicio, ordenBandeja);
-
 -- =================================================================================
 -- VISTA DE EVENTOS DE CALENDARIO UNIFICADO
 -- =================================================================================
-CREATE OR REPLACE VIEW v_calendario_eventos AS
+CREATE OR REPLACE VIEW v_inv_calendario_eventos AS
 
--- 1. Hitos normativos e individuales (inv_calendario_eventos_normativos)
+-- 1. Hitos normativos e individuales (doc_calendario_eventos_normativos filtrados por rbac_sistema 'diitra')
 SELECT
-    CONCAT('NORM-', idEvento)               AS idEventoCalendario,
-    uuid,
-    titulo,
-    descripcion,
-    IF(tipoEvento IN ('Normativo','Academico','Institucional','Feriado'), 'Normativo', 'Personal') AS categoriaGlobal,
-    tipoEvento                              AS subcategoria,
-    fechaInicio,
-    fechaFin,
-    esTodoElDia,
-    colorHex,
+    CONCAT('NORM-', cal.idEvento)           AS idEventoCalendario,
+    cal.uuid,
+    cal.titulo,
+    cal.descripcion,
+    IF(cal.tipoEvento IN ('Normativo','Academico','Institucional','Feriado'), 'Normativo', 'Personal') AS categoriaGlobal,
+    cal.tipoEvento                          AS subcategoria,
+    cal.fechaInicio,
+    cal.fechaFin,
+    cal.esTodoElDia,
+    cal.colorHex,
     NULL                                    AS idEntidadOrigen,
     NULL                                    AS uuidEntidadOrigen,
     'CALENDARIO_NORMATIVO'                  AS tipoEntidadOrigen,
-    urlAccion,
-    rolesVisibles,
-    activo,
-    esPrivado,
-    prioridad,
-    estado,
-    creadoPor,
-    alertaDias,
-    recurrenciaAnual
-FROM inv_calendario_eventos_normativos
+    cal.urlAccion,
+    cal.rolesVisibles,
+    cal.activo,
+    cal.esPrivado,
+    cal.prioridad,
+    cal.estado,
+    cal.creadoPor,
+    cal.alertaDias,
+    cal.recurrenciaAnual
+FROM doc_calendario_eventos_normativos cal
+INNER JOIN rbac_sistema rs ON rs.idSistema = cal.id_sistema AND LOWER(rs.codigo) = 'diitra'
 
 UNION ALL
 
@@ -2265,30 +1638,7 @@ INSERT IGNORE INTO inv_cat_roles (uuid, codigo, nombre, ambito, tipo_persona, de
 (UUID(), 'APOYO_TECNICO_GRUPO', 'Personal de Apoyo Técnico', 'GRUPO', 'ADMINISTRATIVO', 'Personal técnico o administrativo de soporte a las actividades del grupo', 0, 1, 13),
 (UUID(), 'INVESTIGADOR_EXTERNO_GRUPO', 'Investigador Externo / Asesor', 'GRUPO', 'EXTERNO', 'Investigador asociado o asesor científico externo a la institución', 0, 1, 14);
 
--- =============================================================================
--- SECCIÓN: SISTEMA DE INCIDENCIAS, RETROALIMENTACIÓN Y SOPORTE (DIITRA)
--- =============================================================================
-CREATE TABLE IF NOT EXISTS inv_feedback_reportes (
-    idFeedback           INT           AUTO_INCREMENT PRIMARY KEY,
-    uuid                 VARCHAR(36)   NOT NULL UNIQUE,
-    idUsuario            INT           NULL,
-    cedula               VARCHAR(20)   NULL,
-    nombreUsuario        VARCHAR(255)  NOT NULL,
-    rolUsuario           VARCHAR(50)   NOT NULL,
-    tipo                 VARCHAR(30)   NOT NULL DEFAULT 'SUGERENCIA',
-    titulo               VARCHAR(200)  NOT NULL,
-    descripcion          TEXT          NOT NULL,
-    rutaOrigen           VARCHAR(255)  NULL,
-    archivosAdjuntosJson JSON          NULL,
-    conversacionJson     JSON          NULL COMMENT 'Array de mensajes bidireccionales del ticket',
-    estado               VARCHAR(30)   NOT NULL DEFAULT 'PENDIENTE',
-    observacionAdmin     TEXT          NULL,
-    fechaCreacion        TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    fechaActualizacion   TIMESTAMP     NULL ON UPDATE CURRENT_TIMESTAMP,
-    INDEX idx_feedback_usuario (idUsuario),
-    INDEX idx_feedback_tipo (tipo),
-    INDEX idx_feedback_estado (estado)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Módulo de Soporte e Incidencias DIITRA';
+-- Nota: Módulo de Soporte e Incidencias (doc_feedback_reportes) gestionado en 01_sistema_base.sql (id_sistema = 10).
 
 -- =============================================================================
 -- SECCIÓN: RBAC INSTITUCIONAL DIITRA EN SIGAFI (IDEMPOTENTE)
@@ -2433,7 +1783,8 @@ WHERE m.id_sistema = @id_sistema_diitra
   AND LOWER(m.Nombre) = 'proyectos' AND LOWER(o.NombreOperacion) IN ('ver', 'editar')
   AND NOT EXISTS (SELECT 1 FROM rbac_rol_modulo_operacion rmo WHERE rmo.idRol = @id_rol_revisor AND rmo.idModulosOperaciones = mo.idModulosOperaciones);
 
--- Reactivación final de integridad referencial
+-- Reactivación final de integridad referencial y modo seguro
+SET SQL_SAFE_UPDATES = 1;
 SET FOREIGN_KEY_CHECKS = 1;
 
 

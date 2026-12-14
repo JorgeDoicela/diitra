@@ -26,12 +26,12 @@ public class SignatureProfileSubservice : ISignatureProfileSubservice
 
     public async Task<UserSignatureProfileDto?> GetProfileAsync(int idUsuario)
     {
-        var perfil = await _context.InvUsuariosMetadata
+        var perfil = await _context.DocUserSignaturePerfiles
             .AsNoTracking()
             .FirstOrDefaultAsync(p => p.IdUsuario == idUsuario);
 
         UserSignatureProfileDto? dto = null;
-        if (perfil != null && (perfil.FirmaConfigurada || !string.IsNullOrWhiteSpace(perfil.FirmaImagenB64) || !string.IsNullOrWhiteSpace(perfil.Cargo)))
+        if (perfil != null && (perfil.EsConfigurado || !string.IsNullOrWhiteSpace(perfil.FirmaImagenB64) || !string.IsNullOrWhiteSpace(perfil.Cargo)))
         {
             dto = await MapToProfileDtoAsync(perfil);
             if (!string.IsNullOrWhiteSpace(dto.Cargo) && !string.IsNullOrWhiteSpace(dto.Departamento))
@@ -113,7 +113,7 @@ public class SignatureProfileSubservice : ISignatureProfileSubservice
     public async Task<UserSignatureProfileDto> UpsertProfileAsync(int idUsuario, UpdateSignatureProfileDto dto)
     {
         const int MaxBase64Length = 307_200; // 300 KB
-        string? firmaPath = null;
+        string? firmaDataUri = null;
 
         if (!string.IsNullOrWhiteSpace(dto.FirmaImagenB64))
         {
@@ -128,33 +128,33 @@ public class SignatureProfileSubservice : ISignatureProfileSubservice
 
             try
             {
-                var imageBytes = Convert.FromBase64String(rawB64);
-                firmaPath = await _storageService.SaveFileAsync($"firma_{idUsuario}.png", imageBytes, "signatures");
+                _ = Convert.FromBase64String(rawB64);
+                firmaDataUri = $"data:image/png;base64,{rawB64}";
             }
-            catch (Exception ex)
+            catch (FormatException ex)
             {
-                _logger.LogError(ex, "[DIITRA Firma] Error al guardar archivo de firma de usuario {IdUsuario}", idUsuario);
-                throw new InvalidOperationException("No se pudo almacenar la imagen de la firma. Intente nuevamente.");
+                _logger.LogError(ex, "[DIITRA Firma] Base64 inválido en firma de usuario {IdUsuario}", idUsuario);
+                throw new ArgumentException("La imagen de firma no tiene un formato Base64 válido.");
             }
         }
 
-        var perfil = await _context.InvUsuariosMetadata
+        var perfil = await _context.DocUserSignaturePerfiles
             .FirstOrDefaultAsync(p => p.IdUsuario == idUsuario);
 
         bool isNew = perfil is null;
 
         if (isNew)
         {
-            perfil = new InvUsuarioMetadata
+            perfil = new DocUserSignaturePerfil
             {
-                Uuid = Guid.NewGuid(),
+                Uuid = Guid.NewGuid().ToString(),
                 IdUsuario = idUsuario,
-                Version = 1
+                CreadoEn = DateTime.UtcNow,
             };
-            _context.InvUsuariosMetadata.Add(perfil);
+            _context.DocUserSignaturePerfiles.Add(perfil);
         }
 
-        if (!isNew && !string.IsNullOrWhiteSpace(perfil!.FirmaImagenB64)
+        if (!isNew && firmaDataUri != null && !string.IsNullOrWhiteSpace(perfil!.FirmaImagenB64)
             && !perfil.FirmaImagenB64.StartsWith("data:image/")
             && perfil.FirmaImagenB64.Length <= 512)
         {
@@ -168,21 +168,22 @@ public class SignatureProfileSubservice : ISignatureProfileSubservice
             }
         }
 
-        perfil!.FirmaImagenB64 = firmaPath;
+        var finalFirmaValue = firmaDataUri ?? perfil!.FirmaImagenB64;
+        perfil!.FirmaImagenB64 = finalFirmaValue;
         perfil.Iniciales = dto.Iniciales?.Trim().ToUpper();
         perfil.Cargo = dto.Cargo?.Trim();
         perfil.Departamento = dto.Departamento?.Trim();
-        perfil.FirmaConfigurada = !string.IsNullOrWhiteSpace(dto.Cargo)
+        perfil.EsConfigurado = !string.IsNullOrWhiteSpace(dto.Cargo)
                               && !string.IsNullOrWhiteSpace(dto.Departamento)
-                              && !string.IsNullOrWhiteSpace(firmaPath);
-        perfil.FirmaActualizadoEn = DateTime.UtcNow;
+                              && !string.IsNullOrWhiteSpace(finalFirmaValue);
+        perfil.ActualizadoEn = DateTime.UtcNow;
 
         var audit = new InvLopdpAuditoriaDatos
         {
             Uuid = Guid.NewGuid(),
             IdUsuarioActor = idUsuario,
             IdUsuarioAfectado = idUsuario,
-            TablaAfectada = "inv_usuarios_metadata",
+            TablaAfectada = "doc_user_signature_profiles",
             ColumnaAfectada = "firma_imagen_b64",
             Operacion = "ESCRITURA",
             Motivo = isNew ? "Creación de perfil de firma institucional." : "Actualización de perfil de firma institucional.",
@@ -196,15 +197,15 @@ public class SignatureProfileSubservice : ISignatureProfileSubservice
         return await MapToProfileDtoAsync(perfil);
     }
 
-    private async Task<UserSignatureProfileDto> MapToProfileDtoAsync(InvUsuarioMetadata p) => new()
+    private async Task<UserSignatureProfileDto> MapToProfileDtoAsync(DocUserSignaturePerfil p) => new()
     {
         IdUsuario = p.IdUsuario,
-        EsConfigurado = p.FirmaConfigurada,
+        EsConfigurado = p.EsConfigurado,
         FirmaImagenB64 = await GetFirmaBase64Async(p.FirmaImagenB64),
         Iniciales = p.Iniciales,
         Cargo = p.Cargo,
         Departamento = p.Departamento,
-        ActualizadoEn = p.FirmaActualizadoEn ?? p.FechaRegistro,
+        ActualizadoEn = p.ActualizadoEn,
     };
 
     private async Task<string?> GetFirmaBase64Async(string? path)

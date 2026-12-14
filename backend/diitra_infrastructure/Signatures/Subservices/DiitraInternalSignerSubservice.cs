@@ -124,10 +124,10 @@ public class DiitraInternalSignerSubservice : IDiitraInternalSignerSubservice
             ?? throw new KeyNotFoundException($"Documento '{dto.DocumentoUuid}' no encontrado.");
 
         // 3. Verificar que el perfil de firma está configurado
-        var perfilCheck = await _context.InvUsuariosMetadata
+        var perfilCheck = await _context.DocUserSignaturePerfiles
             .AsNoTracking()
             .FirstOrDefaultAsync(p => p.IdUsuario == idUsuario);
-        if (perfilCheck is null || !perfilCheck.FirmaConfigurada)
+        if (perfilCheck is null || !perfilCheck.EsConfigurado)
         {
             var failAudit = new InvAuditAdmin
             {
@@ -203,7 +203,7 @@ public class DiitraInternalSignerSubservice : IDiitraInternalSignerSubservice
             docHash, firmanteIdStr, firmadoEn, firmaCode);
 
         // 8. Obtener perfil para estampar la imagen de firma
-        var perfil = await _context.InvUsuariosMetadata
+        var perfil = await _context.DocUserSignaturePerfiles
             .AsNoTracking()
             .FirstOrDefaultAsync(p => p.IdUsuario == idUsuario);
 
@@ -273,7 +273,7 @@ public class DiitraInternalSignerSubservice : IDiitraInternalSignerSubservice
                 Uuid = Guid.NewGuid(),
                 IdUsuarioActor = idUsuario,
                 IdUsuarioAfectado = idUsuario,
-                TablaAfectada = "inv_documentos_firmas",
+                TablaAfectada = "doc_documentos_firmas",
                 ColumnaAfectada = "firma_code",
                 Operacion = "ESCRITURA",
                 Motivo = $"Firma de documento exitosa. Código: {firmaCode}.",

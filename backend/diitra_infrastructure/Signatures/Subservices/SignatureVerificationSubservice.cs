@@ -85,7 +85,7 @@ public class SignatureVerificationSubservice : ISignatureVerificationSubservice
             Uuid = Guid.NewGuid(),
             IdUsuarioActor = null,
             IdUsuarioAfectado = idFirmante ?? 0,
-            TablaAfectada = "inv_documentos_firmas",
+            TablaAfectada = "doc_documentos_firmas",
             ColumnaAfectada = "firma_metadata",
             Operacion = "LECTURA",
             Motivo = $"Verificación pública de la firma. Código: {firmaCode}.",

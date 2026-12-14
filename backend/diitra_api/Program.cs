@@ -377,6 +377,8 @@ using (var scope = app.Services.CreateScope())
         var env = scope.ServiceProvider.GetRequiredService<IHostEnvironment>();
         var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
 
+        var resolvedId = await dbContext.ResolveSystemIdFromDatabaseAsync();
+        logger.LogInformation("DIITRA MultiSystem: id_sistema resuelto desde rbac_sistema = {IdSistema}", resolvedId);
         await DocumentTemplateSeeder.SeedTemplatesAsync(dbContext, env, logger);
     }
     catch (Exception ex)
