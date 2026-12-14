@@ -1,5 +1,8 @@
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
+using diitra_domain.Common.MultiSystem;
 using diitra_domain.Identity.Entities;
+using diitra_infrastructure.data.Interceptors;
 using diitra_infrastructure.data.models.Cowork;
 
 namespace diitra_infrastructure.data.models;
@@ -83,6 +86,7 @@ public partial class DiitraContext : DbContext
 
     // --- DIITRA Firma (Módulo de Firma Digital Institucional) ---
     public virtual DbSet<InvDocumentoFirma>       InvDocumentoFirmas       { get; set; }
+    public virtual DbSet<DocUserSignaturePerfil>  DocUserSignaturePerfiles { get; set; }
     public virtual DbSet<CargoInstituto>          CargosInstituto          { get; set; }
 
     // --- DIITRA CoWork (Persistencia Colaborativa) ---
@@ -149,10 +153,40 @@ public partial class DiitraContext : DbContext
     public virtual DbSet<InstitucionesInstituto>InstitucionesInstitutos{ get; set; } // instituciones_instituto (RUC, dirección)
     public virtual DbSet<Parametro>             Parametros            { get; set; } // parametros (rector, firma, sello)
 
+    private static readonly SystemScopeSaveChangesInterceptor _systemScopeInterceptor =
+        new(() => SistemaIds.Diitra);
+
+    private int CurrentSistemaId => SistemaIds.Diitra;
+
+    public async Task<int> ResolveSystemIdFromDatabaseAsync(CancellationToken cancellationToken = default)
+    {
+        var conn = Database.GetDbConnection();
+        var shouldClose = conn.State != System.Data.ConnectionState.Open;
+        if (shouldClose) await conn.OpenAsync(cancellationToken);
+        try
+        {
+            await using var cmd = conn.CreateCommand();
+            cmd.CommandText = "SELECT idSistema FROM rbac_sistema WHERE LOWER(codigo) = 'diitra' LIMIT 1";
+            var scalar = await cmd.ExecuteScalarAsync(cancellationToken);
+            if (scalar is not null && scalar != DBNull.Value)
+            {
+                var resolvedId = Convert.ToInt32(scalar);
+                SistemaIds.ConfigureDiitra(resolvedId);
+            }
+        }
+        finally
+        {
+            if (shouldClose && conn.State == System.Data.ConnectionState.Open)
+                await conn.CloseAsync();
+        }
+        return SistemaIds.Diitra;
+    }
+
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
         // La conexión se inyecta desde Program.cs vía AddDbContext<DiitraContext>
         // No se configura aquí para evitar credenciales en el código fuente
+        optionsBuilder.AddInterceptors(_systemScopeInterceptor);
         optionsBuilder.ConfigureWarnings(warnings => 
             warnings.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.CoreEventId.PossibleIncorrectRequiredNavigationWithQueryFilterInteractionWarning));
     }
@@ -169,6 +203,25 @@ public partial class DiitraContext : DbContext
         OnModelCreatingDiitra(modelBuilder);
 
         OnModelCreatingPartial(modelBuilder);
+
+        // Filtro global automático por id_sistema (parametrizado dinámicamente) para entidades compartidas (doc_*)
+        ApplySystemScopeQueryFilters(modelBuilder);
+    }
+
+    private void ApplySystemScopeQueryFilters(ModelBuilder modelBuilder)
+    {
+        var currentSistemaExpr = Expression.Property(Expression.Constant(this), nameof(CurrentSistemaId));
+        foreach (var entityType in modelBuilder.Model.GetEntityTypes())
+        {
+            if (entityType.BaseType is null && typeof(ISystemScopedEntity).IsAssignableFrom(entityType.ClrType))
+            {
+                var parameter = Expression.Parameter(entityType.ClrType, "e");
+                var property = Expression.Property(parameter, nameof(ISystemScopedEntity.IdSistema));
+                var body = Expression.Equal(property, currentSistemaExpr);
+                var lambda = Expression.Lambda(body, parameter);
+                modelBuilder.Entity(entityType.ClrType).HasQueryFilter(lambda);
+            }
+        }
     }
 
     partial void OnModelCreatingSigafi(ModelBuilder modelBuilder);

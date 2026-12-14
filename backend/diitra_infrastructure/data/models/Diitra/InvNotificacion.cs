@@ -1,4 +1,5 @@
 using System;
+using diitra_domain.Common.MultiSystem;
 using diitra_infrastructure.data.models;
 using diitra_domain.Identity.Entities;
 
@@ -8,11 +9,13 @@ namespace diitra_infrastructure.data.models;
 /// <summary>
 /// [SISTEMA] Notificaciones dinámicas con soporte para flujos de trabajo (workflow)
 /// </summary>
-public partial class InvNotificacion
+public partial class InvNotificacion : ISystemScopedEntity
 {
     public int IdNotificacion { get; set; }
+    public int IdSistema { get; set; } = SistemaIds.Diitra;
     public Guid Uuid { get; set; } = Guid.NewGuid();
-    public int? IdProyecto { get; set; }
+    public string? EntidadTipo { get; set; }
+    public string? EntidadId { get; set; }
     public int Destinatario { get; set; } // idUsuario
     public string TipoDestinatario { get; set; } = "Usuario"; // Usuario, Profesor, Alumno
     
@@ -34,6 +37,5 @@ public partial class InvNotificacion
     public int Version { get; set; } = 1;
 
     // Navegación
-    public virtual InvProyecto? IdProyectoNavigation { get; set; }
     public virtual User? DestinatarioNavigation { get; set; }
 }

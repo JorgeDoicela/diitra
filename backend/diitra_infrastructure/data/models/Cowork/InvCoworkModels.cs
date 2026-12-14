@@ -5,19 +5,23 @@
 
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using diitra_domain.Common.MultiSystem;
 
 namespace diitra_infrastructure.data.models.Cowork
 {
     /// <summary>
     /// Representa el estado persistente de un documento colaborativo Yjs.
-    /// Tabla: inv_cowork_documentos
+    /// Tabla: doc_cowork_documentos (multi-sistema)
     /// </summary>
-    [Table("inv_cowork_documentos")]
-    public class InvCoworkDocumento
+    [Table("doc_cowork_documentos")]
+    public class InvCoworkDocumento : ISystemScopedEntity
     {
         [Key]
         [Column("idDocumento")]
         public int IdDocumento { get; set; }
+
+        [Column("id_sistema")]
+        public int IdSistema { get; set; } = SistemaIds.Diitra;
 
         /// <summary>UUID público del documento (generalmente = UUID del proyecto).</summary>
         [Column("uuid", TypeName = "varchar(100)")]
@@ -78,12 +82,15 @@ namespace diitra_infrastructure.data.models.Cowork
     /// Cumple LOPDP Art. 26 — trazabilidad de acceso a datos con propiedad intelectual.
     /// Tabla: inv_cowork_sesiones
     /// </summary>
-    [Table("inv_cowork_sesiones")]
-    public class InvCoworkSesion
+    [Table("doc_cowork_sesiones")]
+    public class InvCoworkSesion : ISystemScopedEntity
     {
         [Key]
         [Column("idSesion")]
         public int IdSesion { get; set; }
+
+        [Column("id_sistema")]
+        public int IdSistema { get; set; } = SistemaIds.Diitra;
 
         [Column("documentoUuid", TypeName = "varchar(100)")]
         [Required, MaxLength(100)]
@@ -125,12 +132,15 @@ namespace diitra_infrastructure.data.models.Cowork
     /// Almacena los deltas (actualizaciones incrementales) de Yjs.
     /// Estrategia Append-Only para evitar corrupción de datos.
     /// </summary>
-    [Table("inv_cowork_updates")]
-    public class InvCoworkUpdate
+    [Table("doc_cowork_updates")]
+    public class InvCoworkUpdate : ISystemScopedEntity
     {
         [Key]
         [Column("idUpdate")]
         public int IdUpdate { get; set; }
+
+        [Column("id_sistema")]
+        public int IdSistema { get; set; } = SistemaIds.Diitra;
 
         [Column("documentoUuid", TypeName = "varchar(100)")]
         [Required, MaxLength(100)]

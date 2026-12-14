@@ -1,10 +1,12 @@
 using System;
+using diitra_domain.Common.MultiSystem;
 
 namespace diitra_infrastructure.data.models
 {
-    public partial class InvEmailTemplate
+    public partial class InvEmailTemplate : ISystemScopedEntity
     {
         public int IdEmailTemplate { get; set; }
+        public int IdSistema { get; set; } = SistemaIds.Diitra;
         public string Uuid { get; set; } = null!;
         public string Codigo { get; set; } = null!;
         public string Nombre { get; set; } = null!;

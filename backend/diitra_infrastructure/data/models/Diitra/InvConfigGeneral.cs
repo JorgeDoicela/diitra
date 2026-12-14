@@ -1,12 +1,15 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using diitra_domain.Common.MultiSystem;
 
 namespace diitra_infrastructure.data.models
 {
-    [Table("inv_config_general")]
-    public class InvConfigGeneral
+    [Table("doc_config_general")]
+    public class InvConfigGeneral : ISystemScopedEntity
     {
-        [Key]
+        [Column("id_sistema")]
+        public int IdSistema { get; set; } = SistemaIds.Diitra;
+
         [MaxLength(100)]
         public string Clave { get; set; } = null!;
 

@@ -1,15 +1,18 @@
 using System;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using diitra_domain.Common.MultiSystem;
 using diitra_domain.Identity.Entities;
 
 namespace diitra_infrastructure.data.models;
 
-[Table("inv_audit_admin")]
-public class InvAuditAdmin
+[Table("doc_audit_admin")]
+public class InvAuditAdmin : ISystemScopedEntity
 {
     [Key]
     public int IdAudit { get; set; }
+    [Column("id_sistema")]
+    public int IdSistema { get; set; } = SistemaIds.Diitra;
     public int? IdUsuarioAdmin { get; set; }
     public int? IdUsuarioAfectado { get; set; }
     public string Accion { get; set; } = null!;

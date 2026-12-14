@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using System.Text.Json.Serialization;
+using diitra_domain.Common.MultiSystem;
 
 namespace diitra_infrastructure.data.models.Cowork
 {
@@ -8,13 +9,16 @@ namespace diitra_infrastructure.data.models.Cowork
     /// Metadatos de secciones de un documento colaborativo.
     /// Permite rastrear el estado de cada sección de un informe o proyecto.
     /// </summary>
-    [Table("inv_documentos_secciones_metadata")]
-    public class InvDocumentoSeccionMetadata
+    [Table("doc_documentos_secciones_metadata")]
+    public class InvDocumentoSeccionMetadata : ISystemScopedEntity
     {
         [Key]
         [Column("idMetadata")]
         [JsonPropertyName("idMetadata")]
         public int IdMetadata { get; set; }
+
+        [Column("id_sistema")]
+        public int IdSistema { get; set; } = SistemaIds.Diitra;
 
         [Column("instanceUuid", TypeName = "varchar(100)")]
         [Required, MaxLength(100)]
@@ -46,13 +50,16 @@ namespace diitra_infrastructure.data.models.Cowork
         public DateTime ActualizadoEn { get; set; } = DateTime.UtcNow;
     }
 
-    [Table("inv_collaboration_comments")]
-    public class InvCollaborationComment
+    [Table("doc_collaboration_comments")]
+    public class InvCollaborationComment : ISystemScopedEntity
     {
         [Key]
         [Column("idComment")]
         [JsonPropertyName("idComentario")]
         public int IdComentario { get; set; }
+
+        [Column("id_sistema")]
+        public int IdSistema { get; set; } = SistemaIds.Diitra;
 
         [Column("instanceUuid", TypeName = "varchar(100)")]
         [Required, MaxLength(100)]
