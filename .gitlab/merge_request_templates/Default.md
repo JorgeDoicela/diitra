@@ -1,3 +1,5 @@
+<!-- Selecciona asignado y revisor del MR y el mismo milestone del issue. La misma persona puede cubrir ambos roles. -->
+
 ## Qué cambia
 
 Una o dos frases en lenguaje humano. El diff ya cuenta el "cómo".

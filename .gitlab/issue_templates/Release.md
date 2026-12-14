@@ -1,3 +1,7 @@
+Revisor:
+
+<!-- Escribe @usuario tras Revisor y selecciona la persona asignada al issue en GitLab. Pueden coincidir. -->
+
 <!--
 Un issue por corte de versión. Lo abre y lo cierra un Maintainer.
 Solo hace falta rama release/x.y si hay que estabilizar varios días;
@@ -24,7 +28,7 @@ Issues y MRs que entran. Pega la lista del milestone.
 - [ ] Issues abiertos del milestone movidos al siguiente o cerrados
 - [ ] `main` con pipeline verde
 - [ ] `CHANGELOG.md` actualizado
-- [ ] Tag `vX.Y.Z` creado **automáticamente** por `etiquetar:release` tras fusionar la release (verificar que existe; no crearlo a mano)
+- [ ] Tag anotado creado: `git tag -a vX.Y.Z -m "vX.Y.Z" && git push origin vX.Y.Z`
 - [ ] Imagen publicada en Harbor con el tag de versión
 - [ ] Desplegado y verificado
 - [ ] Milestone cerrado en GitLab
