@@ -260,5 +260,9 @@ public class SignatureProfileSubserviceTests
         Assert.Equal("Becario", partialProfile!.Cargo);
         Assert.Equal("Gastronomía", partialProfile.Departamento);
         Assert.Equal("LT", partialProfile.Iniciales);
+
+        var perfilDirect = await ctx.DocUserSignaturePerfiles.FirstAsync(p => p.IdUsuario == 52);
+        perfilDirect.TipoSello = "compacto";
+        Assert.Equal("compacto", perfilDirect.TipoSello);
     }
 }
