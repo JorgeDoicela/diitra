@@ -1,20 +1,24 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using diitra_domain.Common.MultiSystem;
 using diitra_domain.Signatures;
 
 namespace diitra_infrastructure.data.models;
 
 /// <summary>
 /// Registro inmutable de una firma DIITRA o FirmaEC ejecutada sobre un documento.
-/// Mapeado a: inv_documentos_firmas
+/// Mapeado a: doc_documentos_firmas (multi-sistema)
 /// IMPORTANTE: Nunca se eliminan registros — solo se marcan como revocados.
 /// </summary>
-[Table("inv_documentos_firmas")]
-public class InvDocumentoFirma
+[Table("doc_documentos_firmas")]
+public class InvDocumentoFirma : ISystemScopedEntity
 {
     [Key]
     [Column("idFirma")]
     public int IdFirma { get; set; }
+
+    [Column("id_sistema")]
+    public int IdSistema { get; set; } = SistemaIds.Diitra;
 
     [Column("uuid")]
     public string Uuid { get; set; } = Guid.NewGuid().ToString();
@@ -58,7 +62,7 @@ public class InvDocumentoFirma
     public string? FirmaMetadata { get; set; }
 
     [Column("archivo_pdf_firmado")]
-    public string ArchivoPdfFirmado { get; set; } = string.Empty;
+    public string? ArchivoPdfFirmado { get; set; }
 
     [Column("es_valida")]
     public bool EsValida { get; set; } = true;

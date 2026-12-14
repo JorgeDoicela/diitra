@@ -1,10 +1,12 @@
 using System;
+using diitra_domain.Common.MultiSystem;
 
 namespace diitra_infrastructure.data.models;
 
-public partial class InvFeedbackReporte
+public partial class InvFeedbackReporte : ISystemScopedEntity
 {
     public int IdFeedback { get; set; }
+    public int IdSistema { get; set; } = SistemaIds.Diitra;
     public string Uuid { get; set; } = Guid.NewGuid().ToString();
     public int? IdUsuario { get; set; }
     public string? Cedula { get; set; }

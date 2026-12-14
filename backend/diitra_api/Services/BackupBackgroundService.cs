@@ -137,7 +137,13 @@ public class BackupBackgroundService : BackgroundService
             using var conn = new MySqlConnection(connString);
             await conn.OpenAsync(cancellationToken);
 
-            // Obtener tablas con el prefijo inv_
+            // Obtener tablas con prefijo inv_ y plataforma compartida doc_* (excluyendo tablas legadas de SIGAFI)
+            var legacySigafiDocTables = new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            {
+                "doc_funcionario_documento",
+                "doc_requisito_funcionario",
+                "doc_tipo_documento"
+            };
             var tables = new System.Collections.Generic.List<string>();
             using (var cmd = conn.CreateCommand())
             {
@@ -147,7 +153,8 @@ public class BackupBackgroundService : BackgroundService
                     while (await reader.ReadAsync(cancellationToken))
                     {
                         var tName = reader.GetString(0);
-                        if (tName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                        if (tName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+                            || (tName.StartsWith("doc_", StringComparison.OrdinalIgnoreCase) && !legacySigafiDocTables.Contains(tName)))
                         {
                             tables.Add(tName);
                         }

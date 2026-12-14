@@ -1,4 +1,5 @@
 using System;
+using diitra_domain.Common.MultiSystem;
 
 namespace Diitra.Domain.Common.Documents
 {
@@ -7,9 +8,10 @@ namespace Diitra.Domain.Common.Documents
     /// Garantiza la integridad y el no-repudio en procesos legales y académicos.
     /// Exigido por LOPDP (Art. 20) y procesos de acreditación CACES.
     /// </summary>
-    public class DocumentAuditEntry
+    public class DocumentAuditEntry : ISystemScopedEntity
     {
         public int Id { get; private set; }
+        public int IdSistema { get; set; } = SistemaIds.Diitra;
 
         /// <summary>Código legible impreso en el PDF (Ej: DIITRA-PROTO-2026-X1Y2Z3).</summary>
         public string TraceabilityCode { get; private set; } = string.Empty;

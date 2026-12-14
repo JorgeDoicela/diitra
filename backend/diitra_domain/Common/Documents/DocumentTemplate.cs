@@ -1,3 +1,5 @@
+using diitra_domain.Common.MultiSystem;
+
 namespace Diitra.Domain.Common.Documents
 {
     /// <summary>
@@ -5,9 +7,10 @@ namespace Diitra.Domain.Common.Documents
     /// Almacena el contenido HTML en base de datos para permitir edición sin recompilación.
     /// Cumple con la lógica de versioning para no invalidar documentos históricos.
     /// </summary>
-    public class DocumentTemplate
+    public class DocumentTemplate : ISystemScopedEntity
     {
         public int Id { get; private set; }
+        public int IdSistema { get; set; } = SistemaIds.Diitra;
 
         /// <summary>
         /// Código único e inmutable de la plantilla. Ej: "PROTOCOLO_INVESTIGACION", "ACTA_APROBACION", "INFORME_CACES"

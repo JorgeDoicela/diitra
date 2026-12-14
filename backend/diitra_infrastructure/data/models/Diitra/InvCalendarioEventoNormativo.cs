@@ -1,8 +1,11 @@
+using diitra_domain.Common.MultiSystem;
+
 namespace diitra_infrastructure.data.models;
 
-public partial class InvCalendarioEventoNormativo
+public partial class InvCalendarioEventoNormativo : ISystemScopedEntity
 {
     public int IdEvento { get; set; }
+    public int IdSistema { get; set; } = SistemaIds.Diitra;
     public string Uuid { get; set; } = null!;
     public string Titulo { get; set; } = null!;
     public string? Descripcion { get; set; }
@@ -13,6 +16,7 @@ public partial class InvCalendarioEventoNormativo
     public bool RecurrenciaAnual { get; set; } = false;
     public DateOnly? RecurrenciaHasta { get; set; }
     public string? RolesVisibles { get; set; }
+    public int? IdCarrera { get; set; }
     public string? ModuloOrigen { get; set; }
     public string? UrlAccion { get; set; }
     public string? ColorHex { get; set; } = "#6B7280";

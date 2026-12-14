@@ -7,9 +7,10 @@ public class InvCalendarioEventoNormativoConfiguration : IEntityTypeConfiguratio
 {
     public void Configure(EntityTypeBuilder<InvCalendarioEventoNormativo> entity)
     {
-        entity.ToTable("inv_calendario_eventos_normativos");
+        entity.ToTable("doc_calendario_eventos_normativos");
         entity.HasKey(e => e.IdEvento);
         entity.Property(e => e.IdEvento).HasColumnName("idEvento");
+        entity.Property(e => e.IdSistema).HasColumnName("id_sistema").IsRequired();
         entity.Property(e => e.Uuid).HasColumnName("uuid").HasMaxLength(36).IsRequired();
         entity.HasIndex(e => e.Uuid).IsUnique();
         entity.Property(e => e.Titulo).HasColumnName("titulo").HasMaxLength(255).IsRequired();
@@ -21,6 +22,7 @@ public class InvCalendarioEventoNormativoConfiguration : IEntityTypeConfiguratio
         entity.Property(e => e.RecurrenciaAnual).HasColumnName("recurrenciaAnual").HasDefaultValue(false);
         entity.Property(e => e.RecurrenciaHasta).HasColumnName("recurrenciaHasta");
         entity.Property(e => e.RolesVisibles).HasColumnName("rolesVisibles").HasMaxLength(255);
+        entity.Property(e => e.IdCarrera).HasColumnName("idCarrera");
         entity.Property(e => e.EsPrivado).HasColumnName("esPrivado").HasDefaultValue(true);
         entity.Property(e => e.Prioridad).HasColumnName("prioridad").HasMaxLength(15).HasDefaultValue("Media");
         entity.Property(e => e.Estado).HasColumnName("estado").HasMaxLength(20).HasDefaultValue("Pendiente");
@@ -41,13 +43,14 @@ public class InvCalendarioAlertaEnviadaConfiguration : IEntityTypeConfiguration<
 {
     public void Configure(EntityTypeBuilder<InvCalendarioAlertaEnviada> entity)
     {
-        entity.ToTable("inv_calendario_alertas_enviadas");
+        entity.ToTable("doc_calendario_alertas_enviadas");
         entity.HasKey(e => e.IdAlerta);
         entity.Property(e => e.IdAlerta).HasColumnName("idAlerta");
+        entity.Property(e => e.IdSistema).HasColumnName("id_sistema").IsRequired();
         entity.Property(e => e.IdEventoCalendario).HasColumnName("idEventoCalendario").HasMaxLength(50).IsRequired();
         entity.Property(e => e.IdUsuario).HasColumnName("idUsuario").IsRequired();
         entity.Property(e => e.FechaEvento).HasColumnName("fechaEvento").IsRequired();
         entity.Property(e => e.FechaEnvio).HasColumnName("fechaEnvio").HasColumnType("datetime").HasDefaultValueSql("CURRENT_TIMESTAMP");
-        entity.HasIndex(e => new { e.IdEventoCalendario, e.IdUsuario, e.FechaEvento }).IsUnique().HasDatabaseName("uk_alerta");
+        entity.HasIndex(e => new { e.IdSistema, e.IdEventoCalendario, e.IdUsuario, e.FechaEvento }).IsUnique().HasDatabaseName("uk_alerta");
     }
 }

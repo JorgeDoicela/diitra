@@ -217,7 +217,7 @@ namespace diitra_infrastructure.Research
                     }
                 }
 
-                var signatureProfile = await _context.InvUsuariosMetadata
+                var signatureProfile = await _context.DocUserSignaturePerfiles
                     .AsNoTracking()
                     .FirstOrDefaultAsync(p => p.IdUsuario == dbUser.IdUsuario);
                 string? firmaImagenB64 = signatureProfile?.FirmaImagenB64;

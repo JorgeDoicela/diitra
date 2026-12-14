@@ -1,4 +1,5 @@
 using System;
+using diitra_domain.Common.MultiSystem;
 using diitra_domain.Identity.Entities;
 
 namespace diitra_infrastructure.data.models;
@@ -6,9 +7,10 @@ namespace diitra_infrastructure.data.models;
 /// <summary>
 /// [LOPDP] Bitácora inalterable de accesos y modificaciones a datos sensibles
 /// </summary>
-public class InvLopdpAuditoriaDatos
+public class InvLopdpAuditoriaDatos : ISystemScopedEntity
 {
     public int IdAuditoriaDatos { get; set; }
+    public int IdSistema { get; set; } = SistemaIds.Diitra;
     public Guid Uuid { get; set; } = Guid.NewGuid();
     public int? IdUsuarioActor { get; set; }
     public int IdUsuarioAfectado { get; set; }
