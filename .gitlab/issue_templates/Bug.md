@@ -1,3 +1,7 @@
+Revisor:
+
+<!-- Escribe @usuario tras Revisor y selecciona la persona asignada al issue en GitLab. Pueden coincidir. -->
+
 ## Síntoma
 
 Qué falla y desde cuándo. Adjunta captura o log si lo tienes.

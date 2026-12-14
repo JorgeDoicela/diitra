@@ -1,3 +1,7 @@
+Revisor:
+
+<!-- Escribe @usuario tras Revisor y selecciona la persona asignada al issue en GitLab. Pueden coincidir. -->
+
 <!--
 Se aplica solo si nadie elige otra plantilla del selector.
 Si ya sabes qué es, usa Feature / Bug / Hotfix / Chore / Release.

@@ -1,3 +1,5 @@
+<!-- Selecciona asignado y revisor del MR y el mismo milestone del issue. La misma persona puede cubrir ambos roles. -->
+
 <!-- Solo para ramas hotfix/*. El destino debe ser main. -->
 
 ## Incidente
