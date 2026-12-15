@@ -5,6 +5,7 @@ import WorkspaceHeader from './WorkspaceHeader';
 import { ProjectTraceabilitySection } from './ProjectTraceabilitySection';
 import { ObservationConnectors } from './ObservationConnectors';
 import { parseObservation, formatCurrency } from '../hooks/usePreproposalState';
+import { DraftBanner, type UseFormDraftResult } from '../../../../../core/drafts';
 
 interface PreproposalAuthorViewProps {
     currentProject: any;
@@ -23,6 +24,7 @@ interface PreproposalAuthorViewProps {
     handleGuardarYReenviar: (titulo: string, descripcion: string, presupuesto: string, idCarrera?: number) => Promise<void>;
     trazabilidad: any[];
     isLoadingTrazabilidad: boolean;
+    authorEditDraft?: UseFormDraftResult;
 }
 
 export const PreproposalAuthorView: React.FC<PreproposalAuthorViewProps> = ({
@@ -41,7 +43,8 @@ export const PreproposalAuthorView: React.FC<PreproposalAuthorViewProps> = ({
     isSavingPreproposal,
     handleGuardarYReenviar,
     trazabilidad,
-    isLoadingTrazabilidad
+    isLoadingTrazabilidad,
+    authorEditDraft,
 }) => {
     const mainContainerRef = useRef<HTMLDivElement>(null);
     const [hoveredField, setHoveredField] = useState<string | null>(null);
@@ -106,6 +109,14 @@ export const PreproposalAuthorView: React.FC<PreproposalAuthorViewProps> = ({
                             )}
                         </div>
 
+
+                        {authorEditDraft && (
+                            <DraftBanner
+                                draft={authorEditDraft}
+                                variant="inline"
+                                contextText="de tus correcciones"
+                            />
+                        )}
 
                         {/* Observación General */}
                         {parsedObs.general && (

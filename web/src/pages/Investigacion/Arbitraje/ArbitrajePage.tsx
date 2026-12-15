@@ -46,6 +46,7 @@ function generarAlertas(proyectos: ArbitrajeProyectoDto[]): CacesAlert[] {
 }
 
 import ModalRevisorExterno from './ModalRevisorExterno';
+import { useExternalDraft, DraftBanner } from '../../../core/drafts';
 
 // ─────────────────────────────────────────────────────────────
 //  Barra de progreso inline (mini)
@@ -101,6 +102,11 @@ const getUrgencyScore = (p: ArbitrajeProyectoDto): number => {
 const ArbitrajePage: React.FC = () => {
     const navigate = useNavigate();
     const { addToast } = useNotifications();
+    const {
+        drafts: revisorExternoDrafts,
+        discardDraft: discardRevisorExternoDraft,
+        discardAll: discardAllRevisorExternoDrafts,
+    } = useExternalDraft('arbitraje:revisor-externo:');
 
     const [proyectos, setProyectos] = useState<ArbitrajeProyectoDto[]>([]);
     const [stats, setStats]         = useState<ArbitrajeStatsDto | null>(null);
@@ -241,6 +247,16 @@ const ArbitrajePage: React.FC = () => {
                     <span>Nuevo Evaluador Externo</span>
                 </button>
             </PageHeader>
+
+            <DraftBanner
+                items={revisorExternoDrafts}
+                variant="page"
+                contextText="de revisor externo"
+                onRestoreItem={() => setShowExterno(true)}
+                onDiscardItem={discardRevisorExternoDraft}
+                onDiscardAll={discardAllRevisorExternoDrafts}
+                className="mb-6"
+            />
 
             {/* Tabs filtro con conteos precisos */}
             <div className="tabs-vercel">

@@ -173,11 +173,7 @@ export const useEvaluacionPage = () => {
         setObservacionesGral(baselineDraft.observacionesGral);
     }, [baselineDraft]);
 
-    const {
-        isRestored: isDraftRestored,
-        clear: clearPeerDraft,
-        discard: handleDiscardDraft,
-    } = useFormDraft({
+    const peerDraft = useFormDraft({
         draftId: revisionUuid ? `peer-review:${revisionUuid}` : null,
         data: currentDraftPayload,
         baseline: baselineDraft,
@@ -190,6 +186,11 @@ export const useEvaluacionPage = () => {
         onRestore: handleRestorePeerDraft,
         onReset: handleResetPeerDraft,
     });
+    const {
+        isRestored: isDraftRestored,
+        clear: clearPeerDraft,
+        discard: handleDiscardDraft,
+    } = peerDraft;
 
     // Puntaje animado
     const animatedTotalScore = useAnimatedScore(puntajeTotal);
@@ -326,6 +327,7 @@ export const useEvaluacionPage = () => {
         isReadOnly,
         isDraftRestored,
         handleDiscardDraft,
+        peerDraft,
         animatedTotalScore,
         porcentajeCompletado,
         criteriosEvaluadosCount,

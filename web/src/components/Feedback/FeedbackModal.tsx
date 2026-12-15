@@ -107,18 +107,12 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
         setDescripcion('');
     }, []);
 
-    const {
-        hasPendingDraft: hasFeedbackDraft,
-        draftMeta: feedbackDraftMeta,
-        isRestored: isFeedbackDraftRestored,
-        restore: restoreFeedbackDraft,
-        discard: discardFeedbackDraft,
-        clear: clearFeedbackDraft,
-    } = useFormDraft({
+    const [isSuccess, setIsSuccess] = useState(false);
+    const feedbackDraft = useFormDraft({
         draftId: 'feedback:new',
         data: feedbackDraftData,
         baseline: feedbackDraftBaseline,
-        enabled: isOpen,
+        enabled: isOpen && !isSuccess,
         mode: 'prompt',
         actionType: 'new',
         getLabel: d => d.titulo.trim() || 'Reporte sin título',
@@ -126,6 +120,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
         onRestore: handleRestoreFeedbackDraft,
         onReset: handleResetFeedbackDraft,
     });
+    const clearFeedbackDraft = feedbackDraft.clear;
     const [archivos, setArchivos] = useState<File[]>([]);
     const [previews, setPreviews] = useState<{ name: string; url: string; isVideo: boolean; size: string }[]>([]);
     const [isDraggingOver, setIsDraggingOver] = useState(false);
@@ -138,7 +133,6 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
 
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [errors, setErrors] = useState<{ titulo?: string; descripcion?: string; archivos?: string; general?: string }>({});
-    const [isSuccess, setIsSuccess] = useState(false);
     const [previewModalIndex, setPreviewModalIndex] = useState<number | null>(null);
     const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null);
 
@@ -476,18 +470,19 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
 
             await sendFeedback(formData);
             clearFeedbackDraft();
+            previews.forEach(p => URL.revokeObjectURL(p.url));
+            setTipo('ERROR');
+            setTitulo('');
+            setDescripcion('');
+            setArchivos([]);
+            setPreviews([]);
+            setPreviewModalIndex(null);
+            setErrors({});
             window.dispatchEvent(new CustomEvent('diitra-feedback-changed'));
             setIsSuccess(true);
             setTimeout(() => {
                 onClose();
-                previews.forEach(p => URL.revokeObjectURL(p.url));
-                setTitulo('');
-                setDescripcion('');
-                setArchivos([]);
-                setPreviews([]);
-                setPreviewModalIndex(null);
                 setIsSuccess(false);
-                setErrors({});
             }, 2000);
         } catch (err: any) {
             const msg = err.response?.data?.message || 'Error al enviar el reporte. Puedes contactar por WhatsApp.';
@@ -597,24 +592,11 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                         </div>
                     ) : (
                         <form onSubmit={handleSubmit} id="feedback-drawer-form" className="space-y-4">
-                            {hasFeedbackDraft && (
-                                <DraftBanner
-                                    status="detected"
-                                    variant="inline"
-                                    contextText="de un reporte"
-                                    label={feedbackDraftMeta?.label}
-                                    timestamp={feedbackDraftMeta?.timestamp}
-                                    onRestore={restoreFeedbackDraft}
-                                    onDiscard={discardFeedbackDraft}
-                                />
-                            )}
-                            {isFeedbackDraftRestored && (
-                                <DraftBanner
-                                    status="restored"
-                                    variant="inline"
-                                    onDiscard={discardFeedbackDraft}
-                                />
-                            )}
+                            <DraftBanner
+                                draft={feedbackDraft}
+                                variant="inline"
+                                contextText="de un reporte"
+                            />
                             {/* Selector de Tipo - Vercel Choice Cards */}
                             <div>
                                 <label className="block text-[11px] font-mono font-semibold text-text-dim uppercase tracking-wider mb-2">

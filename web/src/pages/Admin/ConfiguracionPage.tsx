@@ -10,6 +10,7 @@ import { DominiosTab } from './Configuracion/DominiosTab';
 import { IndicadoresTab } from './Configuracion/IndicadoresTab';
 import { CalendarioTab } from './Configuracion/CalendarioTab';
 import { ConfiguracionDetailDrawer } from './Configuracion/ConfiguracionDetailDrawer';
+import { useExternalDraft, DraftBanner, type DraftMeta } from '../../core/drafts';
 
 interface ConfiguracionPageProps {
     embedded?: boolean;
@@ -33,6 +34,40 @@ const ConfiguracionPage: React.FC<ConfiguracionPageProps> = ({ embedded = false 
         type: 'linea' | 'periodo' | 'producto' | 'dominio' | 'indicador' | 'calendario';
         data: any;
     } | null>(null);
+
+    const {
+        drafts: configDrafts,
+        discardDraft: discardConfigDraft,
+        discardAll: discardAllConfigDrafts,
+    } = useExternalDraft('config:');
+
+    const handleRestoreConfigDraft = (draft: DraftMeta) => {
+        if (draft.draftId.startsWith('config:linea:')) {
+            setActiveTab('lineas');
+            const target = draft.actionType === 'edit' && draft.entityId
+                ? hook.filteredLineas.find(l => l.uuid === draft.entityId) ?? null
+                : null;
+            handleOpenLineaModal(target);
+        } else if (draft.draftId.startsWith('config:producto:')) {
+            setActiveTab('productos');
+            const target = draft.actionType === 'edit' && draft.entityId
+                ? hook.filteredProductos.find(p => p.uuid === draft.entityId) ?? null
+                : null;
+            handleOpenProductoModal(target);
+        } else if (draft.draftId.startsWith('config:indicador:')) {
+            setActiveTab('indicadores');
+            const target = draft.actionType === 'edit' && draft.entityId
+                ? hook.filteredIndicadores.find(i => String(i.idConfig) === draft.entityId) ?? null
+                : null;
+            handleOpenIndicadorModal(target);
+        } else if (draft.draftId.startsWith('config:calendario:')) {
+            setActiveTab('calendario');
+            const target = draft.actionType === 'edit' && draft.entityId
+                ? hook.filteredCalendario.find(c => c.uuid === draft.entityId) ?? null
+                : null;
+            handleOpenCalendarioModal(target);
+        }
+    };
 
     return (
         <main className={`flex-1 ${embedded ? '' : 'bg-bg-deep p-4 md:p-10 overflow-y-auto'}`}>
@@ -110,6 +145,16 @@ const ConfiguracionPage: React.FC<ConfiguracionPageProps> = ({ embedded = false 
                     )}
                 </div>
             </header>
+
+            <DraftBanner
+                items={configDrafts}
+                variant="page"
+                contextText="de configuración"
+                onRestoreItem={handleRestoreConfigDraft}
+                onDiscardItem={discardConfigDraft}
+                onDiscardAll={discardAllConfigDrafts}
+                className="mb-6"
+            />
 
             <div className="tabs-vercel">
                 <button

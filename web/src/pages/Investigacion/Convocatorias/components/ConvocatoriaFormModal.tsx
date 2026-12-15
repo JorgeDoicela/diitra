@@ -4,7 +4,7 @@ import { X, Save, FileText, Pencil, Plus, Trash2, Loader2, Check } from 'lucide-
 import { GeistSelect } from '../../../../components/Common/GeistSelect';
 import { GeistDatePicker } from '../../../../components/Common/GeistDatePicker';
 import { useAuth } from '../../../../api/AuthContext';
-import { DraftBanner } from '../../../../core/drafts';
+import { DraftBanner, type UseFormDraftResult } from '../../../../core/drafts';
 import { toDisplayDate, toISODate } from '../../../../utils/dateFormat';
 import type { Periodo, Catalogo, Convocatoria } from '../types';
 
@@ -39,6 +39,7 @@ interface ConvocatoriaFormModalProps {
     periodos: Periodo[];
     tiposConv: Catalogo[];
     isDraftRestored: boolean;
+    convocatoriaDraft?: UseFormDraftResult;
     onDiscardDraft: () => void;
     handleCloseModal: () => void;
     handleSave: (e: React.FormEvent) => void;
@@ -57,6 +58,7 @@ export const ConvocatoriaFormModal = ({
     periodos,
     tiposConv,
     isDraftRestored,
+    convocatoriaDraft,
     onDiscardDraft,
     handleCloseModal,
     handleSave,
@@ -92,7 +94,7 @@ export const ConvocatoriaFormModal = ({
         const updatePosition = () => {
             if (!tiposContainerRef.current) return;
             const rect = tiposContainerRef.current.getBoundingClientRect();
-            const width = Math.min(Math.max(rect.width, 460), window.innerWidth - 24);
+            const width = Math.min(Math.max(rect.width, 624), window.innerWidth - 24);
             const left = Math.max(12, Math.min(rect.right - width, window.innerWidth - width - 12));
             const top = Math.max(12, Math.min(rect.bottom + 8, window.innerHeight - 460));
             setTiposPopoverPos({
@@ -108,7 +110,8 @@ export const ConvocatoriaFormModal = ({
                 !target ||
                 tiposContainerRef.current?.contains(target) ||
                 tiposPopoverRef.current?.contains(target) ||
-                target.closest('[data-toast-container="true"]')
+                target.closest('[data-toast-container="true"]') ||
+                target.closest('[data-confirm-modal="true"]')
             ) {
                 return;
             }
@@ -116,7 +119,7 @@ export const ConvocatoriaFormModal = ({
         };
 
         const handleEscape = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') {
+            if (event.key === 'Escape' && !document.querySelector('[data-confirm-modal="true"]')) {
                 closeTiposPopover();
             }
         };
@@ -213,14 +216,21 @@ export const ConvocatoriaFormModal = ({
                 </div>
 
                 <form onSubmit={handleSave} className="modal-body space-y-6">
-                    {isDraftRestored && (
+                    {convocatoriaDraft ? (
+                        <DraftBanner
+                            draft={convocatoriaDraft}
+                            variant="inline"
+                            contextText="de la convocatoria"
+                            className="mb-6"
+                        />
+                    ) : isDraftRestored ? (
                         <DraftBanner
                             status="restored"
                             variant="inline"
                             onDiscard={handleDiscardDraftAction}
                             className="mb-6"
                         />
-                    )}
+                    ) : null}
                     {/* Fila 1: Código Identificador */}
                     <div className="space-y-2">
                         <label className="text-[10px] font-bold text-text-dim uppercase tracking-widest ml-1">Código Identificador</label>
@@ -279,16 +289,15 @@ export const ConvocatoriaFormModal = ({
                                                 setIsManagingTipos(true);
                                             }
                                         }}
-                                        className={`inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded transition-colors cursor-pointer ${
+                                        className={`inline-flex items-center justify-center p-1 rounded transition-colors cursor-pointer ${
                                             isManagingTipos
                                                 ? 'text-text-main bg-surface-hover'
                                                 : 'text-text-dim hover:text-text-main hover:bg-surface-hover'
                                         }`}
-                                        title="Añadir o quitar tipos de convocatoria"
+                                        title={isManagingTipos ? 'Cerrar gestión de tipos' : 'Añadir o quitar tipos de convocatoria'}
                                         aria-label="Gestionar tipos de convocatoria"
                                     >
-                                        <Pencil size={11} />
-                                        <span>{isManagingTipos ? 'Listo' : 'Editar'}</span>
+                                        <Pencil size={12} />
                                     </button>
                                 )}
                             </div>

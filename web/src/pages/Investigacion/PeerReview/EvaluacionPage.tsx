@@ -8,7 +8,7 @@ import { useEvaluacionPage } from './hooks/useEvaluacionPage';
 import { ProtocoloDocument } from './components/ProtocoloDocument';
 import { CriterioCard } from './components/CriterioCard';
 import { EvaluacionExito } from './components/EvaluacionExito';
-import { DraftBanner } from '../../../core/drafts';
+import { DraftBanner, DraftStatusIndicator } from '../../../core/drafts';
 import type { CriterioRubricaDto } from '../../../services/peerReviewService';
 
 const EvaluacionPage: React.FC = () => {
@@ -29,8 +29,7 @@ const EvaluacionPage: React.FC = () => {
         dictamenPreview,
         dictamenCfg,
         isReadOnly,
-        isDraftRestored,
-        handleDiscardDraft,
+        peerDraft,
         animatedTotalScore,
         porcentajeCompletado,
         criteriosEvaluadosCount,
@@ -181,11 +180,10 @@ const EvaluacionPage: React.FC = () => {
                             )}
 
                             {/* Banner de Borrador Restaurado */}
-                            {!isReadOnly && isDraftRestored && (
+                            {!isReadOnly && (
                                 <DraftBanner
-                                    status="restored"
+                                    draft={peerDraft}
                                     variant="inline"
-                                    onDiscard={handleDiscardDraft}
                                     className="mb-4"
                                 />
                             )}
@@ -262,10 +260,10 @@ const EvaluacionPage: React.FC = () => {
                                 </div>
                             ) : (
                                 <div className="flex items-center gap-3">
-                                    <div className="flex items-center gap-1.5 text-success font-semibold text-[10px] uppercase tracking-wide bg-success/5 border border-success/15 px-2.5 py-1.5 rounded-lg select-none">
-                                        <span className="w-1.5 h-1.5 rounded-full bg-success animate-pulse" />
-                                        Borrador Guardado
-                                    </div>
+                                    <DraftStatusIndicator
+                                        status={peerDraft.saveStatus}
+                                        lastSavedAt={peerDraft.lastSavedAt}
+                                    />
                                     <button
                                         type="submit"
                                         disabled={enviando}

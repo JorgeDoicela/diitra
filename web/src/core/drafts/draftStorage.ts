@@ -352,3 +352,26 @@ export function purgeLegacyDraftKeysOnce(): void {
         // Ignorar si el almacenamiento está lleno
     }
 }
+
+export function formatDraftTimestamp(timestamp?: number | null): string | null {
+    if (!timestamp) return null;
+    const date = new Date(timestamp);
+    if (Number.isNaN(date.getTime())) return null;
+
+    const diffMs = Date.now() - timestamp;
+    const timePart = date.toLocaleTimeString('es-EC', {
+        hour: '2-digit',
+        minute: '2-digit',
+    });
+
+    if (diffMs >= 0 && diffMs < 60_000) {
+        return `Guardado automáticamente hace unos segundos (${timePart})`;
+    }
+    if (diffMs >= 60_000 && diffMs < 3_600_000) {
+        const mins = Math.floor(diffMs / 60_000);
+        return `Guardado automáticamente hace ${mins} min (${timePart})`;
+    }
+
+    const datePart = date.toLocaleDateString('es-EC');
+    return `Guardado automáticamente el ${datePart} a las ${timePart}`;
+}

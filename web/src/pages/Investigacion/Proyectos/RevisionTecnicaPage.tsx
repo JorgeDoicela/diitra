@@ -192,6 +192,7 @@ export const RevisionTecnicaPage: React.FC = () => {
             {/* Modal de Finalización de Auditoría (solo en modo auditoría activo) */}
             {isAuditActive && (
                 <FinalizeAuditModal
+                    projectUuid={projectUuid}
                     isOpen={layout.isFinalizeModalOpen}
                     onClose={() => layout.setIsFinalizeModalOpen(false)}
                     generalFeedback={layout.generalFeedback}

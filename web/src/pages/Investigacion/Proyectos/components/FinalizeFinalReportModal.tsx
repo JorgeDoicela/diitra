@@ -1,9 +1,11 @@
-import React, { useState } from 'react';
-import { Award, X, Loader2, CheckCircle2, RotateCcw, AlertTriangle, Clock } from 'lucide-react';
+import React, { useState, useMemo, useCallback } from 'react';
+import { Award, X, Loader2, CheckCircle2, RotateCcw, Clock } from 'lucide-react';
 import { GeistDatePicker } from '../../../../components/Common/GeistDatePicker';
 import { toDisplayDate, toISODate } from '../../../../utils/dateFormat';
+import { useFormDraft, DraftBanner } from '../../../../core/drafts';
 
 interface FinalizeFinalReportModalProps {
+    projectUuid?: string;
     isOpen: boolean;
     onClose: () => void;
     generalFeedback: string;
@@ -14,6 +16,7 @@ interface FinalizeFinalReportModalProps {
 }
 
 export const FinalizeFinalReportModal: React.FC<FinalizeFinalReportModalProps> = ({
+    projectUuid,
     isOpen,
     onClose,
     generalFeedback,
@@ -23,14 +26,54 @@ export const FinalizeFinalReportModal: React.FC<FinalizeFinalReportModalProps> =
     onDevolver
 }) => {
     // Calculador de fecha límite por defecto (+10 días)
-    const getFutureDate = (days: number) => {
+    const getFutureDate = useCallback((days: number) => {
         const d = new Date();
         d.setDate(d.getDate() + days);
         return d.toISOString().split('T')[0];
-    };
+    }, []);
 
-    const [fechaLimite, setFechaLimite] = useState<string>(getFutureDate(10));
+    const defaultFechaLimite = useMemo(() => getFutureDate(10), [getFutureDate]);
+    const [fechaLimite, setFechaLimite] = useState<string>(defaultFechaLimite);
     const [selectedDays, setSelectedDays] = useState<number>(10);
+
+    const draftData = useMemo(
+        () => ({ generalFeedback, fechaLimite, selectedDays }),
+        [generalFeedback, fechaLimite, selectedDays]
+    );
+
+    const draftBaseline = useMemo(
+        () => ({ generalFeedback: '', fechaLimite: defaultFechaLimite, selectedDays: 10 }),
+        [defaultFechaLimite]
+    );
+
+    const handleRestore = useCallback(
+        (restored: typeof draftData) => {
+            setGeneralFeedback(restored.generalFeedback || '');
+            if (restored.fechaLimite) setFechaLimite(restored.fechaLimite);
+            if (typeof restored.selectedDays === 'number') setSelectedDays(restored.selectedDays);
+        },
+        [setGeneralFeedback]
+    );
+
+    const handleReset = useCallback(() => {
+        setGeneralFeedback('');
+        setFechaLimite(defaultFechaLimite);
+        setSelectedDays(10);
+    }, [setGeneralFeedback, defaultFechaLimite]);
+
+    const reportDraft = useFormDraft({
+        draftId: projectUuid ? `final-report:finalize:${projectUuid}` : 'final-report:finalize:active',
+        data: draftData,
+        baseline: draftBaseline,
+        enabled: isOpen,
+        mode: 'prompt',
+        actionType: 'edit',
+        entityId: projectUuid,
+        isDirty: d => d.generalFeedback.trim() !== '',
+        getLabel: () => 'Dictamen de cierre de informe final',
+        onRestore: handleRestore,
+        onReset: handleReset,
+    });
 
     if (!isOpen) return null;
 
@@ -58,6 +101,12 @@ export const FinalizeFinalReportModal: React.FC<FinalizeFinalReportModalProps> =
                     </button>
                 </div>
 
+
+                <DraftBanner
+                    draft={reportDraft}
+                    variant="inline"
+                    contextText="del dictamen"
+                />
 
                 <div className="space-y-2">
                     <label className="text-[9px] font-black text-text-dim uppercase tracking-widest block font-mono">
@@ -112,7 +161,10 @@ export const FinalizeFinalReportModal: React.FC<FinalizeFinalReportModalProps> =
                     <button
                         onClick={async () => {
                             const success = await onAprobar();
-                            if (success) onClose();
+                            if (success) {
+                                reportDraft.clear();
+                                onClose();
+                            }
                         }}
                         disabled={submitting}
                         className="flex items-center justify-center gap-1.5 btn-vercel-primary !bg-emerald-600 hover:!bg-emerald-700 !text-white py-2.5 text-xs font-bold uppercase tracking-wider disabled:opacity-40 cursor-pointer active:scale-95 transition-all"
@@ -124,7 +176,10 @@ export const FinalizeFinalReportModal: React.FC<FinalizeFinalReportModalProps> =
                     <button
                         onClick={async () => {
                             const success = await onDevolver(fechaLimite);
-                            if (success) onClose();
+                            if (success) {
+                                reportDraft.clear();
+                                onClose();
+                            }
                         }}
                         disabled={submitting}
                         className="flex items-center justify-center gap-1.5 bg-transparent hover:bg-error/10 text-error border border-error/20 hover:border-error/40 rounded-xl py-2.5 text-xs font-bold uppercase tracking-wider transition-all disabled:opacity-40 cursor-pointer active:scale-95"

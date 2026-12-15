@@ -14,7 +14,7 @@ import {
 } from './hooks/useConvocatorias';
 
 import { VercelUsageCard } from './components/VercelUsageCard';
-import { DraftRestoreBanner } from './components/DraftRestoreBanner';
+import { DraftBanner } from '../../../core/drafts';
 import { ConvocatoriaFormModal } from './components/ConvocatoriaFormModal';
 import { ConvocatoriaDetailPanel } from './components/ConvocatoriaDetailPanel';
 import { PublishConvocatoriaDrawer } from './components/PublishConvocatoriaDrawer';
@@ -36,7 +36,8 @@ const ConvocatoriasPage = () => {
         formFieldErrors,
         setFormFieldErrors,
         isDraftRestored,
-        pendingDraft,
+        convocatoriaDraft,
+        convocatoriaDrafts,
         formData,
         setFormData,
         convocatoriasAbiertas,
@@ -48,6 +49,7 @@ const ConvocatoriasPage = () => {
         fetchConvocatorias,
         handleRestoreDraft,
         handleDiscardDraft,
+        handleDiscardAllDrafts,
         handleNewConvocatoria,
         handleCloseModal,
         handleSave,
@@ -87,10 +89,14 @@ const ConvocatoriasPage = () => {
             </PageHeader>
 
             {/* Banner de Recuperación de Borrador */}
-            <DraftRestoreBanner
-                pendingDraft={pendingDraft}
-                handleRestoreDraft={handleRestoreDraft}
-                handleDiscardDraft={handleDiscardDraft}
+            <DraftBanner
+                items={convocatoriaDrafts}
+                variant="page"
+                contextText="de la convocatoria"
+                onRestoreItem={handleRestoreDraft}
+                onDiscardItem={handleDiscardDraft}
+                onDiscardAll={handleDiscardAllDrafts}
+                className="mb-8"
             />
 
             {/* Two-column Vercel Layout */}
@@ -245,6 +251,7 @@ const ConvocatoriasPage = () => {
                 periodos={periodos}
                 tiposConv={tiposConv}
                 isDraftRestored={isDraftRestored}
+                convocatoriaDraft={convocatoriaDraft}
                 onDiscardDraft={handleDiscardDraft}
                 handleCloseModal={handleCloseModal}
                 handleSave={handleSave}

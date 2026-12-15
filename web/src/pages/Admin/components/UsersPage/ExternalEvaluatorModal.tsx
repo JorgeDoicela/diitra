@@ -1,6 +1,6 @@
 import React from 'react';
 import { Globe, X, AlertTriangle, Shield } from 'lucide-react';
-import { DraftBanner } from '../../../../core/drafts';
+import { DraftBanner, type UseFormDraftResult } from '../../../../core/drafts';
 import type { ExternalForm } from '../../hooks/useUsersPage';
 
 interface ExternalEvaluatorModalProps {
@@ -8,6 +8,7 @@ interface ExternalEvaluatorModalProps {
     handleCloseExternalModal: () => void;
     error: string;
     isExternalDraftRestored: boolean;
+    externalDraft?: UseFormDraftResult;
     externalForm: ExternalForm;
     setExternalForm: React.Dispatch<React.SetStateAction<ExternalForm>> | ((form: ExternalForm | ((prev: ExternalForm) => ExternalForm)) => void);
     onDiscardExternalDraft: () => void;
@@ -19,6 +20,7 @@ export const ExternalEvaluatorModal: React.FC<ExternalEvaluatorModalProps> = ({
     handleCloseExternalModal,
     error,
     isExternalDraftRestored,
+    externalDraft,
     externalForm,
     setExternalForm,
     onDiscardExternalDraft,
@@ -48,14 +50,21 @@ export const ExternalEvaluatorModal: React.FC<ExternalEvaluatorModalProps> = ({
                 )}
 
                 <form id="external-register-form" onSubmit={handleRegisterExternal} className="modal-body">
-                    {isExternalDraftRestored && (
+                    {externalDraft ? (
+                        <DraftBanner
+                            draft={externalDraft}
+                            variant="inline"
+                            contextText="de nuevo evaluador externo"
+                            className="mb-6"
+                        />
+                    ) : isExternalDraftRestored ? (
                         <DraftBanner
                             status="restored"
                             variant="inline"
                             onDiscard={onDiscardExternalDraft}
-                            className="col-span-2 mb-6"
+                            className="mb-6"
                         />
-                    )}
+                    ) : null}
                     <div className="grid grid-cols-2 gap-6">
                         <div className="col-span-2 space-y-4">
                             <label className="section-label text-text-main">Identificación y Contacto</label>

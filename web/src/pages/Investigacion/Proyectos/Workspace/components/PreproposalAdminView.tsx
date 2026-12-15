@@ -6,6 +6,7 @@ import { ObservationConnectors } from './ObservationConnectors';
 import { parseObservation } from '../hooks/usePreproposalState';
 import { BlockClipboardWrapper } from '../../../../../core/clipboard';
 import { DocumentDataContext } from '../../../../../core/documents/context/DocumentDataContext';
+import { DraftBanner, type UseFormDraftResult } from '../../../../../core/drafts';
 
 interface PreproposalProjectData {
     id?: number | string;
@@ -56,6 +57,7 @@ interface PreproposalAdminViewProps {
     handleAdminDevolverPrepropuesta: () => Promise<void>;
     trazabilidad: TrazabilidadItem[];
     isLoadingTrazabilidad: boolean;
+    adminReviewDraft?: UseFormDraftResult;
 }
 
 export const PreproposalAdminView: React.FC<PreproposalAdminViewProps> = ({
@@ -74,7 +76,8 @@ export const PreproposalAdminView: React.FC<PreproposalAdminViewProps> = ({
     handleAdminAprobarPrepropuesta,
     handleAdminDevolverPrepropuesta,
     trazabilidad,
-    isLoadingTrazabilidad
+    isLoadingTrazabilidad,
+    adminReviewDraft,
 }) => {
     const mainContainerRef = useRef<HTMLDivElement>(null);
     const activeTextareaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -467,6 +470,13 @@ export const PreproposalAdminView: React.FC<PreproposalAdminViewProps> = ({
                             </div>
 
                             <div className="space-y-4">
+                                {adminReviewDraft && (
+                                    <DraftBanner
+                                        draft={adminReviewDraft}
+                                        variant="inline"
+                                        contextText="de las observaciones"
+                                    />
+                                )}
                                 {/* Selector de Modo de Retroalimentación */}
                                 <div className="flex border border-border-thin rounded-lg overflow-hidden shadow-sm">
                                     <button
