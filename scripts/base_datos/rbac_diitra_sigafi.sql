@@ -10,6 +10,8 @@
 --   - No modifica roles, módulos ni permisos de otros sistemas de SIGAFI.
 -- =============================================================================
 
+SET SQL_SAFE_UPDATES = 0;
+
 START TRANSACTION;
 
 -- -----------------------------------------------------------------------------
@@ -239,6 +241,8 @@ WHERE m.id_sistema = @id_sistema_diitra
   );
 
 COMMIT;
+
+SET SQL_SAFE_UPDATES = 1;
 
 -- -----------------------------------------------------------------------------
 -- 7. REFERENCIA PARA ASIGNACIÓN DEL ADMINISTRADOR INICIAL EN PRODUCCIÓN

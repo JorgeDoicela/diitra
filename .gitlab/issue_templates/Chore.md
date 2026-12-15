@@ -1,3 +1,7 @@
+Revisor:
+
+<!-- Escribe @usuario tras Revisor y selecciona la persona asignada al issue en GitLab. Pueden coincidir. -->
+
 <!-- Trabajo que no cambia el comportamiento del producto: CI, dependencias, docs, limpieza. -->
 
 ## Qué hay que hacer

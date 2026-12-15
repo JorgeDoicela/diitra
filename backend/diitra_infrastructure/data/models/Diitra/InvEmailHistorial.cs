@@ -1,11 +1,13 @@
 using System;
+using diitra_domain.Common.MultiSystem;
 using diitra_domain.Identity.Entities;
 
 namespace diitra_infrastructure.data.models
 {
-    public partial class InvEmailHistorial
+    public partial class InvEmailHistorial : ISystemScopedEntity
     {
         public int IdEmailHistorial { get; set; }
+        public int IdSistema { get; set; } = SistemaIds.Diitra;
         public string Uuid { get; set; } = null!;
         public string Destinatario { get; set; } = null!;
         public int? IdUsuarioDestinatario { get; set; }

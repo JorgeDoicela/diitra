@@ -9,7 +9,8 @@ public class InvCoworkDocumentoConfiguration : IEntityTypeConfiguration<InvCowor
     public void Configure(EntityTypeBuilder<InvCoworkDocumento> entity)
     {
         entity.HasKey(e => e.IdDocumento);
-        entity.ToTable("inv_cowork_documentos");
+        entity.ToTable("doc_cowork_documentos");
+        entity.Property(e => e.IdSistema).HasColumnName("id_sistema").IsRequired();
         entity.Property(e => e.Uuid).HasColumnName("uuid").HasMaxLength(100).IsRequired();
         entity.Property(e => e.EntidadTipo).HasColumnName("entidadTipo").HasMaxLength(50).IsRequired();
         entity.Property(e => e.EntidadUuid).HasColumnName("entidadUuid").HasMaxLength(100).IsRequired();
@@ -28,7 +29,8 @@ public class InvCoworkUpdateConfiguration : IEntityTypeConfiguration<InvCoworkUp
     public void Configure(EntityTypeBuilder<InvCoworkUpdate> entity)
     {
         entity.HasKey(e => e.IdUpdate);
-        entity.ToTable("inv_cowork_updates");
+        entity.ToTable("doc_cowork_updates");
+        entity.Property(e => e.IdSistema).HasColumnName("id_sistema").IsRequired();
         entity.Property(e => e.DocumentoUuid).HasColumnName("documentoUuid").HasMaxLength(100).IsRequired();
         entity.Property(e => e.UpdateData).HasColumnName("updateData").IsRequired();
         entity.Property(e => e.CreadoEn).HasColumnName("creadoEn");
@@ -40,7 +42,8 @@ public class InvCoworkSesionConfiguration : IEntityTypeConfiguration<InvCoworkSe
     public void Configure(EntityTypeBuilder<InvCoworkSesion> entity)
     {
         entity.HasKey(e => e.IdSesion);
-        entity.ToTable("inv_cowork_sesiones");
+        entity.ToTable("doc_cowork_sesiones");
+        entity.Property(e => e.IdSistema).HasColumnName("id_sistema").IsRequired();
         entity.Property(e => e.DocumentoUuid).HasColumnName("documentoUuid").HasMaxLength(100).IsRequired();
         entity.Property(e => e.UsuarioUuid).HasColumnName("usuarioUuid").HasMaxLength(36).IsRequired();
         entity.Property(e => e.NombreUsuario).HasColumnName("nombreUsuario").HasMaxLength(255).IsRequired();
@@ -58,7 +61,8 @@ public class InvCollaborationCommentConfiguration : IEntityTypeConfiguration<Inv
     public void Configure(EntityTypeBuilder<InvCollaborationComment> entity)
     {
         entity.HasKey(e => e.IdComentario).HasName("PRIMARY");
-        entity.ToTable("inv_collaboration_comments");
+        entity.ToTable("doc_collaboration_comments");
+        entity.Property(e => e.IdSistema).HasColumnName("id_sistema").IsRequired();
         entity.HasIndex(e => e.DocumentoUuid);
         entity.Property(e => e.LecturasJson).HasColumnName("lecturas").HasColumnType("json");
         entity.Ignore(e => e.Lecturas);

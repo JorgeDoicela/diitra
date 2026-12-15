@@ -8,9 +8,10 @@ public class InvFeedbackReporteConfiguration : IEntityTypeConfiguration<InvFeedb
     public void Configure(EntityTypeBuilder<InvFeedbackReporte> entity)
     {
         entity.HasKey(e => e.IdFeedback).HasName("PRIMARY");
-        entity.ToTable("inv_feedback_reportes");
+        entity.ToTable("doc_feedback_reportes");
 
         entity.Property(e => e.IdFeedback).HasColumnName("idFeedback");
+        entity.Property(e => e.IdSistema).HasColumnName("id_sistema").IsRequired();
         entity.Property(e => e.Uuid).HasColumnName("uuid").HasMaxLength(36).IsRequired();
         entity.HasIndex(e => e.Uuid).IsUnique();
 
@@ -23,6 +24,7 @@ public class InvFeedbackReporteConfiguration : IEntityTypeConfiguration<InvFeedb
         entity.Property(e => e.Descripcion).HasColumnName("descripcion").HasColumnType("text").IsRequired();
         entity.Property(e => e.RutaOrigen).HasColumnName("rutaOrigen").HasMaxLength(255);
         entity.Property(e => e.ArchivosAdjuntosJson).HasColumnName("archivosAdjuntosJson").HasColumnType("json");
+        entity.Property(e => e.ConversacionJson).HasColumnName("conversacionJson").HasColumnType("json");
         entity.Property(e => e.Estado).HasColumnName("estado").HasMaxLength(30).HasDefaultValue("PENDIENTE");
         entity.Property(e => e.ObservacionAdmin).HasColumnName("observacionAdmin").HasColumnType("text");
         entity.Property(e => e.FechaCreacion).HasColumnName("fechaCreacion").HasDefaultValueSql("CURRENT_TIMESTAMP");

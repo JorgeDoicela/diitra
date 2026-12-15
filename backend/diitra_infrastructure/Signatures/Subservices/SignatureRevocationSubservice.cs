@@ -64,7 +64,7 @@ public class SignatureRevocationSubservice : ISignatureRevocationSubservice
             Uuid = Guid.NewGuid(),
             IdUsuarioActor = idUsuarioSolicitante,
             IdUsuarioAfectado = idFirmante ?? 0,
-            TablaAfectada = "inv_documentos_firmas",
+            TablaAfectada = "doc_documentos_firmas",
             ColumnaAfectada = "es_valida",
             Operacion = "ELIMINACION",
             Motivo = $"Revocación de firma digital. Código: {dto.FirmaCode}. Motivo: {dto.MotivoRevocacion}",

@@ -9,7 +9,8 @@ public class DocumentInstanceConfiguration : IEntityTypeConfiguration<Diitra.Dom
     public void Configure(EntityTypeBuilder<Diitra.Domain.Common.Documents.DocumentInstance> entity)
     {
         entity.HasKey(e => e.Id);
-        entity.ToTable("inv_documentos_instancias");
+        entity.ToTable("doc_documentos_instancias");
+        entity.Property(e => e.IdSistema).HasColumnName("id_sistema").IsRequired();
         entity.Property(e => e.Uuid).HasColumnName("uuid").HasMaxLength(36).IsRequired();
         entity.HasIndex(e => e.Uuid).IsUnique();
         entity.Property(e => e.TemplateCode).HasColumnName("template_code").HasMaxLength(100).IsRequired();
@@ -39,9 +40,10 @@ public class DocumentTemplateConfiguration : IEntityTypeConfiguration<Diitra.Dom
     public void Configure(EntityTypeBuilder<Diitra.Domain.Common.Documents.DocumentTemplate> entity)
     {
         entity.HasKey(e => e.Id);
-        entity.ToTable("inv_document_templates");
+        entity.ToTable("doc_document_templates");
+        entity.Property(e => e.IdSistema).HasColumnName("id_sistema").IsRequired();
         entity.Property(e => e.Code).HasColumnName("code").HasMaxLength(100).IsRequired();
-        entity.HasIndex(e => e.Code).IsUnique();
+        entity.HasIndex(e => new { e.IdSistema, e.Code }).IsUnique().HasDatabaseName("uq_doc_tpl_sistema_code");
         entity.Property(e => e.RegulatoryCode).HasColumnName("regulatory_code").HasMaxLength(100);
         entity.HasIndex(e => e.RegulatoryCode);
         entity.Property(e => e.Name).HasColumnName("name").HasMaxLength(255).IsRequired();
@@ -69,7 +71,8 @@ public class DocumentAuditEntryConfiguration : IEntityTypeConfiguration<Diitra.D
     public void Configure(EntityTypeBuilder<Diitra.Domain.Common.Documents.DocumentAuditEntry> entity)
     {
         entity.HasKey(e => e.Id);
-        entity.ToTable("inv_document_audit");
+        entity.ToTable("doc_document_audit");
+        entity.Property(e => e.IdSistema).HasColumnName("id_sistema").IsRequired();
         entity.Property(e => e.TraceabilityCode).HasColumnName("traceability_code").HasMaxLength(100).IsRequired();
         entity.HasIndex(e => e.TraceabilityCode).IsUnique();
         entity.Property(e => e.TemplateCode).HasColumnName("template_code").HasMaxLength(100).IsRequired();
@@ -91,7 +94,8 @@ public class InvDocumentoSeccionMetadataConfiguration : IEntityTypeConfiguration
     public void Configure(EntityTypeBuilder<InvDocumentoSeccionMetadata> entity)
     {
         entity.HasKey(e => e.IdMetadata).HasName("PRIMARY");
-        entity.ToTable("inv_documentos_secciones_metadata");
+        entity.ToTable("doc_documentos_secciones_metadata");
+        entity.Property(e => e.IdSistema).HasColumnName("id_sistema").IsRequired();
         entity.HasIndex(e => new { e.DocumentoUuid, e.SeccionNombre }).IsUnique();
     }
 }

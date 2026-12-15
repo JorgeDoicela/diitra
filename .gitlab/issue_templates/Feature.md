@@ -1,3 +1,7 @@
+Revisor:
+
+<!-- Escribe @usuario tras Revisor y selecciona la persona asignada al issue en GitLab. Pueden coincidir. -->
+
 ## Objetivo
 
 Qué se quiere lograr y por qué. Si no puedes explicar a quién le sirve, todavía no es un issue.
