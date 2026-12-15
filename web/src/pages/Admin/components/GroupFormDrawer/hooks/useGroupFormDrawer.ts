@@ -13,7 +13,8 @@ export function useGroupFormDrawer({
     carreras,
     fetchData,
     setConfirmDialog,
-    onDraftCleared
+    onDraftCleared,
+    restoreDraftOnOpen = false,
 }: GroupFormDrawerProps) {
     const [formData, setFormData] = useState<GroupFormData>({
         nombre: '',
@@ -55,7 +56,8 @@ export function useGroupFormDrawer({
         setSelectedCoordCareer,
         groupMembers: members.groupMembers,
         setGroupMembers: members.setGroupMembers,
-        onDraftCleared
+        onDraftCleared,
+        restoreDraftOnOpen,
     });
 
     const toggleLine = (id: number) => {
@@ -125,23 +127,22 @@ export function useGroupFormDrawer({
         if (hasChanges) {
             setConfirmDialog({
                 isOpen: true,
-                title: 'Cambios no guardados',
-                message: '¿Está seguro de salir? Perderá todos los datos que ha ingresado en este formulario.',
+                title: 'Salir del Formulario',
+                message: 'Sus cambios se conservarán automáticamente como borrador local para continuar más tarde.',
                 type: 'warning',
                 onConfirm: () => {
-                    draft.clearDraft();
                     onClose();
                     setConfirmDialog((prev: any) => ({ ...prev, isOpen: false }));
                 }
             });
         } else {
-            draft.clearDraft();
             onClose();
         }
     };
 
     return {
         isDraftRestored: draft.isDraftRestored,
+        formDraft: draft.formDraft,
         discardDraft: draft.discardDraft,
         formData,
         setFormData,

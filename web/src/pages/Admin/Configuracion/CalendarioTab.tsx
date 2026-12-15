@@ -5,6 +5,7 @@ import type { EventoNormativo } from './useConfiguracion';
 import { GeistSelect } from '../../../components/Common/GeistSelect';
 import { GeistDatePicker } from '../../../components/Common/GeistDatePicker';
 import { toDisplayDate, toISODate } from '../../../utils/dateFormat';
+import { DraftBanner } from '../../../core/drafts';
 
 interface CalendarioTabProps {
     hook: ReturnType<typeof useConfiguracion>;
@@ -21,7 +22,8 @@ export const CalendarioTab: React.FC<CalendarioTabProps> = ({ hook, setDetailIte
         setCalendarioForm,
         handleOpenCalendarioModal,
         handleSaveCalendario,
-        handleDeleteCalendario
+        handleDeleteCalendario,
+        calendarioDraft,
     } = hook;
 
     return (
@@ -121,6 +123,11 @@ export const CalendarioTab: React.FC<CalendarioTabProps> = ({ hook, setDetailIte
                         </div>
 
                         <form onSubmit={handleSaveCalendario} className="flex-1 overflow-y-auto p-6 space-y-6">
+                            <DraftBanner
+                                draft={calendarioDraft}
+                                variant="inline"
+                                contextText="del hito normativo"
+                            />
                             <div className="space-y-1.5">
                                 <label className="text-xs font-semibold text-text-main uppercase tracking-wider">Título del Hito *</label>
                                 <input 

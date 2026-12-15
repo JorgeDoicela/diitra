@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { ChevronLeft, ChevronRight, ChevronDown } from 'lucide-react';
 
 export interface GeistCalendarProps {
@@ -7,6 +7,7 @@ export interface GeistCalendarProps {
     onClose?: () => void;
     minDate?: string;
     maxDate?: string;
+    clearable?: boolean;
     className?: string;
 }
 
@@ -20,9 +21,9 @@ const DAY_NAMES = ['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá', 'Do'];
 /**
  * Parsea un string en formato dd/mm/aaaa o yyyy-mm-dd a Date local
  */
-export const parseStringToDate = (val?: string): Date | null => {
+const parseStringToDate = (val?: string): Date | null => {
     if (!val || typeof val !== 'string') return null;
-    const clean = val.trim();
+    const clean = val.trim().split('T')[0];
     if (clean.includes('/')) {
         const parts = clean.split('/');
         if (parts.length === 3) {
@@ -56,7 +57,7 @@ export const parseStringToDate = (val?: string): Date | null => {
 /**
  * Formatea Date a dd/mm/aaaa
  */
-export const formatDateToDDMMYYYY = (date: Date): string => {
+const formatDateToDDMMYYYY = (date: Date): string => {
     const day = String(date.getDate()).padStart(2, '0');
     const month = String(date.getMonth() + 1).padStart(2, '0');
     const year = date.getFullYear();
@@ -69,6 +70,7 @@ export const GeistCalendar: React.FC<GeistCalendarProps> = ({
     onClose,
     minDate,
     maxDate,
+    clearable = true,
     className = ''
 }) => {
     const initialDate = parseStringToDate(value) || new Date();
@@ -78,6 +80,39 @@ export const GeistCalendar: React.FC<GeistCalendarProps> = ({
 
     const yearDropdownRef = useRef<HTMLDivElement>(null);
     const monthDropdownRef = useRef<HTMLDivElement>(null);
+    const monthContainerRef = useRef<HTMLDivElement>(null);
+    const yearContainerRef = useRef<HTMLDivElement>(null);
+
+    // Cerrar submenús de mes/año al hacer clic fuera de ellos o presionar Escape
+    useEffect(() => {
+        if (!isSelectingMonth && !isSelectingYear) return;
+
+        const handleOutsideClick = (event: MouseEvent) => {
+            const target = event.target as Node;
+            if (isSelectingMonth && monthContainerRef.current && !monthContainerRef.current.contains(target)) {
+                setIsSelectingMonth(false);
+            }
+            if (isSelectingYear && yearContainerRef.current && !yearContainerRef.current.contains(target)) {
+                setIsSelectingYear(false);
+            }
+        };
+
+        const handleEscape = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') {
+                event.stopImmediatePropagation();
+                setIsSelectingMonth(false);
+                setIsSelectingYear(false);
+            }
+        };
+
+        document.addEventListener('mousedown', handleOutsideClick);
+        document.addEventListener('keydown', handleEscape, true);
+
+        return () => {
+            document.removeEventListener('mousedown', handleOutsideClick);
+            document.removeEventListener('keydown', handleEscape, true);
+        };
+    }, [isSelectingMonth, isSelectingYear]);
 
     // Auto-scroll centrado dentro del menú SIN afectar ni mover el scroll de la página principal
     useEffect(() => {
@@ -104,20 +139,25 @@ export const GeistCalendar: React.FC<GeistCalendarProps> = ({
     const currentMonth = viewDate.getMonth();
 
     const selectedDate = parseStringToDate(value);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    const today = useMemo(() => {
+        const d = new Date();
+        d.setHours(0, 0, 0, 0);
+        return d;
+    }, []);
 
-    const minParsed = React.useMemo(() => {
+    const minParsed = useMemo(() => {
         const d = parseStringToDate(minDate);
         if (d) d.setHours(0, 0, 0, 0);
         return d;
     }, [minDate]);
 
-    const maxParsed = React.useMemo(() => {
+    const maxParsed = useMemo(() => {
         const d = parseStringToDate(maxDate);
         if (d) d.setHours(23, 59, 59, 999);
         return d;
     }, [maxDate]);
+
+    const isTodayDisabled = Boolean((minParsed && today < minParsed) || (maxParsed && today > maxParsed));
 
     // Días del mes actual
     const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
@@ -126,17 +166,23 @@ export const GeistCalendar: React.FC<GeistCalendarProps> = ({
     // Días del mes anterior para relleno
     const prevMonthDays = new Date(currentYear, currentMonth, 0).getDate();
 
-    // Rango de años para selección rápida (desde 10 años atrás hasta 15 años adelante)
+    // Rango amplio de años (1970 hasta +20 años) con auto-scroll al año activo
     const currentActualYear = new Date().getFullYear();
-    const yearsList = Array.from({ length: 30 }, (_, i) => currentActualYear - 10 + i);
+    const minYear = minParsed ? Math.min(1970, minParsed.getFullYear()) : 1970;
+    const maxYear = maxParsed ? Math.max(currentActualYear + 20, maxParsed.getFullYear()) : currentActualYear + 20;
+    const yearsList = Array.from({ length: maxYear - minYear + 1 }, (_, i) => minYear + i);
 
     const handlePrevMonth = (e: React.MouseEvent) => {
         e.stopPropagation();
+        setIsSelectingMonth(false);
+        setIsSelectingYear(false);
         setViewDate(new Date(currentYear, currentMonth - 1, 1));
     };
 
     const handleNextMonth = (e: React.MouseEvent) => {
         e.stopPropagation();
+        setIsSelectingMonth(false);
+        setIsSelectingYear(false);
         setViewDate(new Date(currentYear, currentMonth + 1, 1));
     };
 
@@ -169,6 +215,7 @@ export const GeistCalendar: React.FC<GeistCalendarProps> = ({
     };
 
     const handleSelectToday = () => {
+        if (isTodayDisabled) return;
         const now = new Date();
         setViewDate(now);
         onChange(formatDateToDDMMYYYY(now));
@@ -189,7 +236,7 @@ export const GeistCalendar: React.FC<GeistCalendarProps> = ({
             <div className="flex items-center justify-between gap-1 mb-3 pb-2.5 border-b border-border-thin/40 relative">
                 <div className="flex items-center gap-1.5">
                     {/* Selector de Mes */}
-                    <div className="relative">
+                    <div ref={monthContainerRef} className="relative">
                         <button
                             type="button"
                             onClick={() => {
@@ -230,7 +277,7 @@ export const GeistCalendar: React.FC<GeistCalendarProps> = ({
                     </div>
 
                     {/* Selector de Año */}
-                    <div className="relative">
+                    <div ref={yearContainerRef} className="relative">
                         <button
                             type="button"
                             onClick={() => {
@@ -306,12 +353,21 @@ export const GeistCalendar: React.FC<GeistCalendarProps> = ({
                 {/* Días del mes anterior */}
                 {Array.from({ length: firstDayIndex }).map((_, idx) => {
                     const dayNum = prevMonthDays - firstDayIndex + idx + 1;
+                    const prevMonth = currentMonth === 0 ? 11 : currentMonth - 1;
+                    const prevYear = currentMonth === 0 ? currentYear - 1 : currentYear;
+                    const dateObj = new Date(prevYear, prevMonth, dayNum);
+                    const isDisabled = Boolean((minParsed && dateObj < minParsed) || (maxParsed && dateObj > maxParsed));
                     return (
                         <button
                             key={`prev-${dayNum}`}
                             type="button"
+                            disabled={isDisabled}
                             onClick={() => handleSelectDay(dayNum, true, false)}
-                            className="h-8 w-full flex items-center justify-center rounded-md text-xs font-normal text-text-dim/30 hover:text-text-dim hover:bg-surface-hover transition-colors cursor-pointer"
+                            className={`h-8 w-full flex items-center justify-center rounded-md text-xs font-normal transition-colors ${
+                                isDisabled
+                                    ? 'text-text-dim/15 cursor-not-allowed pointer-events-none'
+                                    : 'text-text-dim/30 hover:text-text-dim hover:bg-surface-hover cursor-pointer'
+                            }`}
                         >
                             {dayNum}
                         </button>
@@ -363,12 +419,21 @@ export const GeistCalendar: React.FC<GeistCalendarProps> = ({
                     const nextDaysCount = TOTAL_CELLS - renderedSoFar;
                     return Array.from({ length: nextDaysCount }).map((_, idx) => {
                         const dayNum = idx + 1;
+                        const nextMonth = currentMonth === 11 ? 0 : currentMonth + 1;
+                        const nextYear = currentMonth === 11 ? currentYear + 1 : currentYear;
+                        const dateObj = new Date(nextYear, nextMonth, dayNum);
+                        const isDisabled = Boolean((minParsed && dateObj < minParsed) || (maxParsed && dateObj > maxParsed));
                         return (
                             <button
                                 key={`next-${dayNum}`}
                                 type="button"
+                                disabled={isDisabled}
                                 onClick={() => handleSelectDay(dayNum, false, true)}
-                                className="h-8 w-full flex items-center justify-center rounded-md text-xs font-normal text-text-dim/30 hover:text-text-dim hover:bg-surface-hover transition-colors cursor-pointer"
+                                className={`h-8 w-full flex items-center justify-center rounded-md text-xs font-normal transition-colors ${
+                                    isDisabled
+                                        ? 'text-text-dim/15 cursor-not-allowed pointer-events-none'
+                                        : 'text-text-dim/30 hover:text-text-dim hover:bg-surface-hover cursor-pointer'
+                                }`}
                             >
                                 {dayNum}
                             </button>
@@ -378,18 +443,25 @@ export const GeistCalendar: React.FC<GeistCalendarProps> = ({
             </div>
 
             {/* Footer de Acciones Rápidas */}
-            <div className="flex items-center justify-between pt-3 mt-3 border-t border-border-thin/40 text-[11px]">
+            <div className={`flex items-center ${clearable ? 'justify-between' : 'justify-end'} pt-3 mt-3 border-t border-border-thin/40 text-[11px]`}>
+                {clearable && (
+                    <button
+                        type="button"
+                        onClick={handleClear}
+                        className="text-text-dim hover:text-red-500 font-bold tracking-wider uppercase transition-colors cursor-pointer px-1.5 py-0.5 rounded"
+                    >
+                        Limpiar
+                    </button>
+                )}
                 <button
                     type="button"
-                    onClick={handleClear}
-                    className="text-text-dim hover:text-red-500 font-bold tracking-wider uppercase transition-colors cursor-pointer px-1.5 py-0.5 rounded"
-                >
-                    Limpiar
-                </button>
-                <button
-                    type="button"
+                    disabled={isTodayDisabled}
                     onClick={handleSelectToday}
-                    className="text-text-main hover:underline font-bold tracking-wider uppercase transition-colors cursor-pointer px-1.5 py-0.5 rounded"
+                    className={`font-bold tracking-wider uppercase transition-colors px-1.5 py-0.5 rounded ${
+                        isTodayDisabled
+                            ? 'text-text-dim/40 cursor-not-allowed'
+                            : 'text-text-main hover:underline cursor-pointer'
+                    }`}
                 >
                     Hoy
                 </button>

@@ -45,7 +45,7 @@ export const GroupInfoEditView: React.FC<GroupInfoEditViewProps> = ({
     const {
         detailGroup,
         detailMembers,
-        isDraftRestored,
+        editDraft,
         clearDraft,
         editFormData,
         setEditFormData,
@@ -60,13 +60,12 @@ export const GroupInfoEditView: React.FC<GroupInfoEditViewProps> = ({
 
     return (
         <div className="space-y-6">
-            {isDraftRestored && (
-                <DraftBanner
-                    status="restored"
-                    variant="inline"
-                    onDiscard={clearDraft}
-                />
-            )}
+            <DraftBanner
+                draft={editDraft}
+                variant="inline"
+                contextText="del grupo"
+                onDiscard={clearDraft}
+            />
             
             {/* Basic Settings */}
             <section className="grid grid-cols-1 md:grid-cols-2 gap-6 p-4 bg-bg-deep/20 rounded-2xl border border-border-thin">

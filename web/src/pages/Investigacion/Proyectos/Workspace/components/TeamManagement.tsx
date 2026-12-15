@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import {
     Users, User, Layers, Info, AlertCircle, ExternalLink, RefreshCw, X,
@@ -8,6 +8,7 @@ import { GeistSelect } from '../../../../../components/Common/GeistSelect';
 import { MemberSearchSelector, type SelectedMemberResult } from '../../../../../components/Common/MemberSearchSelector';
 import { normalizeProjectRole } from '../../../../../utils/roleCatalog';
 import { formatNombre } from '../../../../../utils/textFormat';
+import { useFormDraft, DraftBanner } from '../../../../../core/drafts';
 
 const normalizeRole = (role: string | null | undefined): string => {
     return normalizeProjectRole(role);
@@ -115,6 +116,43 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
     onOpenGroupDetail
 }) => {
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+
+    const teamChangeBaseline = useMemo(
+        () => ({
+            tipo: 'ALTA',
+            cedulaObjetivo: '',
+            rolPropuesto: 'Co-Investigador',
+            motivo: '',
+            resolucionReferencia: '',
+        }),
+        []
+    );
+    const teamChangeDraft = useFormDraft({
+        draftId: currentProject?.uuid ? `project:team-change:${currentProject.uuid}` : null,
+        data: teamChangeForm,
+        baseline: teamChangeBaseline,
+        enabled: Boolean(currentProject?.puedeSolicitarCambioEquipo && currentProject?.uuid),
+        mode: 'prompt',
+        actionType: 'new',
+        entityId: currentProject?.uuid,
+        isDirty: d => d.motivo.trim() !== '' || d.cedulaObjetivo.trim() !== '' || d.resolucionReferencia.trim() !== '',
+        getLabel: () => 'Solicitud de cambio de equipo',
+        onRestore: useCallback(
+            (r: typeof teamChangeForm) => {
+                setTeamChangeForm({
+                    tipo: r.tipo || 'ALTA',
+                    cedulaObjetivo: r.cedulaObjetivo || '',
+                    rolPropuesto: r.rolPropuesto || 'Co-Investigador',
+                    motivo: r.motivo || '',
+                    resolucionReferencia: r.resolucionReferencia || '',
+                });
+            },
+            [setTeamChangeForm]
+        ),
+        onReset: useCallback(() => {
+            setTeamChangeForm(teamChangeBaseline);
+        }, [setTeamChangeForm, teamChangeBaseline]),
+    });
 
     const activeModalidad: 'INDIVIDUAL' | 'EQUIPO' | 'GRUPO' = propModalidad ?? (tieneGrupo ? 'GRUPO' : (investigadores.filter((m: any) => m.activo !== false).length > 1 ? 'EQUIPO' : 'INDIVIDUAL'));
 
@@ -628,6 +666,11 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
                                         : availableStudents;
                                     return (
                                         <div className="space-y-4 animate-fade-in">
+                                            <DraftBanner
+                                                draft={teamChangeDraft}
+                                                variant="inline"
+                                                contextText="de la solicitud de cambio"
+                                            />
                                             {/* Row 1: Tipo & Referencia */}
                                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                                 <div className="flex flex-col gap-1.5">

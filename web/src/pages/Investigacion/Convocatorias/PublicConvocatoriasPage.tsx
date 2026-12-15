@@ -41,7 +41,7 @@ const isPastDeadline = (fechaCierre: string) => {
 };
 
 const PublicConvocatoriasPage = () => {
-    const { isAdmin } = useAuth();
+    const { isAdmin, isEstudiante } = useAuth();
     const navigate = useNavigate();
     const [searchParams, setSearchParams] = useSearchParams();
     const openUuid = searchParams.get('open');

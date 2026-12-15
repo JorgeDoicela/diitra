@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { UserPlus, AlertTriangle, Loader2, Check, ChevronRight } from 'lucide-react';
 import { registerRevisorExterno } from '../../../services/peerReviewService';
 import type { RegistrarRevisorExternoPayload } from '../../../services/peerReviewService';
 import { GeistSelect } from '../../../components/Common/GeistSelect';
+import { useFormDraft, DraftBanner } from '../../../core/drafts';
 
 export interface ModalRevisorExternoProps {
     onClose: () => void;
@@ -11,19 +12,39 @@ export interface ModalRevisorExternoProps {
 }
 
 export const ModalRevisorExterno: React.FC<ModalRevisorExternoProps> = ({ onClose, onSuccess }) => {
-    const [form, setForm] = useState<RegistrarRevisorExternoPayload>({
-        cedula: '',
-        nombres: '',
-        apellidos: '',
-        email: '',
-        institucion: '',
-        grado_academico: '',
-        orcid_id: '',
-        especialidad: ''
-    });
+    const emptyForm = useMemo<RegistrarRevisorExternoPayload>(
+        () => ({
+            cedula: '',
+            nombres: '',
+            apellidos: '',
+            email: '',
+            institucion: '',
+            grado_academico: '',
+            orcid_id: '',
+            especialidad: ''
+        }),
+        []
+    );
+    const [form, setForm] = useState<RegistrarRevisorExternoPayload>(emptyForm);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [done, setDone] = useState<{ nombre: string; cedula: string } | null>(null);
+
+    const handleRestoreDraft = useCallback((restored: RegistrarRevisorExternoPayload) => {
+        setForm({ ...emptyForm, ...restored });
+    }, [emptyForm]);
+
+    const revisorDraft = useFormDraft<RegistrarRevisorExternoPayload>({
+        draftId: 'arbitraje:revisor-externo:new',
+        data: form,
+        baseline: emptyForm,
+        enabled: !done,
+        mode: 'prompt',
+        actionType: 'new',
+        getLabel: d => `${d.nombres} ${d.apellidos}`.trim() || d.cedula.trim() || 'Nuevo revisor externo',
+        onRestore: handleRestoreDraft,
+        onReset: () => setForm(emptyForm),
+    });
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -31,6 +52,7 @@ export const ModalRevisorExterno: React.FC<ModalRevisorExternoProps> = ({ onClos
         setError(null);
         try {
             await registerRevisorExterno(form);
+            revisorDraft.clear();
             setDone({
                 nombre: `${form.nombres} ${form.apellidos}`.toUpperCase().trim(),
                 cedula: form.cedula || form.email
@@ -100,6 +122,11 @@ export const ModalRevisorExterno: React.FC<ModalRevisorExternoProps> = ({ onClos
                     </button>
                 </div>
                 <div className="flex-1 overflow-y-auto p-6 space-y-6">
+                    <DraftBanner
+                        draft={revisorDraft}
+                        variant="inline"
+                        contextText="de un revisor externo"
+                    />
                     {error && (
                         <div className="p-4 rounded-xl bg-error/5 border border-error/20 text-error text-xs flex items-center gap-2.5">
                             <AlertTriangle size={14} className="shrink-0" />

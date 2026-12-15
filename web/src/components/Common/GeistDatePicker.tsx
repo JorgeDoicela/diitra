@@ -1,10 +1,16 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { Calendar as CalendarIcon, X } from 'lucide-react';
 import { GeistCalendar } from './GeistCalendar';
+import { toDisplayDate, toISODate } from '../../utils/dateFormat';
 
 export interface GeistDatePickerProps {
     value?: string;
     onChange: (dateStr: string) => void;
+    /** Formato de entrada/salida: 'display' (DD/MM/YYYY, por defecto) o 'iso' (YYYY-MM-DD) */
+    valueFormat?: 'display' | 'iso';
+    /** Tamaño visual del trigger */
+    size?: 'sm' | 'md';
     label?: string;
     placeholder?: string;
     error?: string;
@@ -20,6 +26,8 @@ export interface GeistDatePickerProps {
 export const GeistDatePicker: React.FC<GeistDatePickerProps> = ({
     value = '',
     onChange,
+    valueFormat = 'display',
+    size = 'md',
     label,
     placeholder = 'dd/mm/aaaa',
     error,
@@ -32,36 +40,64 @@ export const GeistDatePicker: React.FC<GeistDatePickerProps> = ({
     clearable = true
 }) => {
     const [isOpen, setIsOpen] = useState(false);
-    const [popoverPlacement, setPopoverPlacement] = useState<{ vertical: 'top' | 'bottom'; horizontal: 'left' | 'right' }>({
-        vertical: 'bottom',
-        horizontal: 'left'
+    const [popoverStyle, setPopoverStyle] = useState<{ top: number; left: number }>({
+        top: 0,
+        left: 0,
     });
     const containerRef = useRef<HTMLDivElement>(null);
+    const triggerRef = useRef<HTMLDivElement>(null);
+    const popoverRef = useRef<HTMLDivElement>(null);
 
-    // Cerrar al hacer clic afuera y detectar espacio en viewport
+    const displayValue = valueFormat === 'iso' ? toDisplayDate(value) : value;
+
+    const emitChange = useCallback(
+        (ddmmyyyy: string) => {
+            if (!ddmmyyyy) {
+                onChange('');
+                return;
+            }
+            onChange(valueFormat === 'iso' ? toISODate(ddmmyyyy) : ddmmyyyy);
+        },
+        [onChange, valueFormat]
+    );
+
+    const updatePosition = useCallback(() => {
+        const trigger = triggerRef.current;
+        if (!trigger) return;
+        const rect = trigger.getBoundingClientRect();
+        const calendarHeight = 360;
+        const calendarWidth = 310;
+        const gap = 8;
+
+        const spaceBelow = window.innerHeight - rect.bottom;
+        const spaceAbove = rect.top;
+        const openAbove = spaceBelow < calendarHeight && spaceAbove > spaceBelow;
+
+        const top = openAbove
+            ? Math.max(8, rect.top - calendarHeight - gap)
+            : Math.min(window.innerHeight - calendarHeight - 8, rect.bottom + gap);
+
+        let left = rect.left;
+        if (left + calendarWidth > window.innerWidth - 8) {
+            left = Math.max(8, rect.right - calendarWidth);
+        }
+
+        setPopoverStyle({ top, left });
+    }, []);
+
+    // Cerrar al hacer clic afuera y reposicionar en portal ante scroll o resize
     useEffect(() => {
         if (!isOpen) return;
-
-        const updatePosition = () => {
-            if (!containerRef.current) return;
-            const rect = containerRef.current.getBoundingClientRect();
-            const calendarHeight = 350;
-            const calendarWidth = 310;
-            const spaceBelow = window.innerHeight - rect.bottom;
-            const spaceAbove = rect.top;
-
-            const vertical = (spaceBelow < calendarHeight && spaceAbove > spaceBelow) ? 'top' : 'bottom';
-            const horizontal = (window.innerWidth - rect.left < calendarWidth && rect.right >= calendarWidth) ? 'right' : 'left';
-
-            setPopoverPlacement({ vertical, horizontal });
-        };
 
         updatePosition();
         window.addEventListener('scroll', updatePosition, true);
         window.addEventListener('resize', updatePosition);
 
         const handleClickOutside = (event: MouseEvent) => {
-            if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+            const target = event.target as Node;
+            const insideTrigger = containerRef.current?.contains(target);
+            const insidePopover = popoverRef.current?.contains(target);
+            if (!insideTrigger && !insidePopover) {
                 setIsOpen(false);
             }
         };
@@ -81,26 +117,11 @@ export const GeistDatePicker: React.FC<GeistDatePickerProps> = ({
             document.removeEventListener('mousedown', handleClickOutside);
             document.removeEventListener('keydown', handleKeyDown);
         };
-    }, [isOpen]);
-
-    // Formatear entrada manual con máscara dd/mm/aaaa
-    const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const raw = e.target.value;
-        const digits = raw.replace(/\D/g, '');
-        let formatted = '';
-        if (digits.length <= 2) {
-            formatted = digits;
-        } else if (digits.length <= 4) {
-            formatted = `${digits.slice(0, 2)}/${digits.slice(2)}`;
-        } else {
-            formatted = `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4, 8)}`;
-        }
-        onChange(formatted);
-    };
+    }, [isOpen, updatePosition]);
 
     const handleClear = (e: React.MouseEvent) => {
         e.stopPropagation();
-        onChange('');
+        emitChange('');
         setIsOpen(false);
     };
 
@@ -114,7 +135,10 @@ export const GeistDatePicker: React.FC<GeistDatePickerProps> = ({
 
             {/* Selector interactivo de fecha (Trigger completo) */}
             <div
+                ref={triggerRef}
                 role="button"
+                aria-haspopup="dialog"
+                aria-expanded={isOpen}
                 tabIndex={disabled || readOnly ? -1 : 0}
                 onClick={() => !disabled && !readOnly && setIsOpen(prev => !prev)}
                 onKeyDown={(e) => {
@@ -125,7 +149,8 @@ export const GeistDatePicker: React.FC<GeistDatePickerProps> = ({
                 }}
                 className={`
                     w-full flex items-center justify-between text-left transition-all duration-200 outline-none select-none
-                    bg-bg-deep border border-border-thin rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-medium
+                    bg-bg-deep border border-border-thin font-medium
+                    ${size === 'sm' ? 'rounded-lg px-3 py-2 text-xs' : 'rounded-xl px-3.5 py-2.5 text-xs sm:text-sm'}
                     ${!disabled && !readOnly ? 'cursor-pointer hover:border-text-main/50' : 'cursor-default'}
                     ${isOpen ? 'ring-2 ring-text-main/20 border-text-main shadow-sm' : ''}
                     ${disabled ? 'opacity-50 cursor-not-allowed' : ''}
@@ -134,15 +159,16 @@ export const GeistDatePicker: React.FC<GeistDatePickerProps> = ({
                     ${className}
                 `}
             >
-                <span className={`truncate min-w-0 pr-2 ${value ? 'text-text-main font-semibold' : 'text-text-dim/60 font-normal'}`}>
-                    {value || placeholder}
+                <span className={`truncate min-w-0 pr-2 ${displayValue ? 'text-text-main font-semibold' : 'text-text-dim/60 font-normal'}`}>
+                    {displayValue || placeholder}
                 </span>
 
                 <div className="shrink-0 flex items-center gap-1 ml-1.5 text-text-dim">
-                    {clearable && Boolean(value) && !disabled && !readOnly && (
+                    {clearable && Boolean(displayValue) && !disabled && !readOnly && (
                         <button
                             type="button"
                             onClick={handleClear}
+                            aria-label="Borrar fecha"
                             title="Borrar fecha"
                             className="p-1 rounded-md text-text-dim hover:text-red-500 hover:bg-red-500/10 transition-colors cursor-pointer"
                         >
@@ -161,20 +187,33 @@ export const GeistDatePicker: React.FC<GeistDatePickerProps> = ({
                 </p>
             )}
 
-            {/* Popover del Calendario Geist */}
-            {isOpen && !disabled && !readOnly && (
-                <div className={`absolute ${popoverPlacement.horizontal === 'right' ? 'right-0' : 'left-0'} ${popoverPlacement.vertical === 'top' ? 'bottom-full mb-2' : 'top-full mt-2'} z-[100] animate-fade-in`}>
+            {/* Popover del Calendario Geist montado en portal para evitar recortes por overflow en modales/drawers */}
+            {isOpen && !disabled && !readOnly && createPortal(
+                <div
+                    ref={popoverRef}
+                    role="dialog"
+                    aria-label="Selector de fecha"
+                    style={{
+                        position: 'fixed',
+                        top: popoverStyle.top,
+                        left: popoverStyle.left,
+                        zIndex: 10050,
+                    }}
+                    className="animate-fade-in"
+                >
                     <GeistCalendar
-                        value={value}
+                        value={displayValue}
                         onChange={(newVal) => {
-                            onChange(newVal);
+                            emitChange(newVal);
                             setIsOpen(false);
                         }}
                         onClose={() => setIsOpen(false)}
                         minDate={minDate}
                         maxDate={maxDate}
+                        clearable={clearable}
                     />
-                </div>
+                </div>,
+                document.body
             )}
         </div>
     );

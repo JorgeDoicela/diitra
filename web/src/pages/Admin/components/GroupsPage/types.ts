@@ -55,13 +55,6 @@ export interface Career {
     carrera1: string;
 }
 
-export interface PendingDraft {
-    type: 'new' | 'edit';
-    uuid?: string;
-    groupName: string;
-    timestamp: number;
-}
-
 export interface ConfirmDialogState {
     isOpen: boolean;
     title: string;

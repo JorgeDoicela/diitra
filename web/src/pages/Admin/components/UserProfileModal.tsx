@@ -19,9 +19,10 @@ interface UserProfileModalProps {
     };
     onClose: () => void;
     onDraftCleared?: () => void;
+    restoreDraftOnOpen?: boolean;
 }
 
-const UserProfileModal = ({ user, onClose, onDraftCleared }: UserProfileModalProps) => {
+const UserProfileModal = ({ user, onClose, onDraftCleared, restoreDraftOnOpen = false }: UserProfileModalProps) => {
     const confirm = useConfirm();
     const [loading, setLoading] = useState(false);
     const [saving, setSaving] = useState(false);
@@ -81,22 +82,20 @@ const UserProfileModal = ({ user, onClose, onDraftCleared }: UserProfileModalPro
         [normalizeMetadata]
     );
 
-    const {
-        isRestored: isDraftRestored,
-        clear: clearStoredDraft,
-        discard: discardStoredDraft,
-    } = useFormDraft({
+    const profileDraft = useFormDraft({
         draftId: user.user_uuid ? `user-profile:edit:${user.user_uuid}` : null,
         data: metadata,
         baseline,
         enabled: user.type !== 'ESTUDIANTE' && !loading && officialMetadata !== null,
-        mode: 'auto',
+        mode: 'prompt',
+        restoreOnOpen: restoreDraftOnOpen,
         actionType: 'edit',
         entityId: user.user_uuid,
         getLabel: () => user.nombre_completo,
         onRestore: handleRestoreProfile,
         onReset: () => setMetadata(baseline),
     });
+    const { clear: clearStoredDraft, discard: discardStoredDraft } = profileDraft;
 
     const clearDraft = () => {
         clearStoredDraft();
@@ -163,17 +162,16 @@ const UserProfileModal = ({ user, onClose, onDraftCleared }: UserProfileModalPro
                 </div>
 
                 <div className="flex-1 overflow-y-auto p-6 space-y-6">
-                    {isDraftRestored && (
-                        <DraftBanner
-                            status="restored"
-                            variant="inline"
-                            onDiscard={() => {
-                                discardStoredDraft();
-                                onDraftCleared?.();
-                            }}
-                            className="mb-6"
-                        />
-                    )}
+                    <DraftBanner
+                        draft={profileDraft}
+                        variant="inline"
+                        contextText="en este perfil"
+                        onDiscard={() => {
+                            discardStoredDraft();
+                            onDraftCleared?.();
+                        }}
+                        className="mb-6"
+                    />
 
                     {user.type === 'ESTUDIANTE' ? (
                         <div className="space-y-6 animate-fade-in">

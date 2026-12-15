@@ -19,6 +19,7 @@ interface UseGroupDetailProps {
     carreras: Career[];
     lines: ResearchLine[];
     isEditingInitial?: boolean;
+    restoreDraftOnOpen?: boolean;
     fetchData?: () => void;
     onClose: () => void;
 }
@@ -32,6 +33,7 @@ export const useGroupDetail = ({
     carreras,
     lines,
     isEditingInitial,
+    restoreDraftOnOpen = false,
     fetchData,
     onClose
 }: UseGroupDetailProps) => {
@@ -92,6 +94,7 @@ export const useGroupDetail = ({
         isOpen,
         detailGroup,
         isEditingInitial,
+        restoreDraftOnOpen,
         fetchData,
         refreshGroupDetail,
         onClose,
@@ -138,6 +141,7 @@ export const useGroupDetail = ({
         setIsEditing: draft.setIsEditing,
         savingInline: draft.savingInline,
         isDraftRestored: draft.isDraftRestored,
+        editDraft: draft.editDraft,
         editFormData: draft.editFormData,
         setEditFormData: draft.setEditFormData,
         selectedCoordName: draft.selectedCoordName,

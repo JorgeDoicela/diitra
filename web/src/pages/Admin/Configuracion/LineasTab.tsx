@@ -2,6 +2,7 @@ import React from 'react';
 import { BookOpen, CheckCircle, XCircle, Edit2, Trash2, ChevronRight } from 'lucide-react';
 import { useConfiguracion } from './useConfiguracion';
 import type { LineaInvestigacion } from './useConfiguracion';
+import { DraftBanner } from '../../../core/drafts';
 
 interface LineasTabProps {
     hook: ReturnType<typeof useConfiguracion>;
@@ -18,7 +19,8 @@ export const LineasTab: React.FC<LineasTabProps> = ({ hook, setDetailItem }) => 
         setLineaForm,
         handleOpenLineaModal,
         handleSaveLinea,
-        handleToggleLinea
+        handleToggleLinea,
+        lineaDraft,
     } = hook;
 
     return (
@@ -115,6 +117,11 @@ export const LineasTab: React.FC<LineasTabProps> = ({ hook, setDetailItem }) => 
 
                         <form onSubmit={handleSaveLinea} className="flex-1 flex flex-col overflow-hidden">
                             <div className="modal-body space-y-6">
+                                <DraftBanner
+                                    draft={lineaDraft}
+                                    variant="inline"
+                                    contextText="de la línea de investigación"
+                                />
                                 <div className="space-y-2">
                                     <label className="section-label text-text-dim">
                                         Código de Línea

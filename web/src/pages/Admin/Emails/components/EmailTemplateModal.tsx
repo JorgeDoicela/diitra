@@ -1,5 +1,6 @@
 import React from 'react';
 import { X, AlertTriangle } from 'lucide-react';
+import { DraftBanner } from '../../../../core/drafts';
 import type { UseEmailTemplatesResult } from '../hooks/useEmailTemplates';
 
 export interface EmailTemplateModalProps {
@@ -16,7 +17,8 @@ export const EmailTemplateModal: React.FC<EmailTemplateModalProps> = ({ template
         templateError,
         showTemplateHtmlEditor,
         setShowTemplateHtmlEditor,
-        handleSaveTemplate
+        handleSaveTemplate,
+        templateDraft,
     } = templatesHook;
 
     if (!isTemplateModalOpen) return null;
@@ -38,6 +40,11 @@ export const EmailTemplateModal: React.FC<EmailTemplateModalProps> = ({ template
 
                 <form onSubmit={handleSaveTemplate}>
                     <div className="modal-body space-y-4 max-h-[70vh] overflow-y-auto">
+                        <DraftBanner
+                            draft={templateDraft}
+                            variant="inline"
+                            contextText="de esta plantilla"
+                        />
                         {templateError && (
                             <div className="badge-vercel-error !rounded-xl !p-3 text-xs flex items-center gap-2">
                                 <AlertTriangle size={14} className="shrink-0" />

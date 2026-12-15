@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate, useLocation, Link } from 'react-router-dom';
 import { PageHeader } from '../../../components/Common/PageHeader';
 import {
@@ -10,6 +10,7 @@ import api from '../../../api/axios_config';
 import { useAuth } from '../../../api/AuthContext';
 import { useNotifications } from '../../../api/NotificationsContext';
 import { useConfirm } from '../../../api/ConfirmContext';
+import { useFormDraft, DraftBanner } from '../../../core/drafts';
 import type {
     InformeAvanceDto,
     CreateInformeAvanceDto,
@@ -69,6 +70,58 @@ const InformesAvancePage: React.FC = () => {
     // Modal: observar
     const [observarTarget, setObservarTarget] = useState<InformeAvanceDto | null>(null);
     const [observacion, setObservacion] = useState('');
+
+    const createDraftData = useMemo(
+        () => ({ fecha_reporte: formData.fecha_reporte, resumen_actividades: formData.resumen_actividades }),
+        [formData.fecha_reporte, formData.resumen_actividades]
+    );
+    const createDraftBaseline = useMemo(
+        () => ({ fecha_reporte: new Date().toISOString().slice(0, 10), resumen_actividades: '' }),
+        []
+    );
+    const createInformeDraft = useFormDraft({
+        draftId: projectId ? `informe-avance:new:${projectId}` : null,
+        data: createDraftData,
+        baseline: createDraftBaseline,
+        enabled: showCreate && Boolean(projectId),
+        mode: 'prompt',
+        actionType: 'new',
+        entityId: projectId,
+        isDirty: d => d.resumen_actividades.trim() !== '',
+        getLabel: () => 'Nuevo informe de avance',
+        onRestore: useCallback((restored: typeof createDraftData) => {
+            setFormData(f => ({
+                ...f,
+                fecha_reporte: restored.fecha_reporte || f.fecha_reporte,
+                resumen_actividades: restored.resumen_actividades || '',
+            }));
+        }, []),
+        onReset: useCallback(() => {
+            setFormData(f => ({
+                ...f,
+                resumen_actividades: '',
+                fecha_reporte: new Date().toISOString().slice(0, 10),
+            }));
+        }, []),
+    });
+
+    const observarDraftData = useMemo(() => ({ observacion }), [observacion]);
+    const observarDraftBaseline = useMemo(() => ({ observacion: '' }), []);
+    const observarInformeDraft = useFormDraft({
+        draftId: observarTarget ? `informe-avance:observar:${observarTarget.id_informe}` : null,
+        data: observarDraftData,
+        baseline: observarDraftBaseline,
+        enabled: Boolean(observarTarget),
+        mode: 'prompt',
+        actionType: 'edit',
+        entityId: observarTarget ? String(observarTarget.id_informe) : undefined,
+        isDirty: d => d.observacion.trim() !== '',
+        getLabel: () => `Observación Informe #${observarTarget?.numero_informe ?? ''}`,
+        onRestore: useCallback((restored: { observacion: string }) => {
+            setObservacion(restored.observacion || '');
+        }, []),
+        onReset: useCallback(() => setObservacion(''), []),
+    });
     const [actioning, setActioning] = useState<number | null>(null);
     const [firmarTarget, setFirmarTarget] = useState<InformeAvanceDto | null>(null);
     const [certFile, setCertFile] = useState<File | null>(null);
@@ -145,6 +198,7 @@ const InformesAvancePage: React.FC = () => {
         setCreateError('');
         try {
             const nuevoInforme: InformeAvanceDto = await createInforme(formData);
+            createInformeDraft.clear();
             setShowCreate(false);
             setFormData(f => ({ ...f, resumen_actividades: '', fecha_reporte: new Date().toISOString().slice(0, 10) }));
             await load();
@@ -215,6 +269,7 @@ const InformesAvancePage: React.FC = () => {
         setActioning(observarTarget.id_informe);
         try {
             await observarInforme(observarTarget.id_informe, observacion);
+            observarInformeDraft.clear();
             setObservarTarget(null);
             setObservacion('');
             await load();
@@ -587,6 +642,12 @@ const InformesAvancePage: React.FC = () => {
                                 </p>
                             </div>
 
+                            <DraftBanner
+                                draft={createInformeDraft}
+                                variant="inline"
+                                contextText="del informe de avance"
+                            />
+
                             <div className="space-y-4">
                                 <div className="space-y-1.5">
                                     <label className="section-label text-text-dim block">
@@ -775,6 +836,11 @@ const InformesAvancePage: React.FC = () => {
 
                         {/* Body */}
                         <div className="flex-1 p-5 sm:p-6 overflow-y-auto custom-scrollbar space-y-5">
+                            <DraftBanner
+                                draft={observarInformeDraft}
+                                variant="inline"
+                                contextText="de la observación"
+                            />
                             <div className="space-y-1.5">
                                 <label className="section-label text-text-dim block">
                                     Motivo / Correcciones Solicitadas

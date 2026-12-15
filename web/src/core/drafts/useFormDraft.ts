@@ -8,7 +8,7 @@ import {
     stableEqual,
     purgeLegacyDraftKeysOnce,
 } from './draftStorage';
-import type { DraftMeta, UseFormDraftOptions, UseFormDraftResult } from './types';
+import type { DraftMeta, DraftSaveStatus, UseFormDraftOptions, UseFormDraftResult } from './types';
 
 export function useFormDraft<T>({
     draftId,
@@ -34,12 +34,18 @@ export function useFormDraft<T>({
     const [pendingMeta, setPendingMeta] = useState<DraftMeta | null>(null);
     const [restoredMeta, setRestoredMeta] = useState<DraftMeta | null>(null);
     const [isRestored, setIsRestored] = useState(false);
+    const [saveStatus, setSaveStatus] = useState<DraftSaveStatus>('idle');
+    const [lastSavedAt, setLastSavedAt] = useState<number | null>(null);
+    const [noticeDismissed, setNoticeDismissed] = useState(false);
 
     // Refs para evitar closures obsoletos y ciclos de guardado tras restauración
     const isInitializedRef = useRef(false);
     const skipNextSaveRef = useRef(false);
     const pendingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const pendingWriteFnRef = useRef<(() => void) | null>(null);
+
+    const latestDataRef = useRef(data);
+    latestDataRef.current = data;
 
     const latestCallbacksRef = useRef({
         onRestore,
@@ -110,6 +116,9 @@ export function useFormDraft<T>({
             setPendingMeta(null);
             setRestoredMeta(null);
             setIsRestored(false);
+            setSaveStatus('idle');
+            setLastSavedAt(null);
+            setNoticeDismissed(false);
             return;
         }
 
@@ -127,6 +136,9 @@ export function useFormDraft<T>({
                 setPendingMeta(null);
                 setRestoredMeta(null);
                 setIsRestored(false);
+                setSaveStatus('idle');
+                setLastSavedAt(null);
+                setNoticeDismissed(false);
                 isInitializedRef.current = true;
                 return;
             }
@@ -140,11 +152,14 @@ export function useFormDraft<T>({
             };
 
             if (mode === 'auto' || restoreOnOpen) {
-                skipNextSaveRef.current = true;
+                skipNextSaveRef.current = !stableEqual(latestDataRef.current, existing.data);
                 isInitializedRef.current = true;
                 setPendingMeta(null);
                 setRestoredMeta(meta);
                 setIsRestored(true);
+                setSaveStatus('saved');
+                setLastSavedAt(existing.timestamp);
+                setNoticeDismissed(false);
                 latestCallbacksRef.current.onRestore(existing.data);
             } else {
                 // En modo 'prompt', pausamos el autoguardado hasta que el usuario decida
@@ -152,11 +167,17 @@ export function useFormDraft<T>({
                 setPendingMeta(meta);
                 setRestoredMeta(null);
                 setIsRestored(false);
+                setSaveStatus('idle');
+                setLastSavedAt(null);
+                setNoticeDismissed(false);
             }
         } else {
             setPendingMeta(null);
             setRestoredMeta(null);
             setIsRestored(false);
+            setSaveStatus('idle');
+            setLastSavedAt(null);
+            setNoticeDismissed(false);
             isInitializedRef.current = true;
         }
 
@@ -164,6 +185,12 @@ export function useFormDraft<T>({
             flushPendingWrite();
         };
     }, [enabled, draftId, userScope, version, mode, restoreOnOpen, evaluateDirty, flushPendingWrite]);
+
+    const currentIsDirty = enabled
+        ? isDirty
+            ? isDirty(data, baseline)
+            : !stableEqual(data, baseline)
+        : false;
 
     // Autoguardado con debounce
     useEffect(() => {
@@ -180,7 +207,7 @@ export function useFormDraft<T>({
 
         const performPersist = () => {
             if (dirty) {
-                writeDraft<T>(userScope, draftId, {
+                const written = writeDraft<T>(userScope, draftId, {
                     data,
                     label: latestCallbacksRef.current.getLabel(data),
                     version,
@@ -188,8 +215,16 @@ export function useFormDraft<T>({
                     entityId,
                     ttlMs,
                 });
+                if (written) {
+                    setSaveStatus('saved');
+                    setLastSavedAt(written.timestamp);
+                } else {
+                    setSaveStatus('error');
+                }
             } else {
                 removeDraft(userScope, draftId);
+                setSaveStatus('idle');
+                setLastSavedAt(null);
             }
         };
 
@@ -198,6 +233,10 @@ export function useFormDraft<T>({
         if (debounceMs <= 0) {
             performPersist();
             return;
+        }
+
+        if (dirty) {
+            setSaveStatus('saving');
         }
 
         pendingWriteFnRef.current = performPersist;
@@ -236,7 +275,7 @@ export function useFormDraft<T>({
             latestCallbacksRef.current.validate
         );
         if (existing) {
-            skipNextSaveRef.current = true;
+            skipNextSaveRef.current = !stableEqual(latestDataRef.current, existing.data);
             isInitializedRef.current = true;
             setPendingMeta(null);
             setRestoredMeta({
@@ -247,6 +286,9 @@ export function useFormDraft<T>({
                 timestamp: existing.timestamp,
             });
             setIsRestored(true);
+            setSaveStatus('saved');
+            setLastSavedAt(existing.timestamp);
+            setNoticeDismissed(false);
             latestCallbacksRef.current.onRestore(existing.data);
         } else {
             setPendingMeta(null);
@@ -262,6 +304,9 @@ export function useFormDraft<T>({
         setPendingMeta(null);
         setRestoredMeta(null);
         setIsRestored(false);
+        setSaveStatus('idle');
+        setLastSavedAt(null);
+        setNoticeDismissed(false);
         isInitializedRef.current = true;
     }, [userScope, draftId, cancelPendingTimer]);
 
@@ -270,11 +315,17 @@ export function useFormDraft<T>({
         if (userScope && draftId) {
             removeDraft(userScope, draftId);
         }
-        skipNextSaveRef.current = true;
+        skipNextSaveRef.current = !stableEqual(
+            latestDataRef.current,
+            latestCallbacksRef.current.baseline
+        );
         isInitializedRef.current = true;
         setPendingMeta(null);
         setRestoredMeta(null);
         setIsRestored(false);
+        setSaveStatus('idle');
+        setLastSavedAt(null);
+        setNoticeDismissed(false);
         if (latestCallbacksRef.current.onReset) {
             latestCallbacksRef.current.onReset();
         } else {
@@ -282,12 +333,22 @@ export function useFormDraft<T>({
         }
     }, [userScope, draftId, cancelPendingTimer]);
 
+    const dismissNotice = useCallback(() => {
+        setNoticeDismissed(true);
+    }, []);
+
     return {
         hasPendingDraft: pendingMeta !== null,
         draftMeta: pendingMeta ?? restoredMeta,
         isRestored,
+        isDirty: currentIsDirty,
+        saveStatus,
+        lastSavedAt,
+        noticeDismissed,
         restore,
         discard,
         clear,
+        flush: flushPendingWrite,
+        dismissNotice,
     };
 }

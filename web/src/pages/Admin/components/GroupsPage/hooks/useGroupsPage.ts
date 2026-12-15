@@ -3,9 +3,9 @@ import { useSearchParams } from 'react-router-dom';
 import api from '../../../../../api/axios_config';
 import { useAuth } from '../../../../../api/AuthContext';
 import { useNotifications } from '../../../../../api/NotificationsContext';
-import type { Group, ResearchLine, Domain, Career, PendingDraft, ConfirmDialogState } from '../types';
+import type { Group, ResearchLine, Domain, Career, ConfirmDialogState } from '../types';
 import { useGroupsReview } from './useGroupsReview';
-import { useExternalDraft } from '../../../../../core/drafts';
+import { useExternalDraft, type DraftMeta } from '../../../../../core/drafts';
 import { fetchCatalog } from '../../../../../core/catalogs';
 
 export function useGroupsPage() {
@@ -31,24 +31,17 @@ export function useGroupsPage() {
 
     // Drawer / Modal states for creation and edit
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [restoreGroupDraftOnOpen, setRestoreGroupDraftOnOpen] = useState(false);
     const [isReadOnly, setIsReadOnly] = useState(false);
     const [editingGroup, setEditingGroup] = useState<Group | null>(null);
 
     // Draft state (centralizado vía core/drafts)
     const {
-        latestDraft: rawGroupDraft,
+        drafts: groupDrafts,
         discardDraft: discardExternalGroupDraft,
+        discardAll: discardAllGroupDrafts,
         refresh: refreshDraftMetadata,
     } = useExternalDraft('group:', !isEstudiante);
-
-    const pendingDraft: PendingDraft | null = rawGroupDraft
-        ? {
-              type: rawGroupDraft.actionType === 'edit' ? 'edit' : 'new',
-              uuid: rawGroupDraft.entityId,
-              groupName: rawGroupDraft.label,
-              timestamp: rawGroupDraft.timestamp,
-          }
-        : null;
 
     // Detail drawer state
     const [detailGroup, setDetailGroup] = useState<Group | null>(null);
@@ -163,33 +156,61 @@ export function useGroupsPage() {
         }
         setDetailGroup(null);
         setDetailGroupIsEditing(false);
+        setRestoreGroupDraftOnOpen(false);
     };
 
-    const handleRestoreDraft = () => {
-        if (!pendingDraft) return;
-
-        if (pendingDraft.type === 'new') {
+    const handleRestoreDraft = async (draft: DraftMeta) => {
+        if (draft.actionType !== 'edit') {
             setEditingGroup(null);
             setIsReadOnly(false);
+            setRestoreGroupDraftOnOpen(true);
             setIsModalOpen(true);
-        } else if (pendingDraft.type === 'edit' && pendingDraft.uuid) {
-            const group = groups.find(g => g.uuid === pendingDraft.uuid);
-            if (group) {
-                setDetailGroup(group);
+            return;
+        }
+
+        const targetUuid = draft.entityId || draft.draftId.replace('group:edit:', '');
+        if (!targetUuid) return;
+
+        const group = groups.find(g => g.uuid === targetUuid);
+        if (group) {
+            setRestoreGroupDraftOnOpen(true);
+            setDetailGroup(group);
+            setDetailGroupIsEditing(true);
+            setLastActiveGroupId(null);
+            return;
+        }
+
+        try {
+            const res = await api.get(`/Groups/${targetUuid}`);
+            if (res.data) {
+                setRestoreGroupDraftOnOpen(true);
+                setDetailGroup(res.data);
                 setDetailGroupIsEditing(true);
                 setLastActiveGroupId(null);
-            } else {
-                alert("No se pudo encontrar el grupo original en la lista. Es posible que haya sido eliminado o no tenga permisos.");
+                return;
             }
+        } catch (err) {
+            console.error('Error al cargar grupo desde borrador:', err);
         }
+
+        addToast(
+            'Grupo no disponible',
+            'No se pudo encontrar el grupo original. Es posible que haya sido eliminado o no tenga permisos.',
+            'warning'
+        );
     };
 
-    const handleDiscardDraft = () => {
-        discardExternalGroupDraft();
+    const handleDiscardDraft = (draftId?: string) => {
+        discardExternalGroupDraft(draftId);
+    };
+
+    const handleDiscardAllDrafts = () => {
+        discardAllGroupDrafts();
     };
 
     const handleOpenModal = (group?: Group, readOnly = false) => {
         if (isEstudiante && !readOnly && !group) return;
+        setRestoreGroupDraftOnOpen(false);
         setIsReadOnly(readOnly);
         setEditingGroup(group || null);
         setIsModalOpen(true);
@@ -262,13 +283,16 @@ export function useGroupsPage() {
         setViewMode,
         isModalOpen,
         setIsModalOpen,
+        restoreGroupDraftOnOpen,
+        setRestoreGroupDraftOnOpen,
         isReadOnly,
         editingGroup,
         handleOpenModal,
-        pendingDraft,
-        setPendingDraft,
+        groupDrafts,
+        refreshDraftMetadata,
         handleRestoreDraft,
         handleDiscardDraft,
+        handleDiscardAllDrafts,
         detailGroup,
         setDetailGroup,
         detailGroupIsEditing,
