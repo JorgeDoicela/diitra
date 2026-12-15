@@ -277,6 +277,7 @@ export const BudgetExpensesTab: React.FC<BudgetExpensesTabProps> = ({
                   </label>
                   <input
                     type="number"
+                    required
                     min="0.01"
                     step="0.01"
                     value={monto}
@@ -289,6 +290,7 @@ export const BudgetExpensesTab: React.FC<BudgetExpensesTabProps> = ({
                     Fecha del Egreso
                   </label>
                   <GeistDatePicker
+                    required
                     value={fechaGasto}
                     valueFormat="iso"
                     size="sm"

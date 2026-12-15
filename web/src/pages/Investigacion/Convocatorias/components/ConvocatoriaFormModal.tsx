@@ -20,6 +20,7 @@ interface FormData {
     id_periodo: string;
     anio: string;
     id_tipo_convocatoria: number | undefined;
+    tipos_convocatoria_ids: number[];
     fecha_apertura: string;
     fecha_cierre: string;
 }
@@ -236,13 +237,14 @@ export const ConvocatoriaFormModal = ({
                         <label className="text-[10px] font-bold text-text-dim uppercase tracking-widest ml-1">Código Identificador</label>
                         <input
                             required
-                            className={`input-vercel ${formFieldErrors.codigo_convocatoria ? 'border-error focus:border-error' : ''}`}
+                            className="input-vercel"
                             placeholder="EJ: CONV-2026-TEC"
                             value={formData.codigo_convocatoria}
                             onChange={e => {
                                 setFormFieldErrors(prev => ({ ...prev, codigo_convocatoria: undefined }));
                                 setFormData({ ...formData, codigo_convocatoria: e.target.value });
                             }}
+                            data-geist-state={formFieldErrors.codigo_convocatoria ? 'error' : undefined}
                             aria-invalid={!!formFieldErrors.codigo_convocatoria}
                         />
                         {formFieldErrors.codigo_convocatoria && (
@@ -267,6 +269,7 @@ export const ConvocatoriaFormModal = ({
                         <div className="space-y-2">
                             <label className="text-[10px] font-bold text-text-dim uppercase tracking-widest ml-1">Periodo SIGAFI (Inicio)</label>
                             <GeistSelect
+                                required
                                 value={formData.id_periodo}
                                 options={periodos.map(p => ({
                                     value: p.id_periodo,
@@ -302,14 +305,56 @@ export const ConvocatoriaFormModal = ({
                                 )}
                             </div>
                             <GeistSelect
-                                value={formData.id_tipo_convocatoria || ''}
+                                multiple
+                                required
+                                values={formData.tipos_convocatoria_ids}
                                 options={tiposConv.map(t => ({
                                     value: t.id,
                                     label: t.nombre
                                 }))}
-                                placeholder="Seleccionar Tipo de Convocatoria..."
-                                onChange={val => setFormData(prev => ({ ...prev, id_tipo_convocatoria: val ? Number(val) : undefined }))}
+                                placeholder="Seleccionar Tipo(s) de Convocatoria..."
+                                validationMessage="Selecciona al menos un tipo de convocatoria"
+                                onChangeValues={vals => {
+                                    const nextIds = vals.map(Number).filter(n => Number.isFinite(n) && n > 0);
+                                    setFormData(prev => ({
+                                        ...prev,
+                                        id_tipo_convocatoria: nextIds[0],
+                                        tipos_convocatoria_ids: nextIds
+                                    }));
+                                }}
                             />
+                            {formData.tipos_convocatoria_ids.length > 0 && (
+                                <div className="flex flex-wrap gap-1.5 pt-1">
+                                    {formData.tipos_convocatoria_ids.map(tipoId => {
+                                        const label = tiposConv.find(t => t.id === tipoId)?.nombre ?? `Tipo #${tipoId}`;
+                                        return (
+                                            <span
+                                                key={tipoId}
+                                                className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border border-border-thin bg-bg-deep text-[11px] font-medium text-text-main"
+                                            >
+                                                <span>{label}</span>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setFormData(prev => {
+                                                            const nextIds = prev.tipos_convocatoria_ids.filter(id => id !== tipoId);
+                                                            return {
+                                                                ...prev,
+                                                                id_tipo_convocatoria: nextIds[0],
+                                                                tipos_convocatoria_ids: nextIds
+                                                            };
+                                                        });
+                                                    }}
+                                                    className="text-text-dim hover:text-text-main transition-colors cursor-pointer"
+                                                    aria-label={`Quitar ${label}`}
+                                                >
+                                                    <X size={11} />
+                                                </button>
+                                            </span>
+                                        );
+                                    })}
+                                </div>
+                            )}
                             {canManageTipos && isManagingTipos && tiposPopoverPos && createPortal(
                                 <div
                                     ref={tiposPopoverRef}
@@ -456,6 +501,7 @@ export const ConvocatoriaFormModal = ({
                         <div className="space-y-2">
                             <label className="text-[10px] font-bold text-text-dim uppercase tracking-widest ml-1">Fecha Apertura</label>
                             <GeistDatePicker
+                                required
                                 value={toDisplayDate(formData.fecha_apertura)}
                                 placeholder="dd/mm/aaaa"
                                 onChange={newVal => {
@@ -470,7 +516,9 @@ export const ConvocatoriaFormModal = ({
                         <div className="space-y-2">
                             <label className="text-[10px] font-bold text-text-dim uppercase tracking-widest ml-1">Fecha Cierre</label>
                             <GeistDatePicker
+                                required
                                 value={toDisplayDate(formData.fecha_cierre)}
+                                minDate={toDisplayDate(formData.fecha_apertura) || undefined}
                                 placeholder="dd/mm/aaaa"
                                 onChange={newVal => {
                                     const isoVal = toISODate(newVal);
@@ -489,7 +537,7 @@ export const ConvocatoriaFormModal = ({
                         <input
                             type="text"
                             required
-                            className={`input-vercel ${formFieldErrors.anio ? 'border-error focus:border-error' : ''}`}
+                            className="input-vercel"
                             placeholder="EJ: 2026 o 2026 - 2027"
                             value={formData.anio}
                             onChange={e => {
@@ -509,6 +557,7 @@ export const ConvocatoriaFormModal = ({
                                     }));
                                 }
                             }}
+                            data-geist-state={formFieldErrors.anio ? 'error' : undefined}
                             aria-invalid={!!formFieldErrors.anio}
                         />
                         {formFieldErrors.anio && (

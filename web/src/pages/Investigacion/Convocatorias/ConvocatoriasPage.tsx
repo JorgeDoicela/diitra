@@ -1,7 +1,7 @@
 import React from 'react';
 import {
     Plus, Calendar, FileText, CheckCircle,
-    Trash2, Edit2, Activity, AlertCircle, ShieldCheck
+    Trash2, Edit2, Activity, AlertCircle, ShieldCheck, Layers
 } from 'lucide-react';
 
 import { PageHeader } from '../../../components/Common/PageHeader';
@@ -18,6 +18,7 @@ import { DraftBanner } from '../../../core/drafts';
 import { ConvocatoriaFormModal } from './components/ConvocatoriaFormModal';
 import { ConvocatoriaDetailPanel } from './components/ConvocatoriaDetailPanel';
 import { PublishConvocatoriaDrawer } from './components/PublishConvocatoriaDrawer';
+import { resolveConvocatoriaTipoNombres } from './types';
 
 const ConvocatoriasPage = () => {
     const {
@@ -140,6 +141,9 @@ const ConvocatoriasPage = () => {
                                         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                                             <span className="flex items-center gap-1 shrink-0"><Calendar size={12} /> {getAnioDisplay(conv)}</span>
                                             <span className="flex items-center gap-1 min-w-0 break-words"><ShieldCheck size={12} className="shrink-0" /> {conv.periodo_nombre || conv.id_periodo}</span>
+                                            <span className="flex items-center gap-1 min-w-0 break-words">
+                                                <Layers size={12} className="shrink-0" /> {resolveConvocatoriaTipoNombres(conv, tiposConv).join(' · ')}
+                                            </span>
                                         </div>
                                     </div>
                                 </div>

@@ -601,6 +601,7 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
                                     Carrera / Unidad Académica Solicitante
                                 </label>
                                 <GeistSelect
+                                    required
                                     value={idCarrera || ''}
                                     onChange={(val) => setIdCarrera(Number(val))}
                                     placeholder="Seleccione la carrera asociada..."
@@ -617,6 +618,7 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
                                     Convocatoria Vinculada
                                 </label>
                                 <GeistSelect
+                                    required
                                     value={idConvocatoria || ''}
                                     onChange={(val) => setIdConvocatoria(Number(val))}
                                     placeholder="Seleccione una convocatoria..."

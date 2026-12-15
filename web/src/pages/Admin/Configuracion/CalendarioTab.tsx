@@ -180,6 +180,7 @@ export const CalendarioTab: React.FC<CalendarioTabProps> = ({ hook, setDetailIte
                                 <div className="space-y-1.5">
                                     <label className="text-xs font-semibold text-text-main uppercase tracking-wider">Fecha Inicio *</label>
                                     <GeistDatePicker 
+                                        required
                                         value={toDisplayDate(calendarioForm.fechaInicio)}
                                         onChange={(val) => setCalendarioForm(prev => ({ ...prev, fechaInicio: toISODate(val) }))}
                                         placeholder="dd/mm/aaaa"

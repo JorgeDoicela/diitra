@@ -677,11 +677,13 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                                 </div>
                                 <input
                                     type="text"
+                                    required
                                     value={titulo}
                                     onChange={e => {
                                         setTitulo(e.target.value);
                                         if (errors.titulo) setErrors(prev => ({ ...prev, titulo: undefined }));
                                     }}
+                                    data-geist-state={errors.titulo ? 'error' : undefined}
                                     placeholder={getTitlePlaceholder()}
                                     className={`w-full px-3.5 py-2 text-[13px] bg-white dark:bg-zinc-950 border rounded-lg text-text-main placeholder:text-text-dim/50 focus:outline-none transition-colors shadow-2xs ${
                                         errors.titulo
@@ -704,11 +706,13 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                                     Detalle del reporte
                                 </label>
                                 <textarea
+                                    required
                                     value={descripcion}
                                     onChange={e => {
                                         setDescripcion(e.target.value);
                                         if (errors.descripcion) setErrors(prev => ({ ...prev, descripcion: undefined }));
                                     }}
+                                    data-geist-state={errors.descripcion ? 'error' : undefined}
                                     placeholder={getDescPlaceholder()}
                                     rows={5}
                                     className={`w-full px-3.5 py-2 text-[13px] bg-white dark:bg-zinc-950 border rounded-lg text-text-main placeholder:text-text-dim/50 focus:outline-none transition-colors resize-none shadow-2xs ${

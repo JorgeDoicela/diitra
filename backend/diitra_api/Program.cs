@@ -288,6 +288,7 @@ builder.Services.AddScoped<diitra_application.Research.IInformeAvanceService, di
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<diitra_application.Common.Academic.IAcademicPeriodService, diitra_infrastructure.Common.Academic.AcademicPeriodService>();
 builder.Services.AddScoped<diitra_application.Common.Academic.ISigafiAcademicService, diitra_infrastructure.Common.Academic.SigafiAcademicService>();
+builder.Services.AddScoped<diitra_application.Common.Academic.ISigafiDirectoryService, diitra_infrastructure.Common.Academic.SigafiDirectoryService>();
 builder.Services.AddScoped<IConvocatoriaService, ConvocatoriaService>();
 builder.Services.AddScoped<diitra_application.Research.IGroupsQueryService, GroupsQueryService>();
 builder.Services.AddScoped<diitra_application.Research.IGroupsWorkflowService, GroupsWorkflowService>();
@@ -380,6 +381,7 @@ using (var scope = app.Services.CreateScope())
 
         var resolvedId = await dbContext.ResolveSystemIdFromDatabaseAsync();
         logger.LogInformation("DIITRA MultiSystem: id_sistema resuelto desde rbac_sistema = {IdSistema}", resolvedId);
+        await diitra_infrastructure.Research.ConvocatoriaTiposInitializer.EnsureTableAndBackfillAsync(dbContext, logger);
         await DocumentTemplateSeeder.SeedTemplatesAsync(dbContext, env, logger);
     }
     catch (Exception ex)

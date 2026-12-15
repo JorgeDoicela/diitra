@@ -25,5 +25,6 @@ public partial class InvConvocatoria
 
     public virtual Periodo IdPeriodoNavigation { get; set; } = null!;
     public virtual InvRubrica? IdRubricaNavigation { get; set; }
+    public virtual ICollection<InvTipoConvocatoria> TiposConvocatoria { get; set; } = new List<InvTipoConvocatoria>();
     public virtual ICollection<InvProyecto> Proyectos { get; set; } = new List<InvProyecto>();
 }

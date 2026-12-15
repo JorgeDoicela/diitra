@@ -41,6 +41,7 @@
 }
 
 :root {
+    --focus-ring-color: var(--fg);
     background-color: var(--bg);
     color: var(--fg);
     font-family: var(--font-sans);
@@ -78,7 +79,7 @@ body {
     cursor: default !important;
 }
 
-/* Enfoque Vercel en Inputs */
+/* Enfoque Vercel en Inputs — gobernado dinámicamente por --focus-ring-color */
 input:not(.border-none):not([class*="border-none"]):not(.border-0):focus,
 textarea:not(.border-none):not([class*="border-none"]):not(.border-0):focus,
 select:not(.border-none):not([class*="border-none"]):not(.border-0):focus,
@@ -86,8 +87,71 @@ input:not(.border-none):not([class*="border-none"]):not(.border-0):focus-visible
 textarea:not(.border-none):not([class*="border-none"]):not(.border-0):focus-visible,
 select:not(.border-none):not([class*="border-none"]):not(.border-0):focus-visible {
     outline: none !important;
-    border-color: var(--fg) !important;
-    box-shadow: 0 0 0 1px var(--fg) !important;
+    border-color: var(--focus-ring-color, var(--fg)) !important;
+    box-shadow: 0 0 0 1px var(--focus-ring-color, var(--fg)) !important;
+}
+
+/* Estados Semánticos Nativos para Controles de Formulario (heredables vía --focus-ring-color) */
+[data-geist-state="error"],
+[data-geist-invalid="true"],
+input[aria-invalid="true"],
+textarea[aria-invalid="true"],
+select[aria-invalid="true"] {
+    --focus-ring-color: var(--error);
+}
+
+[data-geist-state="warning"] {
+    --focus-ring-color: var(--warning);
+}
+
+[data-geist-state="info"] {
+    --focus-ring-color: var(--info);
+}
+
+[data-geist-state="success"] {
+    --focus-ring-color: var(--success);
+}
+
+input[data-geist-state],
+textarea[data-geist-state],
+select[data-geist-state],
+input[data-geist-invalid="true"],
+textarea[data-geist-invalid="true"],
+select[data-geist-invalid="true"],
+[data-validation-anchor="true"][data-geist-state][role="button"],
+[data-validation-anchor="true"][data-geist-invalid="true"][role="button"],
+[data-validation-anchor="true"][data-geist-state] > button,
+[data-validation-anchor="true"][data-geist-invalid="true"] > button,
+[data-validation-anchor="true"][data-geist-state] > input:not([data-validation-proxy="true"]),
+[data-validation-anchor="true"][data-geist-invalid="true"] > input:not([data-validation-proxy="true"]),
+[data-validation-anchor="true"][data-geist-state] > textarea,
+[data-validation-anchor="true"][data-geist-invalid="true"] > textarea,
+[data-validation-anchor="true"][data-geist-state] > select,
+[data-validation-anchor="true"][data-geist-invalid="true"] > select {
+    border-color: var(--focus-ring-color, var(--error)) !important;
+    box-shadow: 0 0 0 1px var(--focus-ring-color, var(--error)) !important;
+}
+
+/* Animación de entrada para GeistValidationPopover */
+@keyframes geistValidationEnter {
+    from {
+        opacity: 0;
+        transform: translateY(-4px) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.geist-validation-popover-enter {
+    animation: geistValidationEnter 0.16s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .geist-validation-popover-enter {
+        animation: none;
+    }
 }
 
 /* Evitar outline azul en el editor */

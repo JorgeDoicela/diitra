@@ -184,8 +184,6 @@ namespace diitra_infrastructure.Research.Subservices
             var currentPeriod = await _academicPeriodService.GetActivePeriodAsync();
             var periodId = currentPeriod?.IdPeriodo;
 
-            var researchSubcatId = await GetResearchSubcatIdAsync();
-
             var profCedulas = p.InvProyectoParticipantes
                 .Where(pp => pp.TipoParticipante == "Docente" && pp.IdUsuarioNavigation != null)
                 .Select(pp => pp.IdUsuarioNavigation!.IdSigafi.Trim())
@@ -250,13 +248,11 @@ namespace diitra_infrastructure.Research.Subservices
 
             var allCarrerasList = await _context.Carreras.ToListAsync();
 
-            var researchHours = new List<ProfesoresActividade>();
+            IReadOnlyDictionary<string, decimal> researchHoursByCedula = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
             var otherAssignedHours = new List<InvProyectoParticipante>();
             if (profCedulas.Any() && !string.IsNullOrEmpty(periodId))
             {
-                researchHours = await _context.ProfesoresActividades
-                    .Where(pa => profCedulas.Contains(pa.IdProfesor) && pa.IdSubcategoria == researchSubcatId && pa.IdPeriodo == periodId)
-                    .ToListAsync();
+                researchHoursByCedula = await _sigafiAcademicService.GetTeacherResearchHoursAsync(profCedulas, periodId);
 
                 var profUserIds = p.InvProyectoParticipantes.Where(pp => pp.TipoParticipante == "Docente").Select(pp => pp.IdUsuario).Distinct().ToList();
                 var estadosConCarga = await GetEstadosConCargaHorariaAsync();
@@ -347,7 +343,7 @@ namespace diitra_infrastructure.Research.Subservices
                     }
                 }
 
-                var availableHours = researchHours.Where(pa => pa.IdProfesor.Trim() == cedula).Sum(pa => pa.HorasSemana ?? 0);
+                var availableHours = researchHoursByCedula.GetValueOrDefault(cedula, 0m);
                 var assignedHours = otherAssignedHours.Where(o => o.IdUsuario == pp.IdUsuario).Sum(o => o.HorasSemanales ?? 0);
 
                 userMetasDict.TryGetValue(pp.IdUsuario, out var meta);
@@ -642,8 +638,5 @@ namespace diitra_infrastructure.Research.Subservices
             }
             return list;
         }
-
-        private Task<int> GetResearchSubcatIdAsync() =>
-            _sigafiAcademicService.GetResearchSubcategoryIdAsync();
     }
 }

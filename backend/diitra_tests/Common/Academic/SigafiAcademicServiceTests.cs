@@ -131,4 +131,49 @@ public class SigafiAcademicServiceTests
         Assert.Equal(6m, hours["1700000001"]);
         Assert.Equal(4m, hours["1700000002"]);
     }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    [Trait("Feature", "SigafiAcademic")]
+    public async Task GetTeachersWithResearchHoursAsync_ExcluyeHorasCero_OtrosPeriodos_YOtrasSubcategorias()
+    {
+        await using var context = CreateInMemoryContext(nameof(GetTeachersWithResearchHoursAsync_ExcluyeHorasCero_OtrosPeriodos_YOtrasSubcategorias));
+
+        context.Periodos.Add(new Periodo
+        {
+            IdPeriodo = "OCT2026",
+            Detalle = "OCTUBRE 2026 - MARZO 2027",
+            EsInstituto = 1,
+            Periodoactivoinstituto = 1
+        });
+        context.SubcategoriasActividades.Add(new SubcategoriasActividade
+        {
+            IdSubcategoria = 7,
+            Subcategoria = "INVESTIGACION/INNOVACIÓN"
+        });
+        context.ProfesoresActividades.AddRange(
+            new ProfesoresActividade { IdProfesor = " 1700000001 ", IdPeriodo = "OCT2026", IdSubcategoria = 7, HorasSemana = 8 },
+            new ProfesoresActividade { IdProfesor = "1700000002", IdPeriodo = "OCT2026", IdSubcategoria = 7, HorasSemana = 0 },
+            new ProfesoresActividade { IdProfesor = "1700000003", IdPeriodo = "OCT2026", IdSubcategoria = 7, HorasSemana = null },
+            new ProfesoresActividade { IdProfesor = "1700000004", IdPeriodo = "ABR2026", IdSubcategoria = 7, HorasSemana = 10 },
+            new ProfesoresActividade { IdProfesor = "1700000005", IdPeriodo = "OCT2026", IdSubcategoria = 1, HorasSemana = 12 }
+        );
+        await context.SaveChangesAsync();
+
+        using var cache = new MemoryCache(new MemoryCacheOptions());
+        var sut = new SigafiAcademicService(context, cache: cache);
+
+        var allActive = await sut.GetTeachersWithResearchHoursAsync();
+
+        Assert.Single(allActive);
+        Assert.Equal(8m, allActive["1700000001"]);
+        Assert.False(allActive.ContainsKey("1700000002"));
+        Assert.False(allActive.ContainsKey("1700000003"));
+        Assert.False(allActive.ContainsKey("1700000004"));
+        Assert.False(allActive.ContainsKey("1700000005"));
+
+        var abr2026 = await sut.GetTeachersWithResearchHoursAsync("ABR2026");
+        Assert.Single(abr2026);
+        Assert.Equal(10m, abr2026["1700000004"]);
+    }
 }

@@ -730,6 +730,7 @@ const ExtenderPlazoModal: React.FC<ExtenderPlazoModalProps> = ({ review, onClose
                             Nueva fecha límite *
                         </label>
                         <GeistDatePicker
+                            required
                             value={toDisplayDate(nuevaFecha)}
                             onChange={(val) => setNuevaFecha(toISODate(val))}
                             placeholder="dd/mm/aaaa"

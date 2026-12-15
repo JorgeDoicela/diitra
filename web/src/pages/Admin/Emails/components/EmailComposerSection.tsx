@@ -104,6 +104,7 @@ export const EmailComposerSection: React.FC<EmailComposerSectionProps> = ({
                         Tipo de comunicación *
                     </label>
                     <select
+                        required
                         className="input-vercel text-sm"
                         value={selectedTemplateId}
                         onChange={e => handleTemplateChange(e.target.value)}

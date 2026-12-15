@@ -582,6 +582,7 @@ const SettingsPage: React.FC = () => {
                                     <div className="relative">
                                         <input
                                             type={showCurrentPassword ? "text" : "password"}
+                                            required
                                             className="w-full bg-surface border border-border-thin rounded-lg pl-3 pr-10 py-2 text-xs text-text-main focus:outline-none focus:border-brand"
                                             placeholder="Ingrese su contraseña actual"
                                             value={passwordForm.currentPassword}
@@ -601,6 +602,8 @@ const SettingsPage: React.FC = () => {
                                     <div className="relative">
                                         <input
                                             type={showNewPassword ? "text" : "password"}
+                                            required
+                                            minLength={8}
                                             className="w-full bg-surface border border-border-thin rounded-lg pl-3 pr-10 py-2 text-xs text-text-main focus:outline-none focus:border-brand"
                                             placeholder="Mínimo 8 caracteres (letras y números)"
                                             value={passwordForm.newPassword}
@@ -620,6 +623,7 @@ const SettingsPage: React.FC = () => {
                                     <div className="relative">
                                         <input
                                             type={showConfirmPassword ? "text" : "password"}
+                                            required
                                             className="w-full bg-surface border border-border-thin rounded-lg pl-3 pr-10 py-2 text-xs text-text-main focus:outline-none focus:border-brand"
                                             placeholder="Repita la nueva contraseña"
                                             value={passwordForm.confirmPassword}

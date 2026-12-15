@@ -112,6 +112,7 @@ export const DirectorTransferModal: React.FC<DirectorTransferModalProps> = ({
                     <div className="relative space-y-1">
                         <label className="text-[10px] font-semibold text-text-dim uppercase tracking-wider block">Seleccionar Nuevo Director</label>
                         <GeistSelect
+                            required
                             value={newDirectorCedula}
                             onChange={(val) => setNewDirectorCedula(val)}
                             options={[

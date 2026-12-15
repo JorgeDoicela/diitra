@@ -149,7 +149,7 @@ namespace diitra_infrastructure.Research
                 return new SyncResult { Success = false, Message = "No se ha configurado un período académico activo en el sistema." };
             }
 
-            var researchSubcatId = await _teamSyncService.GetResearchSubcatIdAsync();
+            var researchHoursByCedula = await _sigafiAcademicService.GetTeachersWithResearchHoursAsync(currentPeriod.IdPeriodo);
             var estadosConCarga = await _teamSyncService.GetEstadosConCargaHorariaAsync();
 
             foreach (var inv in effectiveInvestigadores)
@@ -201,10 +201,7 @@ namespace diitra_infrastructure.Research
                 // Docente:
                 decimal proposedHours = inv.HorasSemanales ?? 0;
 
-                var availableHours = await _context.ProfesoresActividades
-                    .Where(pa => pa.IdProfesor == sigafiIdNormalizado && pa.IdSubcategoria == researchSubcatId && pa.IdPeriodo == currentPeriod.IdPeriodo)
-                    .Select(pa => pa.HorasSemana)
-                    .FirstOrDefaultAsync() ?? 0;
+                var availableHours = researchHoursByCedula.GetValueOrDefault(sigafiIdNormalizado, 0m);
 
                 // Regla Institucional: En equipos de investigación (no grupos), los docentes deben tener horas de investigación asignadas en el período actual
                 if (!isAssociativeRequested && availableHours <= 0)

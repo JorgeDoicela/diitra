@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { FileText, RotateCcw, X, ChevronDown, ChevronUp, Check, Loader2, AlertCircle } from 'lucide-react';
+import { FileText, RotateCcw, ChevronDown, ChevronUp, Check, Loader2, AlertCircle } from 'lucide-react';
 import { formatDraftTimestamp } from '../draftStorage';
 import type { DraftActionType, DraftMeta, DraftSaveStatus, UseFormDraftResult } from '../types';
 
@@ -122,7 +122,7 @@ export const DraftBanner: React.FC<DraftBannerProps> = ({
     discardLabel,
     onRestore,
     onDiscard,
-    onDismiss,
+    onDismiss: _onDismiss,
     showSaveStatus = false,
     saveStatus,
     className = '',
@@ -288,7 +288,6 @@ export const DraftBanner: React.FC<DraftBannerProps> = ({
     let resolvedActionType = actionType;
     let resolvedOnRestore = onRestore;
     let resolvedOnDiscard = onDiscard;
-    let resolvedOnDismiss = onDismiss;
     let resolvedSaveStatus = saveStatus;
 
     if (draft) {
@@ -305,7 +304,6 @@ export const DraftBanner: React.FC<DraftBannerProps> = ({
             resolvedTimestamp = resolvedTimestamp ?? draft.draftMeta?.timestamp;
             resolvedActionType = resolvedActionType ?? draft.draftMeta?.actionType;
             resolvedOnDiscard = resolvedOnDiscard ?? draft.discard;
-            resolvedOnDismiss = resolvedOnDismiss ?? draft.dismissNotice;
         } else if (showSaveStatus && draft.saveStatus !== 'idle') {
             resolvedStatus = 'saved';
             resolvedSaveStatus = draft.saveStatus;
@@ -346,7 +344,7 @@ export const DraftBanner: React.FC<DraftBannerProps> = ({
                             <>
                                 <span className="text-text-main font-medium">Borrador guardado localmente</span>
                                 {shortTime ? (
-                                    <span className="text-[11px] text-text-dim/80 tabular-nums"> · {shortTime}</span>
+                                    <span className="text-[11px] text-text-dim/80 tabular-nums ml-1.5 inline-block">{shortTime}</span>
                                 ) : null}
                             </>
                         )}
@@ -392,13 +390,13 @@ export const DraftBanner: React.FC<DraftBannerProps> = ({
                             </span>{' '}
                             {description ?? 'Se han recuperado tus datos guardados localmente.'}
                             {shortTime && (
-                                <span className="text-[11px] text-text-dim/80 tabular-nums"> · {shortTime}</span>
+                                <span className="text-[11px] text-text-dim/80 tabular-nums ml-1.5 inline-block">{shortTime}</span>
                             )}
                         </p>
                     </div>
                 </div>
-                <div className="flex items-center gap-2.5 shrink-0 self-end sm:self-center">
-                    {resolvedOnDiscard && (
+                {resolvedOnDiscard && (
+                    <div className="flex items-center shrink-0 self-end sm:self-center">
                         <button
                             type="button"
                             onClick={resolvedOnDiscard}
@@ -406,19 +404,8 @@ export const DraftBanner: React.FC<DraftBannerProps> = ({
                         >
                             {discardLabel ?? 'Descartar borrador'}
                         </button>
-                    )}
-                    {resolvedOnDismiss && (
-                        <button
-                            type="button"
-                            onClick={resolvedOnDismiss}
-                            aria-label="Ocultar aviso de borrador restaurado"
-                            title="Ocultar aviso"
-                            className="inline-flex items-center justify-center rounded-md p-1 text-text-dim hover:text-text-main hover:bg-surface transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-text-main/30"
-                        >
-                            <X size={14} aria-hidden="true" />
-                        </button>
-                    )}
-                </div>
+                    </div>
+                )}
             </div>
         );
     }

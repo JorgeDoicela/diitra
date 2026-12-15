@@ -50,16 +50,14 @@ describe('core/drafts — DraftBanner', () => {
         expect(onDiscard).toHaveBeenCalledTimes(1);
     });
 
-    it('renderiza modo controlado restored con opción de ocultar aviso', () => {
+    it('renderiza modo controlado restored solo con acción explícita de descartar borrador', () => {
         const onDiscard = vi.fn();
-        const onDismiss = vi.fn();
 
         render(
             <DraftBanner
                 status="restored"
                 variant="inline"
                 onDiscard={onDiscard}
-                onDismiss={onDismiss}
             />
         );
 
@@ -67,9 +65,7 @@ describe('core/drafts — DraftBanner', () => {
 
         fireEvent.click(screen.getByRole('button', { name: 'Descartar borrador' }));
         expect(onDiscard).toHaveBeenCalledTimes(1);
-
-        fireEvent.click(screen.getByRole('button', { name: /Ocultar aviso/i }));
-        expect(onDismiss).toHaveBeenCalledTimes(1);
+        expect(screen.queryByRole('button', { name: /Ocultar aviso/i })).not.toBeInTheDocument();
     });
 
     it('conectado a draft (useFormDraft) cambia automáticamente entre pending, restored y null', () => {

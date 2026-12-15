@@ -21,6 +21,9 @@ export interface GeistDatePickerProps {
     className?: string;
     containerClassName?: string;
     clearable?: boolean;
+    required?: boolean;
+    validationMessage?: string;
+    name?: string;
 }
 
 export const GeistDatePicker: React.FC<GeistDatePickerProps> = ({
@@ -37,7 +40,10 @@ export const GeistDatePicker: React.FC<GeistDatePickerProps> = ({
     maxDate,
     className = '',
     containerClassName = '',
-    clearable = true
+    clearable = true,
+    required = false,
+    validationMessage,
+    name
 }) => {
     const [isOpen, setIsOpen] = useState(false);
     const [popoverStyle, setPopoverStyle] = useState<{ top: number; left: number }>({
@@ -47,6 +53,7 @@ export const GeistDatePicker: React.FC<GeistDatePickerProps> = ({
     const containerRef = useRef<HTMLDivElement>(null);
     const triggerRef = useRef<HTMLDivElement>(null);
     const popoverRef = useRef<HTMLDivElement>(null);
+    const proxyInputRef = useRef<HTMLInputElement>(null);
 
     const displayValue = valueFormat === 'iso' ? toDisplayDate(value) : value;
 
@@ -54,9 +61,12 @@ export const GeistDatePicker: React.FC<GeistDatePickerProps> = ({
         (ddmmyyyy: string) => {
             if (!ddmmyyyy) {
                 onChange('');
-                return;
+            } else {
+                onChange(valueFormat === 'iso' ? toISODate(ddmmyyyy) : ddmmyyyy);
             }
-            onChange(valueFormat === 'iso' ? toISODate(ddmmyyyy) : ddmmyyyy);
+            if (proxyInputRef.current) {
+                proxyInputRef.current.dispatchEvent(new Event('change', { bubbles: true }));
+            }
         },
         [onChange, valueFormat]
     );
@@ -136,6 +146,7 @@ export const GeistDatePicker: React.FC<GeistDatePickerProps> = ({
             {/* Selector interactivo de fecha (Trigger completo) */}
             <div
                 ref={triggerRef}
+                data-validation-anchor={required ? 'true' : undefined}
                 role="button"
                 aria-haspopup="dialog"
                 aria-expanded={isOpen}
@@ -148,7 +159,7 @@ export const GeistDatePicker: React.FC<GeistDatePickerProps> = ({
                     }
                 }}
                 className={`
-                    w-full flex items-center justify-between text-left transition-all duration-200 outline-none select-none
+                    relative w-full flex items-center justify-between text-left transition-all duration-200 outline-none select-none
                     bg-bg-deep border border-border-thin font-medium
                     ${size === 'sm' ? 'rounded-lg px-3 py-2 text-xs' : 'rounded-xl px-3.5 py-2.5 text-xs sm:text-sm'}
                     ${!disabled && !readOnly ? 'cursor-pointer hover:border-text-main/50' : 'cursor-default'}
@@ -159,6 +170,22 @@ export const GeistDatePicker: React.FC<GeistDatePickerProps> = ({
                     ${className}
                 `}
             >
+                {required && (
+                    <input
+                        ref={proxyInputRef}
+                        type="text"
+                        name={name}
+                        value={displayValue || ''}
+                        onChange={() => {}}
+                        required
+                        disabled={disabled || readOnly}
+                        tabIndex={-1}
+                        aria-hidden="true"
+                        data-validation-proxy="true"
+                        data-validation-message={validationMessage || 'Selecciona una fecha'}
+                        className="sr-only pointer-events-none"
+                    />
+                )}
                 <span className={`truncate min-w-0 pr-2 ${displayValue ? 'text-text-main font-semibold' : 'text-text-dim/60 font-normal'}`}>
                     {displayValue || placeholder}
                 </span>

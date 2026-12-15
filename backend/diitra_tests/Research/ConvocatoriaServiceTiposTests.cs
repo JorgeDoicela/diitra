@@ -139,4 +139,92 @@ public class ConvocatoriaServiceTiposTests
         Assert.True(deleted);
         Assert.Null(await context.InvTiposConvocatoria.FindAsync(10));
     }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    [Trait("Feature", "Convocatorias")]
+    public async Task CreateAndUpdateAsync_SoportaMultiplesTiposConvocatoria_YProtegeEliminacionEnPivote()
+    {
+        await using var context = CreateInMemoryContext(nameof(CreateAndUpdateAsync_SoportaMultiplesTiposConvocatoria_YProtegeEliminacionEnPivote));
+        context.Periodos.Add(new Periodo
+        {
+            IdPeriodo = "2026-I ",
+            Detalle = "OCTUBRE 2026 - MARZO 2027"
+        });
+        context.InvTiposConvocatoria.AddRange(
+            new InvTipoConvocatoria { IdTipoConvocatoria = 1, Nombre = "Investigación Aplicada" },
+            new InvTipoConvocatoria { IdTipoConvocatoria = 2, Nombre = "Semilleros" },
+            new InvTipoConvocatoria { IdTipoConvocatoria = 3, Nombre = "Retos de Innovación Abierta" }
+        );
+        await context.SaveChangesAsync();
+
+        var sut = CreateSut(context);
+
+        // Rechaza convocatoria sin tipos
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            sut.CreateAsync(new CreateConvocatoriaDto
+            {
+                CodigoConvocatoria = "CONV-VACIA",
+                Titulo = "Sin tipos",
+                IdPeriodo = "2026-I ",
+                Anio = "2026",
+                TiposConvocatoriaIds = new List<int>(),
+                FechaApertura = new DateOnly(2026, 10, 1),
+                FechaCierre = new DateOnly(2026, 11, 1)
+            }));
+
+        // Rechaza tipo inexistente
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            sut.CreateAsync(new CreateConvocatoriaDto
+            {
+                CodigoConvocatoria = "CONV-BAD",
+                Titulo = "Tipo inválido",
+                IdPeriodo = "2026-I ",
+                Anio = "2026",
+                TiposConvocatoriaIds = new List<int> { 1, 999 },
+                FechaApertura = new DateOnly(2026, 10, 1),
+                FechaCierre = new DateOnly(2026, 11, 1)
+            }));
+
+        // Crea con múltiples tipos (y deduplica)
+        var uuid = await sut.CreateAsync(new CreateConvocatoriaDto
+        {
+            CodigoConvocatoria = "CONV-MULTI-2026",
+            Titulo = "Convocatoria Multitipo",
+            IdPeriodo = "2026-I ",
+            Anio = "2026",
+            TiposConvocatoriaIds = new List<int> { 1, 2, 2 },
+            FechaApertura = new DateOnly(2026, 10, 1),
+            FechaCierre = new DateOnly(2026, 11, 1)
+        });
+
+        var loaded = await sut.GetByUuidAsync(uuid);
+        Assert.NotNull(loaded);
+        Assert.Equal(1, loaded!.IdTipoConvocatoria);
+        Assert.Equal(new[] { 1, 2 }, loaded.TiposConvocatoriaIds);
+        Assert.Equal(2, loaded.TiposConvocatoria.Count);
+
+        // No permite borrar el segundo tipo porque está asignado en la tabla pivote
+        await Assert.ThrowsAsync<InvalidOperationException>(() => sut.DeleteCatalogoTipoAsync(2));
+
+        // Actualiza cambiando tipos a [2, 3]
+        var updated = await sut.UpdateAsync(uuid, new CreateConvocatoriaDto
+        {
+            CodigoConvocatoria = "CONV-MULTI-2026",
+            Titulo = "Convocatoria Multitipo Editada",
+            IdPeriodo = "2026-I ",
+            Anio = "2026",
+            TiposConvocatoriaIds = new List<int> { 2, 3 },
+            FechaApertura = new DateOnly(2026, 10, 1),
+            FechaCierre = new DateOnly(2026, 12, 1)
+        });
+        Assert.True(updated);
+
+        var reloaded = await sut.GetByUuidAsync(uuid);
+        Assert.Equal(2, reloaded!.IdTipoConvocatoria);
+        Assert.Equal(new[] { 2, 3 }, reloaded.TiposConvocatoriaIds);
+
+        // Ahora el tipo 1 quedó libre y sí puede eliminarse
+        Assert.True(await sut.DeleteCatalogoTipoAsync(1));
+    }
 }

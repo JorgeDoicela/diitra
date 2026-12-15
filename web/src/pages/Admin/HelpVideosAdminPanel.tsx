@@ -353,6 +353,7 @@ export const HelpVideosAdminPanel: React.FC = () => {
                             Pantalla / Módulo
                         </label>
                         <GeistSelect
+                            required
                             value={routeKey}
                             onChange={(val) => setRouteKey(String(val))}
                             options={ROUTE_OPTIONS}
@@ -366,6 +367,7 @@ export const HelpVideosAdminPanel: React.FC = () => {
                         </label>
                         <input
                             type="text"
+                            required
                             value={title}
                             onChange={(e) => setTitle(e.target.value)}
                             placeholder="Ej. Cómo postular a una convocatoria I+D"
@@ -383,6 +385,7 @@ export const HelpVideosAdminPanel: React.FC = () => {
                             <input
                                 ref={fileInputRef}
                                 type="file"
+                                required
                                 accept="video/mp4,video/webm,video/ogg,.mp4,.webm,.ogg,.m4v,.mov"
                                 onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
                                 className="w-full bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 text-xs text-slate-700 dark:text-zinc-300 file:mr-3 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-700 dark:file:bg-zinc-800 dark:file:text-zinc-200 cursor-pointer"
@@ -390,6 +393,7 @@ export const HelpVideosAdminPanel: React.FC = () => {
                         ) : (
                             <input
                                 type="url"
+                                required
                                 value={url}
                                 onChange={(e) => setUrl(e.target.value)}
                                 placeholder="https://www.youtube.com/watch?v=..."
