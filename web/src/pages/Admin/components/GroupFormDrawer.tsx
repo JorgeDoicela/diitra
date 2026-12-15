@@ -17,7 +17,7 @@ export const GroupFormDrawer: React.FC<GroupFormDrawerProps> = (props) => {
     const { isOpen, dominios, carreras, lines, formatCareerName } = props;
 
     const {
-        isDraftRestored,
+        formDraft,
         discardDraft,
         formData,
         setFormData,
@@ -63,13 +63,12 @@ export const GroupFormDrawer: React.FC<GroupFormDrawerProps> = (props) => {
 
                     {/* Form body */}
                     <form onSubmit={handleSubmitForm} className="flex-1 overflow-y-auto p-4 md:p-8 space-y-8">
-                        {isDraftRestored && (
-                            <DraftBanner
-                                status="restored"
-                                variant="inline"
-                                onDiscard={discardDraft}
-                            />
-                        )}
+                        <DraftBanner
+                            draft={formDraft}
+                            variant="inline"
+                            contextText="del grupo"
+                            onDiscard={discardDraft}
+                        />
 
                         <div className="space-y-3 animate-fade-up">
                             <div className="border border-border-thin bg-surface-hover rounded-lg p-3 flex items-center gap-3">

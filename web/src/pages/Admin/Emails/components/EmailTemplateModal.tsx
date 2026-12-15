@@ -1,5 +1,6 @@
 import React from 'react';
 import { X, AlertTriangle } from 'lucide-react';
+import { DraftBanner } from '../../../../core/drafts';
 import type { UseEmailTemplatesResult } from '../hooks/useEmailTemplates';
 
 export interface EmailTemplateModalProps {
@@ -16,7 +17,8 @@ export const EmailTemplateModal: React.FC<EmailTemplateModalProps> = ({ template
         templateError,
         showTemplateHtmlEditor,
         setShowTemplateHtmlEditor,
-        handleSaveTemplate
+        handleSaveTemplate,
+        templateDraft,
     } = templatesHook;
 
     if (!isTemplateModalOpen) return null;
@@ -38,6 +40,11 @@ export const EmailTemplateModal: React.FC<EmailTemplateModalProps> = ({ template
 
                 <form onSubmit={handleSaveTemplate}>
                     <div className="modal-body space-y-4 max-h-[70vh] overflow-y-auto">
+                        <DraftBanner
+                            draft={templateDraft}
+                            variant="inline"
+                            contextText="de esta plantilla"
+                        />
                         {templateError && (
                             <div className="badge-vercel-error !rounded-xl !p-3 text-xs flex items-center gap-2">
                                 <AlertTriangle size={14} className="shrink-0" />
@@ -51,6 +58,7 @@ export const EmailTemplateModal: React.FC<EmailTemplateModalProps> = ({ template
                                 <label className="text-[10px] font-bold text-text-dim uppercase tracking-wider">Código Único *</label>
                                 <input
                                     type="text"
+                                    required
                                     disabled={editingTemplate !== null}
                                     className="input-vercel text-xs font-mono uppercase"
                                     placeholder="EJ: ALERTA_CRONOGRAMA"
@@ -65,6 +73,7 @@ export const EmailTemplateModal: React.FC<EmailTemplateModalProps> = ({ template
                                 <label className="text-[10px] font-bold text-text-dim uppercase tracking-wider">Nombre de la Plantilla *</label>
                                 <input
                                     type="text"
+                                    required
                                     className="input-vercel text-xs font-sans"
                                     placeholder="Ej: Notificación de Hito Vencido"
                                     value={templateForm.nombre}
@@ -90,6 +99,7 @@ export const EmailTemplateModal: React.FC<EmailTemplateModalProps> = ({ template
                             <label className="text-[10px] font-bold text-text-dim uppercase tracking-wider">Asunto del correo predeterminado *</label>
                             <input
                                 type="text"
+                                required
                                 className="input-vercel text-xs font-semibold"
                                 placeholder="Ej: Alerta: Entrega pendiente en el proyecto [[proyecto_titulo]]"
                                 value={templateForm.asunto}

@@ -48,10 +48,6 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
     const { addToast } = useNotifications();
     const confirm = useConfirm();
 
-    if (isEstudiante) {
-        return null;
-    }
-
     const [modalidad, setModalidad] = useState<'INVESTIGACION' | 'INNOVACION'>(initialModalidad || 'INVESTIGACION');
     const [titulo, setTitulo] = useState('');
     const [descripcion, setDescripcion] = useState('');
@@ -122,23 +118,20 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
         setTitulo('');
         setDescripcion('');
         setPresupuestoEstimado('');
+        if (!careerLocked) {
+            setIdCarrera(0);
+        }
         if (!preselectedConvocatoriaId) {
             setIdConvocatoria(0);
         }
         setModalidad(initialModalidad || 'INVESTIGACION');
-    }, [preselectedConvocatoriaId, initialModalidad]);
+    }, [careerLocked, preselectedConvocatoriaId, initialModalidad]);
 
-    const {
-        hasPendingDraft,
-        draftMeta,
-        isRestored: isDraftRestored,
-        restore: handleRestoreDraft,
-        discard: handleDiscardDraft,
-        clear: clearDraft,
-    } = useFormDraft({
+    const preproposalDraft = useFormDraft({
         draftId: 'preproposal:new',
         data: draftData,
         baseline: draftBaseline,
+        enabled: !isEstudiante,
         onRestore: handleRestoreFromDraft,
         onReset: handleResetForm,
         getLabel: d => d.titulo.trim() || 'Postulación sin título',
@@ -150,6 +143,7 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
         restoreOnOpen,
         actionType: 'new',
     });
+    const clearDraft = preproposalDraft.clear;
 
     // Tracking inputs for unsaved changes checks on close
     const stateRef = useRef({ titulo, descripcion, presupuestoEstimado, idCarrera, idConvocatoria });
@@ -172,9 +166,9 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
         if (hasUnsavedChanges()) {
             const confirmed = await confirm({
                 title: "Salir del Formulario",
-                message: "¿Está seguro de salir? Perderá todos los cambios no guardados en este formulario.",
+                message: "Sus cambios se conservarán automáticamente como borrador local para continuar más tarde.",
                 confirmText: "Salir",
-                cancelText: "Cancelar",
+                cancelText: "Continuar editando",
                 variant: "warning"
             });
             if (confirmed) {
@@ -394,6 +388,10 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
     const selectedConvocatoriaLabel = selectedConvocatoria ? getConvocatoriaName(selectedConvocatoria) : "Seleccione una convocatoria...";
     const isSelectedExpired = selectedConvocatoria && isPastDeadline(selectedConvocatoria.fecha_cierre || selectedConvocatoria.fechaCierre);
 
+    if (isEstudiante) {
+        return null;
+    }
+
     return createPortal(
         <div className="fixed inset-0 z-[110] flex justify-end">
             <div
@@ -435,27 +433,12 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
                         <form onSubmit={handleSubmit} className="space-y-5">
 
                             {/* Banner de Recuperación o Restauración de Borrador */}
-                            {hasPendingDraft && (
-                                <DraftBanner
-                                    status="detected"
-                                    variant="inline"
-                                    contextText="de esta postulación"
-                                    label={draftMeta?.label}
-                                    timestamp={draftMeta?.timestamp}
-                                    onRestore={handleRestoreDraft}
-                                    onDiscard={handleDiscardDraft}
-                                    className="mb-6"
-                                />
-                            )}
-
-                            {isDraftRestored && (
-                                <DraftBanner
-                                    status="restored"
-                                    variant="inline"
-                                    onDiscard={handleDiscardDraft}
-                                    className="mb-6"
-                                />
-                            )}
+                            <DraftBanner
+                                draft={preproposalDraft}
+                                variant="inline"
+                                contextText="de esta postulación"
+                                className="mb-6"
+                            />
 
                             {error && (
                                 <div className="badge-vercel-error !rounded-md !p-3 text-[10px] font-black uppercase tracking-wider w-full">
@@ -618,6 +601,7 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
                                     Carrera / Unidad Académica Solicitante
                                 </label>
                                 <GeistSelect
+                                    required
                                     value={idCarrera || ''}
                                     onChange={(val) => setIdCarrera(Number(val))}
                                     placeholder="Seleccione la carrera asociada..."
@@ -634,6 +618,7 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
                                     Convocatoria Vinculada
                                 </label>
                                 <GeistSelect
+                                    required
                                     value={idConvocatoria || ''}
                                     onChange={(val) => setIdConvocatoria(Number(val))}
                                     placeholder="Seleccione una convocatoria..."

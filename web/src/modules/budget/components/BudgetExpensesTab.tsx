@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Plus, Trash2, Receipt, AlertCircle, Check, UserCheck, Calendar, FileText } from 'lucide-react';
 import type { PresupuestoItem, GastoDetalle, RegistrarGastoPayload } from '../types/budget.types';
+import { GeistDatePicker } from '../../../components/Common/GeistDatePicker';
 
 interface BudgetExpensesTabProps {
   items: PresupuestoItem[];
@@ -276,6 +277,7 @@ export const BudgetExpensesTab: React.FC<BudgetExpensesTabProps> = ({
                   </label>
                   <input
                     type="number"
+                    required
                     min="0.01"
                     step="0.01"
                     value={monto}
@@ -287,11 +289,14 @@ export const BudgetExpensesTab: React.FC<BudgetExpensesTabProps> = ({
                   <label className="text-[10px] font-bold text-text-dim uppercase tracking-wider block mb-1">
                     Fecha del Egreso
                   </label>
-                  <input
-                    type="date"
+                  <GeistDatePicker
+                    required
                     value={fechaGasto}
-                    onChange={(e) => setFechaGasto(e.target.value)}
-                    className="w-full bg-surface-hover border border-border-thin rounded-lg px-3 py-2 text-text-main text-xs font-mono focus:outline-none focus:border-brand"
+                    valueFormat="iso"
+                    size="sm"
+                    onChange={setFechaGasto}
+                    clearable={false}
+                    className="font-mono"
                   />
                 </div>
               </div>

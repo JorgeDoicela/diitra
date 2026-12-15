@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Plus, Trash2, Calendar, Award, AlertTriangle, CheckCircle2, Clock } from 'lucide-react';
 import type { ActividadCronogramaItem, GuardarActividadPayload } from '../types/schedule.types';
+import { GeistDatePicker } from '../../../components/Common/GeistDatePicker';
 
 interface ScheduleGanttTabProps {
   actividades: ActividadCronogramaItem[];
@@ -254,22 +255,23 @@ export const ScheduleGanttTab: React.FC<ScheduleGanttTabProps> = ({
                   <label className="block text-[11px] font-bold text-text-dim uppercase tracking-wider mb-1">
                     Fecha Inicio Prevista
                   </label>
-                  <input
-                    type="date"
+                  <GeistDatePicker
                     value={fechaInicio}
-                    onChange={(e) => setFechaInicio(e.target.value)}
-                    className="w-full bg-surface-hover/30 border border-border-thin rounded-lg p-2 text-xs text-text-main focus:outline-none focus:ring-1 focus:ring-brand"
+                    valueFormat="iso"
+                    size="sm"
+                    onChange={setFechaInicio}
                   />
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-text-dim uppercase tracking-wider mb-1">
                     Fecha Fin Prevista
                   </label>
-                  <input
-                    type="date"
+                  <GeistDatePicker
                     value={fechaFin}
-                    onChange={(e) => setFechaFin(e.target.value)}
-                    className="w-full bg-surface-hover/30 border border-border-thin rounded-lg p-2 text-xs text-text-main focus:outline-none focus:ring-1 focus:ring-brand"
+                    valueFormat="iso"
+                    size="sm"
+                    minDate={fechaInicio || undefined}
+                    onChange={setFechaFin}
                   />
                 </div>
               </div>

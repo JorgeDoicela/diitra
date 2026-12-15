@@ -142,11 +142,11 @@ export const SignatureProfileCard: React.FC = () => {
                     <div className="sig-form-row">
                         <div className="sig-form-group">
                             <label htmlFor="sig-cargo">Cargo Institucional <span style={{ color: '#ef4444' }}>*</span></label>
-                            <input id="sig-cargo" type="text" value={sig.cargo} onChange={(e) => sig.setCargo(e.target.value)} placeholder="Ej: Director de Proyecto" />
+                            <input id="sig-cargo" type="text" required value={sig.cargo} onChange={(e) => sig.setCargo(e.target.value)} placeholder="Ej: Director de Proyecto" />
                         </div>
                         <div className="sig-form-group">
                             <label htmlFor="sig-dept">Departamento o Unidad Académica <span style={{ color: '#ef4444' }}>*</span></label>
-                            <input id="sig-dept" type="text" value={sig.departamento} onChange={(e) => sig.setDepartamento(e.target.value)} placeholder="Ej: Departamento de Investigación" />
+                            <input id="sig-dept" type="text" required value={sig.departamento} onChange={(e) => sig.setDepartamento(e.target.value)} placeholder="Ej: Departamento de Investigación" />
                         </div>
                     </div>
 

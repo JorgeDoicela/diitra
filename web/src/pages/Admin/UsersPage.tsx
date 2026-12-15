@@ -2,7 +2,7 @@ import React from 'react';
 import UserProfileModal from './components/UserProfileModal';
 import { useUsersPage } from './hooks/useUsersPage';
 import { UsersHeader } from './components/UsersPage/UsersHeader';
-import { DraftBanners } from './components/UsersPage/DraftBanners';
+import { DraftBanner } from '../../core/drafts';
 import { UsersTable } from './components/UsersPage/UsersTable';
 import { UserDetailPanel } from './components/UsersPage/UserDetailPanel';
 import { ExternalEvaluatorModal } from './components/UsersPage/ExternalEvaluatorModal';
@@ -43,7 +43,10 @@ const UsersPage = () => {
         error,
         setError,
         pendingUserDraft,
+        restoreUserDraftOnOpen,
+        setRestoreUserDraftOnOpen,
         isExternalDraftRestored,
+        externalDraft,
         pendingExternalDraft,
         confirmDialog,
         setConfirmDialog,
@@ -94,14 +97,34 @@ const UsersPage = () => {
                     setShowExternalForm={setShowExternalForm}
                 />
 
-                <DraftBanners
-                    pendingUserDraft={pendingUserDraft}
-                    handleRestoreUserDraft={handleRestoreUserDraft}
-                    handleDiscardUserDraft={handleDiscardUserDraft}
-                    pendingExternalDraft={pendingExternalDraft}
-                    handleRestoreExternalDraft={handleRestoreExternalDraft}
-                    handleDiscardExternalDraft={handleDiscardExternalDraft}
-                />
+                {(pendingUserDraft || pendingExternalDraft) && (
+                    <div className="space-y-4 mb-8">
+                        {pendingUserDraft && (
+                            <DraftBanner
+                                status="detected"
+                                variant="page"
+                                actionType="edit"
+                                contextText="en el perfil de"
+                                label={pendingUserDraft.userName}
+                                timestamp={pendingUserDraft.timestamp}
+                                onRestore={handleRestoreUserDraft}
+                                onDiscard={handleDiscardUserDraft}
+                            />
+                        )}
+                        {pendingExternalDraft && (
+                            <DraftBanner
+                                status="detected"
+                                variant="page"
+                                actionType="new"
+                                contextText="de nuevo evaluador externo"
+                                label={pendingExternalDraft.name}
+                                timestamp={pendingExternalDraft.timestamp}
+                                onRestore={handleRestoreExternalDraft}
+                                onDiscard={handleDiscardExternalDraft}
+                            />
+                        )}
+                    </div>
+                )}
 
                 <UsersTable
                     users={users}
@@ -130,6 +153,7 @@ const UsersPage = () => {
                 handleCloseExternalModal={handleCloseExternalModal}
                 error={error}
                 isExternalDraftRestored={isExternalDraftRestored}
+                externalDraft={externalDraft}
                 externalForm={externalForm}
                 setExternalForm={setExternalForm}
                 onDiscardExternalDraft={handleDiscardExternalDraft}
@@ -139,7 +163,12 @@ const UsersPage = () => {
             {selectedUser && (
                 <UserProfileModal
                     user={selectedUser}
-                    onClose={() => { setSelectedUser(null); fetchUsers(); }}
+                    restoreDraftOnOpen={restoreUserDraftOnOpen}
+                    onClose={() => {
+                        setSelectedUser(null);
+                        setRestoreUserDraftOnOpen(false);
+                        fetchUsers();
+                    }}
                 />
             )}
 

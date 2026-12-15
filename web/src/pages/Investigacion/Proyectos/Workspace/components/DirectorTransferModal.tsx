@@ -1,6 +1,8 @@
+import React, { useMemo, useCallback } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { GeistSelect } from '../../../../../components/Common/GeistSelect';
 import { formatNombre } from '../../../../../utils/textFormat';
+import { useFormDraft, DraftBanner } from '../../../../../core/drafts';
 
 interface DirectorTransferModalProps {
     isOpen: boolean;
@@ -37,6 +39,45 @@ export const DirectorTransferModal: React.FC<DirectorTransferModalProps> = ({
     isTransferring,
     investigadores = []
 }) => {
+    const draftData = useMemo(
+        () => ({ newDirectorCedula, transferMotivo, transferDescripcion }),
+        [newDirectorCedula, transferMotivo, transferDescripcion]
+    );
+    const draftBaseline = useMemo(
+        () => ({
+            newDirectorCedula: '',
+            transferMotivo: 'Reasignación institucional',
+            transferDescripcion: '',
+        }),
+        []
+    );
+    const handleRestore = useCallback(
+        (restored: typeof draftData) => {
+            if (restored.newDirectorCedula !== undefined) setNewDirectorCedula(restored.newDirectorCedula);
+            if (restored.transferMotivo) setTransferMotivo(restored.transferMotivo);
+            setTransferDescripcion(restored.transferDescripcion || '');
+        },
+        [setNewDirectorCedula, setTransferMotivo, setTransferDescripcion]
+    );
+    const handleReset = useCallback(() => {
+        setNewDirectorCedula('');
+        setTransferMotivo('Reasignación institucional');
+        setTransferDescripcion('');
+    }, [setNewDirectorCedula, setTransferMotivo, setTransferDescripcion]);
+
+    const transferDraft = useFormDraft({
+        draftId: transferDirector?.cedula ? `project:director-transfer:${transferDirector.cedula}` : 'project:director-transfer:active',
+        data: draftData,
+        baseline: draftBaseline,
+        enabled: isOpen,
+        mode: 'prompt',
+        actionType: 'new',
+        isDirty: d => d.transferDescripcion.trim() !== '' || d.newDirectorCedula !== '',
+        getLabel: () => 'Transferencia de dirección',
+        onRestore: handleRestore,
+        onReset: handleReset,
+    });
+
     if (!isOpen) return null;
 
     const candidates = investigadores.filter(
@@ -63,9 +104,15 @@ export const DirectorTransferModal: React.FC<DirectorTransferModalProps> = ({
                 )}
 
                 <form onSubmit={onSubmit} className="modal-body space-y-4">
+                    <DraftBanner
+                        draft={transferDraft}
+                        variant="inline"
+                        contextText="de la transferencia"
+                    />
                     <div className="relative space-y-1">
                         <label className="text-[10px] font-semibold text-text-dim uppercase tracking-wider block">Seleccionar Nuevo Director</label>
                         <GeistSelect
+                            required
                             value={newDirectorCedula}
                             onChange={(val) => setNewDirectorCedula(val)}
                             options={[

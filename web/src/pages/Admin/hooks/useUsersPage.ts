@@ -173,21 +173,26 @@ export const useUsersPage = () => {
         });
     }, []);
 
-    const {
-        isRestored: isExternalDraftRestored,
-        clear: clearExternalDraft,
-        discard: discardActiveExternalDraft,
-    } = useFormDraft<ExternalForm>({
+    const [restoreUserDraftOnOpen, setRestoreUserDraftOnOpen] = useState(false);
+    const [restoreExternalDraftOnOpen, setRestoreExternalDraftOnOpen] = useState(false);
+
+    const externalDraft = useFormDraft<ExternalForm>({
         draftId: 'external-evaluator:new',
         data: externalForm,
         baseline: emptyExternalForm,
         enabled: showExternalForm,
-        mode: 'auto',
+        mode: 'prompt',
+        restoreOnOpen: restoreExternalDraftOnOpen,
         actionType: 'new',
         getLabel: f => `${f.nombres} ${f.apellidos}`.trim() || 'Evaluador sin nombre',
         onRestore: handleRestoreExternalPayload,
         onReset: () => setExternalForm(emptyExternalForm),
     });
+    const {
+        isRestored: isExternalDraftRestored,
+        clear: clearExternalDraft,
+        discard: discardActiveExternalDraft,
+    } = externalDraft;
 
     const fetchUsers = async () => {
         setLoading(true);
@@ -335,6 +340,7 @@ export const useUsersPage = () => {
     // Researcher profile draft handlers
     const handleRestoreUserDraft = () => {
         if (!pendingUserDraft) return;
+        setRestoreUserDraftOnOpen(true);
         const user = users.find(u => u.user_uuid === pendingUserDraft.uuid);
         if (user) {
             setSelectedUser(user);
@@ -359,6 +365,7 @@ export const useUsersPage = () => {
 
     // External reviewer draft handlers
     const handleRestoreExternalDraft = () => {
+        setRestoreExternalDraftOnOpen(true);
         setShowExternalForm(true);
     };
 
@@ -376,28 +383,19 @@ export const useUsersPage = () => {
         if (hasChanges) {
             setConfirmDialog({
                 isOpen: true,
-                title: 'Cambios no guardados',
-                message: '¿Está seguro de salir? Perderá todos los datos que ha ingresado en este formulario.',
+                title: 'Salir del Formulario',
+                message: 'Sus cambios se conservarán automáticamente como borrador local para continuar más tarde.',
                 type: 'warning',
                 onConfirm: () => {
-                    clearExternalDraft();
                     setShowExternalForm(false);
-                    setExternalForm({
-                        cedula: '',
-                        nombres: '',
-                        apellidos: '',
-                        email: '',
-                        especialidad: '',
-                        grado_academico: '',
-                        institucion: '',
-                        orcid_id: ''
-                    });
+                    setRestoreExternalDraftOnOpen(false);
+                    setExternalForm(emptyExternalForm);
                     setConfirmDialog(p => ({ ...p, isOpen: false }));
                 }
             });
         } else {
-            clearExternalDraft();
             setShowExternalForm(false);
+            setRestoreExternalDraftOnOpen(false);
         }
     };
 
@@ -495,7 +493,10 @@ export const useUsersPage = () => {
         error,
         setError,
         pendingUserDraft,
+        restoreUserDraftOnOpen,
+        setRestoreUserDraftOnOpen,
         isExternalDraftRestored,
+        externalDraft,
         pendingExternalDraft,
         confirmDialog,
         setConfirmDialog,

@@ -1,9 +1,10 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import api from '../../../api/axios_config';
 import { useConfirm } from '../../../api/ConfirmContext';
 import { fetchAcademicPeriods } from '../../../core/periods';
 import { invalidateCatalog } from '../../../core/catalogs';
+import { useFormDraft } from '../../../core/drafts';
 
 export interface LineaInvestigacion {
     idLinea?: number;
@@ -289,6 +290,7 @@ export const useConfiguracion = () => {
             }
             invalidateCatalog('lineas');
             invalidateCatalog('lineas-investigacion');
+            lineaDraft.clear();
             setIsLineaModalOpen(false);
             fetchData();
         } catch (error: any) {
@@ -352,6 +354,7 @@ export const useConfiguracion = () => {
                 await api.post('/catalogs/tipo-producto', payload);
             }
             invalidateCatalog('tipos-producto');
+            productoDraft.clear();
             setIsProductoModalOpen(false);
             fetchData();
         } catch (error: any) {
@@ -484,6 +487,7 @@ export const useConfiguracion = () => {
             } else {
                 await api.post('/catalogs/config-indicadores', payload);
             }
+            indicadorDraft.clear();
             setIsIndicadorModalOpen(false);
             fetchData();
         } catch (error: any) {
@@ -571,6 +575,7 @@ export const useConfiguracion = () => {
             } else {
                 await api.post('/calendario/normativos', payload);
             }
+            calendarioDraft.clear();
             setIsCalendarioModalOpen(false);
             fetchData();
         } catch (error: any) {
@@ -626,6 +631,141 @@ export const useConfiguracion = () => {
         (c.tipoEvento || '').toLowerCase().includes(search.toLowerCase())
     );
 
+    // Borradores locales para formularios de configuración CACES
+    const lineaBaseline = useMemo(
+        () =>
+            editingLinea
+                ? {
+                      codigoLinea: editingLinea.codigoLinea,
+                      nombreLinea: editingLinea.nombreLinea,
+                      descripcion: editingLinea.descripcion || '',
+                  }
+                : { codigoLinea: '', nombreLinea: '', descripcion: '' },
+        [editingLinea]
+    );
+    const lineaDraft = useFormDraft({
+        draftId: editingLinea?.uuid ? `config:linea:edit:${editingLinea.uuid}` : 'config:linea:new',
+        data: lineaForm,
+        baseline: lineaBaseline,
+        enabled: isLineaModalOpen,
+        mode: 'prompt',
+        actionType: editingLinea ? 'edit' : 'new',
+        entityId: editingLinea?.uuid,
+        getLabel: d => d.nombreLinea.trim() || d.codigoLinea.trim() || 'Línea sin nombre',
+        onRestore: useCallback((r: typeof lineaForm) => setLineaForm(r), []),
+        onReset: useCallback(() => setLineaForm(lineaBaseline), [lineaBaseline]),
+    });
+
+    const productoBaseline = useMemo(
+        () =>
+            editingProducto
+                ? {
+                      nombre: editingProducto.nombre,
+                      categoria: editingProducto.categoria,
+                      requiereRegistro: editingProducto.requiereRegistro || false,
+                  }
+                : { nombre: '', categoria: 'Académico', requiereRegistro: false },
+        [editingProducto]
+    );
+    const productoDraft = useFormDraft({
+        draftId: editingProducto?.uuid ? `config:producto:edit:${editingProducto.uuid}` : 'config:producto:new',
+        data: productoForm,
+        baseline: productoBaseline,
+        enabled: isProductoModalOpen,
+        mode: 'prompt',
+        actionType: editingProducto ? 'edit' : 'new',
+        entityId: editingProducto?.uuid,
+        getLabel: d => d.nombre.trim() || 'Producto sin nombre',
+        onRestore: useCallback((r: typeof productoForm) => setProductoForm(r), []),
+        onReset: useCallback(() => setProductoForm(productoBaseline), [productoBaseline]),
+    });
+
+    const indicadorBaseline = useMemo(
+        () =>
+            editingIndicador
+                ? {
+                      codigoIndicador: editingIndicador.codigoIndicador,
+                      nombreIndicador: editingIndicador.nombreIndicador,
+                      descripcion: editingIndicador.descripcion || '',
+                      tipoDato: editingIndicador.tipoDato || 'Cantidad',
+                      valorReferencia: editingIndicador.valorReferencia ?? 0,
+                      umbralCumplido: editingIndicador.umbralCumplido ?? 0,
+                      umbralEnProceso: editingIndicador.umbralEnProceso ?? 0,
+                      añoNormativa: editingIndicador.añoNormativa,
+                  }
+                : {
+                      codigoIndicador: '',
+                      nombreIndicador: '',
+                      descripcion: '',
+                      tipoDato: 'Cantidad',
+                      valorReferencia: 0,
+                      umbralCumplido: 0,
+                      umbralEnProceso: 0,
+                      añoNormativa: new Date().getFullYear(),
+                  },
+        [editingIndicador]
+    );
+    const indicadorDraft = useFormDraft({
+        draftId: editingIndicador?.idConfig ? `config:indicador:edit:${editingIndicador.idConfig}` : 'config:indicador:new',
+        data: indicadorForm,
+        baseline: indicadorBaseline,
+        enabled: isIndicadorModalOpen,
+        mode: 'prompt',
+        actionType: editingIndicador ? 'edit' : 'new',
+        entityId: editingIndicador?.idConfig ? String(editingIndicador.idConfig) : undefined,
+        getLabel: d => d.nombreIndicador.trim() || d.codigoIndicador.trim() || 'Indicador sin nombre',
+        onRestore: useCallback((r: typeof indicadorForm) => setIndicadorForm(r), []),
+        onReset: useCallback(() => setIndicadorForm(indicadorBaseline), [indicadorBaseline]),
+    });
+
+    const calendarioBaseline = useMemo(
+        () =>
+            editingCalendario
+                ? {
+                      titulo: editingCalendario.titulo,
+                      descripcion: editingCalendario.descripcion || '',
+                      tipoEvento: editingCalendario.tipoEvento,
+                      fechaInicio: editingCalendario.fechaInicio,
+                      fechaFin: editingCalendario.fechaFin || '',
+                      esTodoElDia: editingCalendario.esTodoElDia,
+                      recurrenciaAnual: editingCalendario.recurrenciaAnual,
+                      recurrenciaHasta: editingCalendario.recurrenciaHasta || '',
+                      rolesVisibles: editingCalendario.rolesVisibles || '',
+                      moduloOrigen: editingCalendario.moduloOrigen || '',
+                      urlAccion: editingCalendario.urlAccion || '',
+                      colorHex: editingCalendario.colorHex || '#6B7280',
+                      alertaDias: editingCalendario.alertaDias ?? 7,
+                  }
+                : {
+                      titulo: '',
+                      descripcion: '',
+                      tipoEvento: 'Normativo',
+                      fechaInicio: '',
+                      fechaFin: '',
+                      esTodoElDia: true,
+                      recurrenciaAnual: false,
+                      recurrenciaHasta: '',
+                      rolesVisibles: '',
+                      moduloOrigen: '',
+                      urlAccion: '',
+                      colorHex: '#6B7280',
+                      alertaDias: 7,
+                  },
+        [editingCalendario]
+    );
+    const calendarioDraft = useFormDraft({
+        draftId: editingCalendario?.uuid ? `config:calendario:edit:${editingCalendario.uuid}` : 'config:calendario:new',
+        data: calendarioForm,
+        baseline: calendarioBaseline,
+        enabled: isCalendarioModalOpen,
+        mode: 'prompt',
+        actionType: editingCalendario ? 'edit' : 'new',
+        entityId: editingCalendario?.uuid,
+        getLabel: d => d.titulo.trim() || 'Hito normativo sin título',
+        onRestore: useCallback((r: typeof calendarioForm) => setCalendarioForm(r), []),
+        onReset: useCallback(() => setCalendarioForm(calendarioBaseline), [calendarioBaseline]),
+    });
+
     return {
         activeTab,
         setActiveTab,
@@ -658,6 +798,7 @@ export const useConfiguracion = () => {
         handleOpenLineaModal,
         handleSaveLinea,
         handleToggleLinea,
+        lineaDraft,
 
         // Producto states & actions
         isProductoModalOpen,
@@ -668,6 +809,7 @@ export const useConfiguracion = () => {
         handleOpenProductoModal,
         handleSaveProducto,
         handleToggleProducto,
+        productoDraft,
 
         // Dominio states & actions
         isDominioModalOpen,
@@ -688,6 +830,7 @@ export const useConfiguracion = () => {
         handleOpenIndicadorModal,
         handleSaveIndicador,
         handleToggleIndicador,
+        indicadorDraft,
 
         // Calendario states & actions
         isCalendarioModalOpen,
@@ -698,6 +841,7 @@ export const useConfiguracion = () => {
         handleOpenCalendarioModal,
         handleSaveCalendario,
         handleDeleteCalendario,
+        calendarioDraft,
 
         fetchData
     };

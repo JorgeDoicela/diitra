@@ -14,8 +14,14 @@ public class Contrato
     [Column("idProfesor")]
     public string IdProfesor { get; set; } = string.Empty;
 
+    [Column("idInstitucionesInstituto")]
+    public int? IdInstitucionesInstituto { get; set; }
+
     [Column("idTiposContratos")]
     public int? IdTiposContratos { get; set; }
+
+    [Column("fecha_inicio")]
+    public DateOnly? FechaInicio { get; set; }
 
     [Column("esActivo")]
     public sbyte? EsActivo { get; set; }

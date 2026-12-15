@@ -2,7 +2,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { X, Calendar, Layers, FileText } from 'lucide-react';
-import type { Convocatoria, Catalogo } from '../types';
+import { type Convocatoria, type Catalogo, resolveConvocatoriaTipoNombres } from '../types';
 import { buildWorkspacePath } from '../../../../core/documents/templateUrl';
 
 interface ConvocatoriaDetailPanelProps {
@@ -85,12 +85,19 @@ export const ConvocatoriaDetailPanel = ({
                                 {selectedConvocatoria.fecha_cierre}
                             </div>
                         </div>
-                        <div className="bento-card static p-5 space-y-1.5 col-span-2">
+                        <div className="bento-card static p-5 space-y-2 col-span-2">
                             <div className="text-[10px] font-bold text-brand uppercase tracking-widest flex items-center gap-1.5">
-                                <Layers size={12} /> Tipo de Convocatoria
+                                <Layers size={12} /> {resolveConvocatoriaTipoNombres(selectedConvocatoria, tiposConv).length > 1 ? 'Tipos de Convocatoria' : 'Tipo de Convocatoria'}
                             </div>
-                            <div className="text-sm font-bold text-text-main">
-                                {tiposConv.find(t => t.id === selectedConvocatoria.id_tipo_convocatoria)?.nombre || 'Estándar'}
+                            <div className="flex flex-wrap gap-2">
+                                {resolveConvocatoriaTipoNombres(selectedConvocatoria, tiposConv).map((nombre, idx) => (
+                                    <span
+                                        key={`${nombre}-${idx}`}
+                                        className="inline-flex items-center px-2.5 py-1 rounded-lg border border-border-thin bg-surface text-xs font-semibold text-text-main"
+                                    >
+                                        {nombre}
+                                    </span>
+                                ))}
                             </div>
                         </div>
                     </div>

@@ -58,6 +58,7 @@ DROP TABLE IF EXISTS
     inv_trazabilidad_proyectos,
     inv_proyecto_extensiones,
     inv_proyectos,
+    inv_convocatoria_tipos,
     inv_convocatorias,
     inv_rubrica_criterios,
     inv_rubricas,
@@ -297,6 +298,15 @@ CREATE TABLE inv_convocatorias (
     FOREIGN KEY (idTipoConvocatoria) REFERENCES inv_tipos_convocatoria(idTipoConvocatoria),
     FOREIGN KEY (eliminadoPorUsuarioId) REFERENCES usuarios(idUsuario) ON DELETE SET NULL,
     FOREIGN KEY (idRubrica) REFERENCES inv_rubricas(idRubrica) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE inv_convocatoria_tipos (
+    idConvocatoria     INT NOT NULL,
+    idTipoConvocatoria INT NOT NULL,
+    PRIMARY KEY (idConvocatoria, idTipoConvocatoria),
+    INDEX idx_conv_tipos_tipo (idTipoConvocatoria),
+    FOREIGN KEY (idConvocatoria) REFERENCES inv_convocatorias(idConvocatoria) ON DELETE CASCADE,
+    FOREIGN KEY (idTipoConvocatoria) REFERENCES inv_tipos_convocatoria(idTipoConvocatoria) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- #############################################################################

@@ -111,6 +111,7 @@ const RecuperarContrasenia = ({ currentTheme = 'dark', toggleTheme }: RecuperarC
                                 <input
                                     id="identificador"
                                     type="text"
+                                    required
                                     value={identificador}
                                     onChange={(e) => setIdentificador(e.target.value)}
                                     className="input-vercel h-11"

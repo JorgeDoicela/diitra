@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { PenTool, Calendar, Search, X, BookOpen, FileText, ArrowRight, Archive } from 'lucide-react';
+import { PenTool, Calendar, Search, X, BookOpen, FileText, ArrowRight, Archive, Layers } from 'lucide-react';
 import api from '../../../api/axios_config';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -10,6 +10,7 @@ import { parseLocalDate } from '../../../utils/dateFormat';
 import { useAuth } from '../../../api/AuthContext';
 import { useSearchParams, Link, useNavigate } from 'react-router-dom';
 import { useConfirm } from '../../../api/ConfirmContext';
+import { type Catalogo, resolveConvocatoriaTipoNombres } from './types';
 
 interface Convocatoria {
     id_convocatoria: number;
@@ -19,6 +20,9 @@ interface Convocatoria {
     fecha_cierre: string;
     estado: string;
     codigo_convocatoria: string;
+    id_tipo_convocatoria?: number;
+    tipos_convocatoria_ids?: number[];
+    tipos_convocatoria?: Catalogo[];
 }
 
 const formatLocalDate = (dateStr: string, formatStr = 'dd MMM, yyyy') => {
@@ -41,7 +45,7 @@ const isPastDeadline = (fechaCierre: string) => {
 };
 
 const PublicConvocatoriasPage = () => {
-    const { isAdmin } = useAuth();
+    const { isAdmin, isEstudiante } = useAuth();
     const navigate = useNavigate();
     const [searchParams, setSearchParams] = useSearchParams();
     const openUuid = searchParams.get('open');
@@ -266,10 +270,22 @@ const PublicConvocatoriasPage = () => {
                                                     </div>
                                                 </div>
 
-                                                <div className="space-y-1.5 min-h-[48px]">
+                                                <div className="space-y-2 min-h-[48px]">
                                                     <h3 className="text-base md:text-lg font-bold text-text-main leading-snug group-hover:text-brand transition-colors">
                                                         {c.titulo}
                                                     </h3>
+                                                    {resolveConvocatoriaTipoNombres(c, [], '').filter(Boolean).length > 0 && (
+                                                        <div className="flex flex-wrap gap-1.5">
+                                                            {resolveConvocatoriaTipoNombres(c, [], '').filter(Boolean).map((nombre, idx) => (
+                                                                <span
+                                                                    key={`${nombre}-${idx}`}
+                                                                    className="inline-flex items-center px-2 py-0.5 rounded-md border border-border-thin bg-bg-deep text-[10.5px] font-medium text-text-dim"
+                                                                >
+                                                                    {nombre}
+                                                                </span>
+                                                            ))}
+                                                        </div>
+                                                    )}
                                                 </div>
 
                                                 <div className="pt-3 border-t border-border-thin/50 flex items-center justify-between">
@@ -468,6 +484,23 @@ const PublicConvocatoriasPage = () => {
                                         {formatLocalDate(selectedConvocatoria.fecha_cierre)}
                                     </div>
                                 </div>
+                                {resolveConvocatoriaTipoNombres(selectedConvocatoria, [], '').filter(Boolean).length > 0 && (
+                                    <div className="bento-card p-5 space-y-2 col-span-2">
+                                        <div className="text-[10px] font-semibold text-text-dim uppercase tracking-widest flex items-center gap-1.5">
+                                            <Layers size={12} /> {resolveConvocatoriaTipoNombres(selectedConvocatoria, [], '').filter(Boolean).length > 1 ? 'Tipos de Convocatoria' : 'Tipo de Convocatoria'}
+                                        </div>
+                                        <div className="flex flex-wrap gap-2">
+                                            {resolveConvocatoriaTipoNombres(selectedConvocatoria, [], '').filter(Boolean).map((nombre, idx) => (
+                                                <span
+                                                    key={`${nombre}-${idx}`}
+                                                    className="inline-flex items-center px-2.5 py-1 rounded-lg border border-border-thin bg-bg-deep text-xs font-semibold text-text-main"
+                                                >
+                                                    {nombre}
+                                                </span>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
                             </div>
 
                             <div className="bento-card p-6 space-y-3">

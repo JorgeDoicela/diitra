@@ -39,6 +39,7 @@ interface UseGroupFormDraftProps {
     groupMembers: GroupMember[];
     setGroupMembers: Dispatch<SetStateAction<GroupMember[]>>;
     onDraftCleared?: () => void;
+    restoreDraftOnOpen?: boolean;
 }
 
 const isValidGroupDraft = (raw: unknown): raw is GroupNewDraftPayload => {
@@ -58,6 +59,7 @@ export function useGroupFormDraft({
     groupMembers,
     setGroupMembers,
     onDraftCleared,
+    restoreDraftOnOpen = false,
 }: UseGroupFormDraftProps) {
     const baseline = useMemo<GroupNewDraftPayload>(
         () => ({
@@ -120,12 +122,13 @@ export function useGroupFormDraft({
         [setFormData, setSelectedCoordName, setSelectedCoordCareer, setGroupMembers]
     );
 
-    const { isRestored: isDraftRestored, clear, discard } = useFormDraft<GroupNewDraftPayload>({
+    const formDraft = useFormDraft<GroupNewDraftPayload>({
         draftId: 'group:new',
         data: currentPayload,
         baseline,
         enabled: isOpen,
-        mode: 'auto',
+        mode: 'prompt',
+        restoreOnOpen: restoreDraftOnOpen,
         actionType: 'new',
         validate: isValidGroupDraft,
         getLabel: d => d.formData.nombre.trim() || 'Borrador de Nueva Propuesta',
@@ -145,6 +148,7 @@ export function useGroupFormDraft({
         onRestore: handleRestore,
         onReset: resetState,
     });
+    const { isRestored: isDraftRestored, clear, discard } = formDraft;
 
     const clearDraft = useCallback(() => {
         clear();
@@ -158,6 +162,7 @@ export function useGroupFormDraft({
 
     return {
         isDraftRestored,
+        formDraft,
         clearDraft,
         discardDraft,
     };

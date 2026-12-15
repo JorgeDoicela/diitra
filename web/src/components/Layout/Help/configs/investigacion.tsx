@@ -1,530 +1,409 @@
-import { 
-    PenTool, BookOpen, Award, Activity, Folder, FileText, Search, Calendar
+import {
+    PenTool,
+    BookOpen,
+    Award,
+    Calendar,
+    Activity,
+    FileEdit,
+    Wallet,
+    Users,
+    ClipboardCheck
 } from 'lucide-react';
 import type { HelpConfig, MockupProps } from '../types';
+import {
+    WfZone,
+    WfSearchBar,
+    WfSelect,
+    WfTabs,
+    WfButton,
+    WfStatusBadge,
+    WfListRow,
+    WfMiniCard,
+    WfCalendarGrid,
+    WfStepperRail,
+    WfDocSheet,
+    WfWorkspaceMockup
+} from '../WireframePrimitives';
 
 export const INVESTIGACION_CONFIG: HelpConfig = {
-    icon: <PenTool size={24} className="text-brand" />,
-    title: "Propuestas y proyectos de investigación",
-    summary: "Módulo administrativo central para la formulación, registro y postulación de protocolos de investigación y desarrollo.",
-    description: "Esta consola proporciona un entorno estructurado para la planificación y postulación de proyectos científicos y tecnológicos de la institución. Permite a los investigadores completar el formulario digital, estructurar los presupuestos detallados por partidas, conformar el equipo de coinvestigadores y adjuntar documentos anexos requeridos por las bases de las convocatorias.",
+    icon: <PenTool size={20} className="text-[#0070f3]" />,
+    title: 'Proyectos de Investigación',
+    summary: 'Consola central para la formulación, seguimiento, contratación y cierre de proyectos I+D.',
+    description: 'Proporciona un entorno estructurado para administrar propuestas científicas y tecnológicas del instituto, supervisar su estado, generar documentos oficiales y recopilar evidencias.',
     steps: [
         {
-            title: "Creación y formulación de propuestas de investigación",
-            description: "Usa el botón de acción principal 'Nueva Postulación' para lanzar el asistente interactivo. Este formulario te guiará en la definición del título del proyecto, el resumen científico, la justificación metodológica, la selección de la línea de investigación oficial de la institución, el cronograma detallado de entregables y la distribución de recursos económicos por categorías presupuestarias.",
+            title: 'Creación y filtrado de propuestas de investigación',
+            description: 'Usa el botón de nueva postulación o filtra la cartera de proyectos por estado, periodo académico y carrera para acceder rápidamente a cada expediente.',
             highlight: 'content-top'
         },
         {
-            title: "Buzón de expedientes y contratos firmados",
-            description: "Inspecciona el buzón inferior de documentos generados por el sistema. Aquí se listan en tiempo real los contratos de asignación de fondos, resoluciones del comité científico y actas de aceptación. Todos incorporan firma electrónica válida y certificados de validación en formato PDF/A.",
+            title: 'Buzón de expedientes y contratos firmados',
+            description: 'Consulta los documentos oficiales generados por el sistema, incluidos contratos de asignación, resoluciones del comité y actas con firma electrónica válida.',
             highlight: 'content-bottom'
         },
         {
-            title: "Compilación y envío del Informe Final de Resultados",
-            description: "Al completar el cronograma, utiliza la herramienta de cierre para generar tu Informe Final. El sistema compilará automáticamente los entregables aprobados a lo largo del periodo, los informes de monitoreo mensual y te permitirá adjuntar las evidencias físicas del producto científico final (como enlaces a artículos indexados, certificados de ponencias o patentes registradas) antes de enviarlo al comité evaluador.",
+            title: 'Cierre técnico e Informe Final de Resultados',
+            description: 'Al completar el cronograma, compila el Informe Final vinculando entregables aprobados, informes de avance y evidencias de productos científicos.',
             highlight: 'content-bottom'
         }
     ],
-    compliance: "Alineado con el Criterio B.1 del CACES (Planificación y Producción Científica Institucional), garantizando la trazabilidad integral de los fondos y los compromisos de entrega de los investigadores.",
+    compliance: 'Alineado con el Criterio de Investigación del CACES, garantizando la trazabilidad integral de proyectos, fondos y productos científicos.',
     tips: [
-        "Asegúrate de que las partidas presupuestarias no superen los topes máximos establecidos en las bases de la convocatoria antes de enviar tu propuesta a revisión.",
-        "Descarga una copia de seguridad de tu contrato firmado una vez que el estado del proyecto cambie a 'Aprobado y en Ejecución'."
+        'Verifica que las partidas presupuestarias respeten los topes establecidos en la convocatoria antes de enviar a revisión.',
+        'Descarga una copia de tu contrato firmado una vez que el proyecto pase a ejecución.'
     ],
+    videos: [],
     Mockup: ({ highlightTopClass, highlightBottomClass }: MockupProps) => (
         <>
-            {/* Header & Controls Area */}
-            <div className={`rounded-lg border p-1.5 flex justify-between items-center transition-all duration-300 shrink-0 ${highlightTopClass}`}>
-                <div className="flex flex-col gap-0.5">
-                    <span className="text-[4px] text-brand uppercase font-mono tracking-wider font-semibold">Investigación</span>
-                    <span className="text-[7px] text-text-main font-bold">Consola del Investigador</span>
+            <WfZone layout="row" className={`shrink-0 ${highlightTopClass}`}>
+                <WfSearchBar />
+                <WfSelect widthClass="w-14" />
+                <WfButton tone="blue" widthClass="w-14" />
+            </WfZone>
+            <WfZone className={`flex-1 justify-between ${highlightBottomClass}`}>
+                <div className="grid grid-cols-2 gap-1.5">
+                    <WfMiniCard dotTone="blue" progress={70} actionTone="blue" />
+                    <WfMiniCard dotTone="emerald" progress={100} actionTone="neutral" />
                 </div>
-                <div className="flex gap-1">
-                    <div className="px-1.5 py-0.5 bg-brand text-white rounded text-[5px] font-bold shadow-sm">
-                        + Nueva Postulación
-                    </div>
+                <div className="border-t border-slate-100 dark:border-zinc-800 pt-1">
+                    <WfListRow dotTone="emerald" titleWidth="w-28" metaWidth="w-14" actionTone="neutral" />
                 </div>
-            </div>
-
-            {/* Bento cards & DocumentTray / Bottom Content */}
-            <div className={`flex-1 rounded-lg border p-2 flex flex-col gap-2 transition-all duration-300 min-h-0 ${highlightBottomClass}`}>
-                {/* Bento Cards Row */}
-                <div className="grid grid-cols-2 gap-1.5 shrink-0">
-                    <div className="rounded-md border border-border-thin bg-surface-hover/10 p-1.5 flex flex-col gap-1">
-                        <div className="w-3.5 h-3.5 rounded bg-brand/10 text-brand flex items-center justify-center">
-                            <Folder size={8} />
-                        </div>
-                        <span className="text-[7px] font-bold text-text-main leading-tight uppercase">Mis Proyectos</span>
-                        <span className="text-[5px] text-text-dim leading-none uppercase">Mis proyectos</span>
-                    </div>
-                    <div className="rounded-md border border-border-thin bg-surface-hover/10 p-1.5 flex flex-col gap-1">
-                        <div className="w-3.5 h-3.5 rounded bg-brand/10 text-brand flex items-center justify-center">
-                            <FileText size={8} />
-                        </div>
-                        <span className="text-[7px] font-bold text-text-main leading-tight uppercase">Informe Final</span>
-                        <span className="text-[5px] text-text-dim leading-none uppercase">Informe final</span>
-                    </div>
-                </div>
-
-                {/* DocumentTray */}
-                <div className="flex-1 flex flex-col gap-1 min-h-0">
-                    <span className="text-[6px] font-bold text-text-main uppercase tracking-wider">Documentos Generados</span>
-                    <div className="flex-1 border border-dashed border-border-thin rounded bg-surface p-1 space-y-1 overflow-hidden">
-                        <div className="flex justify-between items-center py-0.5 border-b border-border-thin/40 text-[5px]">
-                            <div className="flex items-center gap-1">
-                                <FileText size={7} className="text-brand shrink-0" />
-                                <span className="text-text-main font-medium truncate max-w-[120px]">CONTRATO_FONDOS_2026.pdf</span>
-                            </div>
-                            <span className="px-1 py-0.2 bg-success/15 border border-success/35 text-success rounded text-[4px] font-semibold">FIRMADO</span>
-                        </div>
-                        <div className="flex justify-between items-center py-0.5 border-b border-border-thin/40 text-[5px]">
-                            <div className="flex items-center gap-1">
-                                <FileText size={7} className="text-brand shrink-0" />
-                                <span className="text-text-main font-medium truncate max-w-[120px]">RESOLUCION_DI-008.pdf</span>
-                            </div>
-                            <span className="px-1 py-0.2 bg-success/15 border border-success/35 text-success rounded text-[4px] font-semibold">FIRMADO</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
+            </WfZone>
         </>
     )
 };
 
 export const MIS_PROYECTOS_CONFIG: HelpConfig = {
-    icon: <BookOpen size={24} className="text-brand" />,
-    title: "Mis Proyectos de Investigación",
-    summary: "Gestión centralizada, edición de protocolos y seguimiento del ciclo de vida de los proyectos postulados.",
-    description: "Tablero principal para la administración de todas las propuestas enviadas y proyectos activos. Muestra tarjetas con métricas en tiempo real sobre el porcentaje de ejecución presupuestaria, estados de revisión por pares, nivel de madurez tecnológica (TRL) y accesos directos al editor interactivo del protocolo institucional.",
+    icon: <BookOpen size={20} className="text-[#0070f3]" />,
+    title: 'Mis Proyectos de Investigación',
+    summary: 'Gestión centralizada, edición de protocolos y seguimiento del ciclo de vida de tus proyectos.',
+    description: 'Tablero principal para administrar tus propuestas enviadas y proyectos activos. Muestra el avance presupuestario, estado de revisión por pares, TRL y acceso al espacio de trabajo.',
     steps: [
         {
-            title: "Listado interactivo de proyectos y estado de dictamen",
-            description: "Visualiza de forma clara el estado actual de cada propuesta (Borrador, En Revisión, En Corrección, Aprobado o En Ejecución). El distintivo de color te permite identificar de un vistazo si se requieren ajustes solicitados por los revisores pares.",
+            title: 'Listado de proyectos y estado de dictamen',
+            description: 'Identifica el estado de cada propuesta (Borrador, En Revisión, En Corrección, Aprobado o En Ejecución) y prioriza aquellas que requieren subsanación.',
+            highlight: 'content-top'
+        },
+        {
+            title: 'Acceso al espacio de trabajo colaborativo',
+            description: 'Ingresa a cualquier proyecto para editar su protocolo en tiempo real, revisar el cronograma de entregables y validar la participación del equipo.',
             highlight: 'content-bottom'
         },
         {
-            title: "Acceso al espacio de trabajo y editor del protocolo",
-            description: "Haz clic en cualquier tarjeta de proyecto para abrir el Espacio de Trabajo. Podrás acceder al editor TipTap en tiempo real, visualizar el diagrama de Gantt de entregables, y verificar la consistencia de las horas asignadas a los investigadores.",
-            highlight: 'content-bottom'
-        },
-        {
-            title: "Seguimiento presupuestario y madurez TRL",
-            description: "Monitorea la barra de progreso financiero y el indicador de TRL estimado para comprobar que tu proyecto avanza de acuerdo a los plazos previstos en la planificación inicial.",
+            title: 'Seguimiento presupuestario y madurez TRL',
+            description: 'Monitorea la barra de ejecución financiera y el nivel TRL estimado para asegurar el cumplimiento de metas dentro del plazo.',
             highlight: 'content-bottom'
         }
     ],
-    compliance: "Garantiza el cumplimiento de las metas anuales de producción científica y vinculación según la normativa institucional y los estándares CACES.",
+    compliance: 'Respalda el cumplimiento de las metas anuales de producción científica conforme a la normativa institucional y los estándares CACES.',
     tips: [
-        "Revisa periódicamente la pestaña 'En Corrección' para responder a tiempo a las observaciones de los pares y no perder la postulación.",
-        "Utiliza la opción de descarga rápida para exportar el protocolo completo en formato PDF oficial en cualquier momento."
+        'Revisa periódicamente la pestaña En Corrección para responder a tiempo a las observaciones de los revisores.',
+        'Puedes exportar el protocolo completo en formato PDF oficial desde el espacio de trabajo.'
     ],
+    videos: [],
     Mockup: ({ highlightTopClass, highlightBottomClass }: MockupProps) => (
         <>
-            {/* Top Toolbar */}
-            <div className={`rounded-lg border p-1.5 flex flex-col gap-1 transition-all duration-300 shrink-0 ${highlightTopClass}`}>
-                <div className="flex justify-between items-center">
-                    <div className="flex flex-col">
-                        <span className="text-[4px] text-brand uppercase font-mono tracking-wider font-semibold">Mis Investigaciones</span>
-                        <span className="text-[7px] text-text-main font-bold">Mis proyectos de investigación</span>
-                    </div>
-                    <div className="px-1.5 py-0.5 bg-brand text-white rounded text-[5px] font-bold">
-                        + Nueva Postulación
-                    </div>
+            <WfZone className={`shrink-0 ${highlightTopClass}`}>
+                <div className="flex items-center justify-between gap-2">
+                    <WfSearchBar />
+                    <WfSelect widthClass="w-14" />
+                    <WfButton tone="blue" widthClass="w-14" />
                 </div>
-                <div className="flex gap-1">
-                    <div className="flex-1 h-3.5 bg-surface-hover/20 border border-border-thin rounded-md px-1 flex items-center gap-1 text-[5px] text-text-dim">
-                        <Search size={7} className="shrink-0" />
-                        <span className="truncate">Buscar por título...</span>
-                    </div>
-                    <div className="w-16 h-3.5 bg-surface-hover/20 border border-border-thin rounded-md px-1 flex items-center justify-between text-[4.5px] text-text-main">
-                        <span>Todos los estados</span>
-                        <span>▼</span>
-                    </div>
-                </div>
-            </div>
+            </WfZone>
+            <WfZone layout="grid2" className={`flex-1 ${highlightBottomClass}`}>
+                <WfMiniCard dotTone="blue" progress={71} actionTone="blue" />
+                <WfMiniCard dotTone="emerald" progress={67} actionTone="neutral" />
+            </WfZone>
+        </>
+    )
+};
 
-            {/* Grid of Projects */}
-            <div className={`flex-1 rounded-lg border p-1.5 grid grid-cols-2 gap-1.5 transition-all duration-300 min-h-0 overflow-hidden ${highlightBottomClass}`}>
-                {/* Project Card 1 */}
-                <div className="rounded-md border border-border-thin bg-surface p-1.5 flex flex-col justify-between hover:border-brand/40 transition-colors">
-                    <div className="space-y-1">
-                        <div className="flex justify-between items-center text-[4px] font-mono text-text-dim font-bold">
-                            <span>PROY-SOFT-2026-001</span>
-                            <span>&rarr;</span>
-                        </div>
-                        <h4 className="text-[5.5px] font-semibold text-text-main leading-tight line-clamp-2">
-                            Plataforma IoT con IA para Monitoreo de Consumo...
-                        </h4>
-                        <div className="flex items-center gap-1 py-0.2 px-1 rounded-full bg-brand/10 text-brand border border-brand/20 w-fit text-[4.5px]">
-                            <span className="w-1 h-1 rounded-full bg-brand" />
-                            <span>En Ejecución · IP</span>
-                        </div>
-                        <div className="text-[4px] text-text-dim truncate">
-                            IA y Aprendizaje Automático
-                        </div>
-                    </div>
+export const WORKSPACE_CONFIG: HelpConfig = {
+    icon: <FileEdit size={20} className="text-[#0070f3]" />,
+    title: 'Espacio de Trabajo del Proyecto',
+    summary: 'Editor colaborativo en tiempo real para redactar protocolos, informes y anexos normativos.',
+    description: 'Entorno de redacción colaborativa con sincronización en vivo por secciones, control de bloqueos por estado de revisión, seguimiento de requisitos CACES y exportación oficial.',
+    steps: [
+        {
+            title: 'Navegación por secciones del documento',
+            description: 'Utiliza las pestañas o el índice lateral para desplazarte entre identificación, equipo humano, especificación técnica, presupuesto, cronograma y bibliografía.',
+            highlight: 'content-top'
+        },
+        {
+            title: 'Edición colaborativa en tiempo real',
+            description: 'Redacta simultáneamente con tu equipo. Cada sección muestra indicadores de presencia y candados automáticos cuando entra en revisión o aprobación.',
+            highlight: 'content-bottom'
+        },
+        {
+            title: 'Envío a revisión y exportación oficial',
+            description: 'Al completar las secciones obligatorias, envía el documento al flujo de evaluación o exporta la vista previa oficial en PDF.',
+            highlight: 'topbar'
+        }
+    ],
+    compliance: 'Preserva la estructura oficial de los formatos institucionales ISTPET y la trazabilidad de cambios por sección.',
+    tips: [
+        'Haz clic derecho sobre cualquier sección para copiar su contenido estructurado o revisar sus requisitos normativos.',
+        'Los cambios se guardan automáticamente mientras editas.'
+    ],
+    videos: [],
+    Mockup: WfWorkspaceMockup
+};
 
-                    <div className="space-y-1 mt-1.5">
-                        {/* Metrics Grid */}
-                        <div className="grid grid-cols-3 gap-0.5 text-center">
-                            <div className="bg-bg-deep rounded p-0.5 border border-border-thin">
-                                <span className="text-[5px] font-bold text-text-main block">3</span>
-                                <span className="text-[3.5px] text-text-dim uppercase">Invest.</span>
-                            </div>
-                            <div className="bg-bg-deep rounded p-0.5 border border-border-thin">
-                                <span className="text-[5px] font-bold text-text-main block">2</span>
-                                <span className="text-[3.5px] text-text-dim uppercase">Produc.</span>
-                            </div>
-                            <div className="bg-bg-deep rounded p-0.5 border border-border-thin">
-                                <span className="text-[5px] font-bold text-text-main block">2/2</span>
-                                <span className="text-[3.5px] text-text-dim uppercase">Informes</span>
-                            </div>
-                        </div>
+export const PRESUPUESTO_CONFIG: HelpConfig = {
+    icon: <Wallet size={20} className="text-[#0070f3]" />,
+    title: 'Presupuesto del Proyecto',
+    summary: 'Planificación, distribución por partidas y seguimiento de ejecución financiera.',
+    description: 'Permite detallar rubros, fuentes de financiamiento (institucional o contraparte), montos ejecutados y respaldos de gasto del proyecto.',
+    steps: [
+        {
+            title: 'Resumen financiero y techos presupuestarios',
+            description: 'Consulta el total asignado, el porcentaje ejecutado y el saldo disponible según las bases de la convocatoria.',
+            highlight: 'content-top'
+        },
+        {
+            title: 'Registro y control de partidas',
+            description: 'Administra cada ítem por categoría de gasto, justificando su vinculación con los objetivos del proyecto.',
+            highlight: 'content-bottom'
+        }
+    ],
+    compliance: 'Asegura la transparencia financiera y la correspondencia entre recursos asignados y entregables científicos.',
+    tips: [
+        'Verifica que la suma de partidas no exceda el tope máximo definido en la convocatoria.'
+    ],
+    videos: [],
+    Mockup: ({ highlightTopClass, highlightBottomClass }: MockupProps) => (
+        <>
+            <WfZone layout="row" className={`shrink-0 ${highlightTopClass}`}>
+                <WfStatusBadge tone="blue" barWidth="w-16" />
+                <WfButton tone="blue" widthClass="w-12" />
+            </WfZone>
+            <WfZone className={`flex-1 divide-y divide-slate-100 dark:divide-zinc-800 justify-center ${highlightBottomClass}`}>
+                <WfListRow dotTone="blue" titleWidth="w-24" progress={75} actionTone="neutral" />
+                <WfListRow dotTone="emerald" titleWidth="w-20" progress={50} actionTone="neutral" />
+                <WfListRow dotTone="amber" titleWidth="w-24" progress={30} actionTone="blue" />
+            </WfZone>
+        </>
+    )
+};
 
-                        {/* Budget Progress */}
-                        <div className="space-y-0.5">
-                            <div className="flex justify-between text-[4px] text-text-dim">
-                                <span>Ejecución</span>
-                                <span className="font-bold text-text-main">71%</span>
-                            </div>
-                            <div className="w-full h-0.5 bg-border-thin rounded-full overflow-hidden">
-                                <div className="h-full bg-brand rounded-full" style={{ width: '71%' }} />
-                            </div>
-                            <div className="flex justify-between text-[3.5px] text-text-dim font-mono">
-                                <span>$3.200</span>
-                                <span>$4.500</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Footer */}
-                    <div className="border-t border-border-thin/40 pt-1 mt-1.5 flex justify-between items-center text-[4px] text-text-dim">
-                        <span>4/15/2026</span>
-                        <span className="text-warning">TRL 5/6</span>
-                        <span className="px-0.5 rounded bg-success/15 text-success border border-success/35 font-bold">85.5/100</span>
-                    </div>
-                </div>
-
-                {/* Project Card 2 */}
-                <div className="rounded-md border border-border-thin bg-surface p-1.5 flex flex-col justify-between hover:border-brand/40 transition-colors">
-                    <div className="space-y-1">
-                        <div className="flex justify-between items-center text-[4px] font-mono text-text-dim font-bold">
-                            <span>PROY-ADM-2026-003</span>
-                            <span>&rarr;</span>
-                        </div>
-                        <h4 className="text-[5.5px] font-semibold text-text-main leading-tight line-clamp-2">
-                            Impacto del Teletrabajo en la Productividad...
-                        </h4>
-                        <div className="flex items-center gap-1 py-0.2 px-1 rounded-full bg-brand/10 text-brand border border-brand/20 w-fit text-[4.5px]">
-                            <span className="w-1 h-1 rounded-full bg-brand" />
-                            <span>En Ejecución · Dir</span>
-                        </div>
-                        <div className="text-[4px] text-text-dim truncate">
-                            Gestión del Talento Humano
-                        </div>
-                    </div>
-
-                    <div className="space-y-1 mt-1.5">
-                        {/* Metrics Grid */}
-                        <div className="grid grid-cols-3 gap-0.5 text-center">
-                            <div className="bg-bg-deep rounded p-0.5 border border-border-thin">
-                                <span className="text-[5px] font-bold text-text-main block">3</span>
-                                <span className="text-[3.5px] text-text-dim uppercase">Invest.</span>
-                            </div>
-                            <div className="bg-bg-deep rounded p-0.5 border border-border-thin">
-                                <span className="text-[5px] font-bold text-text-main block">1</span>
-                                <span className="text-[3.5px] text-text-dim uppercase">Produc.</span>
-                            </div>
-                            <div className="bg-bg-deep rounded p-0.5 border border-border-thin">
-                                <span className="text-[5px] font-bold text-text-main block">0/0</span>
-                                <span className="text-[3.5px] text-text-dim uppercase">Informes</span>
-                            </div>
-                        </div>
-
-                        {/* Budget Progress */}
-                        <div className="space-y-0.5">
-                            <div className="flex justify-between text-[4px] text-text-dim">
-                                <span>Ejecución</span>
-                                <span className="font-bold text-text-main">67%</span>
-                            </div>
-                            <div className="w-full h-0.5 bg-border-thin rounded-full overflow-hidden">
-                                <div className="h-full bg-brand rounded-full" style={{ width: '67%' }} />
-                            </div>
-                            <div className="flex justify-between text-[3.5px] text-text-dim font-mono">
-                                <span>$1.200</span>
-                                <span>$1.800</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Footer */}
-                    <div className="border-t border-border-thin/40 pt-1 mt-1.5 flex justify-between items-center text-[4px] text-text-dim">
-                        <span>4/15/2026</span>
-                        <span className="text-warning">TRL 2/4</span>
-                        <span className="px-0.5 rounded bg-success/15 text-success border border-success/35 font-bold">78/100</span>
-                    </div>
-                </div>
-            </div>
+export const EQUIPO_CONFIG: HelpConfig = {
+    icon: <Users size={20} className="text-[#0070f3]" />,
+    title: 'Equipo de Investigación',
+    summary: 'Conformación de investigadores principales, coinvestigadores y estudiantes colaboradores.',
+    description: 'Gestiona los integrantes del proyecto, su rol dentro del equipo, las horas semanales dedicadas y las solicitudes de incorporación o reemplazo.',
+    steps: [
+        {
+            title: 'Listado de integrantes y roles asignados',
+            description: 'Visualiza al director del proyecto, coinvestigadores y estudiantes con su carga horaria y estado de vinculación.',
+            highlight: 'content-top'
+        },
+        {
+            title: 'Gestión de cambios e incorporaciones',
+            description: 'Registra altas, bajas o ajustes de dedicación sujetas a validación de coordinación cuando el proyecto está en ejecución.',
+            highlight: 'content-bottom'
+        }
+    ],
+    compliance: 'Documenta la participación formal de docentes y estudiantes para efectos de distributivo y acreditación CACES.',
+    tips: [
+        'Asegúrate de que cada integrante cuente con horas disponibles en su distributivo antes de incorporarlo.'
+    ],
+    videos: [],
+    Mockup: ({ highlightTopClass, highlightBottomClass }: MockupProps) => (
+        <>
+            <WfZone layout="row" className={`shrink-0 ${highlightTopClass}`}>
+                <WfSearchBar />
+                <WfButton tone="blue" widthClass="w-14" />
+            </WfZone>
+            <WfZone className={`flex-1 divide-y divide-slate-100 dark:divide-zinc-800 justify-center ${highlightBottomClass}`}>
+                <WfListRow avatar dotTone="blue" titleWidth="w-24" metaWidth="w-14" actionTone="neutral" />
+                <WfListRow avatar dotTone="emerald" titleWidth="w-20" metaWidth="w-12" actionTone="neutral" />
+                <WfListRow avatar dotTone="amber" titleWidth="w-24" metaWidth="w-16" actionTone="blue" />
+            </WfZone>
         </>
     )
 };
 
 export const ADOPCION_CONFIG: HelpConfig = {
-    icon: <Award size={24} className="text-brand" />,
-    title: "Bandeja de Adopción",
-    summary: "Consola para la asignación y adopción de proyectos de investigación por parte de docentes de libre distributivo.",
-    description: "Espacio para que los docentes investigadores exploren propuestas de proyectos institucionales aprobadas que requieren la incorporación de un director o co-investigador para su ejecución, optimizando la asignación horaria institucional.",
+    icon: <Award size={20} className="text-[#0070f3]" />,
+    title: 'Adopción y Rescate de Proyectos',
+    summary: 'Bandeja institucional de proyectos inconclusos disponibles para reasignación y continuidad.',
+    description: 'Permite postularse para asumir la dirección de proyectos suspendidos o abandonados, preservando el trabajo previo y evitando la pérdida de recursos institucionales.',
     steps: [
         {
-            title: "Exploración de proyectos disponibles para adopción",
-            description: "Inspecciona las propuestas publicadas por la Dirección de Investigación que se alinean con tu área de conocimiento y que se encuentran pendientes de asignación de equipo técnico.",
-            highlight: 'content-bottom'
+            title: 'Exploración de proyectos disponibles',
+            description: 'Consulta el historial, grado de avance y motivo de vacancia de cada proyecto abierto para adopción.',
+            highlight: 'content-top'
         },
         {
-            title: "Solicitud de adopción e ingreso de horas distributivas",
-            description: "Postula para adoptar un proyecto especificando las horas que comprometerás en tu distributivo académico y cargando tu justificación de idoneidad técnica.",
-            highlight: 'content-top'
+            title: 'Postulación formal de rescate',
+            description: 'Presenta tu plan de culminación y cronograma ajustado para continuar el proyecto con respaldo institucional.',
+            highlight: 'content-bottom'
         }
     ],
-    compliance: "Optimiza el Criterio B.1.1 (Cuerpo Docente de Investigación) del CACES, certificando que la distribución de la carga horaria dedicada a la investigación sea eficiente, justificada y alineada al perfil académico.",
+    compliance: 'Protege la inversión institucional y la tasa de culminación efectiva de proyectos científicos.',
     tips: [
-        "Revisa detenidamente los requisitos y entregables mínimos del proyecto antes de enviar la solicitud de adopción, ya que la asignación es vinculante.",
-        "Coordina con el director de tu departamento académico para asegurar la disponibilidad de horas en tu distributivo antes de postular."
+        'Revisa los productos previos ya cargados antes de estructurar el cronograma de cierre.'
     ],
+    videos: [],
     Mockup: ({ highlightTopClass, highlightBottomClass }: MockupProps) => (
         <>
-            {/* Header & Filter Area */}
-            <div className={`rounded-lg border p-1.5 flex flex-col gap-1 transition-all duration-300 shrink-0 ${highlightTopClass}`}>
-                <div className="flex justify-between items-center">
-                    <div className="flex flex-col">
-                        <span className="text-[4px] text-text-dim uppercase font-mono tracking-wider font-semibold">Distribución Horaria</span>
-                        <span className="text-[7px] text-text-main font-bold">Bandeja de Adopción de Proyectos</span>
-                    </div>
-                </div>
-                <div className="flex gap-1 text-[4.5px]">
-                    <div className="flex-1 h-3.5 bg-surface-hover/20 border border-border-thin rounded px-1 flex items-center gap-1 text-text-dim">
-                        <span className="truncate">Buscar propuestas elegibles...</span>
-                    </div>
-                </div>
-            </div>
-
-            {/* List / Table of Adoptable Projects */}
-            <div className={`flex-1 rounded-lg border p-1.5 flex flex-col gap-1 transition-all duration-300 min-h-0 overflow-hidden ${highlightBottomClass}`}>
-                <table className="w-full text-left border-collapse text-[4.5px]">
-                    <thead>
-                        <tr className="border-b border-border-thin/60 text-[3.5px] font-mono text-text-dim uppercase tracking-wider">
-                            <th className="pb-1 font-bold">Propuesta / Área</th>
-                            <th className="pb-1 font-bold">Horas / Presupuesto</th>
-                            <th className="pb-1 font-bold text-right">Acción</th>
-                        </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border-thin/30">
-                        <tr className="hover:bg-surface/30">
-                            <td className="py-1">
-                                <span className="text-text-main font-semibold block leading-tight">Optimización de Redes Eléctricas</span>
-                                <span className="text-[3.5px] font-mono text-text-dim font-bold bg-bg-deep px-0.5 rounded border border-border-thin/40">Dpto. Electricidad</span>
-                            </td>
-                            <td className="py-1 text-text-dim font-mono leading-tight">
-                                <div>12 hrs/sem</div>
-                                <div className="text-brand font-semibold">$3,500.00</div>
-                            </td>
-                            <td className="py-1 text-right">
-                                <span className="px-1 py-0.5 bg-brand text-white text-[4px] rounded font-bold shadow-sm cursor-pointer">Adoptar</span>
-                            </td>
-                        </tr>
-                        <tr className="hover:bg-surface/30">
-                            <td className="py-1">
-                                <span className="text-text-main font-semibold block leading-tight">Estudio de Materiales Compuestos</span>
-                                <span className="text-[3.5px] font-mono text-text-dim font-bold bg-bg-deep px-0.5 rounded border border-border-thin/40">Dpto. Mecánica</span>
-                            </td>
-                            <td className="py-1 text-text-dim font-mono leading-tight">
-                                <div>10 hrs/sem</div>
-                                <div className="text-brand font-semibold">$2,800.00</div>
-                            </td>
-                            <td className="py-1 text-right">
-                                <span className="px-1 py-0.5 bg-brand text-white text-[4px] rounded font-bold shadow-sm cursor-pointer">Adoptar</span>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
+            <WfZone layout="row" className={`shrink-0 ${highlightTopClass}`}>
+                <WfSearchBar />
+                <WfSelect widthClass="w-16" />
+            </WfZone>
+            <WfZone className={`flex-1 divide-y divide-slate-100 dark:divide-zinc-800 justify-center ${highlightBottomClass}`}>
+                <WfListRow dotTone="amber" titleWidth="w-24" progress={60} actionTone="blue" />
+                <WfListRow dotTone="amber" titleWidth="w-20" progress={40} actionTone="blue" />
+            </WfZone>
         </>
     )
 };
 
 export const CRONOGRAMA_CONFIG: HelpConfig = {
-    icon: <Calendar size={24} className="text-brand" />,
-    title: "Cronograma de Actividades & Gantt",
-    summary: "Planificación de semanas de trabajo (§7), hitos CACES obligatorios y reporte de avance en tiempo real.",
-    description: "Módulo especializado para la programación y control temporal de las actividades de investigación. Permite visualizar el Diagrama de Gantt institucional, dar seguimiento porcentual al cumplimiento semanal y registrar avances.",
+    icon: <Calendar size={20} className="text-[#0070f3]" />,
+    title: 'Cronograma de Entregables (Gantt)',
+    summary: 'Planificación temporal de actividades, hitos, responsables y fechas de entrega.',
+    description: 'Visualiza la línea de tiempo de ejecución del proyecto para controlar el avance real frente a lo planificado.',
     steps: [
         {
-            title: "Control del cronograma físico e hitos de actividades",
-            description: "Monitorea el progreso de cada actividad planificada en tu propuesta original. Marca hitos como completados y sube los entregables correspondientes para la validación del analista de investigación.",
+            title: 'Línea temporal de fases e hitos',
+            description: 'Revisa las barras de duración por actividad, los hitos críticos y los estados de cumplimiento.',
             highlight: 'content-top'
         },
         {
-            title: "Carga de evidencias y justificación de entregables",
-            description: "Sube los soportes que respaldan tus avances (informes de laboratorio, actas de encuestas, borradores de artículos). Todos los documentos son almacenados de forma segura con firma del investigador.",
-            highlight: 'content-bottom'
-        },
-        {
-            title: "Bitácora de campo y registro de egresos financieros",
-            description: "Registra detalladamente las horas invertidas y los gastos ejecutados en base al presupuesto del proyecto, adjuntando facturas y justificativos de viáticos u adquisiciones de insumos.",
+            title: 'Seguimiento de avances por actividad',
+            description: 'Actualiza el porcentaje de cumplimiento y asocia evidencias conforme se completan las tareas.',
             highlight: 'content-bottom'
         }
     ],
-    compliance: "Asegura el cumplimiento del Criterio de Control Financiero y Evaluación de Avances del CACES, justificando cuantitativa y documentalmente cada recurso y hora docente invertida en investigación.",
+    compliance: 'Respalda el control de ejecución física del proyecto conforme a los plazos aprobados.',
     tips: [
-        "Sube tus evidencias inmediatamente al completar un hito para agilizar el desembolso de los siguientes tramos de financiamiento del proyecto.",
-        "Usa el chat de soporte interno del proyecto para solventar dudas metodológicas directamente con el analista asignado a tu seguimiento."
+        'Mantén actualizados los avances antes de generar cada informe semestral.'
     ],
+    videos: [],
     Mockup: ({ highlightTopClass, highlightBottomClass }: MockupProps) => (
         <>
-            {/* Header & Overall Monitoring Stats */}
-            <div className={`rounded-lg border p-1.5 flex justify-between items-center transition-all duration-300 shrink-0 ${highlightTopClass}`}>
-                <div className="flex flex-col gap-0.5">
-                    <span className="text-[4px] text-brand uppercase font-mono tracking-wider font-semibold">Seguimiento de Hitos</span>
-                    <span className="text-[7px] text-text-main font-bold">Monitoreo de Proyecto #104</span>
-                </div>
-                <div className="flex gap-1.5 items-center font-mono">
-                    <div className="text-right text-[4px] text-text-dim">
-                        <span>Físico: 75%</span> · <span className="text-brand">Finan: 60%</span>
-                    </div>
-                    <div className="w-10 h-4 bg-success/10 border border-success/30 text-success rounded flex items-center justify-center text-[4px] font-bold">
-                        A Tiempo
-                    </div>
-                </div>
-            </div>
-
-            {/* Activities Progress & Evidence Upload Panel */}
-            <div className="flex-1 flex gap-1.5 min-h-0">
-                {/* Left Side: Tasks Timeline */}
-                <div className={`flex-[1.4] rounded-lg border p-1.5 flex flex-col gap-1 transition-all duration-300 min-h-0 overflow-hidden ${highlightBottomClass}`}>
-                    <span className="text-[5px] text-text-main font-bold uppercase pb-0.5 border-b border-border-thin/40">Cronograma</span>
-                    <div className="space-y-1.5 py-1 overflow-y-auto">
-                        <div className="flex items-center gap-1 text-[4px]">
-                            <span className="text-success">●</span>
-                            <div className="flex-1">
-                                <span className="text-text-main font-semibold block leading-tight">Fase 1: Requisitos</span>
-                                <span className="text-text-dim text-[3.5px]">Entregable aprobado</span>
-                            </div>
-                        </div>
-                        <div className="flex items-center gap-1 text-[4px]">
-                            <span className="text-brand">●</span>
-                            <div className="flex-1">
-                                <span className="text-text-main font-semibold block leading-tight">Fase 2: Prototipo IoT</span>
-                                <span className="text-text-dim text-[3.5px]">En ejecución</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                {/* Right Side: Evidence Uploader */}
-                <div className={`flex-1 rounded-lg border p-1.5 flex flex-col justify-between border-dashed transition-all duration-300 min-h-0 ${highlightBottomClass}`}>
-                    <div className="flex flex-col gap-1 items-center justify-center py-2 flex-1 border border-dashed border-border-thin/60 rounded bg-surface-hover/10">
-                        <span className="text-brand text-xs font-bold">+</span>
-                        <span className="text-[4.5px] font-semibold text-text-main uppercase tracking-wider leading-none">Cargar Evidencia</span>
-                        <span className="text-[3px] text-text-dim">PDF / ZIP</span>
-                    </div>
-                    <div className="border-t border-border-thin/40 pt-1 mt-1 text-[3.5px] flex justify-between text-text-dim">
-                        <span>Límite: 25MB</span>
-                        <span className="text-brand font-bold cursor-pointer">Historial</span>
-                    </div>
-                </div>
-            </div>
+            <WfZone layout="row" className={`shrink-0 ${highlightTopClass}`}>
+                <WfTabs count={2} activeIndex={0} />
+                <WfButton tone="blue" widthClass="w-12" />
+            </WfZone>
+            <WfZone className={`flex-1 ${highlightBottomClass}`}>
+                <WfCalendarGrid highlightedDays={[1, 4, 8, 12]} />
+            </WfZone>
         </>
     )
 };
 
 export const INFORMES_AVANCE_CONFIG: HelpConfig = {
-    icon: <BookOpen size={24} className="text-brand" />,
-    title: "Bandeja de Informes de Avance",
-    summary: "Consola de revisión y validación de informes técnicos y financieros periódicos de proyectos activos.",
-    description: "Espacio centralizado donde la Dirección de Investigación y los analistas técnicos revisan, aprueban o devuelven los informes parciales presentados por los directores de proyectos para asegurar el cumplimiento del cronograma.",
+    icon: <Activity size={20} className="text-[#0070f3]" />,
+    title: 'Informes de Avance y Seguimiento',
+    summary: 'Registro periódico de actividades ejecutadas, cumplimiento porcentual y evidencias.',
+    description: 'Consola para presentar los reportes de avance técnico del proyecto, adjuntar medios de verificación y firmar la entrega para revisión.',
     steps: [
         {
-            title: "Revisión técnica de informes e hitos declarados",
-            description: "Examina la documentación y evidencias cargadas por los investigadores para cada hito del cronograma del proyecto. Valida si la calidad y formato del entregable cumple con los estándares exigidos.",
-            highlight: 'content-bottom'
+            title: 'Historial de periodos reportados',
+            description: 'Consulta el estado de cada informe semestral o mensual (Borrador, Enviado, Aprobado o Con Observaciones).',
+            highlight: 'content-top'
         },
         {
-            title: "Gestión de observaciones y re-envíos",
-            description: "En caso de inconsistencias técnicas o falta de evidencias, emite observaciones detalladas y devuelve el informe al docente, estableciendo un plazo de subsanación automatizado.",
-            highlight: 'content-top'
+            title: 'Carga de evidencias y firma electrónica',
+            description: 'Adjunta respaldos verificables de cada actividad ejecutada y firma el informe antes de remitirlo.',
+            highlight: 'content-bottom'
         }
     ],
-    compliance: "Respalda los procesos de auditoría y control de calidad académica requeridos en los modelos de acreditación institucional del CACES, certificando la supervisión formal de los recursos públicos.",
+    compliance: 'Sustenta el monitoreo continuo y la verificación de cumplimiento exigida por el CACES.',
     tips: [
-        "Sé específico en tus observaciones textuales para que el docente sepa exactamente qué corregir y se eviten múltiples iteraciones de devolución.",
-        "Utiliza los filtros de fecha de vencimiento para dar prioridad a la revisión de informes cuyos plazos de desembolso estén próximos."
+        'Adjunta documentos legibles en formato PDF como respaldo de cada hito reportado.'
     ],
+    videos: [],
     Mockup: ({ highlightTopClass, highlightBottomClass }: MockupProps) => (
         <>
-            {/* Header & Controls */}
-            <div className={`rounded-lg border p-1.5 flex justify-between items-center transition-all duration-300 shrink-0 ${highlightTopClass}`}>
-                <div className="flex flex-col gap-0.5">
-                    <span className="text-[4px] text-text-dim uppercase font-mono tracking-wider font-semibold">Revisión de Entregables</span>
-                    <span className="text-[7px] text-text-main font-bold">Bandeja de Informes de Avance</span>
-                </div>
-                <div className="flex gap-1 text-[4.5px]">
-                    <div className="w-16 h-4 bg-surface-hover/20 border border-border-thin rounded px-1 flex items-center justify-between text-text-dim">
-                        <span>Todos los periodos</span>
-                        <span>▼</span>
-                    </div>
-                </div>
-            </div>
+            <WfZone layout="row" className={`shrink-0 ${highlightTopClass}`}>
+                <WfStatusBadge tone="blue" barWidth="w-16" />
+                <WfButton tone="blue" widthClass="w-14" />
+            </WfZone>
+            <WfZone className={`flex-1 divide-y divide-slate-100 dark:divide-zinc-800 justify-center ${highlightBottomClass}`}>
+                <WfListRow dotTone="emerald" titleWidth="w-24" progress={100} actionTone="neutral" />
+                <WfListRow dotTone="blue" titleWidth="w-20" progress={65} actionTone="blue" />
+            </WfZone>
+        </>
+    )
+};
 
-            {/* Table Area */}
-            <div className={`flex-1 rounded-lg border p-1.5 flex flex-col gap-1 transition-all duration-300 min-h-0 overflow-hidden ${highlightBottomClass}`}>
-                <table className="w-full text-left border-collapse text-[4.5px]">
-                    <thead>
-                        <tr className="border-b border-border-thin/60 text-[3.5px] font-mono text-text-dim uppercase tracking-wider">
-                            <th className="pb-1 font-bold">Informe / Proyecto</th>
-                            <th className="pb-1 font-bold">Investigador</th>
-                            <th className="pb-1 font-bold text-center">Estado</th>
-                            <th className="pb-1 font-bold text-right">Acción</th>
-                        </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border-thin/30">
-                        <tr className="hover:bg-surface/30">
-                            <td className="py-1">
-                                <span className="text-text-main font-semibold block leading-tight">Informe Hito 2 - IA IoT</span>
-                                <span className="text-[3.5px] font-mono text-text-dim">PROY-SOFT-2026-001</span>
-                            </td>
-                            <td className="py-1">
-                                <span className="text-text-main block leading-tight">Dr. Carlos Mendoza</span>
-                                <span className="text-[3.5px] text-text-dim">Dpto. Sistemas</span>
-                            </td>
-                            <td className="py-1 text-center">
-                                <span className="px-1 py-0.2 bg-warning/15 border border-warning/35 text-warning rounded-[2px] text-[3.5px] font-semibold">
-                                    En Revisión
-                                </span>
-                            </td>
-                            <td className="py-1 text-right">
-                                <span className="px-1 py-0.5 bg-brand text-white text-[4px] rounded font-bold cursor-pointer">Detalles</span>
-                            </td>
-                        </tr>
-                        <tr className="hover:bg-surface/30">
-                            <td className="py-1">
-                                <span className="text-text-main font-semibold block leading-tight">Informe Hito 1 - Teletrabajo</span>
-                                <span className="text-[3.5px] font-mono text-text-dim">PROY-ADM-2026-003</span>
-                            </td>
-                            <td className="py-1">
-                                <span className="text-text-main block leading-tight">Mgs. Juan Pérez</span>
-                                <span className="text-[3.5px] text-text-dim">Dpto. Administración</span>
-                            </td>
-                            <td className="py-1 text-center">
-                                <span className="px-1 py-0.2 bg-success/15 border border-success/35 text-success rounded-[2px] text-[3.5px] font-semibold">
-                                    Aprobado
-                                </span>
-                            </td>
-                            <td className="py-1 text-right">
-                                <span className="px-1 py-0.5 bg-text-main/10 border border-border-thin text-text-main rounded text-[4px] font-bold cursor-pointer">Revisar</span>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
+export const REVISION_TECNICA_CONFIG: HelpConfig = {
+    icon: <ClipboardCheck size={20} className="text-[#0070f3]" />,
+    title: 'Revisión Técnica de Propuesta',
+    summary: 'Verificación metodológica, normativa y de cumplimiento previa a la evaluación por pares.',
+    description: 'Permite al comité o administrador revisar sección por sección una propuesta enviada, registrar observaciones puntuales y emitir el aval técnico.',
+    steps: [
+        {
+            title: 'Inspección por secciones del protocolo',
+            description: 'Recorre cada apartado de la propuesta y verifica la coherencia metodológica y presupuestaria.',
+            highlight: 'content-top'
+        },
+        {
+            title: 'Registro de observaciones y dictamen técnico',
+            description: 'Emite comentarios específicos por sección o aprueba el paso a evaluación por pares.',
+            highlight: 'content-bottom'
+        }
+    ],
+    compliance: 'Asegura el filtro de calidad metodológica previo al arbitraje externo.',
+    tips: [
+        'Usa las observaciones por sección para que el investigador identifique exactamente qué apartado ajustar.'
+    ],
+    videos: [],
+    Mockup: ({ highlightTopClass, highlightBottomClass }: MockupProps) => (
+        <>
+            <WfZone layout="row" className={`shrink-0 ${highlightTopClass}`}>
+                <WfStatusBadge tone="amber" barWidth="w-14" />
+                <div className="flex items-center gap-1">
+                    <WfButton tone="amber" widthClass="w-10" />
+                    <WfButton tone="emerald" widthClass="w-10" />
+                </div>
+            </WfZone>
+            <div className="flex-1 flex gap-1.5 min-h-0">
+                <WfDocSheet stamped />
+                <WfZone className={`w-[38%] justify-center ${highlightBottomClass}`}>
+                    <WfStepperRail />
+                </WfZone>
             </div>
+        </>
+    )
+};
+
+export const REVISION_INFORME_FINAL_CONFIG: HelpConfig = {
+    icon: <ClipboardCheck size={20} className="text-[#0070f3]" />,
+    title: 'Revisión de Informe Final',
+    summary: 'Validación técnica de cierre, productos científicos comprometidos e impactos alcanzados.',
+    description: 'Consola para verificar que el informe final incluye todas las evidencias comprometidas antes de emitir el cierre formal del proyecto.',
+    steps: [
+        {
+            title: 'Verificación de entregables y productos',
+            description: 'Contrasta los productos científicos alcanzados contra los compromisos registrados en el protocolo inicial.',
+            highlight: 'content-top'
+        },
+        {
+            title: 'Aprobación de cierre o solicitud de ajustes',
+            description: 'Emite la conformidad final o devuelve con observaciones puntuales para completar evidencias.',
+            highlight: 'content-bottom'
+        }
+    ],
+    compliance: 'Certifica la culminación formal de los proyectos de investigación ante el CACES.',
+    tips: [
+        'Comprueba que los enlaces o certificados de publicaciones e impactos estén vigentes.'
+    ],
+    videos: [],
+    Mockup: ({ highlightTopClass, highlightBottomClass }: MockupProps) => (
+        <>
+            <WfZone layout="row" className={`shrink-0 ${highlightTopClass}`}>
+                <WfStatusBadge tone="emerald" barWidth="w-16" />
+                <WfButton tone="emerald" widthClass="w-14" />
+            </WfZone>
+            <WfZone className={`flex-1 divide-y divide-slate-100 dark:divide-zinc-800 justify-center ${highlightBottomClass}`}>
+                <WfListRow dotTone="emerald" titleWidth="w-24" metaWidth="w-14" actionTone="neutral" />
+                <WfListRow dotTone="emerald" titleWidth="w-20" metaWidth="w-12" actionTone="neutral" />
+                <WfListRow dotTone="blue" titleWidth="w-24" metaWidth="w-16" actionTone="blue" />
+            </WfZone>
         </>
     )
 };

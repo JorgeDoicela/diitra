@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { PageHeader } from '../../../components/Common/PageHeader';
 import api from '../../../api/axios_config';
 import { useAuth } from '../../../api/AuthContext';
+import { useFormDraft, DraftBanner } from '../../../core/drafts';
 import {
     ClipboardList, Search, ArrowRight, Loader2, BookOpen, User, 
     CheckCircle2, AlertTriangle, ShieldCheck, ChevronRight, X, Check, Info, Award,
@@ -62,6 +63,25 @@ const ProjectAdoptionPage: React.FC = () => {
     const [declareReason, setDeclareReason] = useState('');
     const [declareError, setDeclareError] = useState<string | null>(null);
     const [declareSuccess, setDeclareSuccess] = useState<string | null>(null);
+
+    const declareDraftData = useMemo(() => ({ reason: declareReason }), [declareReason]);
+    const declareDraftBaseline = useMemo(() => ({ reason: '' }), []);
+    const handleRestoreDeclareDraft = useCallback((restored: { reason: string }) => {
+        setDeclareReason(restored.reason || '');
+    }, []);
+    const declareDraft = useFormDraft({
+        draftId: declaringProject ? `project:declare-incomplete:${declaringProject.idProyecto}` : null,
+        data: declareDraftData,
+        baseline: declareDraftBaseline,
+        enabled: Boolean(declaringProject) && !declareSuccess,
+        mode: 'prompt',
+        actionType: 'new',
+        entityId: declaringProject ? String(declaringProject.idProyecto) : undefined,
+        isDirty: d => d.reason.trim() !== '',
+        getLabel: () => declaringProject?.titulo || 'Declaratoria de proyecto inconcluso',
+        onRestore: handleRestoreDeclareDraft,
+        onReset: () => setDeclareReason(''),
+    });
 
     // Detail modal
     const [detailProject, setDetailProject] = useState<UnfinishedProject | null>(null);
@@ -146,6 +166,7 @@ const ProjectAdoptionPage: React.FC = () => {
             const res = await api.post(`/Admin/email-engine/projects/${declaringProject.idProyecto}/mark-unfinished`, {
                 reason: declareReason
             });
+            declareDraft.clear();
             setDeclareSuccess(res.data.message || 'Proyecto marcado como inconcluso con éxito.');
             setDeclareReason('');
             
@@ -519,6 +540,11 @@ const ProjectAdoptionPage: React.FC = () => {
 
                         <form onSubmit={handleConfirmDeclare}>
                             <div className="modal-body space-y-4">
+                                <DraftBanner
+                                    draft={declareDraft}
+                                    variant="inline"
+                                    contextText="de la justificación"
+                                />
                                 <p className="text-xs text-text-dim leading-relaxed">
                                     Está declarando el proyecto <strong className="text-text-main">"{declaringProject.titulo}"</strong> de forma oficial como **Inconcluso**. Esto liberará la plaza de director, notificará automáticamente a todos los docentes del departamento e incluirá la propuesta en la bandeja de reasignaciones.
                                 </p>

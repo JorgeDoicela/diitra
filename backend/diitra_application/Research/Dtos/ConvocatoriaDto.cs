@@ -13,6 +13,8 @@ public class ConvocatoriaDto
     public string? PeriodoNombre { get; set; }
     public string Anio { get; set; } = null!;
     public int? IdTipoConvocatoria { get; set; }
+    public List<int> TiposConvocatoriaIds { get; set; } = new();
+    public List<TipoConvocatoriaDto> TiposConvocatoria { get; set; } = new();
     public DateOnly FechaApertura { get; set; }
     public DateOnly FechaCierre { get; set; }
     public string Estado { get; set; } = "Borrador";
@@ -41,6 +43,7 @@ public class CreateConvocatoriaDto
     public string IdPeriodo { get; set; } = null!;
     public string Anio { get; set; } = null!;
     public int? IdTipoConvocatoria { get; set; }
+    public List<int>? TiposConvocatoriaIds { get; set; }
     public DateOnly FechaApertura { get; set; }
     public DateOnly FechaCierre { get; set; }
 }

@@ -1,14 +1,16 @@
-import React, { useState, useEffect } from 'react';
-import { User, Loader2, Shield, CheckCircle2, KeyRound, Info, Eye, EyeOff, CheckCircle, XCircle, Settings2, HardDrive } from 'lucide-react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { User, Loader2, Shield, CheckCircle2, KeyRound, Info, Eye, EyeOff, CheckCircle, XCircle, Settings2, HardDrive, Video } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { PageHeader } from '../../components/Common/PageHeader';
 import api from '../../api/axios_config';
 import { useNotifications } from '../../api/NotificationsContext';
+import { useFormDraft, DraftBanner } from '../../core/drafts';
 import { useAuth } from '../../api/AuthContext';
 import { useConfirm } from '../../api/ConfirmContext';
 import { SignatureProfileCard } from './components/SignatureProfileCard';
 import ConfiguracionPage from '../Admin/ConfiguracionPage';
 import DocumentMaintenancePage from '../Admin/DocumentMaintenancePage';
+import { HelpVideosAdminPanel } from '../Admin/HelpVideosAdminPanel';
 
 interface PerfilData {
     orcid_id?: string;
@@ -36,22 +38,26 @@ const SettingsPage: React.FC = () => {
         ? 'parametros' 
         : (isAdmin && (tabParam === 'plantillas' || mainTabParam === 'plantillas')) 
             ? 'plantillas' 
-            : (isSuperAdmin && (tabParam === 'almacenamiento' || mainTabParam === 'almacenamiento'))
-                ? 'almacenamiento'
-                : 'perfil';
+            : (isAdmin && (tabParam === 'videos' || mainTabParam === 'videos'))
+                ? 'videos'
+                : (isSuperAdmin && (tabParam === 'almacenamiento' || mainTabParam === 'almacenamiento'))
+                    ? 'almacenamiento'
+                    : 'perfil';
 
-    const setActiveMainTab = (tab: 'perfil' | 'parametros' | 'plantillas' | 'almacenamiento') => {
+    const setActiveMainTab = (tab: 'perfil' | 'parametros' | 'plantillas' | 'videos' | 'almacenamiento') => {
         if (tab === 'almacenamiento' && !isSuperAdmin) return;
         setSearchParams(prev => {
             const next = new URLSearchParams(prev);
             next.set('mainTab', tab);
             if (tab === 'parametros') {
                 const currentTab = next.get('tab');
-                if (!currentTab || currentTab === 'parametros' || currentTab === 'plantillas' || currentTab === 'almacenamiento') {
+                if (!currentTab || currentTab === 'parametros' || currentTab === 'plantillas' || currentTab === 'videos' || currentTab === 'almacenamiento') {
                     next.set('tab', 'lineas');
                 }
             } else if (tab === 'plantillas') {
                 next.set('tab', 'plantillas');
+            } else if (tab === 'videos') {
+                next.set('tab', 'videos');
             } else if (tab === 'almacenamiento') {
                 next.set('tab', 'almacenamiento');
             } else {
@@ -71,8 +77,70 @@ const SettingsPage: React.FC = () => {
         grado_academico_maximo: '',
         acepto_terminos_firma: false
     });
+    const [profileBaseline, setProfileBaseline] = useState<PerfilData | null>(null);
 
     const [isLoadingProfile, setIsLoadingProfile] = useState(true);
+
+    const profileDraftData = useMemo(
+        () => ({
+            orcid_id: profile.orcid_id || '',
+            scopus_id: profile.scopus_id || '',
+            google_scholar_url: profile.google_scholar_url || '',
+            research_gate_url: profile.research_gate_url || '',
+            especialidad: profile.especialidad || '',
+            grado_academico_maximo: profile.grado_academico_maximo || '',
+        }),
+        [
+            profile.orcid_id,
+            profile.scopus_id,
+            profile.google_scholar_url,
+            profile.research_gate_url,
+            profile.especialidad,
+            profile.grado_academico_maximo,
+        ]
+    );
+
+    const profileDraftBaseline = useMemo(
+        () => ({
+            orcid_id: profileBaseline?.orcid_id || '',
+            scopus_id: profileBaseline?.scopus_id || '',
+            google_scholar_url: profileBaseline?.google_scholar_url || '',
+            research_gate_url: profileBaseline?.research_gate_url || '',
+            especialidad: profileBaseline?.especialidad || '',
+            grado_academico_maximo: profileBaseline?.grado_academico_maximo || '',
+        }),
+        [profileBaseline]
+    );
+
+    const handleRestoreProfileDraft = useCallback((restored: typeof profileDraftData) => {
+        setProfile(prev => ({ ...prev, ...restored }));
+    }, []);
+
+    const handleResetProfileDraft = useCallback(() => {
+        if (profileBaseline) {
+            setProfile(prev => ({
+                ...prev,
+                orcid_id: profileBaseline.orcid_id || '',
+                scopus_id: profileBaseline.scopus_id || '',
+                google_scholar_url: profileBaseline.google_scholar_url || '',
+                research_gate_url: profileBaseline.research_gate_url || '',
+                especialidad: profileBaseline.especialidad || '',
+                grado_academico_maximo: profileBaseline.grado_academico_maximo || '',
+            }));
+        }
+    }, [profileBaseline]);
+
+    const profileDraft = useFormDraft({
+        draftId: 'settings:scientific-profile',
+        data: profileDraftData,
+        baseline: profileDraftBaseline,
+        enabled: !isEstudiante && !isLoadingProfile && profileBaseline !== null && activeMainTab === 'perfil',
+        mode: 'prompt',
+        actionType: 'edit',
+        getLabel: () => 'Perfil Científico',
+        onRestore: handleRestoreProfileDraft,
+        onReset: handleResetProfileDraft,
+    });
     const [isSavingProfile, setIsSavingProfile] = useState(false);
     const [isSavingConsent, setIsSavingConsent] = useState(false);
 
@@ -153,6 +221,7 @@ const SettingsPage: React.FC = () => {
         try {
             const res = await api.get('/lopdp/perfil');
             setProfile(res.data);
+            setProfileBaseline(res.data);
         } catch (err) {
             console.error('Error fetching profile:', err);
             addToast('Error', 'No se pudo cargar el perfil científico.', 'error');
@@ -206,6 +275,8 @@ const SettingsPage: React.FC = () => {
                 especialidad: profile.especialidad,
                 grado_academico_maximo: profile.grado_academico_maximo
             });
+            setProfileBaseline(profile);
+            profileDraft.clear();
             addToast('Perfil Guardado', 'Los datos científicos se actualizaron correctamente.', 'success');
         } catch (err) {
             console.error('Error updating profile:', err);
@@ -272,24 +343,28 @@ const SettingsPage: React.FC = () => {
                 kicker={
                     activeMainTab === 'parametros' ? 'Parámetros del Sistema'
                     : activeMainTab === 'plantillas' ? 'Seguridad Documental'
+                    : activeMainTab === 'videos' ? 'Ayuda Contextual'
                     : activeMainTab === 'almacenamiento' ? 'Mantenimiento y Almacenamiento'
                     : 'Configuración de Cuenta'
                 }
                 icon={
                     activeMainTab === 'parametros' ? Settings2
                     : activeMainTab === 'plantillas' ? Shield
+                    : activeMainTab === 'videos' ? Video
                     : activeMainTab === 'almacenamiento' ? HardDrive
                     : User
                 }
                 title={
                     activeMainTab === 'parametros' ? 'Administración Global'
                     : activeMainTab === 'plantillas' ? 'Firmas por Plantilla'
+                    : activeMainTab === 'videos' ? 'Videos de Ayuda'
                     : activeMainTab === 'almacenamiento' ? 'Ciclo de Vida Documental'
                     : 'Mi Cuenta'
                 }
                 description={
                     activeMainTab === 'parametros' ? 'Administre las líneas de investigación, períodos académicos, dominios institucionales e hitos normativos CACES.'
                     : activeMainTab === 'plantillas' ? 'Configure las firmas requeridas y el tipo de firma electrónica para cada plantilla de documento oficial de la institución.'
+                    : activeMainTab === 'videos' ? 'Publique, edite y ordene videotutoriales contextuales (archivos locales o enlaces externos) visibles en la guía de cada pantalla de DIITRA.'
                     : activeMainTab === 'almacenamiento' ? 'Depure y audite el almacenamiento físico de versiones preliminares de documentos obsoletos bajo políticas del CACES.'
                     : isEstudiante ? 'Administre su trazo digital y configuración de firma institucional conforme a la LOPDP.'
                     : 'Administre su perfil científico, identificadores de investigación y otorgue su consentimiento de firma conforme a la LOPDP.'
@@ -325,6 +400,15 @@ const SettingsPage: React.FC = () => {
                         <Shield size={14} />
                         <span>Firmas por Plantilla</span>
                     </button>
+                    <button
+                        onClick={() => setActiveMainTab('videos')}
+                        className={`tab-vercel-item flex items-center gap-2 ${
+                            activeMainTab === 'videos' ? 'active' : ''
+                        }`}
+                    >
+                        <Video size={14} />
+                        <span>Videos de Ayuda</span>
+                    </button>
                     {isSuperAdmin && (
                         <button
                             onClick={() => setActiveMainTab('almacenamiento')}
@@ -356,6 +440,11 @@ const SettingsPage: React.FC = () => {
                                 </div>
                             ) : (
                                 <>
+                                    <DraftBanner
+                                        draft={profileDraft}
+                                        variant="inline"
+                                        contextText="de tu perfil científico"
+                                    />
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                         <div className="space-y-1.5">
                                             <label className="text-[10px] font-semibold uppercase tracking-wider text-text-dim">Especialidad Científica</label>
@@ -493,6 +582,7 @@ const SettingsPage: React.FC = () => {
                                     <div className="relative">
                                         <input
                                             type={showCurrentPassword ? "text" : "password"}
+                                            required
                                             className="w-full bg-surface border border-border-thin rounded-lg pl-3 pr-10 py-2 text-xs text-text-main focus:outline-none focus:border-brand"
                                             placeholder="Ingrese su contraseña actual"
                                             value={passwordForm.currentPassword}
@@ -512,6 +602,8 @@ const SettingsPage: React.FC = () => {
                                     <div className="relative">
                                         <input
                                             type={showNewPassword ? "text" : "password"}
+                                            required
+                                            minLength={8}
                                             className="w-full bg-surface border border-border-thin rounded-lg pl-3 pr-10 py-2 text-xs text-text-main focus:outline-none focus:border-brand"
                                             placeholder="Mínimo 8 caracteres (letras y números)"
                                             value={passwordForm.newPassword}
@@ -531,6 +623,7 @@ const SettingsPage: React.FC = () => {
                                     <div className="relative">
                                         <input
                                             type={showConfirmPassword ? "text" : "password"}
+                                            required
                                             className="w-full bg-surface border border-border-thin rounded-lg pl-3 pr-10 py-2 text-xs text-text-main focus:outline-none focus:border-brand"
                                             placeholder="Repita la nueva contraseña"
                                             value={passwordForm.confirmPassword}
@@ -663,6 +756,8 @@ const SettingsPage: React.FC = () => {
                         )}
                     </div>
                 </div>
+            ) : activeMainTab === 'videos' && isAdmin ? (
+                <HelpVideosAdminPanel />
             ) : activeMainTab === 'almacenamiento' && isSuperAdmin ? (
                 <DocumentMaintenancePage isEmbedded={true} />
             ) : null}

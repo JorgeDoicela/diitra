@@ -1,408 +1,684 @@
-import { 
-    Activity, Settings2, BarChart3, Bell, ShieldCheck, Award
+import {
+    Activity,
+    Settings2,
+    BarChart3,
+    Bell,
+    ShieldCheck,
+    Award,
+    Calendar,
+    Inbox,
+    MessageSquareWarning,
+    Lightbulb,
+    BadgeCheck,
+    Trash2
 } from 'lucide-react';
 import type { HelpConfig, MockupProps } from '../types';
+import {
+    WfZone,
+    WfSearchBar,
+    WfSelect,
+    WfTabs,
+    WfButton,
+    WfStatusBadge,
+    WfListRow,
+    WfMiniCard,
+    WfDonutChart,
+    WfBarChart,
+    WfQrGlyph,
+    WfCheckBadge,
+    WfCalendarGrid,
+    WfStepperRail,
+    WfThreadBubbles
+} from '../WireframePrimitives';
 
 export const DEFAULT_CONFIG: HelpConfig = {
-    icon: <Settings2 size={24} className="text-brand" />,
-    title: "Módulo General del Sistema",
-    summary: "Consola unificada de acceso y administración del sistema de investigación y desarrollo tecnológico DIITRA.",
-    description: "Este módulo sirve como marco operativo para interactuar de forma segura con todas las funciones de investigación. Centraliza el panel de navegación de la plataforma, el lanzador de comandos de acceso global y el conmutador de visualización visual adaptativa para los perfiles académicos de la institución.",
+    icon: <Settings2 size={20} className="text-[#0070f3]" />,
+    title: 'Módulo General del Sistema',
+    summary: 'Consola unificada de acceso y administración del sistema de investigación e innovación DIITRA.',
+    description: 'Centraliza la navegación entre los módulos de investigación, innovación, evaluación por pares y administración, junto con la paleta de comandos y la guía contextual.',
     steps: [
         {
-            title: "Navegación general y jerarquía lateral",
-            description: "Usa el panel de navegación principal situado a la izquierda para desplazarte entre los módulos disponibles. Las opciones del menú se cargan dinámicamente según tus permisos asignados (Docente Investigador, Revisor de Pares, Comité Evaluador o Administrador). La barra puede contraerse mediante el control en la esquina superior para maximizar el área de trabajo en pantallas táctiles o portátiles.",
+            title: 'Navegación general y jerarquía lateral',
+            description: 'Usa el panel lateral izquierdo para desplazarte entre los módulos habilitados según tu rol institucional (Docente Investigador, Estudiante, Revisor Externo o Administrador). Puedes contraer o expandir la barra lateral para ganar espacio de trabajo.',
             highlight: 'sidebar'
         },
         {
-            title: "Ayuda e información contextual en vivo",
-            description: "Puedes invocar la guía interactiva en cualquier momento del flujo de trabajo haciendo clic en el control de tres puntos de la barra superior. La guía analizará de manera transparente la ruta del sistema en la que te encuentras y ofrecerá explicaciones detalladas y específicas del módulo actual.",
+            title: 'Barra superior, rol activo y guía en vivo',
+            description: 'En la barra superior verificas tu sesión, accedes a tus notificaciones y puedes abrir esta guía contextual en cualquier pantalla. La guía detecta automáticamente la ruta actual y tu perfil.',
             highlight: 'topbar'
         }
     ],
-    compliance: "Este módulo cumple con los estándares mínimos de accesibilidad digital y seguridad de la información exigidos en los criterios generales de administración e infraestructura de los modelos de evaluación externa y acreditación del CACES.",
+    compliance: 'Cumple con los estándares de accesibilidad digital y trazabilidad institucional exigidos en los modelos de evaluación externa y acreditación del CACES.',
     tips: [
-        "Presiona 'Alt + K' en Windows/Linux o 'Option + K' en macOS en cualquier parte del sistema para desplegar la paleta de comandos de búsqueda profesional de archivos y acciones.",
-        "Ajusta el tamaño del menú de navegación lateral arrastrando el borde exterior hacia la derecha o hacia la izquierda según tu preferencia visual."
+        'Presiona Alt + K en cualquier pantalla para abrir la paleta de comandos y saltar rápidamente entre módulos.',
+        'Si cuentas con múltiples atribuciones académicas, verifica tu rol activo antes de iniciar postulaciones o evaluaciones.'
     ],
+    videos: [],
     Mockup: ({ highlightTopClass, highlightBottomClass }: MockupProps) => (
         <>
-            <div className={`grid grid-cols-3 gap-1.5 shrink-0 transition-all duration-300 ${highlightTopClass}`}>
-                {[1, 2, 3].map((i) => (
-                    <div key={i} className="rounded-lg border p-1 flex flex-col gap-1">
-                        <div className="w-2/3 h-1.5 bg-text-dim/20 rounded" />
-                        <div className="w-1/2 h-3.5 bg-text-main/30 rounded" />
+            <WfZone layout="row" className={`shrink-0 ${highlightTopClass}`}>
+                {(['blue', 'emerald', 'amber'] as const).map((tone, idx) => (
+                    <div key={idx} className="flex-1 rounded-md border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 p-1.5 space-y-1">
+                        <WfStatusBadge tone={tone} barWidth="w-8" />
+                        <span className="block w-1/2 h-2 rounded-full bg-slate-300 dark:bg-zinc-600" />
                     </div>
                 ))}
-            </div>
-            <div className={`flex-1 rounded-lg border p-2 flex flex-col gap-1.5 transition-all duration-300 ${highlightBottomClass}`}>
-                <div className="flex items-center justify-between border-b border-border-thin/40 pb-1">
-                    <div className="w-1/3 h-2 bg-text-main/20 rounded" />
-                    <div className="w-1/6 h-2 bg-text-dim/15 rounded" />
-                </div>
-                <div className="space-y-1 flex-1 py-1">
-                    <div className="w-full h-2 bg-text-dim/10 rounded-sm" />
-                    <div className="w-full h-2 bg-text-dim/5 rounded-sm" />
-                </div>
-            </div>
+            </WfZone>
+            <WfZone className={`flex-1 divide-y divide-slate-100 dark:divide-zinc-800 justify-center ${highlightBottomClass}`}>
+                <WfListRow dotTone="blue" titleWidth="w-24" metaWidth="w-14" actionTone="blue" />
+                <WfListRow dotTone="amber" titleWidth="w-20" metaWidth="w-12" actionTone="amber" />
+                <WfListRow dotTone="emerald" titleWidth="w-24" metaWidth="w-16" actionTone="neutral" />
+            </WfZone>
         </>
     )
 };
 
 export const DASHBOARD_CONFIG: HelpConfig = {
-    icon: <Activity size={24} className="text-brand animate-pulse" />,
-    title: "Panel de Control de Investigación",
-    summary: "Tablero centralizado de mando ejecutivo con indicadores cuantitativos y accesos directos al perfil del investigador.",
-    description: "El panel principal centraliza el estado global de tus investigaciones académicas y del nivel de cumplimiento científico del instituto. Ofrece información instantánea sobre tu carga horaria dedicada a la investigación científica, presupuesto del departamento, estado de revisiones en curso y enlaces interactivos para iniciar tareas clave en pocos clics.",
+    icon: <Activity size={20} className="text-[#0070f3]" />,
+    title: 'Panel de Control de Investigación',
+    summary: 'Tablero principal adaptado a tu rol institucional para gestionar y supervisar el ciclo de vida de proyectos I+D+i.',
+    description: 'Centraliza el seguimiento de proyectos, tu carga horaria semanal de investigación asignada desde el distributivo SIGAFI, los próximos eventos del calendario y los accesos directos del periodo.',
+    roleOverrides: {
+        docente: {
+            title: 'Panel del Investigador',
+            summary: 'Resumen operativo de tus proyectos de investigación e innovación, carga horaria y entregas del periodo.',
+            description: 'Visualiza el estado de tus propuestas (En Ejecución, En Revisión, Borradores), tus horas semanales de dedicación investigativa y la actividad reciente de tus equipos.'
+        },
+        estudiante: {
+            title: 'Panel de Estudiante Investigador',
+            summary: 'Seguimiento de los proyectos formativos y actividades de aprendizaje práctico (APE) en los que participas.',
+            description: 'Consulta los proyectos asignados, tus próximos hitos del calendario y el historial de participaciones certificables.'
+        },
+        revisor: {
+            title: 'Panel de Revisión por Pares',
+            summary: 'Acceso directo a tus evaluaciones asignadas y seguimiento de plazos de dictamen.',
+            description: 'Visualiza las propuestas pendientes de calificación, los eventos programados y el acceso inmediato a la consola de evaluación anónima.'
+        },
+        admin: {
+            title: 'Panel de Administración DIITRA',
+            summary: 'Vista ejecutiva integral del departamento, convocatorias vigentes, proyectos institucionales y cumplimiento CACES.',
+            description: 'Supervisa la cartera global de proyectos I+D+i, el presupuesto departamental, las revisiones por pares en curso y las alertas operativas.'
+        }
+    },
     steps: [
         {
-            title: "Monitoreo en tiempo real de KPIs científicos",
-            description: "Examina los contadores principales en la parte superior del tablero. Estas tarjetas informativas reflejan el número de proyectos aprobados, los productos científicos publicados en el periodo actual, las horas asignadas en tu distributivo académico y el presupuesto financiero ejecutado. Se sincronizan directamente con las bases del SIGAFI.",
+            title: 'Seguimiento de proyectos y filtros por estado',
+            description: 'Consulta tus proyectos filtrando por estado (Todos, En Ejecución, En Revisión o Borradores) o inicia una nueva postulación directa cuando haya una convocatoria abierta.',
             highlight: 'content-top'
         },
         {
-            title: "Accesos directos Bento y bandeja de actividades",
-            description: "Usa las tarjetas de acceso rápido para crear una nueva postulación, firmar el informe final, revisar el historial de actividad o consultar documentos oficiales sin navegar manualmente por el menú.",
+            title: 'Resumen del periodo, carga horaria y actividad',
+            description: 'En la columna derecha revisas tus próximos eventos, métricas del periodo (proyectos activos, productos validados, horas de investigación, informes pendientes) y tu dedicación semanal según SIGAFI.',
             highlight: 'content-bottom'
         },
         {
-            title: "Identificación de rol institucional y sesión activa",
-            description: "Verifica tu cargo activo, departamento académico y el campus asignado (por ejemplo, Instituto Tecnológico Traversari) que se muestran de forma destacada en la cabecera. Es de suma importancia corroborar que tu rol (como Docente Investigador) sea el correcto para que se activen las reglas de negocio de tus convocatorias y el flujo de firmas digitales.",
+            title: 'Identificación institucional y accesos rápidos',
+            description: 'Verifica en la barra superior la institución y en el pie del menú lateral tu rol activo. Usa los botones superiores para saltar directo a Mis Investigaciones o Mis Innovaciones.',
             highlight: 'topbar'
         }
     ],
-    compliance: "Mapea directamente los indicadores del Criterio B.1.1 (Vinculación del Claustro Docente con la Investigación) del CACES, certificando el porcentaje de profesores de tiempo completo asignados formalmente a proyectos y la ejecución de horas de investigación validadas.",
+    compliance: 'Mapea directamente los indicadores del Criterio de Investigación e Innovación del CACES, certificando la dedicación horaria docente y la producción científica institucional.',
     tips: [
-        "Si observas que tus horas asignadas en investigación no corresponden a tu distributivo, contacta al administrador del sistema para iniciar una resincronización forzada con el área académica.",
-        "Utiliza el atajo del buscador rápido superior para localizar expedientes de investigación utilizando únicamente el código alfanumérico institucional."
+        {
+            text: 'Si tus horas semanales de investigación no coinciden con tu distributivo, solicita al administrador validar la sincronización con SIGAFI.',
+            roles: ['docente', 'admin']
+        },
+        'Usa el atajo Alt + K en el buscador superior para localizar cualquier proyecto o módulo por nombre.'
     ],
+    videos: [],
     Mockup: ({ highlightTopClass, highlightBottomClass }: MockupProps) => (
         <>
-            <div className="grid grid-cols-3 gap-1.5 shrink-0">
-                {[1, 2, 3].map((i) => (
-                    <div key={i} className={`rounded-lg border p-1.5 flex flex-col gap-1 transition-all duration-300 ${highlightTopClass}`}>
-                        <div className="w-2/3 h-1.5 bg-text-dim/20 rounded" />
-                        <div className="w-1/2 h-3.5 bg-text-main/30 rounded" />
-                    </div>
-                ))}
-            </div>
+            <WfZone layout="row" className={`shrink-0 ${highlightTopClass}`}>
+                <div className="space-y-1">
+                    <span className="block w-24 h-2 rounded-full bg-slate-700 dark:bg-zinc-200" />
+                    <span className="block w-32 h-1 rounded-full bg-slate-200 dark:bg-zinc-700" />
+                </div>
+                <div className="flex items-center gap-1">
+                    <WfButton tone="neutral" widthClass="w-12" heightClass="h-3.5" />
+                    <WfButton tone="blue" widthClass="w-12" heightClass="h-3.5" />
+                </div>
+            </WfZone>
             <div className="flex-1 flex gap-1.5 min-h-0">
-                <div className={`flex-[1.2] rounded-lg border p-2 flex flex-col justify-between transition-all duration-300 ${highlightBottomClass}`}>
-                    <div className="w-1/2 h-2 bg-text-main/20 rounded" />
-                    <div className="flex items-end gap-1 h-12 pt-2">
-                        <div className="w-1/4 h-3/5 bg-brand/40 rounded-sm" />
-                        <div className="w-1/4 h-4/5 bg-brand/60 rounded-sm animate-pulse" />
-                        <div className="w-1/4 h-2/5 bg-brand/30 rounded-sm" />
-                        <div className="w-1/4 h-full bg-brand rounded-sm" />
+                <WfZone className={`flex-[1.35] justify-between ${highlightBottomClass}`}>
+                    <div className="space-y-1">
+                        <WfTabs count={4} activeIndex={0} />
+                        <WfListRow dotTone="blue" titleWidth="w-24" metaWidth="w-14" actionTone="blue" />
+                        <WfListRow dotTone="emerald" titleWidth="w-20" metaWidth="w-12" actionTone="neutral" />
                     </div>
-                </div>
-                <div className={`flex-1 rounded-lg border p-2 flex flex-col gap-1.5 transition-all duration-300 ${highlightBottomClass}`}>
-                    <div className="w-3/4 h-2 bg-text-main/15 rounded" />
-                    <div className="space-y-1 flex-1 py-1">
-                        <div className="w-full h-3.5 bg-text-dim/10 rounded-md border border-border-thin flex items-center justify-center text-[7px] text-text-dim">Crear</div>
-                        <div className="w-full h-3.5 bg-text-dim/10 rounded-md border border-border-thin flex items-center justify-center text-[7px] text-text-dim">Informe</div>
+                    <WfBarChart />
+                </WfZone>
+                <WfZone className={`flex-1 justify-between ${highlightBottomClass}`}>
+                    <div className="space-y-1.5">
+                        <WfStatusBadge tone="blue" barWidth="w-12" />
+                        <div className="space-y-1 pt-0.5">
+                            <WfListRow dotTone="emerald" titleWidth="w-12" metaWidth="w-8" />
+                            <WfListRow dotTone="amber" titleWidth="w-14" metaWidth="w-10" />
+                        </div>
                     </div>
-                </div>
+                    <div className="rounded border border-slate-200 dark:border-zinc-800 p-1.5 space-y-1">
+                        <WfStatusBadge tone="blue" barWidth="w-10" />
+                        <span className="block w-full h-1 rounded-full bg-slate-200 dark:bg-zinc-700" />
+                    </div>
+                </WfZone>
             </div>
         </>
     )
 };
 
 export const SETTINGS_CONFIG: HelpConfig = {
-    icon: <Settings2 size={24} className="text-brand" />,
-    title: "Mi Cuenta y Firma Electrónica",
-    summary: "Consola de configuración personal, credenciales académicas y gestión de firma electrónica.",
-    description: "Espacio individual para que el docente o usuario administre sus datos personales, perfiles de investigación (ORCID, Google Scholar) y configure la firma digital necesaria para la suscripción académica.",
+    icon: <Settings2 size={20} className="text-[#0070f3]" />,
+    title: 'Mi Cuenta y Parámetros',
+    summary: 'Consola de configuración personal, perfiles académicos, firma electrónica y parámetros normativos.',
+    description: 'Espacio para administrar tus datos de contacto, identificadores académicos (ORCID, Google Scholar), certificado de firma electrónica y, para administradores, los parámetros normativos del sistema.',
     steps: [
         {
-            title: "Gestión de información de perfil y filiación",
-            description: "Actualiza tus datos de contacto, enlaces académicos externos como ORCID o Scopus ID, e información de tu departamento para asegurar que tus firmas de reportes y entregables se generen con metadatos correctos.",
+            title: 'Perfil académico y filiación institucional',
+            description: 'Actualiza tus enlaces ORCID, Scopus o Google Scholar y verifica tu departamento académico para que los documentos generados incluyan metadatos exactos.',
             highlight: 'content-top'
         },
         {
-            title: "Seguridad y firma electrónica cifrada",
-            description: "Administra tu certificado de firma electrónica (token o archivo p12) y otorga el consentimiento de custodia para firmar actas e informes técnicos.",
+            title: 'Certificado de firma electrónica (.p12 / .pfx)',
+            description: 'Configura y valida tu firma electrónica institucional para suscribir protocolos, contratos, informes de avance y dictámenes con validez normativa.',
             highlight: 'content-bottom'
         }
     ],
-    compliance: "Alineado con el Criterio de Infraestructura y Transparencia del CACES para la gestión de claustro docente e investigadores autorizados.",
+    compliance: 'Alineado con la Ley de Comercio Electrónico, Firmas Electrónicas y Mensajes de Datos y los requerimientos de autenticidad documental del CACES.',
     tips: [
-        "Mantén vinculados y actualizados tus perfiles de ORCID y Google Scholar para permitir la sincronización automatizada de tu producción científica periódica.",
-        "Por seguridad, el certificado .p12 y su clave se cifran bajo AES-256 antes de guardarse en la base de datos."
+        'Comprueba la fecha de vigencia de tu certificado .p12 antes del cierre de convocatorias o emisión de actas.',
+        'Mantén tu identificador ORCID enlazado para sincronizar automáticamente tu producción científica.'
     ],
+    videos: [],
     Mockup: ({ highlightTopClass, highlightBottomClass }: MockupProps) => (
         <>
-            <div className={`h-8 rounded-lg border px-2 flex items-center justify-between transition-all duration-300 shrink-0 ${highlightTopClass}`}>
-                <div className="w-1/3 h-3 bg-text-dim/15 rounded border border-border-thin" />
-            </div>
-            <div className={`flex-1 rounded-lg border p-2 flex flex-col gap-1.5 transition-all duration-300 ${highlightBottomClass}`}>
-                <div className="flex gap-2 items-center pb-1 border-b border-border-thin/20">
-                    <div className="w-6 h-6 rounded-full bg-brand/20 border border-brand/40 flex items-center justify-center text-[7px] text-brand">PD</div>
-                    <div className="space-y-0.5">
-                        <div className="w-12 h-2 bg-text-main/20 rounded" />
-                        <div className="w-8 h-1 bg-text-dim/10 rounded" />
+            <WfZone className={`shrink-0 ${highlightTopClass}`}>
+                <WfTabs count={3} activeIndex={0} />
+                <div className="flex items-center justify-between pt-1">
+                    <div className="flex items-center gap-2">
+                        <span className="w-6 h-6 rounded-full bg-[#0070f3]/15 border border-[#0070f3]/40 shrink-0" />
+                        <div className="space-y-1">
+                            <span className="block w-24 h-1.5 rounded-full bg-slate-300 dark:bg-zinc-600" />
+                            <span className="block w-16 h-1 rounded-full bg-slate-200 dark:bg-zinc-700" />
+                        </div>
+                    </div>
+                    <WfButton tone="blue" widthClass="w-12" />
+                </div>
+            </WfZone>
+            <WfZone className={`flex-1 justify-between ${highlightBottomClass}`}>
+                <div className="grid grid-cols-2 gap-1.5">
+                    <div className="rounded border border-slate-200 dark:border-zinc-800 p-1.5 space-y-1">
+                        <span className="block w-12 h-1 rounded-full bg-slate-300 dark:bg-zinc-600" />
+                        <span className="block w-full h-2.5 rounded border border-slate-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900" />
+                    </div>
+                    <div className="rounded border border-slate-200 dark:border-zinc-800 p-1.5 space-y-1">
+                        <span className="block w-14 h-1 rounded-full bg-slate-300 dark:bg-zinc-600" />
+                        <span className="block w-full h-2.5 rounded border border-slate-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900" />
                     </div>
                 </div>
-                <div className="space-y-1.5 py-1">
-                    <div className="w-full h-3 bg-text-dim/10 rounded-sm border border-border-thin" />
-                    <div className="w-3/4 h-3 bg-text-dim/10 rounded-sm border border-border-thin" />
+                <div className="flex items-center justify-between border-t border-slate-100 dark:border-zinc-800 pt-1.5">
+                    <WfStatusBadge tone="emerald" barWidth="w-20" />
+                    <WfButton tone="neutral" widthClass="w-12" />
                 </div>
-            </div>
-        </>
-    )
-};
-
-export const ARCO_CONFIG: HelpConfig = {
-    icon: <ShieldCheck size={24} className="text-brand" />,
-    title: "Derechos ARCO · Protección de Datos",
-    summary: "Portal del usuario para el ejercicio de sus derechos de protección de datos (ARCO).",
-    description: "DIITRA garantiza el ejercicio de sus derechos de Acceso, Rectificación, Cancelación y Oposición sobre sus datos personales conforme a la Ley Orgánica de Protección de Datos Personales (LOPDP) del Ecuador.",
-    steps: [
-        {
-            title: "Presentación de nueva solicitud",
-            description: "Seleccione el tipo de derecho que desea ejercer (Acceso, Rectificación, Eliminación, Oposición, Portabilidad o Limitación) y describa detalladamente su justificación en el formulario.",
-            highlight: 'content-top'
-        },
-        {
-            title: "Seguimiento e historial de resoluciones",
-            description: "Revise el historial de sus peticiones presentadas. Por ley, el instituto cuenta con un plazo de 15 días laborables para emitir una resolución formal y dictamen legal.",
-            highlight: 'content-bottom'
-        }
-    ],
-    compliance: "Alineado con el Título III de la LOPDP sobre los Derechos de los Titulares de Datos Personales en el Ecuador.",
-    tips: [
-        "Describa de la forma más clara posible los registros o datos específicos que desea modificar o eliminar para agilizar el análisis del departamento legal.",
-        "Las resoluciones emitidas por el administrador del sistema quedarán registradas de forma permanente en su historial."
-    ],
-    Mockup: ({ highlightTopClass, highlightBottomClass }: MockupProps) => (
-        <>
-            <div className={`h-8 rounded-lg border px-2 flex items-center justify-between transition-all duration-300 shrink-0 ${highlightTopClass}`}>
-                <div className="w-1/3 h-3 bg-text-dim/15 rounded border border-border-thin" />
-                <div className="w-1/5 h-5 bg-brand text-white rounded flex items-center justify-center text-[6px] font-semibold">Enviar</div>
-            </div>
-            <div className={`flex-1 rounded-lg border p-2 flex flex-col gap-1.5 transition-all duration-300 ${highlightBottomClass}`}>
-                <div className="w-3/4 h-2 bg-text-main/20 rounded" />
-                <div className="w-full h-8 bg-text-dim/10 rounded border border-border-thin" />
-            </div>
-        </>
-    )
-};
-
-export const LOPDP_ADMIN_CONFIG: HelpConfig = {
-    icon: <ShieldCheck size={24} className="text-brand" />,
-    title: "Panel de Administración LOPDP",
-    summary: "Consola de gobernanza y auditoría de protección de datos personales para administradores.",
-    description: "Permite a los administradores del sistema responder legalmente a las peticiones de Derechos ARCO presentadas y auditar la bitácora completa de consentimientos otorgados y revocados.",
-    steps: [
-        {
-            title: "Resolución legal de peticiones ARCO",
-            description: "Revise la lista de peticiones pendientes y seleccione una para analizarla. Ingrese el dictamen legal formal y actualice su estado a Aprobado, Rechazado o En Análisis.",
-            highlight: 'content-top'
-        },
-        {
-            title: "Auditoría de consentimiento digital",
-            description: "Consulte la tabla de consentimientos para verificar la fecha, versión de la política aceptada, dirección IP y el user-agent del navegador del titular al otorgar o revocar su autorización.",
-            highlight: 'content-bottom'
-        }
-    ],
-    compliance: "Asegura el registro permanente y el cumplimiento de las obligaciones institucionales del Responsable de Tratamiento establecidas en la Ley Orgánica de Protección de Datos Personales (LOPDP).",
-    tips: [
-        "Es obligatorio incluir una justificación o dictamen legal debidamente fundamentado para cualquier resolución, especialmente al rechazar una solicitud.",
-        "Utilice los filtros y ordenamiento para priorizar aquellas peticiones que se encuentran próximas a vencer su plazo de SLA (15 días)."
-    ],
-    Mockup: ({ highlightTopClass, highlightBottomClass }: MockupProps) => (
-        <>
-            <div className={`h-8 rounded-lg border px-2 flex items-center gap-2 transition-all duration-300 shrink-0 ${highlightTopClass}`}>
-                <div className="w-16 h-3 bg-brand/10 border border-brand/20 rounded" />
-                <div className="w-16 h-3 bg-text-dim/10 rounded" />
-            </div>
-            <div className={`flex-1 rounded-lg border p-2 flex flex-col gap-1.5 transition-all duration-300 ${highlightBottomClass}`}>
-                <div className="w-full h-8 bg-text-dim/10 rounded border border-border-thin" />
-                <div className="w-full h-8 bg-text-dim/10 rounded border border-border-thin" />
-            </div>
+            </WfZone>
         </>
     )
 };
 
 export const ANALYTICS_CONFIG: HelpConfig = {
-    icon: <BarChart3 size={24} className="text-brand" />,
-    title: "Analíticas de Investigación y Acreditación",
-    summary: "Tablero predictivo y de Business Intelligence para el monitoreo de indicadores de calidad institucional.",
-    description: "Consola gerencial de analíticas diseñada para evaluar el desempeño de la producción científica y tecnológica de la institución. Permite a las autoridades analizar gráficos interactivos de avance, proyectar el cumplimiento de metas y exportar reportes ejecutivos consolidados para la toma de decisiones estratégicas ante el comité directivo.",
+    icon: <BarChart3 size={20} className="text-[#0070f3]" />,
+    title: 'Analíticas e Indicadores CACES',
+    summary: 'Tablero estadístico de producción científica, presupuesto ejecutado y cumplimiento de estándares CACES.',
+    description: 'Consola de inteligencia institucional para evaluar el desempeño de los proyectos I+D+i por carrera, periodo lectivo, líneas de investigación y cumplimiento de indicadores de acreditación.',
     steps: [
         {
-            title: "Filtros multidimensionales y segmentación de datos",
-            description: "Utiliza las herramientas superiores para segmentar la información estadística de la plataforma. Puedes filtrar los indicadores generales por periodo académico, instituto, facultades, carreras docentes específicas, líneas de investigación o estados de proyectos, actualizando los gráficos al instante.",
+            title: 'Filtros multidimensionales y planificador CACES',
+            description: 'Segmenta los indicadores por periodo académico, carrera o línea de investigación, o cambia a la pestaña de Planificador CACES para proyectar el cumplimiento de metas.',
             highlight: 'content-top'
         },
         {
-            title: "Análisis comparativo de indicadores CACES",
-            description: "Monitorea la sección de cumplimiento donde se grafican en tiempo real tus métricas versus las metas nacionales. El sistema despliega alertas visuales en semáforo (Rojo: Alerta Crítica, Amarillo: Cerca de la Meta, Verde: Cumplimiento Aprobado) analizando indicadores de publicaciones por docente y presupuestos ejecutados.",
+            title: 'Gráficas comparativas y exportación ejecutiva',
+            description: 'Analiza la distribución de proyectos y producción científica en los gráficos comparativos y genera reportes consolidados en PDF o Excel para comités de evaluación.',
             highlight: 'content-bottom'
-        },
-        {
-            title: "Exportación de informes ejecutivos en PDF",
-            description: "Usa el botón 'Exportar PDF' para generar y descargar un informe ejecutivo completo con todos los gráficos, tablas comparativas de rendimiento, listados de publicaciones indexadas activas y dictámenes cuantitativos del periodo, optimizado para impresión y presentación formal.",
-            highlight: 'content-top'
         }
     ],
-    compliance: "Módulo principal de justificación cuantitativa y análisis predictivo en las fases de evaluación interna y externa del CACES, certificando las métricas de efectividad de las políticas de fomento a la investigación institucional.",
+    compliance: 'Calcula directamente los indicadores del modelo de evaluación institucional CACES para investigación, desarrollo tecnológico e innovación.',
     tips: [
-        "Haz clic sobre los segmentos del gráfico de donut de estados de proyectos para abrir la lista filtrada de las propuestas específicas vinculadas a esa métrica.",
-        "Usa el botón de actualización forzada de datos para recalcular las proyecciones en caso de que existan actas de arbitraje firmadas recientemente."
+        'Cambia a la pestaña de Cumplimiento CACES para identificar brechas por carrera antes del cierre del periodo.',
+        'Exporta el reporte consolidado tras validar los productos científicos del semestre.'
     ],
+    videos: [],
     Mockup: ({ highlightTopClass, highlightBottomClass }: MockupProps) => (
         <>
-            <div className={`h-8 rounded-lg border px-2 flex items-center justify-between transition-all duration-300 shrink-0 ${highlightTopClass}`}>
-                <div className="w-1/3 h-3 bg-text-dim/15 rounded border border-border-thin" />
-                <div className="w-1/5 h-5 bg-brand/10 border border-brand/20 rounded flex items-center justify-center text-[6px] text-brand font-semibold">PDF</div>
-            </div>
-            <div className={`flex-1 rounded-lg border p-2 flex gap-1.5 transition-all duration-300 ${highlightBottomClass}`}>
-                <div className="flex-1 flex flex-col items-center justify-center gap-1 border border-border-thin/40 rounded p-1 bg-surface-hover/30">
-                    <div className="w-7 h-7 rounded-full border-4 border-brand border-r-transparent" />
-                    <div className="w-10 h-1 bg-text-dim/20 rounded" />
+            <WfZone layout="row" className={`shrink-0 ${highlightTopClass}`}>
+                <div className="flex items-center gap-1.5">
+                    <WfSelect widthClass="w-16" active />
+                    <WfSelect widthClass="w-14" />
                 </div>
-                <div className="flex-1 flex items-end gap-1 border border-border-thin/40 rounded p-1.5 justify-center">
-                    <div className="w-2.5 h-1/3 bg-success/60 rounded-t-sm" />
-                    <div className="w-2.5 h-2/3 bg-brand/60 rounded-t-sm" />
-                    <div className="w-2.5 h-full bg-brand/80 rounded-t-sm animate-pulse" />
-                </div>
+                <WfButton tone="blue" widthClass="w-14" />
+            </WfZone>
+            <div className={`flex-1 flex gap-1.5 min-h-0 rounded-lg border p-2 transition-all duration-300 ${highlightBottomClass}`}>
+                <WfDonutChart />
+                <WfBarChart />
             </div>
         </>
     )
 };
 
 export const NOTIFICATIONS_CONFIG: HelpConfig = {
-    icon: <Bell size={24} className="text-brand" />,
-    title: "Bandeja y Centro de Notificaciones",
-    summary: "Canal formal de notificaciones del sistema, alertas del flujo de trabajo académico y firmas pendientes.",
-    description: "Bandeja centralizada que agrupa todas las comunicaciones automáticas y alertas del sistema. Te notifica sobre asignaciones de proyectos para revisión, comentarios de evaluadores pares, plazos de entregables a vencer, citaciones a comités de arbitraje y solicitudes de firma digital de actas y contratos oficiales.",
+    icon: <Bell size={20} className="text-[#0070f3]" />,
+    title: 'Centro de Notificaciones',
+    summary: 'Bandeja de alertas en tiempo real sobre convocatorias, dictámenes, plazos y aprobaciones.',
+    description: 'Reúne los avisos generados por el sistema sobre cambios de estado en tus proyectos, asignaciones de revisión por pares, observaciones y vencimientos próximos.',
     steps: [
         {
-            title: "Filtros temáticos y pestañas de bandeja",
-            description: "Organiza tu flujo de trabajo navegando entre las pestañas del buzón: 'Sin leer' (alertas nuevas prioritarias), 'Urgente' (solicitudes de firmas o hitos vencidos), 'Investigaciones' (cambios en el estado de tus propuestas) y 'Sistema' (mensajes de mantenimiento general o actualizaciones de la cuenta).",
+            title: 'Filtrado de alertas y estado de lectura',
+            description: 'Alterna entre todas las notificaciones y las no leídas, o márcalas como revisadas con un clic para mantener limpia tu bandeja operativa.',
             highlight: 'content-top'
         },
         {
-            title: "Acciones masivas y limpieza del Inbox",
-            description: "Mantén ordenado tu buzón de alertas utilizando la opción de 'Marcar como leídas' en bloque. Esto desactivará los contadores numéricos y los globos de notificación en la barra superior, pero conservará los mensajes en el archivo histórico para futuras referencias.",
-            highlight: 'content-top'
-        },
-        {
-            title: "Enlaces contextuales y navegación al origen",
-            description: "Haz clic sobre el cuerpo de cualquier notificación para ir directamente al módulo de origen del mensaje. El sistema abrirá automáticamente el contrato específico que debes firmar, el entregable rechazado por el revisor o la bitácora de observaciones que debes subsanar.",
+            title: 'Acceso directo al expediente asociado',
+            description: 'Haz clic en cualquier notificación para navegar directamente al proyecto, revisión o solicitud vinculada.',
             highlight: 'content-bottom'
         }
     ],
-    compliance: "Cumple con las directrices de comunicación formal y debido proceso exigidas en los reglamentos de régimen académico de la institución, asegurando el registro de la entrega de dictámenes y requerimientos oficiales.",
+    compliance: 'Respalda el registro oportuno de notificaciones administrativas y académicas dentro de los flujos formales del sistema.',
     tips: [
-        "Las notificaciones de la categoría 'Urgente' contienen plazos de validez para firmas electrónicas que expiran automáticamente en la fecha indicada.",
-        "Puedes configurar alertas secundarias a tu correo electrónico institucional desde tu panel de perfil en la barra lateral."
+        'Las notificaciones críticas también se reflejan en la campana superior sin necesidad de recargar la página.'
     ],
+    videos: [],
     Mockup: ({ highlightTopClass, highlightBottomClass }: MockupProps) => (
         <>
-            <div className={`h-7 rounded-lg border px-1.5 flex items-center gap-1 transition-all duration-300 shrink-0 ${highlightTopClass}`}>
-                <div className="w-8 h-3.5 rounded bg-brand/10 border border-brand/20 text-[6px] text-brand flex items-center justify-center font-semibold">Inbox</div>
-                <div className="w-8 h-3.5 rounded bg-text-dim/5 text-[6px] text-text-dim flex items-center justify-center">Leídas</div>
-            </div>
-            <div className={`flex-1 rounded-lg border p-2 flex flex-col gap-1 transition-all duration-300 ${highlightBottomClass}`}>
-                <div className="flex items-center gap-2 py-0.5 border-b border-border-thin/20">
-                    <div className="w-2 h-2 rounded-full bg-error shrink-0" />
-                    <div className="w-2/3 h-1.5 bg-text-main/20 rounded" />
-                </div>
-                <div className="flex items-center gap-2 py-0.5 border-b border-border-thin/20">
-                    <div className="w-2 h-2 rounded-full bg-success shrink-0" />
-                    <div className="w-3/4 h-1.5 bg-text-main/20 rounded" />
-                </div>
-            </div>
+            <WfZone layout="row" className={`shrink-0 ${highlightTopClass}`}>
+                <WfTabs count={2} activeIndex={0} />
+                <WfButton tone="neutral" widthClass="w-14" />
+            </WfZone>
+            <WfZone className={`flex-1 divide-y divide-slate-100 dark:divide-zinc-800 justify-center ${highlightBottomClass}`}>
+                <WfListRow dotTone="blue" titleWidth="w-28" metaWidth="w-16" actionTone="blue" />
+                <WfListRow dotTone="amber" titleWidth="w-24" metaWidth="w-14" actionTone="neutral" />
+                <WfListRow dotTone="emerald" titleWidth="w-20" metaWidth="w-12" actionTone="neutral" />
+            </WfZone>
         </>
     )
 };
 
 export const VERIFY_CONFIG: HelpConfig = {
-    icon: <ShieldCheck size={24} className="text-brand" />,
-    title: "Verificación de Certificados y Autenticidad",
-    summary: "Portal público para verificar la autenticidad de reportes y actas electrónicas del sistema.",
-    description: "Herramienta pública para verificar la autenticidad de documentos formales, actas o certificados generados por DIITRA. Al ingresar el código del documento o escanear el QR, el sistema comprueba en la base de datos si el archivo es válido y no ha sido alterado.",
+    icon: <ShieldCheck size={20} className="text-[#0070f3]" />,
+    title: 'Verificación Pública de Documentos',
+    summary: 'Portal de comprobación de autenticidad de documentos y certificados emitidos por DIITRA.',
+    description: 'Permite validar la integridad de actas, contratos, protocolos y certificados mediante el código institucional o escaneo del código QR impreso en el documento.',
     steps: [
         {
-            title: "Validación por código institucional",
-            description: "Ingresa el identificador alfanumérico único impreso en el pie de página del certificado físico en el campo de búsqueda. Haz clic en 'Validar' para consultar el estado del registro, devolviendo la fecha exacta de emisión y los nombres de los firmantes autorizados.",
+            title: 'Ingreso o escaneo del código de verificación',
+            description: 'Introduce el código alfanumérico o abre la URL del QR del documento para consultar su registro oficial en el sistema.',
             highlight: 'content-top'
         },
         {
-            title: "Escaneo rápido mediante código QR",
-            description: "Utiliza tu cámara web o el escáner de tu dispositivo móvil sobre el código QR del documento para acceder al enlace de validación directa. Este método evita errores de transcripción alfanumérica y procesa la autenticación de manera automática e instantánea.",
-            highlight: 'content-top'
-        },
-        {
-            title: "Dictamen de autenticidad y firmas digitales",
-            description: "Inspecciona el bloque de resultados del validador. Mostrará el estado del documento ('VIGENTE' o 'ANULADO'), el firmante del comité y si el archivo es auténtico según el código de verificación del sistema.",
+            title: 'Validación criptográfica y metadatos de emisión',
+            description: 'Comprueba los firmantes, la fecha de emisión, el hash de integridad y el estado vigente del documento emitido.',
             highlight: 'content-bottom'
         }
     ],
-    compliance: "Alineado con las directrices de la Ley de Comercio Electrónico, Firmas Electrónicas y Mensajes de Datos del Ecuador, asegurando la validez legal de las actas de investigación ante visitas de acreditación del CACES.",
+    compliance: 'Garantiza la trazabilidad y no repudio de documentos académicos oficiales frente a auditorías internas y externas.',
     tips: [
-        "Este portal público de validación no requiere inicio de sesión, facilitando que entidades externas de educación superior o auditores del CES verifiquen la autenticidad del documento de manera autónoma.",
-        "Si un documento fue alterado, el sistema alertará de inmediato que el código de verificación no coincide, detectando posibles falsificaciones."
+        'Si un documento fue anulado o reemplazado por una versión posterior, el verificador mostrará su estado actualizado.'
     ],
+    videos: [],
     Mockup: ({ highlightTopClass, highlightBottomClass }: MockupProps) => (
         <>
-            <div className={`h-8 rounded-lg border px-2 flex items-center justify-between transition-all duration-300 shrink-0 ${highlightTopClass}`}>
-                <div className="w-2/3 h-3 bg-text-dim/15 rounded border border-border-thin" />
-                <div className="w-1/5 h-5 bg-brand text-white rounded flex items-center justify-center text-[7px] font-semibold">Validar</div>
-            </div>
-            <div className={`flex-1 rounded-lg border p-2 flex flex-col gap-2 justify-center items-center transition-all duration-300 ${highlightBottomClass}`}>
-                <div className="w-12 h-12 border-2 border-brand/50 border-dashed rounded-lg flex items-center justify-center relative bg-brand/5">
-                    <div className="absolute inset-x-2 h-[1px] bg-brand animate-bounce" />
-                    <div className="w-8 h-8 bg-text-dim/10 rounded-sm" />
+            <WfZone layout="row" className={`shrink-0 ${highlightTopClass}`}>
+                <WfSearchBar />
+                <WfButton tone="blue" widthClass="w-12" />
+            </WfZone>
+            <WfZone layout="row" className={`flex-1 items-center ${highlightBottomClass}`}>
+                <div className="flex-1 space-y-2">
+                    <div className="flex items-center gap-1.5">
+                        <WfCheckBadge />
+                        <span className="w-24 h-2 rounded-full bg-emerald-500/70" />
+                    </div>
+                    <WfListRow dotTone="emerald" titleWidth="w-24" metaWidth="w-16" />
+                    <WfListRow dotTone="blue" titleWidth="w-20" metaWidth="w-12" />
                 </div>
-                <div className="w-20 h-2 bg-success/20 border border-success/30 rounded text-[6px] text-success text-center">Documento Auténtico</div>
-            </div>
+                <WfQrGlyph />
+            </WfZone>
         </>
     )
 };
 
 export const CONVOCATORIAS_CONFIG: HelpConfig = {
-    icon: <Award size={24} className="text-brand" />,
-    title: "Administración de Convocatorias Científicas",
-    summary: "Consola de visualización, exploración y administración de ciclos de financiamiento y postulación científica.",
-    description: "Módulo enfocado en la visualización de las oportunidades de postulación a fondos internos y externos de investigación. Permite a los docentes explorar las bases y cronogramas de participación, y a los directores del departamento crear nuevos periodos de postulación, definir presupuestos máximos y vincular las rúbricas de evaluación oficiales.",
+    icon: <Award size={20} className="text-[#0070f3]" />,
+    title: 'Convocatorias de Investigación',
+    summary: 'Gestión y postulación a convocatorias institucionales de investigación, desarrollo e innovación.',
+    description: 'Muestra los llamados vigentes con sus fechas de apertura y cierre, bases técnicas, montos máximos financiables y acceso directo para postular nuevas propuestas.',
+    roleOverrides: {
+        admin: {
+            title: 'Administración de Convocatorias',
+            summary: 'Creación, apertura, cronograma y cierre de convocatorias institucionales I+D+i.',
+            description: 'Configura convocatorias anuales o extraordinarias, define sus bases, topes presupuestarios, fechas límite y supervisa las postulaciones recibidas.'
+        }
+    },
     steps: [
         {
-            title: "Consulta de bases y límites límites financieros",
-            description: "Explora la ficha técnica de la convocatoria activa. Revisa la descripción, la población objetivo (por ejemplo: Docentes investigadores a tiempo completo), las fechas límite improrrogables de postulación, el financiamiento máximo asignable por propuesta y descarga las guías oficiales en PDF.",
-            highlight: 'content-bottom'
-        },
-        {
-            title: "Postulación y precarga de parámetros de la convocatoria",
-            description: "Al hacer clic en 'Postular Ahora' en una convocatoria abierta, el sistema abrirá el asistente de postulación de proyectos precargando automáticamente las reglas presupuestarias correspondientes. Esto evitará que ingreses rubros de gastos no permitidos o superes el presupuesto máximo.",
-            highlight: 'content-bottom'
-        },
-        {
-            title: "Creación y configuración de convocatorias (Administrador)",
-            description: "Crea y configura nuevos ciclos de investigación definiendo las fechas de postulación, las fechas de evaluación ciega, el presupuesto total institucional asignado, y viniendo la rúbrica de evaluación CACES obligatoria que utilizarán los revisores externos.",
+            title: 'Exploración de convocatorias y plazos vigentes',
+            description: 'Revisa el estado de cada convocatoria (Abierta, Próxima o Cerrada), el periodo académico asociado y la fecha límite de recepción de propuestas.',
             highlight: 'content-top'
+        },
+        {
+            title: 'Inicio de postulación o administración de bases',
+            description: 'Como investigador, selecciona una convocatoria abierta para iniciar tu postulación. Como administrador, gestiona las bases y habilita o cierra convocatorias.',
+            highlight: 'content-bottom'
         }
     ],
-    compliance: "Garantiza la distribución equitativa, transparente y por concurso de méritos de los presupuestos asignados a la investigación científica en las instituciones de educación superior, un indicador clave del Modelo de Evaluación del CACES.",
+    compliance: 'Documenta la transparencia y publicidad de los llamados concursables de investigación conforme a la normativa institucional y criterios CACES.',
     tips: [
-        "El sistema bloquea automáticamente la postulación a las 23:59:59 del día de cierre indicado en la convocatoria. No se podrán realizar excepciones porque los plazos quedan registrados de forma permanente.",
-        "Asegúrate de que la línea de investigación seleccionada en tu propuesta esté habilitada en los términos específicos de la convocatoria para evitar descalificaciones automáticas."
+        'Verifica la fecha y hora de cierre antes de enviar tu protocolo definitivo para evitar bloqueos de último minuto.'
     ],
-    Mockup: ({ highlightBottomClass }: MockupProps) => (
+    videos: [],
+    Mockup: ({ highlightTopClass, highlightBottomClass }: MockupProps) => (
         <>
-            <div className={`flex-1 grid grid-cols-2 gap-1.5 transition-all duration-300 ${highlightBottomClass}`}>
-                {[1, 2].map((i) => (
-                    <div key={i} className="rounded-lg border p-1.5 flex flex-col justify-between bg-surface border-border-thin">
-                        <div className="space-y-1">
-                            <div className="w-4/5 h-2 bg-text-main/20 rounded" />
-                            <div className="w-full h-1 bg-text-dim/10 rounded" />
-                        </div>
-                        <div className="w-full h-3.5 bg-brand text-white rounded flex items-center justify-center text-[5px] font-semibold mt-2">Postular</div>
-                    </div>
-                ))}
+            <WfZone layout="row" className={`shrink-0 ${highlightTopClass}`}>
+                <WfSearchBar />
+                <WfSelect widthClass="w-14" />
+                <WfButton tone="blue" widthClass="w-14" />
+            </WfZone>
+            <WfZone layout="grid2" className={`flex-1 ${highlightBottomClass}`}>
+                <WfMiniCard dotTone="emerald" progress={80} actionTone="blue" />
+                <WfMiniCard dotTone="amber" progress={45} actionTone="neutral" />
+            </WfZone>
+        </>
+    )
+};
+
+export const CALENDARIO_CONFIG: HelpConfig = {
+    icon: <Calendar size={20} className="text-[#0070f3]" />,
+    title: 'Calendario de Investigación y Kanban',
+    summary: 'Agenda unificada de hitos académicos, entregas de informes, defensas y tablero personal de tareas.',
+    description: 'Integra las fechas clave de convocatorias, vencimientos de informes de avance y notas rápidas organizadas en calendario mensual y tablero Kanban.',
+    steps: [
+        {
+            title: 'Vista mensual de hitos y eventos institucionales',
+            description: 'Visualiza los plazos de entregas, reuniones de equipo y cierres de convocatoria en la grilla mensual con códigos de color.',
+            highlight: 'content-top'
+        },
+        {
+            title: 'Tablero de notas rápidas y seguimiento operativo',
+            description: 'Organiza recordatorios personales en columnas de estado para no perder ningún entregable o revisión pendiente.',
+            highlight: 'content-bottom'
+        }
+    ],
+    compliance: 'Facilita el cumplimiento oportuno de los cronogramas de ejecución de proyectos aprobados.',
+    tips: [
+        'Puedes arrastrar o actualizar tus notas rápidas desde el tablero sin afectar los hitos oficiales del proyecto.'
+    ],
+    videos: [],
+    Mockup: ({ highlightTopClass, highlightBottomClass }: MockupProps) => (
+        <>
+            <WfZone layout="row" className={`shrink-0 ${highlightTopClass}`}>
+                <WfTabs count={2} activeIndex={0} />
+                <WfButton tone="blue" widthClass="w-12" />
+            </WfZone>
+            <WfZone className={`flex-1 ${highlightBottomClass}`}>
+                <WfCalendarGrid highlightedDays={[2, 6, 10, 12]} />
+            </WfZone>
+        </>
+    )
+};
+
+export const SOLICITUDES_CONFIG: HelpConfig = {
+    icon: <Inbox size={20} className="text-[#0070f3]" />,
+    title: 'Solicitudes y Trámites',
+    summary: 'Ventanilla de gestión de solicitudes académicas, prórrogas, cambios de equipo y avales.',
+    description: 'Permite registrar y dar seguimiento a solicitudes formales asociadas a proyectos de investigación, con trazabilidad de estado y resolución administrativa.',
+    steps: [
+        {
+            title: 'Registro y filtrado de solicitudes',
+            description: 'Filtra por estado (Pendientes, Aprobadas, Rechazadas) o crea una nueva solicitud adjuntando el sustento correspondiente.',
+            highlight: 'content-top'
+        },
+        {
+            title: 'Trazabilidad y respuesta de coordinación',
+            description: 'Consulta el historial de revisión y la resolución emitida sobre cada trámite ingresado.',
+            highlight: 'content-bottom'
+        }
+    ],
+    compliance: 'Registra formalmente las modificaciones aprobadas durante la ejecución de proyectos para auditoría académica.',
+    tips: [
+        'Detalla el código del proyecto y la justificación técnica al enviar solicitudes de prórroga o cambio de integrantes.'
+    ],
+    videos: [],
+    Mockup: ({ highlightTopClass, highlightBottomClass }: MockupProps) => (
+        <>
+            <WfZone layout="row" className={`shrink-0 ${highlightTopClass}`}>
+                <WfSearchBar />
+                <WfSelect widthClass="w-14" />
+                <WfButton tone="blue" widthClass="w-12" />
+            </WfZone>
+            <WfZone className={`flex-1 divide-y divide-slate-100 dark:divide-zinc-800 justify-center ${highlightBottomClass}`}>
+                <WfListRow dotTone="amber" titleWidth="w-24" metaWidth="w-16" actionTone="blue" />
+                <WfListRow dotTone="emerald" titleWidth="w-20" metaWidth="w-14" actionTone="neutral" />
+                <WfListRow dotTone="rose" titleWidth="w-24" metaWidth="w-12" actionTone="neutral" />
+            </WfZone>
+        </>
+    )
+};
+
+export const INCIDENCIAS_CONFIG: HelpConfig = {
+    icon: <MessageSquareWarning size={20} className="text-[#0070f3]" />,
+    title: 'Buzón de Incidencias y Soporte',
+    summary: 'Canal directo para reportar fallos técnicos, observaciones de plataforma o mejoras operativas.',
+    description: 'Permite enviar reportes con contexto de pantalla y dar seguimiento a la atención brindada por el equipo administrador del sistema.',
+    steps: [
+        {
+            title: 'Registro de incidencia o sugerencia',
+            description: 'Describe el inconveniente encontrado, la pantalla afectada y envía el reporte para su atención.',
+            highlight: 'content-top'
+        },
+        {
+            title: 'Seguimiento e hilo de respuesta',
+            description: 'Revisa el estado de tus tickets y las respuestas enviadas por el administrador.',
+            highlight: 'content-bottom'
+        }
+    ],
+    compliance: 'Contribuye a la mejora continua y disponibilidad operativa de la plataforma institucional.',
+    tips: [
+        'Incluye pasos breves para reproducir el problema y agilizar la solución técnica.'
+    ],
+    videos: [],
+    Mockup: ({ highlightTopClass, highlightBottomClass }: MockupProps) => (
+        <>
+            <WfZone layout="row" className={`shrink-0 ${highlightTopClass}`}>
+                <WfSearchBar />
+                <WfButton tone="blue" widthClass="w-14" />
+            </WfZone>
+            <div className={`flex-1 flex gap-1.5 min-h-0 rounded-lg border p-2 transition-all duration-300 ${highlightBottomClass}`}>
+                <div className="flex-1 space-y-1 divide-y divide-slate-100 dark:divide-zinc-800">
+                    <WfListRow dotTone="amber" titleWidth="w-16" metaWidth="w-10" />
+                    <WfListRow dotTone="emerald" titleWidth="w-14" metaWidth="w-10" />
+                </div>
+                <WfThreadBubbles />
             </div>
+        </>
+    )
+};
+
+export const INNOVACION_CONFIG: HelpConfig = {
+    icon: <Lightbulb size={20} className="text-[#0070f3]" />,
+    title: 'Proyectos de Innovación Tecnológica',
+    summary: 'Espacio dedicado a iniciativas de desarrollo tecnológico, prototipos, transferencia y vinculación productiva.',
+    description: 'Centraliza los proyectos de innovación institucional, su nivel de madurez tecnológica (TRL), equipo participante y acceso al espacio de trabajo documental.',
+    steps: [
+        {
+            title: 'Cartera de proyectos de innovación',
+            description: 'Filtra y consulta los proyectos de innovación tecnológica registrados en el periodo vigente.',
+            highlight: 'content-top'
+        },
+        {
+            title: 'Espacio colaborativo y seguimiento TRL',
+            description: 'Abre cualquier iniciativa para redactar su ficha técnica, evidenciar avances de prototipo y gestionar entregables.',
+            highlight: 'content-bottom'
+        }
+    ],
+    compliance: 'Respalda los indicadores de innovación, transferencia tecnológica y vinculación con el entorno evaluados por el CACES.',
+    tips: [
+        'Actualiza periódicamente las evidencias de validación de prototipo para reflejar el avance real del TRL.'
+    ],
+    videos: [],
+    Mockup: ({ highlightTopClass, highlightBottomClass }: MockupProps) => (
+        <>
+            <WfZone layout="row" className={`shrink-0 ${highlightTopClass}`}>
+                <WfSearchBar />
+                <WfSelect widthClass="w-14" active />
+                <WfButton tone="blue" widthClass="w-14" />
+            </WfZone>
+            <WfZone layout="grid2" className={`flex-1 ${highlightBottomClass}`}>
+                <WfMiniCard dotTone="blue" progress={75} actionTone="blue" />
+                <WfMiniCard dotTone="emerald" progress={90} actionTone="neutral" />
+            </WfZone>
+        </>
+    )
+};
+
+export const CERTIFICADOS_CONFIG: HelpConfig = {
+    icon: <BadgeCheck size={20} className="text-[#0070f3]" />,
+    title: 'Mis Certificados',
+    summary: 'Repositorio personal de certificados oficiales de participación, dirección y producción científica.',
+    description: 'Permite consultar y descargar los certificados emitidos por DIITRA con código QR de verificación pública.',
+    steps: [
+        {
+            title: 'Búsqueda de certificados emitidos',
+            description: 'Localiza tus certificados por periodo, proyecto o rol desempeñado.',
+            highlight: 'content-top'
+        },
+        {
+            title: 'Descarga y validación mediante código QR',
+            description: 'Descarga el documento oficial en PDF o abre su enlace de verificación pública.',
+            highlight: 'content-bottom'
+        }
+    ],
+    compliance: 'Asegura la autenticidad e integridad de las certificaciones académicas emitidas por el departamento.',
+    tips: [
+        'Comparte el enlace de verificación o el PDF original para trámites de recategorización o evaluación docente.'
+    ],
+    videos: [],
+    Mockup: ({ highlightTopClass, highlightBottomClass }: MockupProps) => (
+        <>
+            <WfZone layout="row" className={`shrink-0 ${highlightTopClass}`}>
+                <WfSearchBar />
+                <WfSelect widthClass="w-14" />
+            </WfZone>
+            <WfZone layout="row" className={`flex-1 items-center ${highlightBottomClass}`}>
+                <div className="flex-1 divide-y divide-slate-100 dark:divide-zinc-800">
+                    <WfListRow dotTone="emerald" titleWidth="w-24" metaWidth="w-14" actionTone="blue" />
+                    <WfListRow dotTone="emerald" titleWidth="w-20" metaWidth="w-12" actionTone="neutral" />
+                </div>
+                <WfQrGlyph />
+            </WfZone>
+        </>
+    )
+};
+
+export const PAPELERA_CONFIG: HelpConfig = {
+    icon: <Trash2 size={20} className="text-[#0070f3]" />,
+    title: 'Papelera de Reciclaje',
+    summary: 'Recuperación segura de borradores y elementos eliminados recientemente.',
+    description: 'Mantiene temporalmente los registros enviados a la papelera para permitir su restauración antes de una depuración definitiva.',
+    steps: [
+        {
+            title: 'Listado de elementos eliminados',
+            description: 'Identifica el borrador o registro que deseas recuperar junto con su fecha de eliminación.',
+            highlight: 'content-top'
+        },
+        {
+            title: 'Restauración al flujo activo',
+            description: 'Restaura el elemento para devolverlo a su bandeja original sin pérdida de información.',
+            highlight: 'content-bottom'
+        }
+    ],
+    compliance: 'Previene la pérdida accidental de información académica durante la formulación de propuestas.',
+    tips: [
+        'Verifica que no exista un duplicado activo antes de restaurar un borrador.'
+    ],
+    videos: [],
+    Mockup: ({ highlightTopClass, highlightBottomClass }: MockupProps) => (
+        <>
+            <WfZone layout="row" className={`shrink-0 ${highlightTopClass}`}>
+                <WfSearchBar />
+                <WfButton tone="neutral" widthClass="w-12" />
+            </WfZone>
+            <WfZone className={`flex-1 divide-y divide-slate-100 dark:divide-zinc-800 justify-center ${highlightBottomClass}`}>
+                <WfListRow dotTone="amber" titleWidth="w-24" metaWidth="w-14" actionTone="blue" />
+                <WfListRow dotTone="neutral" titleWidth="w-20" metaWidth="w-12" actionTone="neutral" />
+            </WfZone>
+        </>
+    )
+};
+
+export const ARCO_CONFIG: HelpConfig = {
+    icon: <ShieldCheck size={20} className="text-[#0070f3]" />,
+    title: 'Derechos ARCO y Privacidad (LOPDP)',
+    summary: 'Ejercicio de derechos de acceso, rectificación, cancelación y oposición sobre datos personales.',
+    description: 'Portal de transparencia para consultar el tratamiento de tus datos personales en DIITRA y gestionar solicitudes amparadas en la LOPDP.',
+    steps: [
+        {
+            title: 'Registro y consulta de solicitudes ARCO',
+            description: 'Selecciona el tipo de derecho que deseas ejercer y registra tu solicitud con el respaldo correspondiente.',
+            highlight: 'content-top'
+        },
+        {
+            title: 'Seguimiento de respuesta institucional',
+            description: 'Monitorea el estado de atención dentro de los plazos legales establecidos.',
+            highlight: 'content-bottom'
+        }
+    ],
+    compliance: 'Da cumplimiento directo a la Ley Orgánica de Protección de Datos Personales (LOPDP) del Ecuador.',
+    tips: [
+        'Describe con claridad el dato específico sobre el cual solicitas actualización o aclaración.'
+    ],
+    videos: [],
+    Mockup: ({ highlightTopClass, highlightBottomClass }: MockupProps) => (
+        <>
+            <WfZone layout="row" className={`shrink-0 ${highlightTopClass}`}>
+                <WfStatusBadge tone="emerald" barWidth="w-16" />
+                <WfButton tone="blue" widthClass="w-14" />
+            </WfZone>
+            <WfZone className={`flex-1 justify-center ${highlightBottomClass}`}>
+                <WfStepperRail />
+            </WfZone>
+        </>
+    )
+};
+
+export const LOPDP_ADMIN_CONFIG: HelpConfig = {
+    icon: <ShieldCheck size={20} className="text-[#0070f3]" />,
+    title: 'Administración LOPDP y Consentimientos',
+    summary: 'Consola de gobernanza de privacidad, consentimientos informados y atención de solicitudes ARCO.',
+    description: 'Permite al administrador auditar la aceptación de políticas de privacidad, gestionar versiones de consentimiento y atender requerimientos de titulares.',
+    steps: [
+        {
+            title: 'Monitoreo de consentimientos activos',
+            description: 'Verifica el estado de aceptación de las políticas vigentes entre los usuarios registrados.',
+            highlight: 'content-top'
+        },
+        {
+            title: 'Gestión de solicitudes ARCO recibidas',
+            description: 'Revisa, atiende y documenta la resolución de solicitudes dentro de los plazos normativos.',
+            highlight: 'content-bottom'
+        }
+    ],
+    compliance: 'Asegura la trazabilidad de consentimientos y el cumplimiento auditable de la LOPDP.',
+    tips: [
+        'Conserva el historial de resoluciones para eventuales auditorías de protección de datos.'
+    ],
+    videos: [],
+    Mockup: ({ highlightTopClass, highlightBottomClass }: MockupProps) => (
+        <>
+            <WfZone layout="row" className={`shrink-0 ${highlightTopClass}`}>
+                <WfTabs count={2} activeIndex={0} />
+                <WfButton tone="blue" widthClass="w-12" />
+            </WfZone>
+            <WfZone className={`flex-1 divide-y divide-slate-100 dark:divide-zinc-800 justify-center ${highlightBottomClass}`}>
+                <WfListRow dotTone="emerald" titleWidth="w-24" metaWidth="w-14" actionTone="neutral" />
+                <WfListRow dotTone="blue" titleWidth="w-20" metaWidth="w-12" actionTone="blue" />
+                <WfListRow dotTone="amber" titleWidth="w-24" metaWidth="w-16" actionTone="neutral" />
+            </WfZone>
         </>
     )
 };

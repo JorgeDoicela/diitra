@@ -1,6 +1,8 @@
 using System.Text.Json;
+using diitra_application.Common.Academic;
 using diitra_application.Signatures;
 using diitra_domain.Signatures;
+using diitra_infrastructure.Common.Academic;
 using diitra_infrastructure.data.models;
 using Diitra.Infrastructure.Common.Storage;
 using Microsoft.EntityFrameworkCore;
@@ -13,15 +15,18 @@ public class SignatureProfileSubservice : ISignatureProfileSubservice
     private readonly DiitraContext _context;
     private readonly IFileStorageService _storageService;
     private readonly ILogger<SignatureProfileSubservice> _logger;
+    private readonly ISigafiDirectoryService _sigafiDirectoryService;
 
     public SignatureProfileSubservice(
         DiitraContext context,
         IFileStorageService storageService,
-        ILogger<SignatureProfileSubservice> logger)
+        ILogger<SignatureProfileSubservice> logger,
+        ISigafiDirectoryService? sigafiDirectoryService = null)
     {
         _context = context;
         _storageService = storageService;
         _logger = logger;
+        _sigafiDirectoryService = sigafiDirectoryService ?? new SigafiDirectoryService(context);
     }
 
     public async Task<UserSignatureProfileDto?> GetProfileAsync(int idUsuario)
@@ -53,19 +58,14 @@ public class SignatureProfileSubservice : ISignatureProfileSubservice
         {
             if (string.IsNullOrWhiteSpace(cargoAuto) || string.IsNullOrWhiteSpace(deptoAuto))
             {
-                var contrato = await _context.Contratos
-                    .Include(c => c.DepartamentoNavigation)
-                    .Include(c => c.CargoInstitutoNavigation)
-                    .AsNoTracking()
-                    .FirstOrDefaultAsync(c => c.IdProfesor == user.IdSigafi && c.EsActivo == 1);
-
-                if (contrato != null)
+                var primaryContracts = await _sigafiDirectoryService.GetPrimaryContractsAsync(new[] { user.IdSigafi });
+                if (primaryContracts.TryGetValue(user.IdSigafi.Trim(), out var contrato))
                 {
                     if (string.IsNullOrWhiteSpace(cargoAuto))
-                        cargoAuto = contrato.CargoInstitutoNavigation?.Nombre;
+                        cargoAuto = contrato.CargoInstituto;
 
                     if (string.IsNullOrWhiteSpace(deptoAuto))
-                        deptoAuto = contrato.DepartamentoNavigation?.NombreDepartamento;
+                        deptoAuto = contrato.Departamento;
                 }
             }
         }

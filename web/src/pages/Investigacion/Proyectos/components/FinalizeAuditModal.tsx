@@ -1,9 +1,11 @@
-import React, { useState } from 'react';
-import { Scale, X, Loader2, CheckCircle, RotateCcw, Calendar as CalendarIcon, Clock } from 'lucide-react';
+import React, { useState, useMemo, useCallback } from 'react';
+import { Scale, X, Loader2, CheckCircle, RotateCcw, Clock } from 'lucide-react';
 import { GeistDatePicker } from '../../../../components/Common/GeistDatePicker';
 import { toDisplayDate, toISODate } from '../../../../utils/dateFormat';
+import { useFormDraft, DraftBanner } from '../../../../core/drafts';
 
 interface FinalizeAuditModalProps {
+    projectUuid?: string;
     isOpen: boolean;
     onClose: () => void;
     generalFeedback: string;
@@ -14,6 +16,7 @@ interface FinalizeAuditModalProps {
 }
 
 export const FinalizeAuditModal: React.FC<FinalizeAuditModalProps> = ({
+    projectUuid,
     isOpen,
     onClose,
     generalFeedback,
@@ -23,14 +26,54 @@ export const FinalizeAuditModal: React.FC<FinalizeAuditModalProps> = ({
     onDevolver
 }) => {
     // Calculador de fecha límite por defecto (+10 días)
-    const getFutureDate = (days: number) => {
+    const getFutureDate = useCallback((days: number) => {
         const d = new Date();
         d.setDate(d.getDate() + days);
         return d.toISOString().split('T')[0];
-    };
+    }, []);
 
-    const [fechaLimite, setFechaLimite] = useState<string>(getFutureDate(10));
+    const defaultFechaLimite = useMemo(() => getFutureDate(10), [getFutureDate]);
+    const [fechaLimite, setFechaLimite] = useState<string>(defaultFechaLimite);
     const [selectedDays, setSelectedDays] = useState<number>(10);
+
+    const draftData = useMemo(
+        () => ({ generalFeedback, fechaLimite, selectedDays }),
+        [generalFeedback, fechaLimite, selectedDays]
+    );
+
+    const draftBaseline = useMemo(
+        () => ({ generalFeedback: '', fechaLimite: defaultFechaLimite, selectedDays: 10 }),
+        [defaultFechaLimite]
+    );
+
+    const handleRestore = useCallback(
+        (restored: typeof draftData) => {
+            setGeneralFeedback(restored.generalFeedback || '');
+            if (restored.fechaLimite) setFechaLimite(restored.fechaLimite);
+            if (typeof restored.selectedDays === 'number') setSelectedDays(restored.selectedDays);
+        },
+        [setGeneralFeedback]
+    );
+
+    const handleReset = useCallback(() => {
+        setGeneralFeedback('');
+        setFechaLimite(defaultFechaLimite);
+        setSelectedDays(10);
+    }, [setGeneralFeedback, defaultFechaLimite]);
+
+    const auditDraft = useFormDraft({
+        draftId: projectUuid ? `audit:finalize:${projectUuid}` : 'audit:finalize:active',
+        data: draftData,
+        baseline: draftBaseline,
+        enabled: isOpen,
+        mode: 'prompt',
+        actionType: 'edit',
+        entityId: projectUuid,
+        isDirty: d => d.generalFeedback.trim() !== '',
+        getLabel: () => 'Dictamen de revisión técnica',
+        onRestore: handleRestore,
+        onReset: handleReset,
+    });
 
     if (!isOpen) return null;
 
@@ -55,6 +98,12 @@ export const FinalizeAuditModal: React.FC<FinalizeAuditModalProps> = ({
                         <X size={12} />
                     </button>
                 </div>
+
+                <DraftBanner
+                    draft={auditDraft}
+                    variant="inline"
+                    contextText="del dictamen"
+                />
 
                 <div className="space-y-2">
                     <label className="text-[9px] font-black text-text-dim uppercase tracking-widest block font-mono ml-0.5">Observaciones Generales de la Auditoría</label>
@@ -107,7 +156,10 @@ export const FinalizeAuditModal: React.FC<FinalizeAuditModalProps> = ({
                     <button
                         onClick={async () => {
                             const success = await onAprobar();
-                            if (success) onClose();
+                            if (success) {
+                                auditDraft.clear();
+                                onClose();
+                            }
                         }}
                         disabled={submitting}
                         className="flex items-center justify-center gap-1.5 btn-vercel-primary py-2.5 text-xs font-bold uppercase tracking-wider disabled:opacity-40 cursor-pointer active:scale-95 transition-all"
@@ -119,7 +171,10 @@ export const FinalizeAuditModal: React.FC<FinalizeAuditModalProps> = ({
                     <button
                         onClick={async () => {
                             const success = await onDevolver(fechaLimite);
-                            if (success) onClose();
+                            if (success) {
+                                auditDraft.clear();
+                                onClose();
+                            }
                         }}
                         disabled={submitting}
                         className="flex items-center justify-center gap-1.5 bg-transparent hover:bg-error/10 text-error border border-error/20 hover:border-error/40 rounded-xl py-2.5 text-xs font-bold uppercase tracking-wider transition-all disabled:opacity-40 cursor-pointer active:scale-95"

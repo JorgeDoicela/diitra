@@ -366,17 +366,35 @@ export const useEmailComposer = ({
 
     const emailDraftData = useMemo(
         () => ({
+            selectedTemplateId,
+            subjectVariantId,
+            contextType,
+            selectedEntityUuid,
             customSubject,
             additionalMessage,
             emailSubject,
             emailBody,
             tokenValues,
         }),
-        [customSubject, additionalMessage, emailSubject, emailBody, tokenValues]
+        [
+            selectedTemplateId,
+            subjectVariantId,
+            contextType,
+            selectedEntityUuid,
+            customSubject,
+            additionalMessage,
+            emailSubject,
+            emailBody,
+            tokenValues,
+        ]
     );
 
     const emailDraftBaseline = useMemo(
         () => ({
+            selectedTemplateId: '',
+            subjectVariantId: 'default',
+            contextType: '',
+            selectedEntityUuid: '',
             customSubject: '',
             additionalMessage: '',
             emailSubject: '',
@@ -388,6 +406,16 @@ export const useEmailComposer = ({
 
     const handleRestoreEmailDraft = useCallback(
         (restored: typeof emailDraftData) => {
+            if (typeof restored.selectedTemplateId === 'string' && restored.selectedTemplateId) {
+                setSelectedTemplateId(restored.selectedTemplateId);
+            }
+            if (typeof restored.subjectVariantId === 'string' && restored.subjectVariantId) {
+                setSubjectVariantId(restored.subjectVariantId);
+            } else if (restored.customSubject && restored.customSubject.trim() !== '') {
+                setSubjectVariantId('personalizado');
+            }
+            if (typeof restored.contextType === 'string') setContextType(restored.contextType);
+            if (typeof restored.selectedEntityUuid === 'string') setSelectedEntityUuid(restored.selectedEntityUuid);
             if (typeof restored.customSubject === 'string') setCustomSubject(restored.customSubject);
             if (typeof restored.additionalMessage === 'string') setAdditionalMessage(restored.additionalMessage);
             if (typeof restored.emailSubject === 'string') setEmailSubject(restored.emailSubject);

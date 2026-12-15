@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Calendar } from 'lucide-react';
 import 'react-big-calendar/lib/css/react-big-calendar.css';
 import 'react-big-calendar/lib/addons/dragAndDrop/styles.css';
 import './CalendarioPage.css';
 import { PageHeader } from '../../components/Common/PageHeader';
+import { useExternalDraft, DraftBanner } from '../../core/drafts';
 
 import { CalendarioSidebar } from './components/CalendarioSidebar';
 import { CalendarioHeader } from './components/CalendarioHeader';
@@ -139,6 +140,18 @@ export const CalendarioPage: React.FC = () => {
         onPlanNoteInCalendar: handlePlanNoteInCalendar,
     });
 
+    const [restoreEventDraftOnOpen, setRestoreEventDraftOnOpen] = useState(false);
+    const {
+        drafts: externalEventDrafts,
+        discardDraft: discardExternalEventDraft,
+        discardAll: discardAllExternalEventDrafts,
+    } = useExternalDraft('calendario:evento:');
+
+    const handleRestoreExternalEventDraft = () => {
+        setRestoreEventDraftOnOpen(true);
+        handleNewEventClick();
+    };
+
     return (
         <main className="flex-1 bg-bg-deep p-4 md:p-8 flex flex-col h-[calc(100vh-56px)] overflow-hidden font-sans gap-4">
             <PageHeader
@@ -147,6 +160,15 @@ export const CalendarioPage: React.FC = () => {
                 title="Calendario de Actividades"
                 description="Gestiona hitos científicos, plazos de acreditación y tareas colaborativas en tiempo real."
                 className="mb-0"
+            />
+
+            <DraftBanner
+                items={externalEventDrafts}
+                variant="page"
+                contextText="de un evento"
+                onRestoreItem={handleRestoreExternalEventDraft}
+                onDiscardItem={discardExternalEventDraft}
+                onDiscardAll={discardAllExternalEventDrafts}
             />
 
 
@@ -259,8 +281,12 @@ export const CalendarioPage: React.FC = () => {
             {/* Event Form Drawer */}
             <EventoFormDrawer
                 isOpen={isFormOpen}
-                onClose={() => setIsFormOpen(false)}
+                onClose={() => {
+                    setIsFormOpen(false);
+                    setRestoreEventDraftOnOpen(false);
+                }}
                 isEditing={isEditing}
+                restoreDraftOnOpen={restoreEventDraftOnOpen}
                 handleSaveEvent={handleSaveEvent}
                 formTitulo={formTitulo}
                 setFormTitulo={setFormTitulo}

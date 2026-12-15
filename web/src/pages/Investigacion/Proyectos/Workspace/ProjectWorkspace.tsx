@@ -314,6 +314,7 @@ export const ProjectWorkspace: React.FC = () => {
                     handleAdminDevolverPrepropuesta={preproposal.handleAdminDevolverPrepropuesta}
                     trazabilidad={preproposal.trazabilidad}
                     isLoadingTrazabilidad={preproposal.isLoadingTrazabilidad}
+                    adminReviewDraft={preproposal.adminReviewDraft}
                 />
             );
         }
@@ -336,6 +337,7 @@ export const ProjectWorkspace: React.FC = () => {
                 handleGuardarYReenviar={preproposal.handleGuardarYReenviar}
                 trazabilidad={preproposal.trazabilidad}
                 isLoadingTrazabilidad={preproposal.isLoadingTrazabilidad}
+                authorEditDraft={preproposal.authorEditDraft}
             />
         );
     }

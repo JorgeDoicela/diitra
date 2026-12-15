@@ -288,6 +288,7 @@ builder.Services.AddScoped<diitra_application.Research.IInformeAvanceService, di
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<diitra_application.Common.Academic.IAcademicPeriodService, diitra_infrastructure.Common.Academic.AcademicPeriodService>();
 builder.Services.AddScoped<diitra_application.Common.Academic.ISigafiAcademicService, diitra_infrastructure.Common.Academic.SigafiAcademicService>();
+builder.Services.AddScoped<diitra_application.Common.Academic.ISigafiDirectoryService, diitra_infrastructure.Common.Academic.SigafiDirectoryService>();
 builder.Services.AddScoped<IConvocatoriaService, ConvocatoriaService>();
 builder.Services.AddScoped<diitra_application.Research.IGroupsQueryService, GroupsQueryService>();
 builder.Services.AddScoped<diitra_application.Research.IGroupsWorkflowService, GroupsWorkflowService>();
@@ -298,6 +299,7 @@ builder.Services.AddScoped<IAIAssistantService, AIAssistantService>();
 builder.Services.AddScoped<Diitra.Application.Research.IWorkflowEngineService, Diitra.Infrastructure.Research.WorkflowEngineService>();
 builder.Services.AddScoped<diitra_application.Security.IAuditService, diitra_infrastructure.Security.AuditService>();
 builder.Services.AddScoped<diitra_application.Security.ILopdpService, diitra_infrastructure.Security.LopdpService>();
+builder.Services.AddScoped<diitra_application.Help.IHelpVideosService, diitra_infrastructure.Help.HelpVideosService>();
 builder.Services.AddSingleton<diitra_api.Services.BackupBackgroundService>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<diitra_api.Services.BackupBackgroundService>());
 builder.Services.AddSingleton<diitra_api.Services.CalendarioAlertasJob>();
@@ -379,6 +381,7 @@ using (var scope = app.Services.CreateScope())
 
         var resolvedId = await dbContext.ResolveSystemIdFromDatabaseAsync();
         logger.LogInformation("DIITRA MultiSystem: id_sistema resuelto desde rbac_sistema = {IdSistema}", resolvedId);
+        await diitra_infrastructure.Research.ConvocatoriaTiposInitializer.EnsureTableAndBackfillAsync(dbContext, logger);
         await DocumentTemplateSeeder.SeedTemplatesAsync(dbContext, env, logger);
     }
     catch (Exception ex)

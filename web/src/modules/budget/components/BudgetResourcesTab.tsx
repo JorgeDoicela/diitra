@@ -445,6 +445,7 @@ export const BudgetResourcesTab: React.FC<BudgetResourcesTabProps> = ({
                 </label>
                 <input
                   type="text"
+                  required
                   value={detalle}
                   onChange={(e) => setDetalle(e.target.value)}
                   placeholder="Ej: Licencias de software especializado, insumos electrónicos..."
@@ -459,6 +460,7 @@ export const BudgetResourcesTab: React.FC<BudgetResourcesTabProps> = ({
                   </label>
                   <input
                     type="number"
+                    required
                     min="1"
                     step="1"
                     value={cantidad}
@@ -472,6 +474,7 @@ export const BudgetResourcesTab: React.FC<BudgetResourcesTabProps> = ({
                   </label>
                   <input
                     type="number"
+                    required
                     min="0.01"
                     step="0.01"
                     value={valorUnitario}
@@ -557,6 +560,7 @@ export const BudgetResourcesTab: React.FC<BudgetResourcesTabProps> = ({
                   </label>
                   <input
                     type="text"
+                    required
                     value={nombreEmpresa}
                     onChange={(e) => setNombreEmpresa(e.target.value)}
                     placeholder="Ej: Cámara de Comercio, Empresa Privada S.A."
@@ -571,6 +575,7 @@ export const BudgetResourcesTab: React.FC<BudgetResourcesTabProps> = ({
                 </label>
                 <input
                   type="number"
+                  required
                   min="0.01"
                   step="0.01"
                   value={montoFin}

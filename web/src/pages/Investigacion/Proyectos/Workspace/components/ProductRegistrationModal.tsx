@@ -125,6 +125,7 @@ export const ProductRegistrationModal: React.FC<ProductRegistrationModalProps> =
                     <div className="space-y-1">
                         <label className="text-[10px] font-semibold text-text-dim uppercase tracking-wider block">Tipo de Producto</label>
                         <GeistSelect 
+                            required
                             value={String(newProduct.id_tipo_producto || '')}
                             onChange={(val) => setNewProduct({ ...newProduct, id_tipo_producto: Number(val) })}
                             options={productTypes.map((type) => ({

@@ -394,6 +394,7 @@ export const RevisionInformeFinalPage: React.FC = () => {
 
             {/* Modal de Finalización */}
             <FinalizeFinalReportModal
+                projectUuid={projectUuid}
                 isOpen={isFinalizeModalOpen}
                 onClose={() => setIsFinalizeModalOpen(false)}
                 generalFeedback={generalFeedback}

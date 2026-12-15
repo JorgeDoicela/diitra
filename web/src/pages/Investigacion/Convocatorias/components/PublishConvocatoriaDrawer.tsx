@@ -6,7 +6,7 @@ import {
     Calendar, Layers, Users, Edit2
 } from 'lucide-react';
 import api from '../../../../api/axios_config';
-import type { Convocatoria, Catalogo } from '../types';
+import { type Convocatoria, type Catalogo, resolveConvocatoriaTipoNombres } from '../types';
 import { GeistSelect } from '../../../../components/Common/GeistSelect';
 
 export interface RecipientItem {
@@ -287,7 +287,7 @@ export const PublishConvocatoriaDrawer: React.FC<PublishConvocatoriaDrawerProps>
 
     if (!isOpen || !convocatoria) return null;
 
-    const tipoNombre = tiposConv.find(t => t.id === convocatoria.id_tipo_convocatoria)?.nombre || 'Investigación Institucional';
+    const tipoNombres = resolveConvocatoriaTipoNombres(convocatoria, tiposConv, 'Investigación Institucional');
     const countConHoras = allRecipients.filter(r => r.tiene_horas).length;
     const countAdmins = allRecipients.filter(r => r.type === 'ADMINISTRATIVO').length;
     const countDocentes = allRecipients.filter(r => r.type === 'DOCENTE').length;
@@ -332,52 +332,54 @@ export const PublishConvocatoriaDrawer: React.FC<PublishConvocatoriaDrawerProps>
                         </div>
                     )}
 
-                    {/* Tarjeta de Resumen Bento */}
-                    <div className="p-5 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40 space-y-4 shrink-0 shadow-xs">
-                        <div className="flex items-start justify-between gap-3">
-                            <div className="min-w-0 flex-1">
-                                <span className="text-[10px] font-mono uppercase tracking-widest text-zinc-400 font-semibold block mb-1">
+                    {/* Cabecera Editorial de Convocatoria (sin caja contenedora) */}
+                    <div className="space-y-4 pb-5 border-b border-zinc-200/80 dark:border-zinc-800 shrink-0">
+                        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                            <div className="min-w-0 flex-1 space-y-1">
+                                <span className="text-[11px] font-mono uppercase tracking-widest text-zinc-400 font-semibold block">
                                     Convocatoria
                                 </span>
-                                <h2 className="text-xl font-bold tracking-tight text-zinc-950 dark:text-zinc-50 leading-snug truncate">
+                                <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-950 dark:text-zinc-50 leading-tight break-words">
                                     {convocatoria.titulo}
                                 </h2>
                             </div>
-                            <span className="px-2.5 py-1 bg-zinc-100 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-700 text-xs font-mono font-bold rounded-md shrink-0">
+                            <span className="text-xs sm:text-sm font-mono font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 shrink-0">
                                 {convocatoria.codigo_convocatoria}
                             </span>
                         </div>
 
-                        {/* Grid de 3 Columnas Clave */}
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-3 border-t border-zinc-200/70 dark:border-zinc-800">
-                            <div className="space-y-1">
-                                <span className="text-[10.5px] font-bold text-zinc-400 uppercase tracking-widest flex items-center gap-1.5">
+                        {/* Metadatos Clave: Tipos flexibles a la izquierda, Fechas destacadas a la derecha */}
+                        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 sm:gap-8 pt-1">
+                            <div className="min-w-0 flex-1 space-y-1">
+                                <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-widest flex items-center gap-1.5">
                                     <Layers size={13} className="text-zinc-400" />
-                                    <span>Tipo</span>
+                                    <span>{tipoNombres.length > 1 ? 'Tipos' : 'Tipo'}</span>
                                 </span>
-                                <span className="text-sm font-bold text-zinc-900 dark:text-zinc-100 block">
-                                    {tipoNombre}
-                                </span>
-                            </div>
-
-                            <div className="space-y-1">
-                                <span className="text-[10.5px] font-bold text-zinc-400 uppercase tracking-widest flex items-center gap-1.5">
-                                    <Calendar size={13} className="text-zinc-400" />
-                                    <span>Apertura</span>
-                                </span>
-                                <span className="text-sm font-mono font-bold text-zinc-900 dark:text-zinc-100 block">
-                                    {convocatoria.fecha_apertura}
+                                <span className="text-[15px] sm:text-base font-bold text-zinc-900 dark:text-zinc-100 block leading-snug">
+                                    {tipoNombres.join(' · ')}
                                 </span>
                             </div>
 
-                            <div className="space-y-1">
-                                <span className="text-[10.5px] font-bold text-zinc-400 uppercase tracking-widest flex items-center gap-1.5">
-                                    <Calendar size={13} className="text-zinc-400" />
-                                    <span>Cierre</span>
-                                </span>
-                                <span className="text-sm font-mono font-bold text-zinc-900 dark:text-zinc-100 block">
-                                    {convocatoria.fecha_cierre}
-                                </span>
+                            <div className="flex items-start gap-6 sm:gap-8 shrink-0">
+                                <div className="space-y-1">
+                                    <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-widest flex items-center gap-1.5">
+                                        <Calendar size={13} className="text-zinc-400" />
+                                        <span>Apertura</span>
+                                    </span>
+                                    <span className="text-[15px] sm:text-base font-mono font-bold text-zinc-900 dark:text-zinc-100 block tabular-nums">
+                                        {convocatoria.fecha_apertura}
+                                    </span>
+                                </div>
+
+                                <div className="space-y-1">
+                                    <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-widest flex items-center gap-1.5">
+                                        <Calendar size={13} className="text-zinc-400" />
+                                        <span>Cierre</span>
+                                    </span>
+                                    <span className="text-[15px] sm:text-base font-mono font-bold text-zinc-900 dark:text-zinc-100 block tabular-nums">
+                                        {convocatoria.fecha_cierre}
+                                    </span>
+                                </div>
                             </div>
                         </div>
                     </div>

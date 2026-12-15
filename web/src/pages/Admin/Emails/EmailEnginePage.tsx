@@ -13,6 +13,7 @@ import EmailTemplatesSection from './components/EmailTemplatesSection';
 import EmailTemplateModal from './components/EmailTemplateModal';
 import EmailHistorySection from './components/EmailHistorySection';
 import EmailHistoryDrawer from './components/EmailHistoryDrawer';
+import { useExternalDraft, DraftBanner, type DraftMeta } from '../../../core/drafts';
 
 const EmailEnginePage: React.FC = () => {
     const [searchParams, setSearchParams] = useSearchParams();
@@ -70,6 +71,24 @@ const EmailEnginePage: React.FC = () => {
     const historyHook = useEmailHistory();
     const { fetchHistory } = historyHook;
 
+    const {
+        drafts: templateDrafts,
+        discardDraft: discardTemplateDraft,
+        discardAll: discardAllTemplateDrafts,
+    } = useExternalDraft('email-template:');
+
+    const handleRestoreTemplateDraftExternal = (draft: DraftMeta) => {
+        handleTabChange('templates');
+        if (draft.actionType === 'edit' && draft.entityId) {
+            const target = templates.find(t => String(t.idEmailTemplate) === draft.entityId);
+            if (target) {
+                templatesHook.openEditTemplateModal(target);
+                return;
+            }
+        }
+        templatesHook.openCreateTemplateModal();
+    };
+
     // Load history when tab changes to 'history' and maintain a gentle background heartbeat failsafe
     useEffect(() => {
         if (activeTab === 'history') {
@@ -125,6 +144,16 @@ const EmailEnginePage: React.FC = () => {
                         </button>
                     </div>
                 </PageHeader>
+
+                <DraftBanner
+                    items={templateDrafts}
+                    variant="page"
+                    contextText="de una plantilla de correo"
+                    onRestoreItem={handleRestoreTemplateDraftExternal}
+                    onDiscardItem={discardTemplateDraft}
+                    onDiscardAll={discardAllTemplateDrafts}
+                    className="mb-6"
+                />
 
                 {/* Loading state indicator */}
                 {loading && (

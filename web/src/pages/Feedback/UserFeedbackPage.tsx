@@ -21,6 +21,7 @@ import { FeedbackEditDrawer } from './components/FeedbackEditDrawer';
 import { FeedbackDeleteDrawer } from './components/FeedbackDeleteDrawer';
 import { useFeedbackFilters } from './hooks/useFeedbackFilters';
 import { useFeedbackUnreadMessages } from './hooks/useFeedbackUnreadMessages';
+import { useExternalDraft, DraftBanner, type DraftMeta } from '../../core/drafts';
 
 export const UserFeedbackPage: React.FC = () => {
     const [searchParams] = useSearchParams();
@@ -42,6 +43,26 @@ export const UserFeedbackPage: React.FC = () => {
     const [deletingReport, setDeletingReport] = useState<FeedbackReporte | null>(null);
     const [isDeleting, setIsDeleting] = useState<boolean>(false);
     const [deleteError, setDeleteError] = useState<string | null>(null);
+
+    const {
+        drafts: feedbackDrafts,
+        discardDraft: discardFeedbackDraftExternal,
+        discardAll: discardAllFeedbackDrafts,
+    } = useExternalDraft('feedback:');
+
+    const handleRestoreFeedbackDraftExternal = (draft: DraftMeta) => {
+        if (draft.draftId === 'feedback:new') {
+            window.dispatchEvent(new CustomEvent('diitra-open-feedback'));
+            return;
+        }
+        if (draft.draftId.startsWith('feedback:edit:') && draft.entityId) {
+            const target = reportes.find(r => String(r.id_feedback || r.idFeedback) === draft.entityId);
+            if (target) {
+                setEditingReport(target);
+                setEditError(null);
+            }
+        }
+    };
 
     // Filtros y Búsqueda reactiva
     const {
@@ -217,6 +238,16 @@ export const UserFeedbackPage: React.FC = () => {
                     <span>Reportar Incidencia</span>
                 </button>
             </PageHeader>
+
+            <DraftBanner
+                items={feedbackDrafts}
+                variant="page"
+                contextText="de incidencia"
+                onRestoreItem={handleRestoreFeedbackDraftExternal}
+                onDiscardItem={discardFeedbackDraftExternal}
+                onDiscardAll={discardAllFeedbackDrafts}
+                className="mb-6"
+            />
 
             {/* Barra de Búsqueda y Filtros */}
             <FeedbackFilterBar

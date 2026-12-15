@@ -18,17 +18,20 @@ namespace diitra_infrastructure.Research.Subservices
         private readonly IAuditService _auditService;
         private readonly IAcademicPeriodService _academicPeriodService;
         private readonly ISigafiAcademicService _sigafiAcademicService;
+        private readonly ISigafiDirectoryService _sigafiDirectoryService;
 
         public PeerReviewerManagementSubservice(
             DiitraContext context,
             IAuditService auditService,
             IAcademicPeriodService? academicPeriodService = null,
-            ISigafiAcademicService? sigafiAcademicService = null)
+            ISigafiAcademicService? sigafiAcademicService = null,
+            ISigafiDirectoryService? sigafiDirectoryService = null)
         {
             _context = context;
             _auditService = auditService;
             _academicPeriodService = academicPeriodService ?? new AcademicPeriodService(context);
             _sigafiAcademicService = sigafiAcademicService ?? new SigafiAcademicService(context, _academicPeriodService);
+            _sigafiDirectoryService = sigafiDirectoryService ?? new SigafiDirectoryService(context, _sigafiAcademicService);
         }
 
         public async Task<IEnumerable<RevisorDisponibleDto>> SearchRevisoresAsync(
@@ -133,62 +136,51 @@ namespace diitra_infrastructure.Research.Subservices
             if (!soloExternos)
             {
                 var periodId = await _academicPeriodService.GetActivePeriodIdAsync();
+                var scope = string.IsNullOrEmpty(periodId)
+                    ? SigafiDirectoryScope.Docentes
+                    : SigafiDirectoryScope.DocentesConHorasInvestigacion;
 
-                var researchSubcatId = await _sigafiAcademicService.GetResearchSubcategoryIdAsync();
-
-                var queryDocentes = _context.Profesores.Where(p => p.Activo == 1);
-
-                if (!string.IsNullOrEmpty(periodId))
-                {
-                    queryDocentes = queryDocentes.Where(p => _context.ProfesoresActividades.Any(pa =>
-                        pa.IdProfesor == p.IdProfesor &&
-                        pa.IdSubcategoria == researchSubcatId &&
-                        pa.IdPeriodo == periodId));
-                }
+                var directoryDocentes = await _sigafiDirectoryService.GetInstitutionalDirectoryAsync(scope, periodId);
+                IEnumerable<SigafiDirectoryPersonDto> filteredDocentes = directoryDocentes
+                    .Where(p => !autoresSigafi.Contains(p.IdProfesor.ToLower()));
 
                 if (!string.IsNullOrEmpty(queryNorm))
                 {
                     var terms = queryNorm.Split(' ', StringSplitOptions.RemoveEmptyEntries);
                     foreach (var term in terms)
                     {
-                        queryDocentes = queryDocentes.Where(p =>
-                            (p.IdProfesor != null && p.IdProfesor.Contains(term)) ||
-                            (p.PrimerNombre != null && p.PrimerNombre.ToLower().Contains(term)) ||
-                            (p.SegundoNombre != null && p.SegundoNombre.ToLower().Contains(term)) ||
-                            (p.PrimerApellido != null && p.PrimerApellido.ToLower().Contains(term)) ||
-                            (p.SegundoApellido != null && p.SegundoApellido.ToLower().Contains(term)) ||
-                            (p.EmailInstitucional != null && p.EmailInstitucional.ToLower().Contains(term)) ||
-                            (p.Email != null && p.Email.ToLower().Contains(term))
-                        );
+                        filteredDocentes = filteredDocentes.Where(p =>
+                            p.IdProfesor.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                            p.NombreCompleto.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                            p.Email.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                            (!string.IsNullOrWhiteSpace(p.Departamento) && p.Departamento.Contains(term, StringComparison.OrdinalIgnoreCase)) ||
+                            (!string.IsNullOrWhiteSpace(p.CargoInstituto) && p.CargoInstituto.Contains(term, StringComparison.OrdinalIgnoreCase)));
                     }
                 }
 
-                var profesores = await queryDocentes
-                    .OrderBy(p => p.PrimerApellido)
-                    .ThenBy(p => p.PrimerNombre)
-                    .Take(200)
-                    .ToListAsync();
-
-                profesores = profesores.Where(p => !autoresSigafi.Contains(p.IdProfesor.Trim().ToLower())).ToList();
-
-                var docIds = profesores.Select(p => p.IdProfesor.Trim()).ToList();
+                var profesores = filteredDocentes.Take(200).ToList();
+                var docIds = profesores.Select(p => p.IdProfesor).ToList();
                 var profCareers = await _sigafiAcademicService.GetTeacherCareersAsync(docIds, periodId);
 
                 foreach (var p in profesores)
                 {
-                    var pId = p.IdProfesor.Trim();
+                    var pId = p.IdProfesor;
                     
                     var user = await _context.Users.FirstOrDefaultAsync(u => u.IdSigafi == pId);
                     if (user == null)
                     {
-                        string fullNombre = $"{p.PrimerNombre} {p.SegundoNombre} {p.PrimerApellido} {p.SegundoApellido}".Replace("  ", " ").Trim();
+                        var profClave = await _context.Profesores.AsNoTracking()
+                            .Where(prof => prof.IdProfesor == pId)
+                            .Select(prof => prof.Clave)
+                            .FirstOrDefaultAsync();
+
                         user = new User {
                             IdSigafi = pId,
-                            Nombre = fullNombre,
-                            Contrasenia = BCrypt.Net.BCrypt.HashPassword(p.Clave ?? "cambiame", 11),
+                            Nombre = p.NombreCompleto,
+                            Contrasenia = BCrypt.Net.BCrypt.HashPassword(profClave ?? "cambiame", 11),
                             Activo = true,
                             TablaSigafi = "profesor",
-                            EmailInstitucional = p.EmailInstitucional ?? p.Email
+                            EmailInstitucional = string.IsNullOrEmpty(p.Email) ? null : p.Email
                         };
                         _context.Users.Add(user);
                         await _context.SaveChangesAsync();
@@ -212,8 +204,8 @@ namespace diitra_infrastructure.Research.Subservices
                     result.Add(new RevisorDisponibleDto
                     {
                         IdUsuario = user.IdUsuario,
-                        NombreCompleto = user.Nombre ?? pId,
-                        Email = p.EmailInstitucional ?? p.Email ?? "",
+                        NombreCompleto = user.Nombre ?? p.NombreCompleto,
+                        Email = p.Email,
                         Especialidad = meta?.Especialidad,
                         GradoAcademicoMaximo = meta?.GradoAcademicoMaximo,
                         OrcidId = meta?.OrcidId,

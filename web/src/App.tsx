@@ -5,6 +5,7 @@ import { NotificationsProvider } from './api/NotificationsContext';
 import { ConfirmProvider } from './api/ConfirmContext';
 import { buildWorkspacePath } from './core/documents/templateUrl';
 import { FullscreenLoader } from './components/Common/FullscreenLoader';
+import { GeistFormValidationProvider } from './components/Common/GeistFormValidationProvider';
 
 // ─── Lazy imports: cada página se carga solo cuando se necesita ───────────────
 const DashboardLayout        = lazy(() => import('./components/Layout/DashboardLayout'));
@@ -238,6 +239,7 @@ function App() {
         <AuthProvider>
             <HashRouter>
                 <ConfirmProvider>
+                    <GeistFormValidationProvider>
                     <NotificationsProvider>
                     <Suspense fallback={<PageLoader />}>
                     <Routes>
@@ -383,6 +385,7 @@ function App() {
                     </Routes>
                     </Suspense>
                 </NotificationsProvider>
+                    </GeistFormValidationProvider>
                </ConfirmProvider>
             </HashRouter>
         </AuthProvider>
