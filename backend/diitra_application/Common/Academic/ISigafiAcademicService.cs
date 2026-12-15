@@ -36,7 +36,17 @@ public interface ISigafiAcademicService
         CancellationToken ct = default);
 
     /// <summary>
-    /// Obtiene las horas semanales de investigación en el distributivo SIGAFI agrupadas por cédula (OrdinalIgnoreCase).
+    /// Obtiene todos los docentes (cédula SIGAFI normalizada -> horas semanales > 0)
+    /// que registran carga horaria efectiva de investigación en el distributivo SIGAFI
+    /// para el periodo especificado (o el periodo académico activo si <paramref name="periodId"/> es nulo o vacío).
+    /// </summary>
+    Task<IReadOnlyDictionary<string, decimal>> GetTeachersWithResearchHoursAsync(
+        string? periodId = null,
+        CancellationToken ct = default);
+
+    /// <summary>
+    /// Obtiene las horas semanales de investigación en el distributivo SIGAFI agrupadas por cédula (OrdinalIgnoreCase)
+    /// para el subconjunto de cédulas indicado.
     /// </summary>
     Task<IReadOnlyDictionary<string, decimal>> GetTeacherResearchHoursAsync(
         IEnumerable<string> teacherCedulas,

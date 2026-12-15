@@ -58,6 +58,7 @@ export const EmailTemplateModal: React.FC<EmailTemplateModalProps> = ({ template
                                 <label className="text-[10px] font-bold text-text-dim uppercase tracking-wider">Código Único *</label>
                                 <input
                                     type="text"
+                                    required
                                     disabled={editingTemplate !== null}
                                     className="input-vercel text-xs font-mono uppercase"
                                     placeholder="EJ: ALERTA_CRONOGRAMA"
@@ -72,6 +73,7 @@ export const EmailTemplateModal: React.FC<EmailTemplateModalProps> = ({ template
                                 <label className="text-[10px] font-bold text-text-dim uppercase tracking-wider">Nombre de la Plantilla *</label>
                                 <input
                                     type="text"
+                                    required
                                     className="input-vercel text-xs font-sans"
                                     placeholder="Ej: Notificación de Hito Vencido"
                                     value={templateForm.nombre}
@@ -97,6 +99,7 @@ export const EmailTemplateModal: React.FC<EmailTemplateModalProps> = ({ template
                             <label className="text-[10px] font-bold text-text-dim uppercase tracking-wider">Asunto del correo predeterminado *</label>
                             <input
                                 type="text"
+                                required
                                 className="input-vercel text-xs font-semibold"
                                 placeholder="Ej: Alerta: Entrega pendiente en el proyecto [[proyecto_titulo]]"
                                 value={templateForm.asunto}

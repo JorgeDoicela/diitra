@@ -210,7 +210,7 @@ namespace Diitra.Infrastructure.Research
                     throw new InvalidOperationException("No se ha configurado un período académico activo en el sistema.");
                 }
 
-                var researchSubcatId = await _sigafiAcademicService.GetResearchSubcategoryIdAsync();
+                var researchHoursByCedula = await _sigafiAcademicService.GetTeachersWithResearchHoursAsync(currentPeriod.IdPeriodo);
 
                 // ⚙️ CACES-READY: Estados activos leídos desde BD, no hardcodeados
                 var estadosConCargaHoraria = await _context.InvConfigWorkflows
@@ -238,10 +238,7 @@ namespace Diitra.Infrastructure.Research
                     
                     // NOTA DE NOMENCLATURA & SISTEMA: Se normaliza con Trim() en memoria antes de la consulta SQL para evitar Table Scan en MariaDB.
                     var sigafiIdNormalizado = (persona.IdSigafi ?? "").Trim();
-                    var availableHours = await _context.ProfesoresActividades
-                        .Where(pa => pa.IdProfesor == sigafiIdNormalizado && pa.IdSubcategoria == researchSubcatId && pa.IdPeriodo == currentPeriod.IdPeriodo)
-                        .Select(pa => pa.HorasSemana)
-                        .FirstOrDefaultAsync() ?? 0;
+                    var availableHours = researchHoursByCedula.GetValueOrDefault(sigafiIdNormalizado, 0m);
  
                     var otherProjectsHours = await _context.InvProyectoParticipantes
                         .Where(pp => pp.TipoParticipante == "Docente" &&

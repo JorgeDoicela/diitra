@@ -7,7 +7,14 @@ import { useFormDraft, useExternalDraft, type DraftMeta } from '../../../../core
 import { fetchAcademicPeriods } from '../../../../core/periods';
 import { invalidateCatalog } from '../../../../core/catalogs';
 import { toISODate, parseLocalDate } from '../../../../utils/dateFormat';
-import type { Convocatoria, Periodo, Catalogo } from '../types';
+import { type Convocatoria, type Periodo, type Catalogo, resolveConvocatoriaTipoIds } from '../types';
+
+const areSameTipoIds = (a: number[], b: number[]): boolean => {
+    if (a.length !== b.length) return false;
+    const sortedA = [...a].sort((x, y) => x - y);
+    const sortedB = [...b].sort((x, y) => x - y);
+    return sortedA.every((val, idx) => val === sortedB[idx]);
+};
 
 // Constants
 const DIAS_PROXIMO_CIERRE = 30;
@@ -118,6 +125,7 @@ export const useConvocatorias = () => {
         id_periodo: '',
         anio: new Date().getFullYear().toString(),
         id_tipo_convocatoria: undefined as number | undefined,
+        tipos_convocatoria_ids: [] as number[],
         fecha_apertura: '',
         fecha_cierre: ''
     });
@@ -129,6 +137,7 @@ export const useConvocatorias = () => {
             id_periodo: '',
             anio: new Date().getFullYear().toString(),
             id_tipo_convocatoria: undefined as number | undefined,
+            tipos_convocatoria_ids: [] as number[],
             fecha_apertura: '',
             fecha_cierre: '',
         }),
@@ -139,12 +148,14 @@ export const useConvocatorias = () => {
         if (!isEditing || !selectedUuid) return emptyFormBaseline;
         const orig = convocatorias.find(c => c.uuid === selectedUuid);
         if (!orig) return emptyFormBaseline;
+        const tipoIds = resolveConvocatoriaTipoIds(orig);
         return {
             codigo_convocatoria: orig.codigo_convocatoria || '',
             titulo: orig.titulo || '',
             id_periodo: orig.id_periodo || '',
             anio: String(orig.anio || new Date().getFullYear()),
-            id_tipo_convocatoria: orig.id_tipo_convocatoria,
+            id_tipo_convocatoria: tipoIds[0],
+            tipos_convocatoria_ids: tipoIds,
             fecha_apertura: orig.fecha_apertura || '',
             fecha_cierre: orig.fecha_cierre || '',
         };
@@ -157,6 +168,7 @@ export const useConvocatorias = () => {
     } = useExternalDraft('convocatoria:');
 
     const handleRestoreConvDraft = useCallback((restored: typeof formData) => {
+        const tipoIds = resolveConvocatoriaTipoIds(restored);
         setFormData({
             codigo_convocatoria: restored.codigo_convocatoria || '',
             titulo: restored.titulo || '',
@@ -165,7 +177,8 @@ export const useConvocatorias = () => {
                 typeof restored.anio === 'number' || typeof restored.anio === 'string'
                     ? String(restored.anio)
                     : new Date().getFullYear().toString(),
-            id_tipo_convocatoria: restored.id_tipo_convocatoria,
+            id_tipo_convocatoria: tipoIds[0],
+            tipos_convocatoria_ids: tipoIds,
             fecha_apertura: restored.fecha_apertura || '',
             fecha_cierre: restored.fecha_cierre || '',
         });
@@ -179,7 +192,7 @@ export const useConvocatorias = () => {
                     cur.titulo.trim() !== '' ||
                     cur.fecha_apertura !== '' ||
                     cur.fecha_cierre !== '' ||
-                    cur.id_tipo_convocatoria !== base.id_tipo_convocatoria ||
+                    !areSameTipoIds(cur.tipos_convocatoria_ids, base.tipos_convocatoria_ids) ||
                     String(cur.anio) !== String(base.anio)
                 );
             }
@@ -188,7 +201,7 @@ export const useConvocatorias = () => {
                 cur.titulo !== base.titulo ||
                 cur.id_periodo !== base.id_periodo ||
                 String(cur.anio) !== String(base.anio) ||
-                cur.id_tipo_convocatoria !== base.id_tipo_convocatoria ||
+                !areSameTipoIds(cur.tipos_convocatoria_ids, base.tipos_convocatoria_ids) ||
                 cur.fecha_apertura !== base.fecha_apertura ||
                 cur.fecha_cierre !== base.fecha_cierre
             );
@@ -294,6 +307,7 @@ export const useConvocatorias = () => {
             return;
         }
         if (item) {
+            const tipoIds = resolveConvocatoriaTipoIds(item);
             setIsEditing(true);
             setSelectedUuid(item.uuid);
             setFormData({
@@ -301,7 +315,8 @@ export const useConvocatorias = () => {
                 titulo: item.titulo,
                 id_periodo: item.id_periodo,
                 anio: String(item.anio),
-                id_tipo_convocatoria: item.id_tipo_convocatoria,
+                id_tipo_convocatoria: tipoIds[0],
+                tipos_convocatoria_ids: tipoIds,
                 fecha_apertura: item.fecha_apertura,
                 fecha_cierre: item.fecha_cierre,
             });
@@ -340,7 +355,7 @@ export const useConvocatorias = () => {
                     formData.titulo !== conv.titulo ||
                     formData.id_periodo !== conv.id_periodo ||
                     formData.anio !== conv.anio ||
-                    formData.id_tipo_convocatoria !== conv.id_tipo_convocatoria ||
+                    !areSameTipoIds(formData.tipos_convocatoria_ids, resolveConvocatoriaTipoIds(conv)) ||
                     formData.fecha_apertura !== conv.fecha_apertura ||
                     formData.fecha_cierre !== conv.fecha_cierre;
             }
@@ -415,8 +430,9 @@ export const useConvocatorias = () => {
                 return;
             }
 
-            if (!formData.id_tipo_convocatoria) {
-                addToast('Tipo de Convocatoria requerido', 'Selecciona el tipo de convocatoria.', 'error');
+            const tipoIds = resolveConvocatoriaTipoIds(formData);
+            if (tipoIds.length === 0) {
+                addToast('Tipo de Convocatoria requerido', 'Selecciona al menos un tipo de convocatoria.', 'error');
                 return;
             }
 
@@ -438,6 +454,8 @@ export const useConvocatorias = () => {
             setFormFieldErrors({});
             const payload = {
                 ...formData,
+                id_tipo_convocatoria: tipoIds[0],
+                tipos_convocatoria_ids: tipoIds,
                 fecha_apertura: aperturaStr,
                 fecha_cierre: cierreStr,
                 anio: anioVal
@@ -481,6 +499,7 @@ export const useConvocatorias = () => {
             addToast('Edición no permitida', 'No se puede editar una convocatoria cerrada.', 'error');
             return;
         }
+        const tipoIds = resolveConvocatoriaTipoIds(conv);
         setRestoreDraftOnOpen(false);
         setIsEditing(true);
         setSelectedUuid(conv.uuid);
@@ -489,7 +508,8 @@ export const useConvocatorias = () => {
             titulo: conv.titulo,
             id_periodo: conv.id_periodo,
             anio: conv.anio,
-            id_tipo_convocatoria: conv.id_tipo_convocatoria,
+            id_tipo_convocatoria: tipoIds[0],
+            tipos_convocatoria_ids: tipoIds,
             fecha_apertura: conv.fecha_apertura,
             fecha_cierre: conv.fecha_cierre,
         });
@@ -577,6 +597,7 @@ export const useConvocatorias = () => {
             id_periodo: periodos[0]?.id_periodo || '',
             anio: new Date().getFullYear().toString(),
             id_tipo_convocatoria: undefined,
+            tipos_convocatoria_ids: [],
             fecha_apertura: '',
             fecha_cierre: ''
         });
@@ -610,7 +631,16 @@ export const useConvocatorias = () => {
                 nombre: String(response.data?.nombre || cleanName)
             };
             setTiposConv(prev => [...prev, created]);
-            setFormData(prev => ({ ...prev, id_tipo_convocatoria: created.id }));
+            setFormData(prev => {
+                const nextIds = prev.tipos_convocatoria_ids.includes(created.id)
+                    ? prev.tipos_convocatoria_ids
+                    : [...prev.tipos_convocatoria_ids, created.id];
+                return {
+                    ...prev,
+                    id_tipo_convocatoria: nextIds[0],
+                    tipos_convocatoria_ids: nextIds
+                };
+            });
             addToast('Tipo añadido', `Se agregó "${created.nombre}" al catálogo de tipos.`, 'success');
             return created;
         } catch (error: any) {
@@ -672,13 +702,18 @@ export const useConvocatorias = () => {
         });
         if (!confirmed) return false;
 
-        const wasSelected = formData.id_tipo_convocatoria === id;
+        const wasSelected = formData.tipos_convocatoria_ids.includes(id) || formData.id_tipo_convocatoria === id;
         try {
             await api.delete(`/Convocatorias/catalogos/tipos/${id}`);
             setTiposConv(prev => prev.filter(t => t.id !== id));
-            setFormData(prev => (
-                prev.id_tipo_convocatoria === id ? { ...prev, id_tipo_convocatoria: undefined } : prev
-            ));
+            setFormData(prev => {
+                const nextIds = prev.tipos_convocatoria_ids.filter(tid => tid !== id);
+                return {
+                    ...prev,
+                    id_tipo_convocatoria: nextIds[0],
+                    tipos_convocatoria_ids: nextIds
+                };
+            });
             const undoDelete = deletedTipo
                 ? async () => {
                     try {
@@ -689,7 +724,16 @@ export const useConvocatorias = () => {
                         };
                         setTiposConv(prev => (prev.some(t => t.id === restored.id) ? prev : [...prev, restored]));
                         if (wasSelected) {
-                            setFormData(prev => ({ ...prev, id_tipo_convocatoria: restored.id }));
+                            setFormData(prev => {
+                                const nextIds = prev.tipos_convocatoria_ids.includes(restored.id)
+                                    ? prev.tipos_convocatoria_ids
+                                    : [...prev.tipos_convocatoria_ids, restored.id];
+                                return {
+                                    ...prev,
+                                    id_tipo_convocatoria: nextIds[0],
+                                    tipos_convocatoria_ids: nextIds
+                                };
+                            });
                         }
                         addToast('Acción Revertida', `Se restauró "${restored.nombre}" al catálogo de tipos.`, 'success');
                     } catch (err: unknown) {

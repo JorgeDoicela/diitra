@@ -376,6 +376,7 @@ export const EventoFormDrawer: React.FC<EventoFormDrawerProps> = ({
                         <div className="space-y-1">
                             <label className="section-label mb-1.5 block">Fecha de Inicio *</label>
                             <GeistDatePicker
+                                required
                                 value={toDisplayDate(formFechaInicio)}
                                 placeholder="dd/mm/aaaa"
                                 onChange={(newVal) => setFormFechaInicio(toISODate(newVal))}

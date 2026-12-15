@@ -146,6 +146,7 @@ const PinHandoff = ({ currentTheme = 'dark', toggleTheme }: { currentTheme?: 'da
                             <input
                                 id="pin"
                                 type="text"
+                                required
                                 value={pin}
                                 onChange={handlePinChange}
                                 placeholder="XXXXX"

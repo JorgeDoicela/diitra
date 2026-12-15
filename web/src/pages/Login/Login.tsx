@@ -229,7 +229,10 @@ const Login = ({ currentTheme = 'dark', toggleTheme }: LoginProps) => {
                                 Usuario
                             </label>
                             <input
+                                id="username"
                                 {...register('username')}
+                                data-geist-state={errors.username ? 'error' : undefined}
+                                aria-invalid={!!errors.username}
                                 className="input-vercel h-10 sm:h-11 text-xs sm:text-sm"
                                 placeholder="Cédula de identidad o Correo"
                                 autoComplete="username"
@@ -251,8 +254,11 @@ const Login = ({ currentTheme = 'dark', toggleTheme }: LoginProps) => {
                                 </button>
                             </div>
                             <input
+                                id="password"
                                 type={showPassword ? 'text' : 'password'}
                                 {...register('password')}
+                                data-geist-state={errors.password ? 'error' : undefined}
+                                aria-invalid={!!errors.password}
                                 className="input-vercel h-10 sm:h-11 text-xs sm:text-sm"
                                 placeholder="Contraseña de SIGAFI"
                                 autoComplete="current-password"
