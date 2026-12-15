@@ -2,6 +2,19 @@
 
 Todas las notas de las versiones de este proyecto se documentan aquí.
 
+## [0.3.0] - 2026-12-15
+
+### Incorporado
+- Unificación de tablas transversales `doc_*` multi-sistema con discriminador `id_sistema`, aislamiento EF Core (`HasQueryFilter` + `SystemScopeSaveChangesInterceptor`) y firma compartida portátil en `doc_user_signature_profiles` (#11).
+- Pruebas unitarias de aislamiento multi-sistema, perfiles de firma y filtros de periodo en `ReportsController` (#14, #15).
+
+### Cambiado
+- Actualización de la plantilla institucional de CI/CD y flujos GitLab a la versión `1.1.0` (#12).
+- Corrección de advertencia `CA1822` en `DiitraContext.CurrentSistemaId` y cumplimiento de Quality Gate de SonarQube (#14).
+
+### Eliminado
+- Configuración, plantillas, módulos de CI y scripts relacionados con aplicación móvil (#13).
+
 ## [0.2.0] - 2026-12-11
 
 ### Incorporado
