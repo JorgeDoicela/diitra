@@ -29,7 +29,7 @@ export const SidebarBrand: React.FC<SidebarBrandProps> = ({ currentTheme, onClos
                 className="px-4 mb-4 flex items-center gap-2 cursor-pointer select-none no-underline"
             >
                 <img
-                    src={currentTheme === 'dark' ? `${import.meta.env.BASE_URL}logo_blanco.png` : `${import.meta.env.BASE_URL}logo_negro.png`}
+                    src={currentTheme === 'dark' ? `${import.meta.env.BASE_URL}logo_blanco.webp` : `${import.meta.env.BASE_URL}logo_negro.webp`}
                     alt="DIITRA Logo"
                     className="h-6 w-auto object-contain"
                 />

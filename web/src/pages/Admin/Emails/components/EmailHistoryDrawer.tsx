@@ -5,8 +5,15 @@ import { es } from 'date-fns/locale';
 import DOMPurify from 'dompurify';
 import type { UseEmailHistoryResult } from '../hooks/useEmailHistory';
 
+const resolveInlineCidImages = (html: string): string => {
+    const baseUrl = import.meta.env.BASE_URL;
+    return html
+        .replace(/(['"])cid:logo_istpet\1/gi, `$1${baseUrl}logo_istpet_negro.png$1`)
+        .replace(/(['"])cid:logo_diitra\1/gi, `$1${baseUrl}logo_negro.webp$1`);
+};
+
 const sanitize = (html: string): string =>
-    DOMPurify.sanitize(html, { USE_PROFILES: { html: true } });
+    DOMPurify.sanitize(resolveInlineCidImages(html), { USE_PROFILES: { html: true } });
 
 export interface EmailHistoryDrawerProps {
     historyHook: UseEmailHistoryResult;

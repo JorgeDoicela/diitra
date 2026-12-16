@@ -80,7 +80,7 @@ const RecuperarContrasenia = ({ currentTheme = 'dark', toggleTheme }: RecuperarC
                 {/* Brand — igual que Login */}
                 <div className="flex flex-col items-center space-y-6">
                     <img
-                        src={theme === 'dark' ? `${import.meta.env.BASE_URL}logo_blanco.png` : `${import.meta.env.BASE_URL}logo_negro.png`}
+                        src={theme === 'dark' ? `${import.meta.env.BASE_URL}logo_blanco.webp` : `${import.meta.env.BASE_URL}logo_negro.webp`}
                         alt="DIITRA Logo"
                         className="h-16 w-auto object-contain"
                     />
