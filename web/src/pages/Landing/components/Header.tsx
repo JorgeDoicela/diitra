@@ -46,7 +46,7 @@ const Header: React.FC<HeaderProps> = ({ currentTheme, toggleTheme }) => {
             <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
                 <div className="flex items-center gap-8 lg:-ml-24">
                     <img
-                        src={currentTheme === 'dark' ? `${import.meta.env.BASE_URL}logo_blanco.png` : `${import.meta.env.BASE_URL}logo_negro.png`}
+                        src={currentTheme === 'dark' ? `${import.meta.env.BASE_URL}logo_blanco.webp` : `${import.meta.env.BASE_URL}logo_negro.webp`}
                         alt="DIITRA Logo"
                         className="h-9 w-auto object-contain cursor-pointer"
                         onClick={handleLogoClick}

@@ -99,7 +99,7 @@ const Footer: React.FC<FooterProps> = ({ currentTheme }) => {
                         <div className="flex items-center gap-4">
                             <Link to={isAuthenticated ? "/dashboard" : "/"} onClick={handleLogoClick}>
                                 <img
-                                    src={currentTheme === 'dark' ? `${import.meta.env.BASE_URL}logo_blanco.png` : `${import.meta.env.BASE_URL}logo_negro.png`}
+                                    src={currentTheme === 'dark' ? `${import.meta.env.BASE_URL}logo_blanco.webp` : `${import.meta.env.BASE_URL}logo_negro.webp`}
                                     alt="DIITRA Logo"
                                     className="h-8 w-auto object-contain cursor-pointer hover:opacity-80 transition-opacity"
                                 />

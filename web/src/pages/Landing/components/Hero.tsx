@@ -432,7 +432,7 @@ const Hero: React.FC<HeroProps> = ({ currentTheme }) => {
                         style={{ zIndex: 1, perspective: '1000px', transformStyle: 'preserve-3d' }}
                     >
                         <img
-                            src={currentTheme === 'dark' ? `${import.meta.env.BASE_URL}logo_blanco.png` : `${import.meta.env.BASE_URL}logo_negro.png`}
+                            src={currentTheme === 'dark' ? `${import.meta.env.BASE_URL}logo_blanco.webp` : `${import.meta.env.BASE_URL}logo_negro.webp`}
                             alt="DIITRA Logo"
                             className="h-44 md:h-[220px] w-auto object-contain select-none logo-img"
                             style={{

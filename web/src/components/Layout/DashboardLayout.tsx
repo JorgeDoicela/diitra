@@ -386,7 +386,7 @@ const DashboardLayout: React.FC<LayoutProps> = ({ children, theme, toggleTheme }
                         </button>
                         <Link to="/dashboard" className="flex items-center justify-center cursor-pointer">
                             <img
-                                src={theme === 'dark' ? `${import.meta.env.BASE_URL}logo_blanco.png` : `${import.meta.env.BASE_URL}logo_negro.png`}
+                                src={theme === 'dark' ? `${import.meta.env.BASE_URL}logo_blanco.webp` : `${import.meta.env.BASE_URL}logo_negro.webp`}
                                 alt="DIITRA"
                                 className="h-7 w-auto object-contain"
                             />

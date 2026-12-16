@@ -134,7 +134,7 @@ const VerContrasenia = ({ currentTheme = 'dark', toggleTheme }: VerContraseniaPr
                 {/* Brand */}
                 <div className="flex flex-col items-center space-y-6">
                     <img
-                        src={theme === 'dark' ? `${import.meta.env.BASE_URL}logo_blanco.png` : `${import.meta.env.BASE_URL}logo_negro.png`}
+                        src={theme === 'dark' ? `${import.meta.env.BASE_URL}logo_blanco.webp` : `${import.meta.env.BASE_URL}logo_negro.webp`}
                         alt="DIITRA Logo"
                         className="h-16 w-auto object-contain"
                     />
@@ -344,9 +344,9 @@ const VerContrasenia = ({ currentTheme = 'dark', toggleTheme }: VerContraseniaPr
                                         ¿Qué puedo hacer?
                                     </p>
                                     <ul className="text-[11px] text-text-dim space-y-1.5 leading-relaxed list-none p-0">
-                                        <li>• Contacta al administrador de SIGAFI de tu institución</li>
+                                        <li>• Contacta al administrador del sistema de tu institución</li>
                                         <li>• Solicita el restablecimiento de contraseña en la Dirección de Sistemas</li>
-                                        <li>• Intenta con tu contraseña de SIGAFI habitual</li>
+                                        <li>• Intenta con tu contraseña institucional habitual</li>
                                     </ul>
                                 </div>
 
