@@ -77,10 +77,10 @@ public partial class GroupsController : ControllerBase
             if (!isAdmin)
             {
                 dto.Estado = "Pendiente";
-                if (string.IsNullOrEmpty(dto.IdProfesorCoordinador))
-                {
-                    dto.IdProfesorCoordinador = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-                }
+            }
+            if (string.IsNullOrEmpty(dto.IdProfesorCoordinador))
+            {
+                dto.IdProfesorCoordinador = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             }
             
             var group = await _groupsService.CreateAsync(dto, solicitanteNombre);

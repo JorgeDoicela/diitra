@@ -255,11 +255,18 @@ namespace diitra_infrastructure.Research.Subservices
                 await _teamService.SyncInvestigadoresAsync(project.IdProyecto, dto.Investigadores, isFromWizard: true);
             }
 
-            // Auto-vincular al creador como Director
+            // Auto-vincular al creador como Director:
+            // - Siempre para investigadores regulares (!isOversightUser).
+            // - También para Admin/SuperAdmin cuando crea su propio proyecto (CreadoComoInvestigador == true o proyecto recién creado sin participantes),
+            //   evitando agregarlo accidentalmente al editar proyectos de terceros en modo gestión.
             if (!string.IsNullOrEmpty(creatorUserIdRef))
             {
                 var internalUser = await _context.Users.FirstOrDefaultAsync(u => u.IdSigafi == creatorUserIdRef);
-                if (internalUser != null && !isOversightUser)
+                var hasAnyParticipants = await _context.InvProyectoParticipantes
+                    .AnyAsync(pp => pp.IdProyecto == project.IdProyecto && pp.Activo != false);
+                var shouldAutoLinkCreator = internalUser != null && (!isOversightUser || dto.CreadoComoInvestigador == true || !hasAnyParticipants);
+
+                if (shouldAutoLinkCreator && internalUser != null)
                 {
                     var isLinked = await _context.InvProyectoParticipantes.AnyAsync(pp => pp.IdProyecto == project.IdProyecto && pp.IdUsuario == internalUser.IdUsuario);
 

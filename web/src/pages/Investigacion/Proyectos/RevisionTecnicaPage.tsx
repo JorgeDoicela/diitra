@@ -14,7 +14,8 @@ import { AdminRevisionHistoryPanel } from './components/AdminRevisionHistoryPane
 import { useAuth } from '../../../api/AuthContext';
 
 export const RevisionTecnicaPage: React.FC = () => {
-    const { isAdmin } = useAuth();
+    const { isAdminView } = useAuth();
+    const isAdmin = isAdminView;
     const {
         projectUuid,
         layout,

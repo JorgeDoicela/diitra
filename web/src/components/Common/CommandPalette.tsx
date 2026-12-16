@@ -179,19 +179,24 @@ const HighlightedText = ({
 // ─── Role filter ──────────────────────────────────────────────────────────────
 
 function useRoleFilter() {
-    const { isAdmin, isSuperAdmin, isDocente, isEstudiante, isRevisor, roles, hasPermission, user } = useAuth();
+    const { isAdminView, isSuperAdmin, canSwitchViewMode, isDocente, isEstudiante, isRevisor, roles, hasPermission, user } = useAuth();
+    const effectiveIsAdmin = isAdminView;
+    const effectiveIsSuperAdmin = isSuperAdmin && isAdminView;
+    const effectiveIsDocente = isDocente || (canSwitchViewMode && !isAdminView);
+
     return useCallback((item: SearchItem): boolean => {
-        if (item.id === 'derechos-arco' && isAdmin) return false;
-        if (item.path === '/auditoria' && !isSuperAdmin) return false;
-        if (item.path === '/admin/incidencias' && !isSuperAdmin) return false;
-        if (item.path === '/notificaciones' && !isSuperAdmin) return false;
-        if (item.roles?.includes('diitra_admin') && item.roles.length === 1 && !isAdmin) return false;
+        if (item.id === 'derechos-arco' && effectiveIsAdmin) return false;
+        if (item.path === '/auditoria' && !effectiveIsSuperAdmin) return false;
+        if (item.path === '/admin/incidencias' && !effectiveIsSuperAdmin) return false;
+        if (item.path === '/notificaciones' && !effectiveIsSuperAdmin) return false;
+        if (item.roles?.includes('diitra_admin') && item.roles.length === 1 && !effectiveIsAdmin) return false;
+        if (!effectiveIsAdmin && (item.path === '/usuarios' || item.path === '/analiticas' || item.path === '/emails' || item.path === '/evaluacion-pares')) return false;
 
-        // Ocultar revisiones y certificados si no es superadmin y no tienen registros (aplica también a Admin)
-        if (item.path === '/revisiones' && !isSuperAdmin && (user?.total_revisiones ?? 0) === 0) return false;
-        if (item.path === '/mis-certificados' && !isSuperAdmin && (user?.total_certificados ?? 0) === 0) return false;
+        // Ocultar revisiones y certificados si no es superadmin en modo gestión y no tienen registros
+        if (item.path === '/revisiones' && !effectiveIsSuperAdmin && (user?.total_revisiones ?? 0) === 0) return false;
+        if (item.path === '/mis-certificados' && !effectiveIsSuperAdmin && (user?.total_certificados ?? 0) === 0) return false;
 
-        if (isAdmin) return true;
+        if (effectiveIsAdmin) return true;
         if (item.permission) {
             const [module, op] = item.permission.split(':');
             return hasPermission(module, op);
@@ -199,13 +204,13 @@ function useRoleFilter() {
         if (item.roles) {
             if (item.roles.includes('ANY')) return true;
             const checkRoles = item.roles.map(r => r.toLowerCase());
-            if (checkRoles.includes('diitra_docente') && isDocente) return true;
+            if (checkRoles.includes('diitra_docente') && effectiveIsDocente) return true;
             if (checkRoles.includes('diitra_estudiante') && isEstudiante) return true;
             if (checkRoles.includes('diitra_revisor_externo') && isRevisor) return true;
             return checkRoles.some(r => roles.includes(r));
         }
         return true;
-    }, [isAdmin, isSuperAdmin, isDocente, isEstudiante, isRevisor, roles, hasPermission]);
+    }, [effectiveIsAdmin, effectiveIsSuperAdmin, effectiveIsDocente, isEstudiante, isRevisor, roles, hasPermission, user]);
 }
 
 // ─── Static catalog ───────────────────────────────────────────────────────────
@@ -214,7 +219,7 @@ function buildStaticItems(navigate: ReturnType<typeof useNavigate>, isAdmin: boo
     return [
         // ── Navegación ──────────────────────────────────────────────────
         { id: 'dashboard', label: 'Tablero Principal', description: 'Vista general con métricas y actividad reciente', category: 'Navegación', icon: LayoutDashboard, path: '/dashboard', shortcut: 'D', roles: ['ANY'], keywords: ['inicio', 'home', 'panel', 'resumen'], boost: 8 },
-        { id: 'investigacion', label: 'Proyectos de investigación', description: 'Repositorio de proyectos de investigación institucionales', category: 'Navegación', icon: ClipboardList, path: '/investigacion', shortcut: 'P', roles: ['diitra_admin', 'diitra_docente'], keywords: ['proyectos', 'investigacion', 'research', 'i+d', 'ciencia'], boost: 9 },
+        { id: 'investigacion', label: 'Proyectos de investigación', description: 'Repositorio de proyectos de investigación institucionales', category: 'Navegación', icon: ClipboardList, path: '/investigacion', shortcut: 'P', roles: ['diitra_admin'], keywords: ['proyectos', 'investigacion', 'research', 'i+d', 'ciencia'], boost: 9 },
         { id: 'mis-proyectos', label: 'Mis Proyectos', description: 'Proyectos en los que participas directamente', category: 'Navegación', icon: ListChecks, path: '/investigacion/mis-proyectos', roles: ['diitra_docente', 'diitra_estudiante'], keywords: ['mis proyectos', 'colaboraciones', 'expediente'], boost: isDocente || isEstudiante ? 10 : 5 },
         { id: 'innovacion', label: 'Innovación y Transferencia', description: 'Proyectos institucionales de innovación y transferencia tecnológica', category: 'Navegación', icon: Sparkles, path: '/innovacion', shortcut: 'I', roles: ['ANY'], keywords: ['innovacion', 'transferencia', 'tecnologia', 'proyectos', 'propuestas', 'protocolo'], boost: 9 },
         { id: 'convocatorias', label: 'Convocatorias Activas', description: 'Postulaciones abiertas para proyectos de investigación', category: 'Navegación', icon: PenTool, path: '/convocatorias', shortcut: 'G', roles: ['diitra_admin', 'diitra_docente'], keywords: ['convocatoria', 'postular', 'aplicar', 'call', 'becas'], boost: 7 },
@@ -448,12 +453,15 @@ export const CommandPalette = () => {
     const inputRef = useRef<HTMLInputElement>(null);
     const listRef = useRef<HTMLDivElement>(null);
     const abortRef = useRef<AbortController | null>(null);
-    const { isAdmin, isSuperAdmin, isDocente, isEstudiante, isRevisor, roleDisplayName, hasPermission } = useAuth();
+    const { isAdminView, isSuperAdmin, canSwitchViewMode, isDocente, isEstudiante, isRevisor, roleDisplayName, hasPermission } = useAuth();
+    const isAdmin = isAdminView;
+    const effectiveIsSuperAdmin = isSuperAdmin && isAdminView;
+    const effectiveIsDocente = isDocente || (canSwitchViewMode && !isAdminView);
     const passesRoleFilter = useRoleFilter();
 
     const staticItems = React.useMemo(
-        () => buildStaticItems(navigate, isAdmin, isSuperAdmin, isDocente, isEstudiante, isRevisor),
-        [navigate, isAdmin, isSuperAdmin, isDocente, isEstudiante, isRevisor]
+        () => buildStaticItems(navigate, isAdmin, effectiveIsSuperAdmin, effectiveIsDocente, isEstudiante, isRevisor),
+        [navigate, isAdmin, effectiveIsSuperAdmin, effectiveIsDocente, isEstudiante, isRevisor]
     );
 
     // Ref keeps the current flatItems list accessible inside useEffect without

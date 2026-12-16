@@ -31,7 +31,7 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
     isAdmin = false
 }) => {
     const location = useLocation();
-    const isMisProyectos = location.pathname.includes('/mis-proyectos');
+    const isMisProyectos = location.pathname.includes('/mis-proyectos') || !isAdmin;
     const budgetPath = resolvedProjectUuid
         ? (isMisProyectos
             ? `/investigacion/mis-proyectos/presupuesto/${resolvedProjectUuid}`

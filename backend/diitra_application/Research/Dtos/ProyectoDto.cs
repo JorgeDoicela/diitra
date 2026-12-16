@@ -232,6 +232,7 @@ namespace Diitra.Application.Research.Dtos
         public bool PuedeEditar { get; set; } = true;
         public bool PuedeSolicitarCambioEquipo { get; set; } = false;
         public bool PuedeFirmar { get; set; } = false;
+        public bool? CreadoComoInvestigador { get; set; }
         public decimal? PuntajeEvaluacion { get; set; }
 
         // --- Compliance ---

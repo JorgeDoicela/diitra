@@ -170,7 +170,9 @@ export const HelpModal: React.FC<HelpModalProps> = ({
     contextKey,
     initialMode = 'guide'
 }) => {
-    const { isAdmin, isDocente, isEstudiante, isRevisor, roleDisplayName } = useAuth();
+    const { isAdminView, canSwitchViewMode, isDocente: rawIsDocente, isEstudiante, isRevisor, roleDisplayName } = useAuth();
+    const isAdmin = isAdminView;
+    const isDocente = rawIsDocente || (canSwitchViewMode && !isAdminView);
 
     const normalizedPathname = normalizePathname(pathname);
     const effectiveRouteKey = contextKey || normalizedPathname;

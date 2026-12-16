@@ -103,7 +103,8 @@ interface DocumentEditorProps {
 }
 
 const DocumentEditor: React.FC<DocumentEditorProps> = ({ templateCode, initialData, entityUuid, onClose, readOnly = false, readOnlyReason, projectStatus, canSign = true }) => {
-    const { isAdmin } = useAuth();
+    const { isAdminView } = useAuth();
+    const isAdmin = isAdminView;
     const [isLoading, setIsLoading] = useState(true);
     const [templateConfig, setTemplateConfig] = useState<any>(null);
     const [docInstanceData, setDocInstanceData] = useState<any>(null);
@@ -441,7 +442,8 @@ const DocumentEditorCore: React.FC<DocumentEditorCoreProps> = ({
     canSign = true
 }) => {
     const navigate = useNavigate();
-    const { user, isAdmin } = useAuth();
+    const { user, isAdminView } = useAuth();
+    const isAdmin = isAdminView;
     const { addToast } = useNotifications();
     const [isUpgrading, setIsUpgrading] = useState(false);
     const [showUpgradeBanner, setShowUpgradeBanner] = useState(false);

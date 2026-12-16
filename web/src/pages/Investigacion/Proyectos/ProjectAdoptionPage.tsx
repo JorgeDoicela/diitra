@@ -39,7 +39,8 @@ interface GeneralProject {
 
 const ProjectAdoptionPage: React.FC = () => {
     const navigate = useNavigate();
-    const { isAdmin, isDocente } = useAuth();
+    const { isAdminView, isDocente } = useAuth();
+    const isAdmin = isAdminView;
 
     // Available projects for adoption (Teachers/Admins)
     const [unfinishedProjects, setUnfinishedProjects] = useState<UnfinishedProject[]>([]);

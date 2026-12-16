@@ -24,7 +24,8 @@ export const RevisionHeader: React.FC<RevisionHeaderProps> = ({
     isReadonly = false,
     pdfUrl
 }) => {
-    const { isAdmin } = useAuth();
+    const { isAdminView } = useAuth();
+    const isAdmin = isAdminView;
     const isAuditActive = isAdmin && !isReadonly && (projectStatus === 'Enviado' || projectStatus === 'En Corrección');
 
     const [isDarkMode, setIsDarkMode] = useState<boolean>(() => {

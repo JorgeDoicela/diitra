@@ -52,7 +52,7 @@ interface Props {
 }
 
 export const InnovationProjectsTab: React.FC<Props> = ({ onCountChange }) => {
-    const { isAdmin, isEstudiante } = useAuth();
+    const { isAdminView, isEstudiante } = useAuth();
     const { addToast } = useNotifications();
     const confirm = useConfirm();
     const { getEstadoConfig } = useWorkflowStates();
@@ -70,7 +70,7 @@ export const InnovationProjectsTab: React.FC<Props> = ({ onCountChange }) => {
     const loadProjects = useCallback(async () => {
         try {
             setLoading(true);
-            const endpoint = isAdmin ? '/projects?modalidad=INNOVACION' : '/projects/my?modalidad=INNOVACION';
+            const endpoint = isAdminView ? '/projects?modalidad=INNOVACION' : '/projects/my?modalidad=INNOVACION';
             const res = await api.get(endpoint);
             const allProjects: any[] = res.data || [];
             
@@ -114,7 +114,7 @@ export const InnovationProjectsTab: React.FC<Props> = ({ onCountChange }) => {
         } finally {
             setLoading(false);
         }
-    }, [isAdmin, onCountChange]);
+    }, [isAdminView, onCountChange]);
 
     useEffect(() => {
         loadProjects();
@@ -462,7 +462,7 @@ export const InnovationProjectsTab: React.FC<Props> = ({ onCountChange }) => {
                                     </div>
 
                                     {/* Botones de Prepropuesta para Admin (con z-20 para no interferir con la tarjeta) */}
-                                    {isAdmin && isPrepropuesta && (
+                                    {isAdminView && isPrepropuesta && (
                                         <div className="flex gap-2 pt-2 border-t border-border-thin relative z-20">
                                             <button
                                                 type="button"

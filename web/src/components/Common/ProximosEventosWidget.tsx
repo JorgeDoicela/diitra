@@ -35,7 +35,8 @@ interface ProximosEventosWidgetProps {
 }
 
 export const ProximosEventosWidget: React.FC<ProximosEventosWidgetProps> = ({ className = '', style }) => {
-  const { isAdmin } = useAuth();
+  const { isAdminView } = useAuth();
+  const isAdmin = isAdminView;
   const [eventos, setEventos] = useState<Evento[]>([]);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();

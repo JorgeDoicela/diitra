@@ -17,7 +17,8 @@ export function useProjectTeam(
     isLoadingProject: boolean,
     _isPreproposalState: boolean
 ) {
-    const { user, isAdmin, roles } = useAuth();
+    const { user, isAdminView } = useAuth();
+    const isAdmin = isAdminView;
     const { addToast } = useNotifications();
     const confirm = useConfirm();
 
@@ -68,7 +69,7 @@ export function useProjectTeam(
     const [lines, setLines] = useState<any[]>([]);
 
     const approvedGroups = availableGroups.filter(g => g.activo && g.estado === 'Aprobado');
-    const canReviewTeamChanges = isAdmin || roles?.some(r => r.toLowerCase() === 'diitra_admin');
+    const canReviewTeamChanges = isAdminView;
 
     const handleOpenGroupDetail = async (groupUuid: string) => {
         const group = approvedGroups.find(g => g.uuid === groupUuid);

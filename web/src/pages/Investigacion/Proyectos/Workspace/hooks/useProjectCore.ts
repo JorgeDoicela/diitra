@@ -35,7 +35,8 @@ export const mapInvestigador = (inv: any) => {
 export function useProjectCore() {
     const { projectUuid, templateCode: templateSlug } = useParams<{ projectUuid: string; templateCode: string }>();
     const templateCode = templateSlug ? slugToTemplateCode(templateSlug) : 'PROTOCOLO_INVESTIGACION';
-    const { user, isAdmin, roles } = useAuth();
+    const { user, isAdminView, roles } = useAuth();
+    const isAdmin = isAdminView;
     const { addToast } = useNotifications();
     const confirm = useConfirm();
     const navigate = useNavigate();
@@ -62,7 +63,7 @@ export function useProjectCore() {
     const isInnovacion = location.pathname.startsWith('/innovacion') || 
         (currentProject && (currentProject.modalidad === 'INNOVACION' || (currentProject as any).modalidad_proyecto === 'INNOVACION')) || 
         templateCode.includes('INNOVACION');
-    const isMisProyectos = location.pathname.startsWith('/investigacion/mis-proyectos');
+    const isMisProyectos = location.pathname.startsWith('/investigacion/mis-proyectos') || !isAdminView;
     const urlPrefix = isInnovacion ? '/innovacion' : (isMisProyectos ? '/investigacion/mis-proyectos' : '/investigacion');
 
     const queryParams = new URLSearchParams(location.search);

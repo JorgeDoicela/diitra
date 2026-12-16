@@ -65,7 +65,8 @@ const DIITRABuilderShell: React.FC<DIITRABuilderShellProps> = (props) => {
         isUpgrading = false
     } = props;
 
-    const { isAdmin } = useAuth();
+    const { isAdminView } = useAuth();
+    const isAdmin = isAdminView;
     const { layout, autoSave, pdfAndSign, network } = useDIITRABuilderShell(props);
     const [showUpdateModal, setShowUpdateModal] = useState<boolean>(hasTemplateUpdate);
 

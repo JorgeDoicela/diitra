@@ -107,7 +107,8 @@ interface AdminRevisionHistoryPanelProps {
 }
 
 export const AdminRevisionHistoryPanel: React.FC<AdminRevisionHistoryPanelProps> = ({ projectUuid }) => {
-    const { isAdmin } = useAuth();
+    const { isAdminView } = useAuth();
+    const isAdmin = isAdminView;
     const [loading, setLoading] = useState(true);
     const [revision, setRevision] = useState<ParsedAdminRevision | null>(null);
     const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set());

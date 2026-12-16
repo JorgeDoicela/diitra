@@ -26,7 +26,8 @@ export const SectionBlockGuard: React.FC<SectionBlockGuardProps> = ({
     fieldKey,
     contentSerializer
 }) => {
-    const { isAdmin } = useAuth();
+    const { isAdminView } = useAuth();
+    const isAdmin = isAdminView;
     const lockContext = useContext(SectionLockContext);
 
     /**

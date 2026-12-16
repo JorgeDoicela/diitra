@@ -9,9 +9,9 @@ import { useExternalDraft, type DraftMeta } from '../../../../../core/drafts';
 import { fetchCatalog } from '../../../../../core/catalogs';
 
 export function useGroupsPage() {
-    const { user, isAdmin, isSuperAdmin, isEstudiante } = useAuth();
+    const { user, isAdminView, isEstudiante } = useAuth();
     const { addToast } = useNotifications();
-    const canManageAllGroups = Boolean(isAdmin || isSuperAdmin);
+    const canManageAllGroups = Boolean(isAdminView);
     const [searchParams, setSearchParams] = useSearchParams();
     const openUuid = searchParams.get('open');
 
@@ -218,8 +218,8 @@ export function useGroupsPage() {
 
     const handleDelete = (uuid: string, name: string) => {
         if (isEstudiante) return;
-        const title = isAdmin ? 'Desactivar Grupo' : 'Eliminar Propuesta';
-        const confirmMsg = isAdmin
+        const title = canManageAllGroups ? 'Desactivar Grupo' : 'Eliminar Propuesta';
+        const confirmMsg = canManageAllGroups
             ? `¿Está seguro de desactivar el grupo "${name}"?`
             : `¿Está seguro de eliminar su propuesta de grupo "${name}"? Se enviará a la papelera de reciclaje y se conservará por 30 días antes de eliminarse de forma automática y definitiva.`;
 
@@ -233,7 +233,7 @@ export function useGroupsPage() {
                     await api.delete(`/Groups/${uuid}`);
                     fetchData();
                     addToast(
-                        isAdmin ? 'Grupo Desactivado' : 'Propuesta Eliminada',
+                        canManageAllGroups ? 'Grupo Desactivado' : 'Propuesta Eliminada',
                         `El grupo "${name}" se envió a la papelera de reciclaje.`,
                         'success',
                         undefined,
