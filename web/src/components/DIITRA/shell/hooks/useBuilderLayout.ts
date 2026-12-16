@@ -28,7 +28,8 @@ export const useBuilderLayout = ({
     readOnly = false,
     canSign = true
 }: UseBuilderLayoutProps) => {
-    const { isAdmin } = useAuth();
+    const { isAdminView } = useAuth();
+    const isAdmin = isAdminView;
     const navigate = useNavigate();
     const location = useLocation();
     const queryParams = useMemo(() => new URLSearchParams(location.search), [location.search]);

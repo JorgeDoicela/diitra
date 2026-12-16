@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Home, ClipboardList, PenTool, BarChart3, ShieldCheck, Users, Activity, Mail, Bell, Calendar, Award, Gavel, FileCode2, FileText, Sparkles, MessageSquarePlus, Inbox } from 'lucide-react';
-import { useAuth } from '../../../../api/AuthContext';
+import { useAuth, type WorkspaceViewMode } from '../../../../api/AuthContext';
 import { useNotifications } from '../../../../api/NotificationsContext';
 import api from '../../../../api/axios_config';
 import type { MenuItem, SidebarProject, NotificationItem } from '../types';
@@ -25,7 +25,10 @@ interface UseSidebarProps {
 }
 
 export const useSidebar = ({ isCollapsed, onCollapse, onExpand }: UseSidebarProps) => {
-    const { logout, hasPermission, roles, isSuperAdmin, isAdmin, isDocente, isEstudiante, isRevisor, user, roleDisplayName } = useAuth();
+    const { logout, hasPermission, roles, isSuperAdmin, isAdmin, isAdminView, canSwitchViewMode, viewMode, setViewMode, isDocente, isEstudiante, isRevisor, user, roleDisplayName } = useAuth();
+    const effectiveIsAdmin = isAdminView;
+    const effectiveIsSuperAdmin = isSuperAdmin && isAdminView;
+    const effectiveIsDocente = isDocente || (canSwitchViewMode && !isAdminView);
     const navigate = useNavigate();
     const location = useLocation();
 
@@ -118,13 +121,56 @@ export const useSidebar = ({ isCollapsed, onCollapse, onExpand }: UseSidebarProp
     const [sidebarProjectsLoading, setSidebarProjectsLoading] = useState(false);
     const [showAllProjects, setShowAllProjects] = useState(false);
 
+    const handleSwitchViewMode = useCallback((nextMode: WorkspaceViewMode) => {
+        if (nextMode === viewMode) return;
+        setViewMode(nextMode);
+
+        const currentPath = location.pathname;
+        if (nextMode === 'researcher') {
+            const adminOnlyPrefixes = [
+                '/usuarios',
+                '/analiticas',
+                '/emails',
+                '/auditoria',
+                '/lopdp',
+                '/evaluacion-pares',
+                '/admin',
+                '/notificaciones'
+            ];
+
+            if (adminOnlyPrefixes.some(prefix => currentPath === prefix || currentPath.startsWith(`${prefix}/`))) {
+                navigate('/dashboard', { replace: true });
+                return;
+            }
+            if (currentPath === '/investigacion') {
+                navigate('/investigacion/mis-proyectos', { replace: true });
+                return;
+            }
+            if (currentPath.startsWith('/investigacion/') && !currentPath.startsWith('/investigacion/mis-proyectos') && !currentPath.startsWith('/investigacion/adopcion') && !currentPath.startsWith('/investigacion/revision-tecnica')) {
+                navigate(currentPath.replace(/^\/investigacion\//, '/investigacion/mis-proyectos/'), { replace: true });
+                return;
+            }
+            if (currentPath.startsWith('/investigacion/revision-tecnica')) {
+                navigate('/investigacion/mis-proyectos', { replace: true });
+            }
+        } else {
+            if (currentPath === '/investigacion/mis-proyectos') {
+                navigate('/investigacion', { replace: true });
+                return;
+            }
+            if (currentPath.startsWith('/investigacion/mis-proyectos/')) {
+                navigate(currentPath.replace(/^\/investigacion\/mis-proyectos\//, '/investigacion/'), { replace: true });
+            }
+        }
+    }, [viewMode, setViewMode, location.pathname, navigate]);
+
     const isFirstRender = useRef(true);
 
     const fetchSidebarProjects = useCallback(async () => {
         if (!user) return;
         try {
             setSidebarProjectsLoading(true);
-            const endpoint = isAdmin ? '/projects' : '/projects/my';
+            const endpoint = effectiveIsAdmin ? '/projects' : '/projects/my';
             const res = await api.get(endpoint);
 
             const sorted = (res.data || []).sort((a: any, b: any) => {
@@ -139,7 +185,7 @@ export const useSidebar = ({ isCollapsed, onCollapse, onExpand }: UseSidebarProp
         } finally {
             setSidebarProjectsLoading(false);
         }
-    }, [user, isAdmin]);
+    }, [user, effectiveIsAdmin]);
 
     useEffect(() => {
         if (!user) {
@@ -147,7 +193,7 @@ export const useSidebar = ({ isCollapsed, onCollapse, onExpand }: UseSidebarProp
             return;
         }
         fetchSidebarProjects();
-    }, [user, isAdmin, fetchSidebarProjects]);
+    }, [user, effectiveIsAdmin, fetchSidebarProjects]);
 
     useEffect(() => {
         if (isFirstRender.current) {
@@ -175,9 +221,9 @@ export const useSidebar = ({ isCollapsed, onCollapse, onExpand }: UseSidebarProp
         }
     }, [user?.total_revisiones, user?.total_certificados]);
 
-    // Sincronización en segundo plano para usuarios sin registros conocidos (incluye admin, excepto superadmin)
+    // Sincronización en segundo plano para usuarios sin registros conocidos (incluye admin y superadmin)
     useEffect(() => {
-        if (!user || isSuperAdmin) return;
+        if (!user) return;
 
         let isMounted = true;
         if (!hasReviews) {
@@ -197,7 +243,7 @@ export const useSidebar = ({ isCollapsed, onCollapse, onExpand }: UseSidebarProp
         }
 
         return () => { isMounted = false; };
-    }, [user, isSuperAdmin]);
+    }, [user]);
 
     // Escuchar eventos globales del sistema para reactividad en tiempo real
     useEffect(() => {
@@ -331,31 +377,37 @@ export const useSidebar = ({ isCollapsed, onCollapse, onExpand }: UseSidebarProp
         { name: 'Mis Revisiones', icon: ShieldCheck, path: '/revisiones', roles: ['diitra_admin', 'diitra_docente', 'diitra_revisor_externo'], group: 1 },
         { name: 'Pares', icon: Gavel || ShieldCheck, path: '/evaluacion-pares', roles: ['diitra_admin'], group: 1 },
         // ── Resultados, evidencias y observabilidad ─────────────────────────
-        { name: 'Mis Certificados', icon: Award, path: '/mis-certificados', roles: ['ANY'], group: (isDocente || isEstudiante) ? 1 : 2 },
-        { name: 'Solicitudes', icon: Inbox, path: '/solicitudes', roles: ['ANY'], group: (isDocente || isEstudiante) ? 1 : 2, hasChevron: true },
-        { name: 'Verificación', icon: ShieldCheck, path: '/verificacion', roles: ['ANY'], group: (isDocente || isEstudiante) ? 1 : 2 },
+        { name: 'Mis Certificados', icon: Award, path: '/mis-certificados', roles: ['ANY'], group: (effectiveIsDocente || isEstudiante) ? 1 : 2 },
+        { name: 'Solicitudes', icon: Inbox, path: '/solicitudes', roles: ['ANY'], group: (effectiveIsDocente || isEstudiante) ? 1 : 2, hasChevron: true },
+        { name: 'Verificación', icon: ShieldCheck, path: '/verificacion', roles: ['ANY'], group: (effectiveIsDocente || isEstudiante) ? 1 : 2 },
         { name: 'Analíticas', icon: BarChart3, path: '/analiticas', roles: ['diitra_admin'], group: 2, hasChevron: true },
         // ── Administración del sistema ──────────────────────────────────────
         { name: 'Usuarios', icon: Users, path: '/usuarios', permission: 'usuarios:ver', group: 3, hasChevron: true },
-        { name: (isDocente || isEstudiante) ? 'Formatos' : 'Plantillas', icon: (isDocente || isEstudiante) ? FileText : FileCode2, path: '/plantillas', roles: ['ANY'], group: (isDocente || isEstudiante) ? 1 : 3 },
+        { name: (effectiveIsDocente || isEstudiante) ? 'Formatos' : 'Plantillas', icon: (effectiveIsDocente || isEstudiante) ? FileText : FileCode2, path: '/plantillas', roles: ['ANY'], group: (effectiveIsDocente || isEstudiante) ? 1 : 3 },
         { name: 'Correos', icon: Mail, path: '/emails', roles: ['diitra_admin'], group: 3 },
         { name: 'Auditoría', icon: Activity, path: '/auditoria', roles: ['diitra_admin'], group: 3 },
         { name: 'Incidencias', icon: MessageSquarePlus, path: '/admin/incidencias', roles: ['diitra_admin'], group: 3 },
     ];
 
     const menuItems = allMenuItems.filter(item => {
-        if (item.path === '/investigacion/mis-proyectos' && isAdmin) return false;
-        if ((item.path === '/admin/incidencias' || item.path === '/admin/feedback') && !isSuperAdmin) return false;
-        if (item.path === '/auditoria' && !isSuperAdmin) return false;
-        if (item.path === '/notificaciones' && !isSuperAdmin) return false;
+        if (item.path === '/investigacion/mis-proyectos' && effectiveIsAdmin) return false;
+        if (item.path === '/investigacion' && !effectiveIsAdmin) return false;
+        if ((item.path === '/admin/incidencias' || item.path === '/admin/feedback') && !effectiveIsSuperAdmin) return false;
+        if (item.path === '/auditoria' && !effectiveIsSuperAdmin) return false;
+        if (item.path === '/notificaciones' && !effectiveIsSuperAdmin) return false;
 
-        // Ocultar Mis Revisiones si el usuario no es superadmin y no tiene ninguna revisión en su haber (aplica también a Admin)
-        if (item.path === '/revisiones' && !isSuperAdmin && !hasReviews) return false;
+        // En modo investigador (o para usuarios no superadmin), ocultar items de gestión exclusivos
+        if (!effectiveIsAdmin && (item.path === '/usuarios' || item.path === '/analiticas' || item.path === '/emails' || item.path === '/evaluacion-pares')) {
+            return false;
+        }
 
-        // Ocultar Mis Certificados si el usuario no es superadmin y no tiene ningún certificado emitido (aplica también a Admin)
-        if (item.path === '/mis-certificados' && !isSuperAdmin && !hasCertificates) return false;
+        // Ocultar Mis Revisiones si no es superadmin en modo gestión y no tiene ninguna revisión en su haber
+        if (item.path === '/revisiones' && !effectiveIsSuperAdmin && !hasReviews) return false;
 
-        if (isAdmin) return true;
+        // Ocultar Mis Certificados si no es superadmin en modo gestión y no tiene ningún certificado emitido
+        if (item.path === '/mis-certificados' && !effectiveIsSuperAdmin && !hasCertificates) return false;
+
+        if (effectiveIsAdmin) return true;
         if (item.permission) {
             const [module, op] = item.permission.split(':');
             return hasPermission(module, op);
@@ -364,7 +416,7 @@ export const useSidebar = ({ isCollapsed, onCollapse, onExpand }: UseSidebarProp
             if (item.roles.includes('ANY')) return true;
             const checkRoles = item.roles.map(r => r.toLowerCase());
             if (checkRoles.includes('diitra_docente')) {
-                if (isDocente) return true;
+                if (effectiveIsDocente) return true;
             }
             if (checkRoles.includes('diitra_estudiante')) {
                 if (isEstudiante) return true;
@@ -587,8 +639,11 @@ export const useSidebar = ({ isCollapsed, onCollapse, onExpand }: UseSidebarProp
 
     return {
         logout,
-        isAdmin,
-        isSuperAdmin,
+        isAdmin: effectiveIsAdmin,
+        isSuperAdmin: effectiveIsSuperAdmin,
+        canSwitchViewMode,
+        viewMode,
+        handleSwitchViewMode,
         user,
         roleDisplayName,
         navigate,

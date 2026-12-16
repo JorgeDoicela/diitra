@@ -32,7 +32,8 @@ import { toDisplayDate, toISODate, parseLocalDate } from '../../../utils/dateFor
 const InformesAvancePage: React.FC = () => {
     const { projectId } = useParams<{ projectId: string }>();
     const navigate = useNavigate();
-    const { isAdmin } = useAuth();
+    const { isAdminView } = useAuth();
+    const isAdmin = isAdminView;
     const { addToast } = useNotifications();
     const confirm = useConfirm();
     const canReview = isAdmin;

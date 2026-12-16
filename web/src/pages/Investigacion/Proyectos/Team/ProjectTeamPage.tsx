@@ -12,7 +12,8 @@ export const ProjectTeamPage: React.FC = () => {
     const { projectUuid } = useParams<{ projectUuid: string }>();
     const navigate = useNavigate();
     const location = useLocation();
-    const { user, isAdmin } = useAuth();
+    const { user, isAdminView } = useAuth();
+    const isAdmin = isAdminView;
 
     const [project, setProject] = useState<any>(null);
     const [loading, setLoading] = useState<boolean>(true);

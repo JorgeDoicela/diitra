@@ -2,6 +2,7 @@ import React from 'react';
 import type { SidebarProps } from './Sidebar/types';
 import { useSidebar } from './Sidebar/hooks/useSidebar';
 import { SidebarBrand } from './Sidebar/components/SidebarBrand';
+import { SidebarModeSwitcher } from './Sidebar/components/SidebarModeSwitcher';
 import { SidebarSearch } from './Sidebar/components/SidebarSearch';
 import { SidebarNav } from './Sidebar/components/SidebarNav';
 import { SidebarFooter } from './Sidebar/components/SidebarFooter';
@@ -25,6 +26,9 @@ const Sidebar: React.FC<SidebarProps> = ({
         logout,
         isAdmin,
         isSuperAdmin,
+        canSwitchViewMode,
+        viewMode,
+        handleSwitchViewMode,
         user,
         roleDisplayName,
         navigate,
@@ -116,6 +120,13 @@ const Sidebar: React.FC<SidebarProps> = ({
                     }}
                 >
                     <SidebarBrand currentTheme={currentTheme} onClose={onClose} onBrandClick={collapseAllMenus} />
+
+                    {canSwitchViewMode && (
+                        <SidebarModeSwitcher
+                            viewMode={viewMode}
+                            onChangeMode={handleSwitchViewMode}
+                        />
+                    )}
 
                     <SidebarSearch triggerCommandPalette={triggerCommandPalette} searchShortcut={searchShortcut} />
 

@@ -30,7 +30,8 @@ export const EventoDetailDrawer: React.FC<EventoDetailDrawerProps> = ({
     handleDevolverAInbox,
     onGoToKanban,
 }) => {
-    const { isAdmin } = useAuth();
+    const { isAdminView } = useAuth();
+    const isAdmin = isAdminView;
     if (!selectedEvent) return null;
     const hasAction = !!resolveEventUrl(selectedEvent, isAdmin);
     const isPersonalTask = 

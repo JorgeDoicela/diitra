@@ -19,7 +19,8 @@ interface DeletedItem {
 }
 
 const RecycleBinPage: React.FC = () => {
-    const { isAdmin } = useAuth();
+    const { isAdminView } = useAuth();
+    const isAdmin = isAdminView;
     const confirm = useConfirm();
     const { addToast } = useNotifications();
     const [activeTab, setActiveTab] = useState<'projects' | 'convocatorias' | 'groups'>('projects');
@@ -35,7 +36,8 @@ const RecycleBinPage: React.FC = () => {
 
         try {
             setLoading(true);
-            const response = await api.get(`/recyclebin/${activeTab}`);
+            const scopeQuery = !isAdmin && (activeTab === 'projects' || activeTab === 'groups') ? '?scope=my' : '';
+            const response = await api.get(`/recyclebin/${activeTab}${scopeQuery}`);
             setItems(response.data || []);
         } catch (error) {
             console.error(`Error fetching deleted ${activeTab}:`, error);

@@ -45,7 +45,7 @@ const isPastDeadline = (fechaCierre: string) => {
 };
 
 const PublicConvocatoriasPage = () => {
-    const { isAdmin, isEstudiante } = useAuth();
+    const { isAdminView, isEstudiante } = useAuth();
     const navigate = useNavigate();
     const [searchParams, setSearchParams] = useSearchParams();
     const openUuid = searchParams.get('open');
@@ -108,7 +108,7 @@ const PublicConvocatoriasPage = () => {
         const fetchConvocatorias = async () => {
             try {
                 const response = await api.get('/Convocatorias');
-                setConvocatorias(response.data.filter((c: any) => c.estado === 'Abierta' || c.estado === 'Cerrada' || (isAdmin && c.estado === 'Borrador')));
+                setConvocatorias(response.data.filter((c: any) => c.estado === 'Abierta' || c.estado === 'Cerrada' || (isAdminView && c.estado === 'Borrador')));
             } catch (error) {
                 console.error('Error fetching convocatorias:', error);
             } finally {
@@ -116,7 +116,7 @@ const PublicConvocatoriasPage = () => {
             }
         };
         fetchConvocatorias();
-    }, [isAdmin]);
+    }, [isAdminView]);
 
     const isConvocatoriaCerrada = (c: Convocatoria) => c.estado === 'Cerrada' || isPastDeadline(c.fecha_cierre);
 

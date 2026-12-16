@@ -67,7 +67,9 @@ export const OutputSection: React.FC<OutputSectionProps> = ({
     setIsSignedModalOpen,
     signedModalData
 }) => {
-    const { isAdmin, isSuperAdmin } = useAuth();
+    const { isAdminView, isSuperAdmin: rawIsSuperAdmin } = useAuth();
+    const isAdmin = isAdminView;
+    const isSuperAdmin = rawIsSuperAdmin && isAdminView;
     const navigate = useNavigate();
     const [signatures, setSignatures] = React.useState<any[]>([]);
     const [isProtocoloSigned, setIsProtocoloSigned] = React.useState<boolean | null>(null);

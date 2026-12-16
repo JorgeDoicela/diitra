@@ -368,13 +368,6 @@ namespace diitra_api.Controllers
             var userIdRef = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (string.IsNullOrEmpty(userIdRef)) return Unauthorized();
 
-            var isSystemAdmin = await _projectOrchestrator.IsSystemAdminAsync(userIdRef);
-            if (isSystemAdmin)
-            {
-                var allProjects = await _projectOrchestrator.GetAllProjectsAsync(modalidad);
-                return Ok(allProjects);
-            }
-
             var projects = await _projectOrchestrator.GetMyProjectsAsync(userIdRef, modalidad);
             return Ok(projects);
         }
@@ -400,12 +393,13 @@ namespace diitra_api.Controllers
         }
 
         [HttpGet("stats")]
-        public async Task<IActionResult> GetStats()
+        public async Task<IActionResult> GetStats([FromQuery] string? scope = null)
         {
             var userIdRef = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (string.IsNullOrEmpty(userIdRef)) return Unauthorized();
 
-            var isAdmin = User.FindFirst("es_admin")?.Value == "true" || User.IsInRole(diitra_domain.Identity.Enums.RbacRoles.Admin);
+            var isPersonalScope = string.Equals(scope, "my", StringComparison.OrdinalIgnoreCase);
+            var isAdmin = !isPersonalScope && (User.FindFirst("es_admin")?.Value == "true" || User.IsInRole(diitra_domain.Identity.Enums.RbacRoles.Admin));
             var stats = await _projectOrchestrator.GetDashboardStatsAsync(userIdRef, isAdmin);
             return Ok(stats);
         }

@@ -25,7 +25,9 @@ interface PerfilData {
 
 const SettingsPage: React.FC = () => {
     const { addToast } = useNotifications();
-    const { logout, isRevisor, isAdmin, isSuperAdmin, isEstudiante } = useAuth();
+    const { logout, isRevisor, isAdminView, isSuperAdmin: rawIsSuperAdmin, isEstudiante } = useAuth();
+    const isAdmin = isAdminView;
+    const isSuperAdmin = rawIsSuperAdmin && isAdminView;
     const confirm = useConfirm();
 
     const [searchParams, setSearchParams] = useSearchParams();

@@ -44,7 +44,8 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
     restoreDraftOnOpen = false
 }) => {
     const navigate = useNavigate();
-    const { user, isDocente, isAdmin, isEstudiante } = useAuth();
+    const { user, isDocente, isAdminView, isEstudiante } = useAuth();
+    const isResearcherMode = !isAdminView;
     const { addToast } = useNotifications();
     const confirm = useConfirm();
 
@@ -184,12 +185,12 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
             try {
                 const [allConvs, linkedCareersRaw, carrerasRaw] = await Promise.all([
                     fetchCatalog<any[]>('convocatorias'),
-                    isDocente ? fetchCatalog<any[]>('mi-carrera') : Promise.resolve([]),
+                    (isDocente || isResearcherMode) ? fetchCatalog<any[]>('mi-carrera').catch(() => []) : Promise.resolve([]),
                     fetchCatalog<any[]>('carreras')
                 ]);
 
                 const activeConvs = (allConvs || []).filter((c: any) => {
-                    const isBorradorOrAbierta = c.estado === 'Abierta' || (isAdmin && c.estado === 'Borrador');
+                    const isBorradorOrAbierta = c.estado === 'Abierta' || (isAdminView && c.estado === 'Borrador');
                     return isBorradorOrAbierta && !isPastDeadline(c.fecha_cierre || c.fechaCierre);
                 });
 
@@ -203,7 +204,7 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
                 setConvocatorias(activeConvs);
 
                 const linkedCareers = Array.isArray(linkedCareersRaw) ? linkedCareersRaw : [];
-                if (isDocente && linkedCareers.length > 0) {
+                if ((isDocente || isResearcherMode) && linkedCareers.length > 0) {
                     setCarreras(linkedCareers);
                     if (linkedCareers.length === 1) {
                         // Solo auto-asignar carrera fija si tiene una sola
@@ -233,7 +234,7 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
             }
         };
         loadCatalogs();
-    }, [preselectedConvocatoriaId, isDocente]);
+    }, [preselectedConvocatoriaId, isDocente, isAdminView, isResearcherMode]);
 
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
@@ -319,7 +320,9 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
                 PresupuestoEstimado: parsedBudget,
                 presupuestoEstimado: parsedBudget,
                 presupuesto_estimado: parsedBudget,
-                Estado: 'Prepropuesta'
+                Estado: 'Prepropuesta',
+                CreadoComoInvestigador: isResearcherMode,
+                creado_como_investigador: isResearcherMode
             } : {
                 ...DocumentTemplateRegistry.PROTOCOLO_INVESTIGACION.schema,
                 Uuid: newUuid,
@@ -338,7 +341,9 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
                 PresupuestoEstimado: parsedBudget,
                 presupuestoEstimado: parsedBudget,
                 presupuesto_estimado: parsedBudget,
-                Estado: 'Prepropuesta'
+                Estado: 'Prepropuesta',
+                CreadoComoInvestigador: isResearcherMode,
+                creado_como_investigador: isResearcherMode
             };
 
             await api.patch(`/documents/instances/${newUuid}/metadata`, initialMetadata);
@@ -349,7 +354,7 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
 
             const targetPath = isInnovacion 
                 ? '/innovacion' 
-                : (isAdmin ? '/investigacion' : '/investigacion/mis-proyectos');
+                : (isAdminView ? '/investigacion' : '/investigacion/mis-proyectos');
 
             const actionLabel = "Ver";
 

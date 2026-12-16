@@ -10,6 +10,8 @@ import { HELP_OPEN_EVENT, openContextualHelp } from '../helpEvents';
 vi.mock('../../../../api/AuthContext', () => ({
     useAuth: () => ({
         isAdmin: true,
+        isAdminView: true,
+        canSwitchViewMode: true,
         isDocente: false,
         isEstudiante: false,
         isRevisor: false,

@@ -57,7 +57,7 @@ const UNIQUE_BLOCK_TYPES: BlockType[] = [
 ];
 
 export const DocumentTemplatesPage: React.FC = () => {
-    const { isAdmin } = useAuth();
+    const { isAdminView } = useAuth();
     const {
         templates,
         selectedTemplate,
@@ -102,7 +102,7 @@ export const DocumentTemplatesPage: React.FC = () => {
     } = useDocumentTemplatesPage();
 
     // Si el usuario no es administrador (Docente / Estudiante / Revisor), renderizar el Catálogo Institucional de Formatos Oficiales
-    if (!isAdmin) {
+    if (!isAdminView) {
         return (
             <>
                 <OfficialTemplatesCatalogView

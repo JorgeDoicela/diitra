@@ -7,18 +7,18 @@ import { RevisorDashboard } from './Roles/RevisorDashboard';
 import { FullscreenLoader } from '../../components/Common/FullscreenLoader';
 
 const Dashboard: React.FC = () => {
-    const { isAdmin, isDocente, isEstudiante, isRevisor, isLoading } = useAuth();
+    const { isAdminView, isDocente, isEstudiante, isRevisor, isLoading } = useAuth();
 
     const roleDashboard = useMemo(() => {
         if (isLoading) return null;
         
-        if (isAdmin) return <AdminDashboard />;
+        if (isAdminView) return <AdminDashboard />;
         if (isDocente) return <DocenteDashboard />;
         if (isEstudiante) return <EstudianteDashboard />;
         if (isRevisor) return <RevisorDashboard />;
         
         return <DocenteDashboard />; // Global Fallback
-    }, [isAdmin, isDocente, isEstudiante, isRevisor, isLoading]);
+    }, [isAdminView, isDocente, isEstudiante, isRevisor, isLoading]);
 
     if (isLoading) {
         return <FullscreenLoader message="Cargando panel de control..." />;
