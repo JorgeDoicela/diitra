@@ -34,14 +34,6 @@ interface PublishConvocatoriaDrawerProps {
 
 type TabCategory = 'CON_HORAS' | 'AUTORIDADES' | 'TODOS_DOCENTES' | 'SELECCIONADOS';
 
-const getInitials = (name: string): string => {
-    const parts = name.trim().split(/\s+/);
-    if (parts.length >= 2) {
-        return `${parts[0][0] || ''}${parts[1][0] || ''}`.toUpperCase();
-    }
-    return (parts[0] ? parts[0].slice(0, 2) : 'DI').toUpperCase();
-};
-
 export const PublishConvocatoriaDrawer: React.FC<PublishConvocatoriaDrawerProps> = ({
     isOpen,
     onClose,
@@ -161,19 +153,25 @@ export const PublishConvocatoriaDrawer: React.FC<PublishConvocatoriaDrawerProps>
             ).sort((a, b) => a.localeCompare(b));
             setDepartmentsList(depts);
 
-            // Pre-seleccionar por defecto: Docentes con horas + ÚNICAMENTE Rector y Vicerrector/a
+            // Pre-seleccionar por defecto: Docentes con horas + Rector, Vicerrector/a y Departamento de Comunicación
             const defaultSelected = new Set<string>();
             pool.forEach(item => {
                 if (item.tiene_horas) {
                     defaultSelected.add(item.key);
                 } else if (item.type === 'ADMINISTRATIVO') {
                     const cargo = (item.cargo_instituto || '').toLowerCase().trim();
+                    const departamento = (item.departamento || '')
+                        .normalize('NFD')
+                        .replace(/[\u0300-\u036f]/g, '')
+                        .toLowerCase()
+                        .trim();
                     const isRectorOrVicerrector = 
                         cargo === 'rector' || cargo === 'rectora' || cargo === 'rector/a' ||
                         cargo === 'vicerrector' || cargo === 'vicerrectora' || cargo === 'vicerrector/a' || 
                         cargo === 'vicerector' || cargo === 'vicerector/a';
+                    const isComunicacion = departamento.includes('comunicacion');
 
-                    if (isRectorOrVicerrector) {
+                    if (isRectorOrVicerrector || isComunicacion) {
                         defaultSelected.add(item.key);
                     }
                 }
@@ -198,7 +196,17 @@ export const PublishConvocatoriaDrawer: React.FC<PublishConvocatoriaDrawerProps>
         }
     }, [isOpen, loadRecipientsPool]);
 
+    const getPersonIdentity = (r: RecipientItem): string => {
+        const id = String(r.id_sigafi || '').trim().toLowerCase();
+        if (id) return `id:${id}`;
+        if (r.id_usuario) return `usr:${r.id_usuario}`;
+        const email = r.email.trim().toLowerCase();
+        if (email) return `mail:${email}`;
+        return r.key;
+    };
+
     const filteredRecipients = useMemo(() => {
+        const seenSelectedIdentities = new Set<string>();
         return allRecipients.filter(item => {
             if (activeTab === 'CON_HORAS' && !item.tiene_horas) return false;
             if (activeTab === 'AUTORIDADES') {
@@ -208,7 +216,12 @@ export const PublishConvocatoriaDrawer: React.FC<PublishConvocatoriaDrawerProps>
                 }
             }
             if (activeTab === 'TODOS_DOCENTES' && item.type !== 'DOCENTE') return false;
-            if (activeTab === 'SELECCIONADOS' && !selectedKeys.has(item.key)) return false;
+            if (activeTab === 'SELECCIONADOS') {
+                if (!selectedKeys.has(item.key)) return false;
+                const identity = getPersonIdentity(item);
+                if (seenSelectedIdentities.has(identity)) return false;
+                seenSelectedIdentities.add(identity);
+            }
 
             if (searchQuery.trim()) {
                 const q = searchQuery.toLowerCase();
@@ -227,7 +240,21 @@ export const PublishConvocatoriaDrawer: React.FC<PublishConvocatoriaDrawerProps>
     const toggleRecipient = (key: string) => {
         const next = new Set(selectedKeys);
         if (next.has(key)) {
-            next.delete(key);
+            if (activeTab === 'SELECCIONADOS') {
+                const target = allRecipients.find(r => r.key === key);
+                if (target) {
+                    const targetIdentity = getPersonIdentity(target);
+                    allRecipients.forEach(r => {
+                        if (getPersonIdentity(r) === targetIdentity) {
+                            next.delete(r.key);
+                        }
+                    });
+                } else {
+                    next.delete(key);
+                }
+            } else {
+                next.delete(key);
+            }
         } else {
             next.add(key);
         }
@@ -242,7 +269,16 @@ export const PublishConvocatoriaDrawer: React.FC<PublishConvocatoriaDrawerProps>
 
     const handleDeselectAllVisible = () => {
         const next = new Set(selectedKeys);
-        filteredRecipients.forEach(r => next.delete(r.key));
+        if (activeTab === 'SELECCIONADOS') {
+            const visibleIdentities = new Set(filteredRecipients.map(getPersonIdentity));
+            allRecipients.forEach(r => {
+                if (visibleIdentities.has(getPersonIdentity(r))) {
+                    next.delete(r.key);
+                }
+            });
+        } else {
+            filteredRecipients.forEach(r => next.delete(r.key));
+        }
         setSelectedKeys(next);
     };
 
@@ -295,6 +331,9 @@ export const PublishConvocatoriaDrawer: React.FC<PublishConvocatoriaDrawerProps>
     const selectedConHoras = allRecipients.filter(r => r.tiene_horas && selectedKeys.has(r.key)).length;
     const selectedAdmins = allRecipients.filter(r => r.type === 'ADMINISTRATIVO' && selectedKeys.has(r.key)).length;
     const selectedDocentes = allRecipients.filter(r => r.type === 'DOCENTE' && selectedKeys.has(r.key)).length;
+    const uniqueSelectedCount = new Set(
+        allRecipients.filter(r => selectedKeys.has(r.key)).map(getPersonIdentity)
+    ).size;
 
     return createPortal(
         <div className="fixed inset-0 z-[9999] flex justify-end">
@@ -308,17 +347,17 @@ export const PublishConvocatoriaDrawer: React.FC<PublishConvocatoriaDrawerProps>
             <div className="relative w-full max-w-3xl xl:max-w-4xl h-full bg-white dark:bg-zinc-950 border-l border-zinc-200 dark:border-zinc-800 flex flex-col z-10 animate-fade-up shadow-2xl">
                 
                 {/* Header Superior Sobrio */}
-                <div className="flex items-center justify-between px-8 py-4.5 border-b border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-950 shrink-0">
-                    <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 tracking-tight">
+                <div className="flex items-center justify-between px-8 py-2 border-b border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-950 shrink-0">
+                    <h3 className="text-xs sm:text-sm font-bold text-zinc-900 dark:text-zinc-100 tracking-tight">
                         Difusión de Convocatoria
                     </h3>
                     <button
                         type="button"
                         onClick={onClose}
-                        className="w-8 h-8 rounded-lg flex items-center justify-center text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-900 transition-colors cursor-pointer"
+                        className="w-7 h-7 rounded-lg flex items-center justify-center text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-900 transition-colors cursor-pointer"
                         title="Cerrar"
                     >
-                        <X size={17} />
+                        <X size={15} />
                     </button>
                 </div>
 
@@ -386,12 +425,12 @@ export const PublishConvocatoriaDrawer: React.FC<PublishConvocatoriaDrawerProps>
 
                     {/* Pestañas de Segmentos estilo Vercel */}
                     <div className="space-y-3 shrink-0">
-                        <div className="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800">
-                            <div className="flex gap-7 -mb-px">
+                        <div className="border-b border-zinc-200 dark:border-zinc-800">
+                            <div className="flex w-full -mb-px overflow-x-auto custom-scrollbar">
                                 <button
                                     type="button"
                                     onClick={() => setActiveTab('CON_HORAS')}
-                                    className={`pb-2.5 text-xs transition-colors flex items-center gap-2 cursor-pointer border-b-2 whitespace-nowrap shrink-0 ${
+                                    className={`flex-1 pb-2.5 px-3 text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer border-b-2 whitespace-nowrap ${
                                         activeTab === 'CON_HORAS'
                                             ? 'border-zinc-950 dark:border-white text-zinc-950 dark:text-white font-bold'
                                             : 'border-transparent text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200 font-medium'
@@ -405,7 +444,7 @@ export const PublishConvocatoriaDrawer: React.FC<PublishConvocatoriaDrawerProps>
                                 <button
                                     type="button"
                                     onClick={() => setActiveTab('AUTORIDADES')}
-                                    className={`pb-2.5 text-xs transition-colors flex items-center gap-2 cursor-pointer border-b-2 whitespace-nowrap shrink-0 ${
+                                    className={`flex-1 pb-2.5 px-3 text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer border-b-2 whitespace-nowrap ${
                                         activeTab === 'AUTORIDADES'
                                             ? 'border-zinc-950 dark:border-white text-zinc-950 dark:text-white font-bold'
                                             : 'border-transparent text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200 font-medium'
@@ -419,7 +458,7 @@ export const PublishConvocatoriaDrawer: React.FC<PublishConvocatoriaDrawerProps>
                                 <button
                                     type="button"
                                     onClick={() => setActiveTab('TODOS_DOCENTES')}
-                                    className={`pb-2.5 text-xs transition-colors flex items-center gap-2 cursor-pointer border-b-2 whitespace-nowrap shrink-0 ${
+                                    className={`flex-1 pb-2.5 px-3 text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer border-b-2 whitespace-nowrap ${
                                         activeTab === 'TODOS_DOCENTES'
                                             ? 'border-zinc-950 dark:border-white text-zinc-950 dark:text-white font-bold'
                                             : 'border-transparent text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200 font-medium'
@@ -433,29 +472,40 @@ export const PublishConvocatoriaDrawer: React.FC<PublishConvocatoriaDrawerProps>
                                 <button
                                     type="button"
                                     onClick={() => setActiveTab('SELECCIONADOS')}
-                                    className={`pb-2.5 text-xs transition-colors flex items-center gap-2 cursor-pointer border-b-2 whitespace-nowrap shrink-0 ${
+                                    className={`flex-1 pb-2.5 px-3 text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer border-b-2 whitespace-nowrap ${
                                         activeTab === 'SELECCIONADOS'
                                             ? 'border-zinc-950 dark:border-white text-zinc-950 dark:text-white font-bold'
                                             : 'border-transparent text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200 font-medium'
                                     }`}
                                 >
                                     <span>Seleccionados</span>
-                                    <span className="text-[10.5px] font-mono font-semibold opacity-85">({selectedKeys.size})</span>
+                                    <span className="text-[10.5px] font-mono font-semibold opacity-85">({uniqueSelectedCount})</span>
                                 </button>
                             </div>
                         </div>
 
                         {/* Barra de Búsqueda y Filtro de Departamento */}
-                        <div className="flex flex-col sm:flex-row gap-2.5">
+                        <div className="flex flex-col sm:flex-row sm:items-stretch gap-2.5">
                             <div className="relative flex-1">
-                                <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400" />
+                                <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none" />
                                 <input
                                     type="text"
-                                    className="w-full h-9 pl-9 pr-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-xs text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-400 dark:focus:border-zinc-600 transition-colors"
+                                    className="w-full py-2.5 pl-9 pr-9 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-xs sm:text-sm text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-400 dark:focus:border-zinc-600 transition-colors"
                                     placeholder={activeTab === 'AUTORIDADES' ? "Buscar por nombre, correo, cargo..." : "Buscar por nombre, correo, departamento o carrera..."}
                                     value={searchQuery}
                                     onChange={e => setSearchQuery(e.target.value)}
                                 />
+                                {searchQuery && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setSearchQuery('')}
+                                        className="absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-md flex items-center justify-center text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+                                        aria-label="Limpiar búsqueda"
+                                        title="Limpiar búsqueda"
+                                    >
+                                        <X size={14} />
+                                    </button>
+                                )}
                             </div>
 
                             {activeTab === 'AUTORIDADES' && departmentsList.length > 0 && (
@@ -463,6 +513,8 @@ export const PublishConvocatoriaDrawer: React.FC<PublishConvocatoriaDrawerProps>
                                     <GeistSelect
                                         value={selectedDeptFilter}
                                         onChange={val => setSelectedDeptFilter(val)}
+                                        popoverMaxHeight="min(68vh, 640px)"
+                                        menuMaxHeightClass="max-h-none"
                                         options={[
                                             { value: '', label: `Todos los Departamentos (${departmentsList.length})` },
                                             ...departmentsList.map(dept => ({
@@ -476,10 +528,7 @@ export const PublishConvocatoriaDrawer: React.FC<PublishConvocatoriaDrawerProps>
                         </div>
 
                         {/* Acciones de Selección Rápidas y Transparentes */}
-                        <div className="flex items-center justify-between px-1 text-xs">
-                            <span className="text-zinc-500 font-medium">
-                                Mostrando {filteredRecipients.length} persona{filteredRecipients.length !== 1 ? 's' : ''}
-                            </span>
+                        <div className="flex items-center justify-end px-1 text-xs">
                             <div className="flex items-center gap-3">
                                 <button
                                     type="button"
@@ -515,7 +564,6 @@ export const PublishConvocatoriaDrawer: React.FC<PublishConvocatoriaDrawerProps>
                         ) : (
                             filteredRecipients.map(r => {
                                 const isChecked = selectedKeys.has(r.key);
-                                const initials = getInitials(r.nombre_completo);
 
                                 return (
                                     <div
@@ -535,21 +583,10 @@ export const PublishConvocatoriaDrawer: React.FC<PublishConvocatoriaDrawerProps>
                                                 className="w-4 h-4 rounded border-zinc-300 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 focus:ring-0 cursor-pointer pointer-events-none accent-zinc-950 dark:accent-zinc-100 shrink-0"
                                             />
 
-                                            <div className="w-8 h-8 rounded-full bg-zinc-100 dark:bg-zinc-800 border border-zinc-200/70 dark:border-zinc-700 flex items-center justify-center font-mono text-[11px] font-bold text-zinc-600 dark:text-zinc-300 shrink-0">
-                                                {initials}
-                                            </div>
-
                                             <div className="min-w-0 flex-1">
-                                                <div className="flex items-center gap-2 flex-wrap">
-                                                    <span className="font-semibold text-zinc-900 dark:text-zinc-100 truncate">
-                                                        {r.nombre_completo}
-                                                    </span>
-                                                    {r.tiene_horas && (
-                                                        <span className="px-1.5 py-0.2 text-[9px] font-mono font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 rounded-md border border-emerald-500/20 shrink-0">
-                                                            {r.horas_investigacion ? `${r.horas_investigacion}h I+D` : 'Horas I+D'}
-                                                        </span>
-                                                    )}
-                                                </div>
+                                                <span className="font-semibold text-zinc-900 dark:text-zinc-100 truncate block">
+                                                    {r.nombre_completo}
+                                                </span>
                                                 <div className="flex items-center gap-2 text-[11px] text-zinc-500 dark:text-zinc-400 truncate mt-0.5">
                                                     <span className="font-mono truncate">{r.email}</span>
                                                     {r.type === 'ADMINISTRATIVO' ? (
@@ -575,7 +612,7 @@ export const PublishConvocatoriaDrawer: React.FC<PublishConvocatoriaDrawerProps>
                                                                     <span className="truncate">{r.carrera}</span>
                                                                 </>
                                                             )}
-                                                            {r.cargo_instituto && (
+                                                            {r.cargo_instituto && !/profesor|docente/i.test(r.cargo_instituto) && (
                                                                 <>
                                                                     <span className="text-zinc-300 dark:text-zinc-700">•</span>
                                                                     <span className="truncate text-zinc-400">({r.cargo_instituto})</span>
@@ -587,9 +624,16 @@ export const PublishConvocatoriaDrawer: React.FC<PublishConvocatoriaDrawerProps>
                                             </div>
                                         </div>
 
-                                        <span className="text-[10px] font-mono font-medium px-2 py-0.5 rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-zinc-500 dark:text-zinc-400 shrink-0 uppercase tracking-wider">
-                                            {r.type}
-                                        </span>
+                                        <div className="flex items-center gap-3 shrink-0">
+                                            {r.tiene_horas && (
+                                                <span className="text-[11px] font-mono font-medium text-zinc-600 dark:text-zinc-300 tabular-nums">
+                                                    {r.horas_investigacion ? `${r.horas_investigacion}h investigación` : 'Con horas'}
+                                                </span>
+                                            )}
+                                            <span className="text-[10px] font-mono font-medium text-zinc-400 dark:text-zinc-500 uppercase tracking-wider">
+                                                {r.type}
+                                            </span>
+                                        </div>
                                     </div>
                                 );
                             })
@@ -604,17 +648,15 @@ export const PublishConvocatoriaDrawer: React.FC<PublishConvocatoriaDrawerProps>
                             type="button"
                             onClick={onClose}
                             disabled={isPublishing}
-                            className="h-10 px-5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 text-[13px] font-medium hover:border-zinc-400 dark:hover:border-zinc-600 transition-colors cursor-pointer"
+                            className="h-10 px-4 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 text-[13px] font-medium hover:border-zinc-400 dark:hover:border-zinc-600 transition-colors cursor-pointer"
+                            title="Cierra este panel manteniendo la convocatoria guardada como borrador"
                         >
-                            Cancelar
+                            Publicar más tarde
                         </button>
                         {onEdit && convocatoria && (
                             <button
                                 type="button"
-                                onClick={() => {
-                                    onClose();
-                                    onEdit(convocatoria);
-                                }}
+                                onClick={() => onEdit(convocatoria)}
                                 disabled={isPublishing}
                                 className="h-10 px-4 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 text-[13px] font-medium hover:border-zinc-400 dark:hover:border-zinc-600 transition-colors cursor-pointer flex items-center gap-2"
                                 title="Editar parámetros de la convocatoria"
@@ -627,7 +669,7 @@ export const PublishConvocatoriaDrawer: React.FC<PublishConvocatoriaDrawerProps>
                     <button
                         type="button"
                         onClick={handleConfirmPublish}
-                        disabled={isPublishing || selectedKeys.size === 0}
+                        disabled={isPublishing || uniqueSelectedCount === 0}
                         className="h-10 px-6 rounded-lg bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 text-[13px] font-medium hover:bg-black dark:hover:bg-zinc-100 active:scale-[0.98] transition-all cursor-pointer shadow-sm flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                         {isPublishing ? (
@@ -638,7 +680,7 @@ export const PublishConvocatoriaDrawer: React.FC<PublishConvocatoriaDrawerProps>
                         ) : (
                             <>
                                 <CheckCircle2 size={15} />
-                                <span>Publicar a {selectedKeys.size} Persona{selectedKeys.size !== 1 ? 's' : ''}</span>
+                                <span>Publicar a {uniqueSelectedCount} Persona{uniqueSelectedCount !== 1 ? 's' : ''}</span>
                             </>
                         )}
                     </button>

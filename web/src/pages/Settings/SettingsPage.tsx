@@ -655,7 +655,7 @@ const SettingsPage: React.FC = () => {
                                 <div className="space-y-1">
                                     <h4 className="text-xs font-semibold text-text-main">Cuenta Gestionada Institucionalmente</h4>
                                     <p className="text-[11px] text-text-dim leading-relaxed">
-                                        Tu cuenta está vinculada al sistema de identidad institucional (SIGAFI / Microsoft SSO). Por motivos de seguridad y consistencia, el cambio de credenciales debe realizarse directamente a través del portal de autogestión de la institución, no de forma local en esta aplicación.
+                                        Tu cuenta está vinculada al sistema de identidad institucional (Microsoft SSO). Por motivos de seguridad y consistencia, el cambio de credenciales debe realizarse directamente a través del portal de autogestión de la institución, no de forma local en esta aplicación.
                                     </p>
                                 </div>
                             </div>

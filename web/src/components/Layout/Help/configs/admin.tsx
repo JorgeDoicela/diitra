@@ -29,7 +29,7 @@ export const USUARIOS_CONFIG: HelpConfig = {
     steps: [
         {
             title: 'Asignación dinámica de roles y capacidades',
-            description: 'Activa o revoca roles directamente en la lista de usuarios (Administrador DIITRA, Docente Investigador, Estudiante o Revisor Externo) sincronizados con SIGAFI.',
+            description: 'Activa o revoca roles directamente en la lista de usuarios (Administrador DIITRA, Docente Investigador, Estudiante o Revisor Externo) sincronizados con el sistema institucional.',
             highlight: 'content-bottom'
         },
         {

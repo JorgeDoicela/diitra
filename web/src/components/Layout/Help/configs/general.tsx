@@ -77,7 +77,7 @@ export const DASHBOARD_CONFIG: HelpConfig = {
     icon: <Activity size={20} className="text-[#0070f3]" />,
     title: 'Panel de Control de Investigación',
     summary: 'Tablero principal adaptado a tu rol institucional para gestionar y supervisar el ciclo de vida de proyectos I+D+i.',
-    description: 'Centraliza el seguimiento de proyectos, tu carga horaria semanal de investigación asignada desde el distributivo SIGAFI, los próximos eventos del calendario y los accesos directos del periodo.',
+    description: 'Centraliza el seguimiento de proyectos, tu carga horaria semanal de investigación asignada desde el distributivo académico, los próximos eventos del calendario y los accesos directos del periodo.',
     roleOverrides: {
         docente: {
             title: 'Panel del Investigador',
@@ -108,7 +108,7 @@ export const DASHBOARD_CONFIG: HelpConfig = {
         },
         {
             title: 'Resumen del periodo, carga horaria y actividad',
-            description: 'En la columna derecha revisas tus próximos eventos, métricas del periodo (proyectos activos, productos validados, horas de investigación, informes pendientes) y tu dedicación semanal según SIGAFI.',
+            description: 'En la columna derecha revisas tus próximos eventos, métricas del periodo (proyectos activos, productos validados, horas de investigación, informes pendientes) y tu dedicación semanal según el distributivo.',
             highlight: 'content-bottom'
         },
         {
@@ -120,7 +120,7 @@ export const DASHBOARD_CONFIG: HelpConfig = {
     compliance: 'Mapea directamente los indicadores del Criterio de Investigación e Innovación del CACES, certificando la dedicación horaria docente y la producción científica institucional.',
     tips: [
         {
-            text: 'Si tus horas semanales de investigación no coinciden con tu distributivo, solicita al administrador validar la sincronización con SIGAFI.',
+            text: 'Si tus horas semanales de investigación no coinciden con tu distributivo, solicita al administrador validar la sincronización institucional.',
             roles: ['docente', 'admin']
         },
         'Usa el atajo Alt + K en el buscador superior para localizar cualquier proyecto o módulo por nombre.'

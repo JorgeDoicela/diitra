@@ -49,7 +49,7 @@ const Roles: React.FC = () => {
                 setAssignLog('Verificando posibles conflictos de interés (doble ciego)...');
                 setTimeout(() => {
                     setAssignState('assigned');
-                    setAssignLog('✓ Asignación completada. Pares validados en distributivo SIGAFI.');
+                    setAssignLog('✓ Asignación completada. Pares validados en distributivo académico.');
                 }, 400);
             }, 400);
         }, 400);
@@ -156,14 +156,14 @@ const Roles: React.FC = () => {
                         startPercent: '42%', 
                         widthPercent: '28%', 
                         permission: 'configuracion:ver',
-                        desc: 'Validación horaria de distributivos docentes en SIGAFI.',
+                        desc: 'Validación horaria de distributivos docentes.',
                         colorClass: 'bg-brand/10 border-l-2 border-brand text-brand hover:bg-brand/20 cursor-pointer' 
                     },
                     { 
                         name: assignState === 'assigned'
                             ? `Asignación completada (${assignmentCriteria}) ✓`
                             : assignState === 'assigning'
-                                ? 'Buscando revisores en SIGAFI...'
+                                ? 'Buscando revisores disponibles...'
                                 : 'Esperando asignación de revisores', 
                         duration: '2d', 
                         startPercent: '70%', 

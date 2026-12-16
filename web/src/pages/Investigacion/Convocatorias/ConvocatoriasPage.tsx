@@ -33,6 +33,7 @@ const ConvocatoriasPage = () => {
         loading,
         showModal,
         isEditing,
+        editingEstado,
         selectedUuid,
         formFieldErrors,
         setFormFieldErrors,
@@ -45,6 +46,7 @@ const ConvocatoriasPage = () => {
         proximasACerrar,
         publishDrawerTarget,
         isPublishDrawerOpen,
+        returnToPublish,
 
         // Handlers
         fetchConvocatorias,
@@ -55,6 +57,7 @@ const ConvocatoriasPage = () => {
         handleCloseModal,
         handleSave,
         handleEdit,
+        handleEditFromPublishDrawer,
         handleDelete,
         handleStatusChange,
         handleOpenPublishDrawer,
@@ -164,6 +167,7 @@ const ConvocatoriasPage = () => {
                                             }}
                                             className="p-2 text-text-dim hover:text-success hover:bg-surface-hover rounded transition-colors cursor-pointer"
                                             title="Publicar y Difundir Convocatoria"
+                                            aria-label="Publicar y Difundir Convocatoria"
                                         >
                                             <CheckCircle size={18} />
                                         </button>
@@ -248,6 +252,8 @@ const ConvocatoriasPage = () => {
             <ConvocatoriaFormModal
                 showModal={showModal}
                 isEditing={isEditing}
+                editingEstado={editingEstado}
+                returnToPublish={returnToPublish}
                 formData={formData}
                 setFormData={setFormData}
                 formFieldErrors={formFieldErrors}
@@ -283,7 +289,7 @@ const ConvocatoriasPage = () => {
                 convocatoria={publishDrawerTarget}
                 tiposConv={tiposConv}
                 onPublishSuccess={handlePublishSuccess}
-                onEdit={handleEdit}
+                onEdit={handleEditFromPublishDrawer}
             />
         </main>
     );
