@@ -20,6 +20,12 @@ export interface GeistSelectProps<T extends string | number = string | number> {
     disabled?: boolean;
     readOnly?: boolean;
     className?: string;
+    /** Clase Tailwind opcional para ajustar la altura máxima de la lista desplegable */
+    menuMaxHeightClass?: string;
+    /** Altura máxima CSS del popover flotante (ej. 'min(68vh, 640px)') */
+    popoverMaxHeight?: string;
+    /** Oculta el contador numérico dentro del botón cuando multiple={true} */
+    hideMultipleCount?: boolean;
     onChange?: (val: T) => void;
     /** Callback en modo multiple={true} */
     onChangeValues?: (vals: T[]) => void;
@@ -41,6 +47,9 @@ export const GeistSelect = <T extends string | number = string | number>({
     disabled = false,
     readOnly = false,
     className = '',
+    menuMaxHeightClass = 'max-h-64',
+    popoverMaxHeight = '360px',
+    hideMultipleCount = false,
     onChange,
     onChangeValues,
     onFocus,
@@ -326,7 +335,7 @@ export const GeistSelect = <T extends string | number = string | number>({
                 </span>
 
                 <div className="shrink-0 flex items-center gap-1.5 pointer-events-none ml-1.5">
-                    {multiple && normalizedValues.length > 1 && (
+                    {multiple && !hideMultipleCount && normalizedValues.length > 1 && (
                         <span className="px-1.5 py-0.5 rounded-md bg-text-main text-bg-deep text-[10px] font-mono font-bold leading-none">
                             {normalizedValues.length}
                         </span>
@@ -350,7 +359,7 @@ export const GeistSelect = <T extends string | number = string | number>({
                         top: `${coords.top}px`,
                         left: `${coords.left}px`,
                         width: `${coords.width}px`,
-                        maxHeight: '360px',
+                        maxHeight: popoverMaxHeight,
                         zIndex: 999999,
                         transform: popoverPlacement.vertical === 'top' ? 'translateY(-100%)' : undefined,
                     }}
@@ -374,7 +383,7 @@ export const GeistSelect = <T extends string | number = string | number>({
                     )}
 
                     {/* Lista de Opciones */}
-                    <div className="overflow-y-auto max-h-64 space-y-1 custom-scrollbar pr-1 flex-1">
+                    <div className={`overflow-y-auto ${menuMaxHeightClass} min-h-0 space-y-1 custom-scrollbar pr-1 flex-1`}>
                         {filteredOptions.length === 0 ? (
                             <div className="py-4 px-3 text-center text-xs text-text-dim italic">
                                 No se encontraron opciones que coincidan

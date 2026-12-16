@@ -985,7 +985,7 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
                                         Añadir Integrante al Equipo
                                     </h3>
                                     <p className="text-[11px] text-text-dim mt-0.5">
-                                        Docentes con horas de investigación y estudiantes con matrícula activa (SIGAFI)
+                                        Docentes con horas de investigación y estudiantes con matrícula activa
                                     </p>
                                 </div>
                             </div>
@@ -1003,7 +1003,7 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
                         <div className="flex-1 overflow-y-auto p-6 space-y-6">
                             <MemberSearchSelector
                                 title="Búsqueda de Personal"
-                                subtitle="Filtrado en tiempo real con SIGAFI por carga horaria y matrícula vigente."
+                                subtitle="Filtrado en tiempo real por carga horaria y matrícula vigente."
                                 onAddMember={handleAddMemberFromSearch}
                                 existingCedulas={existingCedulas}
                                 allowedTypes={['DOCENTE', 'ESTUDIANTE']}

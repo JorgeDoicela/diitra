@@ -42,7 +42,7 @@ export function useAcademicPeriods(
             } catch (err: any) {
                 const msg =
                     err?.response?.data?.message ||
-                    'No se pudieron cargar los periodos académicos desde SIGAFI.';
+                    'No se pudieron cargar los periodos académicos.';
                 setError(msg);
                 return [];
             } finally {

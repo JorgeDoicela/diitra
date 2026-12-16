@@ -177,7 +177,7 @@ const UserProfileModal = ({ user, onClose, onDraftCleared, restoreDraftOnOpen = 
                         <div className="space-y-6 animate-fade-in">
                             <div className="bento-card static p-4 space-y-3">
                                 <label className="section-label text-text-main flex items-center gap-1.5">
-                                    <GraduationCap size={14} className="text-brand" /> Registro Académico Oficial (SIGAFI)
+                                    <GraduationCap size={14} className="text-brand" /> Registro Académico Oficial
                                 </label>
                                 <div className="divider-vercel !my-0" />
                                 <div className="grid grid-cols-2 gap-4">
@@ -229,7 +229,7 @@ const UserProfileModal = ({ user, onClose, onDraftCleared, restoreDraftOnOpen = 
                                     Criterio Normativo CACES / SENESCYT
                                 </h4>
                                 <p className="text-xs text-text-dim leading-relaxed">
-                                    De acuerdo con la normativa técnica del Consejo de Aseguramiento de la Calidad de la Educación Superior (CACES) y SENESCYT, la producción científica indexada (ORCID, Scopus, Google Scholar, ResearchGate) y grados de cuarto nivel aplican a la evaluación y categorización de la planta docente e investigadora. La información del estudiante se gestiona y sincroniza de forma centralizada con el sistema académico institucional (SIGAFI).
+                                    De acuerdo con la normativa técnica del Consejo de Aseguramiento de la Calidad de la Educación Superior (CACES) y SENESCYT, la producción científica indexada (ORCID, Scopus, Google Scholar, ResearchGate) y grados de cuarto nivel aplican a la evaluación y categorización de la planta docente e investigadora. La información del estudiante se gestiona y sincroniza de forma centralizada con el sistema académico institucional.
                                 </p>
                             </div>
                         </div>

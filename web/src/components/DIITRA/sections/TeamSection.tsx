@@ -204,8 +204,8 @@ export const TeamSection: React.FC<TeamSectionProps> = ({
                         <AlertCircle size={15} className="shrink-0 text-error" />
                         <span>
                             {docentesConExcesoCount === 1
-                                ? 'Un docente investigador excede las horas disponibles en su distributivo académico de SIGAFI.'
-                                : `${docentesConExcesoCount} docentes investigadores exceden las horas disponibles en su distributivo académico de SIGAFI.`}
+                                ? 'Un docente investigador excede las horas disponibles en su distributivo académico.'
+                                : `${docentesConExcesoCount} docentes investigadores exceden las horas disponibles en su distributivo académico.`}
                         </span>
                     </div>
                     <span className="text-[10px] uppercase font-bold tracking-wider font-mono text-error/90 bg-error/15 px-2 py-0.5 rounded-md">
@@ -455,7 +455,7 @@ export const TeamSection: React.FC<TeamSectionProps> = ({
                                         {!isStudent ? (
                                             <div className="mt-2.5 pt-2 border-t border-border-thin/40 space-y-1">
                                                 <div className="flex items-center justify-between text-[9.5px] font-mono text-text-dim">
-                                                    <span>SIGAFI: <strong className="text-text-main font-semibold">{horasDisponibles}h</strong></span>
+                                                    <span>Distributivo: <strong className="text-text-main font-semibold">{horasDisponibles}h</strong></span>
                                                     <span>Otros: <strong className="text-text-main font-semibold">{horasAsignadasOtros}h</strong></span>
                                                 </div>
                                                 <div className="flex items-center justify-between text-[9.5px] font-mono">
@@ -469,7 +469,7 @@ export const TeamSection: React.FC<TeamSectionProps> = ({
                                                     <div className="pt-1">
                                                         <p className="text-[9px] font-bold text-error leading-tight tracking-tight">
                                                             {hasNoDistributivo
-                                                                ? 'Sin horas en distributivo SIGAFI activo'
+                                                                ? 'Sin horas en distributivo activo'
                                                                 : `Excede distributivo (+${excesoHoras.toFixed(1)}h)`}
                                                         </p>
                                                     </div>
@@ -580,7 +580,7 @@ export const TeamSection: React.FC<TeamSectionProps> = ({
                             <MemberSearchSelector
                                 title="Búsqueda de Personal"
                                 subtitle={!isAssociative 
-                                    ? "Filtrado en tiempo real con SIGAFI por carga horaria y matrícula vigente."
+                                    ? "Filtrado en tiempo real por carga horaria y matrícula vigente."
                                     : "Búsqueda en el catálogo de personal institucional."}
                                 onAddMember={handleAddMemberFromSearch}
                                 existingCedulas={existingCedulas}

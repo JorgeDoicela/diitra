@@ -39,8 +39,7 @@ const toSentenceCase = (text: string, fallbackIdx?: number): string => {
     result = result
         .replace(/\bgantt\b/gi, 'Gantt')
         .replace(/\bi\+d\b/gi, 'I+D')
-        .replace(/\bape\b/gi, 'APE')
-        .replace(/\bsigafi\b/gi, 'SIGAFI');
+        .replace(/\bape\b/gi, 'APE');
 
     return `${prefix}${result}`;
 };

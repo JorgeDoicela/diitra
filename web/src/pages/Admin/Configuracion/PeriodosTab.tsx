@@ -16,8 +16,8 @@ export const PeriodosTab: React.FC<PeriodosTabProps> = ({ hook, setDetailItem })
             <div className="mx-4 mt-4 border border-border-thin bg-surface-hover rounded-lg px-4 py-3 flex items-center gap-3">
                 <Lock size={15} className="text-text-dim shrink-0" />
                 <p className="text-xs text-text-dim leading-snug">
-                    <span className="text-text-main font-semibold">Sincronización oficial SIGAFI (solo lectura):</span>{' '}
-                    Los periodos académicos se administran exclusivamente desde SIGAFI y se reflejan automáticamente en todos los módulos de DIITRA.
+                    <span className="text-text-main font-semibold">Sincronización institucional (solo lectura):</span>{' '}
+                    Los periodos académicos se administran de forma centralizada por la institución y se reflejan automáticamente en todos los módulos de DIITRA.
                 </p>
             </div>
 
@@ -66,7 +66,7 @@ export const PeriodosTab: React.FC<PeriodosTabProps> = ({ hook, setDetailItem })
                     {filteredPeriodos.length === 0 && (
                         <tr>
                             <td colSpan={5} className="py-20 text-center text-text-dim text-xs font-mono uppercase">
-                                No se encontraron períodos académicos registrados en SIGAFI
+                                No se encontraron períodos académicos registrados
                             </td>
                         </tr>
                     )}

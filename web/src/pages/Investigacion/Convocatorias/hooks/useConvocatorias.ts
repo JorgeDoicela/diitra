@@ -118,6 +118,7 @@ export const useConvocatorias = () => {
     // Publish with audience drawer states
     const [publishDrawerTarget, setPublishDrawerTarget] = useState<Convocatoria | null>(null);
     const [isPublishDrawerOpen, setIsPublishDrawerOpen] = useState(false);
+    const [returnToPublishUuid, setReturnToPublishUuid] = useState<string | null>(null);
 
     const [formData, setFormData] = useState({
         codigo_convocatoria: '',
@@ -341,6 +342,7 @@ export const useConvocatorias = () => {
 
     const handleNewConvocatoria = () => {
         setRestoreDraftOnOpen(false);
+        setReturnToPublishUuid(null);
         resetForm();
         setShowModal(true);
     };
@@ -375,18 +377,34 @@ export const useConvocatorias = () => {
                 cancelText: "Continuar editando",
                 variant: "warning"
             })) {
+                const targetUuid = returnToPublishUuid;
                 setShowModal(false);
                 setRestoreDraftOnOpen(false);
+                setReturnToPublishUuid(null);
                 resetForm();
+                if (targetUuid) {
+                    const targetConv = convocatorias.find(c => c.uuid === targetUuid) ?? publishDrawerTarget;
+                    if (targetConv) {
+                        handleOpenPublishDrawer(targetConv);
+                    }
+                }
             }
         } else {
+            const targetUuid = returnToPublishUuid;
             setShowModal(false);
             setRestoreDraftOnOpen(false);
+            setReturnToPublishUuid(null);
             resetForm();
+            if (targetUuid) {
+                const targetConv = convocatorias.find(c => c.uuid === targetUuid) ?? publishDrawerTarget;
+                if (targetConv) {
+                    handleOpenPublishDrawer(targetConv);
+                }
+            }
         }
     };
 
-    const handleSave = async (e: React.FormEvent) => {
+    const handleSave = async (e: React.FormEvent, options?: { openPublishAfterSave?: boolean }) => {
         e.preventDefault();
         if (isEditing && selectedUuid) {
             const conv = convocatorias.find(c => c.uuid === selectedUuid);
@@ -461,13 +479,28 @@ export const useConvocatorias = () => {
                 anio: anioVal
             };
             if (isEditing && selectedUuid) {
-                await api.put(`/Convocatorias/${selectedUuid}`, payload);
+                const editedUuid = selectedUuid;
+                const shouldReturnToPublish = options?.openPublishAfterSave ?? (returnToPublishUuid === editedUuid);
+                await api.put(`/Convocatorias/${editedUuid}`, payload);
                 invalidateCatalog('convocatorias');
                 clearDraft();
                 setShowModal(false);
-                fetchConvocatorias();
+                setReturnToPublishUuid(null);
                 resetForm();
+                const updatedList = await fetchConvocatorias();
+                const updatedConv = updatedList.find(c => c.uuid === editedUuid);
+
+                if (updatedConv && selectedConvocatoria?.uuid === editedUuid) {
+                    setSelectedConvocatoria(updatedConv);
+                }
+
+                addToast('Convocatoria Actualizada', 'Los parámetros de la convocatoria se guardaron correctamente.', 'success');
+
+                if (shouldReturnToPublish && updatedConv) {
+                    handleOpenPublishDrawer(updatedConv);
+                }
             } else {
+                const shouldOpenPublish = options?.openPublishAfterSave ?? true;
                 const res = await api.post('/Convocatorias', payload);
                 invalidateCatalog('convocatorias');
                 clearDraft();
@@ -481,8 +514,10 @@ export const useConvocatorias = () => {
                     c.codigo_convocatoria.trim().toLowerCase() === codigo.toLowerCase()
                 );
 
-                if (createdConv) {
+                if (shouldOpenPublish && createdConv) {
                     handleOpenPublishDrawer(createdConv);
+                } else {
+                    addToast('Borrador Guardado', 'La convocatoria se guardó como borrador. Puedes publicarla cuando estés listo.', 'success');
                 }
             }
         } catch (error: unknown) {
@@ -613,6 +648,18 @@ export const useConvocatorias = () => {
     const handleClosePublishDrawer = () => {
         setIsPublishDrawerOpen(false);
         setPublishDrawerTarget(null);
+        setReturnToPublishUuid(null);
+    };
+
+    const handleEditFromPublishDrawer = (conv: Convocatoria) => {
+        if (!canEditConvocatoria(conv.estado)) {
+            addToast('Edición no permitida', 'No se puede editar una convocatoria cerrada.', 'error');
+            return;
+        }
+        setPublishDrawerTarget(conv);
+        setIsPublishDrawerOpen(false);
+        setReturnToPublishUuid(conv.uuid);
+        handleEdit(conv);
     };
 
     const handlePublishSuccess = () => {
@@ -761,6 +808,9 @@ export const useConvocatorias = () => {
 
     const convocatoriasAbiertas = convocatorias.filter(c => c.estado === 'Abierta').length;
     const proximasACerrar = getProximasACerrar(convocatorias);
+    const editingEstado = isEditing && selectedUuid
+        ? convocatorias.find(c => c.uuid === selectedUuid)?.estado
+        : undefined;
 
     return {
         // States
@@ -774,6 +824,7 @@ export const useConvocatorias = () => {
         loading,
         showModal,
         isEditing,
+        editingEstado,
         selectedUuid,
         formFieldErrors,
         setFormFieldErrors,
@@ -786,6 +837,7 @@ export const useConvocatorias = () => {
         proximasACerrar,
         publishDrawerTarget,
         isPublishDrawerOpen,
+        returnToPublish: Boolean(returnToPublishUuid),
 
         // Handlers
         fetchConvocatorias,
@@ -796,6 +848,7 @@ export const useConvocatorias = () => {
         handleCloseModal,
         handleSave,
         handleEdit,
+        handleEditFromPublishDrawer,
         handleDelete,
         handleStatusChange,
         handleOpenPublishDrawer,
