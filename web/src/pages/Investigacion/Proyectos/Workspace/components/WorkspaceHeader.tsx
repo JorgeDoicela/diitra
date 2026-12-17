@@ -1,6 +1,6 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
-import { ChevronRight, FileText, UploadCloud, ArrowLeft, MessageSquarePlus } from 'lucide-react';
+import { FileText, UploadCloud, MessageSquarePlus } from 'lucide-react';
+import { PageBreadcrumb } from '../../../../../components/Common/PageBreadcrumb';
 import { useWorkflowStates, normalizeStateKey } from '../../../../../hooks/useWorkflowStates';
 
 interface WorkspaceHeaderProps {
@@ -44,23 +44,14 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
 
     return (
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-1 w-full animate-fade-in">
-            <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-text-dim">
-                <Link 
-                    to={returnPath} 
-                    className="p-1 -ml-1 rounded-md hover:bg-surface-hover text-text-dim hover:text-text-main transition-colors inline-flex items-center justify-center no-underline cursor-pointer"
-                    title={`Volver a ${returnLabel}`}
-                >
-                    <ArrowLeft size={14} />
-                </Link>
-                <Link 
-                    to={returnPath}
-                    className="hover:text-text-main cursor-pointer transition-colors font-medium no-underline text-inherit"
-                >
-                    {returnLabel}
-                </Link>
-                <ChevronRight size={12} className="opacity-50 shrink-0" />
-                <span className="text-text-main font-semibold font-mono">{projectCode}</span>
-            </nav>
+            <PageBreadcrumb
+                backTo={returnPath}
+                backTitle={`Volver a ${returnLabel}`}
+                items={[
+                    { label: returnLabel, to: returnPath },
+                    { label: projectCode, mono: true },
+                ]}
+            />
 
             {isAvancePhase && (
                 <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end animate-fade-in">

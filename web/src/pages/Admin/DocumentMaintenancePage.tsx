@@ -1,5 +1,7 @@
 import React from 'react';
 import { HardDrive, RefreshCw, FileText, Database } from 'lucide-react';
+import { PageContainer } from '../../components/Common/PageContainer';
+import { PageHeader } from '../../components/Common/PageHeader';
 import { useDocumentMaintenance } from './DocumentMaintenance/useDocumentMaintenance';
 import { ObsoleteVersionsTab } from './DocumentMaintenance/ObsoleteVersionsTab';
 import { BackupsTab } from './DocumentMaintenance/BackupsTab';
@@ -53,32 +55,45 @@ const DocumentMaintenancePage: React.FC<DocumentMaintenancePageProps> = ({ isEmb
     } = useDocumentMaintenance();
 
     return (
-        <div className={isEmbedded ? "space-y-6 animate-fade-up mt-2" : "p-4 md:p-10 space-y-8 animate-fade-up"}>
+        <PageContainer
+            as={isEmbedded ? 'div' : 'main'}
+            padding={isEmbedded ? 'none' : 'default'}
+            size={isEmbedded ? 'full' : 'default'}
+            spacing={isEmbedded ? 'md' : 'lg'}
+            className={isEmbedded ? '!bg-transparent !overflow-visible mt-2' : ''}
+            innerClassName="animate-fade-up"
+        >
             {/* Cabecera / Botón de Acción Superior */}
-            <header className={`flex flex-col md:flex-row md:items-center ${isEmbedded ? 'justify-end mb-6' : 'justify-between border-b border-border-thin/60 pb-6 mb-6'} gap-4`}>
-                {!isEmbedded && (
-                    <div className="space-y-1">
-                        <div className="flex items-center gap-2 text-[10px] font-semibold text-text-dim uppercase tracking-[0.3em]">
-                            <HardDrive size={12} className="text-brand" />
-                            <span>Consola Enterprise de Almacenamiento</span>
-                        </div>
-                        <h1 className="text-2xl md:text-3xl font-semibold text-text-main tracking-tight">Almacenamiento y Copias de Seguridad</h1>
-                        <p className="text-xs md:text-sm text-text-dim max-w-2xl leading-relaxed">
-                            Supervisión física del servidor, depuración forense de evidencias CACES e integridad SHA-256 de copias de seguridad.
-                        </p>
-                    </div>
-                )}
-                
-                <button
-                    type="button"
-                    onClick={() => { fetchDiagnosis(); fetchBackups(); fetchDiskInfo(); }}
-                    className="btn-vercel-secondary !py-1.5 !px-3 text-[11px] font-bold uppercase tracking-wider flex items-center gap-1.5 cursor-pointer"
-                    title="Recargar todos los diagnósticos y métricas"
+            {!isEmbedded ? (
+                <PageHeader
+                    kicker="Consola de Almacenamiento"
+                    icon={HardDrive}
+                    title="Almacenamiento y Copias de Seguridad"
+                    description="Supervisión física del servidor, depuración de evidencias CACES e integridad SHA-256 de copias de seguridad."
                 >
-                    <RefreshCw size={12} className={(loadingDocs || loadingBackups || loadingDiskInfo) ? 'animate-spin' : ''} />
-                    <span>Refrescar Todo</span>
-                </button>
-            </header>
+                    <button
+                        type="button"
+                        onClick={() => { fetchDiagnosis(); fetchBackups(); fetchDiskInfo(); }}
+                        className="btn-vercel-secondary !py-1.5 !px-3 text-[11px] font-bold uppercase tracking-wider flex items-center gap-1.5 cursor-pointer"
+                        title="Recargar todos los diagnósticos y métricas"
+                    >
+                        <RefreshCw size={12} className={(loadingDocs || loadingBackups || loadingDiskInfo) ? 'animate-spin' : ''} />
+                        <span>Refrescar Todo</span>
+                    </button>
+                </PageHeader>
+            ) : (
+                <header className="flex justify-end mb-6">
+                    <button
+                        type="button"
+                        onClick={() => { fetchDiagnosis(); fetchBackups(); fetchDiskInfo(); }}
+                        className="btn-vercel-secondary !py-1.5 !px-3 text-[11px] font-bold uppercase tracking-wider flex items-center gap-1.5 cursor-pointer"
+                        title="Recargar todos los diagnósticos y métricas"
+                    >
+                        <RefreshCw size={12} className={(loadingDocs || loadingBackups || loadingDiskInfo) ? 'animate-spin' : ''} />
+                        <span>Refrescar Todo</span>
+                    </button>
+                </header>
+            )}
 
             {/* Selector de sub-pestañas */}
             <div className="tabs-vercel !mb-6 flex items-center gap-6">
@@ -157,7 +172,7 @@ const DocumentMaintenancePage: React.FC<DocumentMaintenancePageProps> = ({ isEmb
                     formatDate={formatDate}
                 />
             )}
-        </div>
+        </PageContainer>
     );
 };
 

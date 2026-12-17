@@ -5,6 +5,7 @@ import {
     ChevronRight, Loader2, Award
 } from 'lucide-react';
 import { PageHeader } from '../../../components/Common/PageHeader';
+import { PageContainer } from '../../../components/Common/PageContainer';
 import {
     getMyReviews,
     ESTADO_REVISION_CONFIG
@@ -65,7 +66,7 @@ const PeerReviewPage: React.FC = () => {
     const completionRate = totalCount > 0 ? Math.round((completadasCount / totalCount) * 100) : 0;
 
     return (
-        <main className="flex-1 bg-bg-deep p-8 lg:p-10 overflow-y-auto">
+        <PageContainer>
             {/* Header */}
             <PageHeader
                 kicker="Evaluación por Pares · DIITRA"
@@ -325,7 +326,7 @@ const PeerReviewPage: React.FC = () => {
                 )}
             </div>
         </div>
-        </main>
+        </PageContainer>
     );
 };
 

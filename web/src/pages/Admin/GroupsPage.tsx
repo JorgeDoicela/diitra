@@ -1,4 +1,5 @@
 import { GroupFormDrawer } from './components/GroupFormDrawer';
+import { PageContainer } from '../../components/Common/PageContainer';
 import { GroupDetailDrawer } from './components/GroupDetailDrawer';
 import { useGroupsPage } from './components/GroupsPage/hooks/useGroupsPage';
 import { GroupsHeader } from './components/GroupsPage/GroupsHeader';
@@ -53,7 +54,7 @@ const GroupsPage = () => {
     } = useGroupsPage();
 
     return (
-        <main className="flex-1 bg-bg-deep p-4 md:p-10">
+        <PageContainer>
             <style>{`
                 .row-last-active {
                     background-color: rgba(0, 112, 243, 0.08) !important;
@@ -156,7 +157,7 @@ const GroupsPage = () => {
                 isEditingInitial={detailGroupIsEditing}
                 restoreDraftOnOpen={restoreGroupDraftOnOpen}
             />
-        </main>
+        </PageContainer>
     );
 };
 

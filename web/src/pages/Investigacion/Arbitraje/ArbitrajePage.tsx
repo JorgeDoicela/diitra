@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PageHeader } from '../../../components/Common/PageHeader';
+import { PageContainer } from '../../../components/Common/PageContainer';
 import {
     Loader2, Users,
     AlertTriangle, UserPlus, Building,
@@ -233,7 +234,7 @@ const ArbitrajePage: React.FC = () => {
     };
 
     return (
-        <main className="flex-1 bg-bg-deep p-8 lg:p-10 overflow-y-auto">
+        <PageContainer>
 
             <PageHeader
                 title="Evaluación por Pares"
@@ -578,7 +579,7 @@ const ArbitrajePage: React.FC = () => {
                     onSuccess={() => { setShowExterno(false); loadData(); }}
                 />
             )}
-        </main>
+        </PageContainer>
     );
 };
 

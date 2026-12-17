@@ -20,6 +20,8 @@ import { useNotifications } from '../../../api/NotificationsContext';
 import { useConfirm } from '../../../api/ConfirmContext';
 import { useWorkflowStates } from '../../../hooks/useWorkflowStates';
 import { GeistDatePicker } from '../../../components/Common/GeistDatePicker';
+import { PageBreadcrumb } from '../../../components/Common/PageBreadcrumb';
+import { PageContainer } from '../../../components/Common/PageContainer';
 import { toDisplayDate, toISODate, parseLocalDate } from '../../../utils/dateFormat';
 
 const ArbitrajeProyecto: React.FC = () => {
@@ -346,24 +348,20 @@ const ArbitrajeProyecto: React.FC = () => {
     };
 
     return (
-        <main className="flex-1 bg-bg-deep p-6 lg:p-8 overflow-y-auto">
-            {/* Breadcrumb Hierarchy */}
-            <div className="flex items-center gap-2 mb-4 text-xs select-none animate-fade-in">
-                <button
-                    onClick={handleBack}
-                    className="flex items-center gap-1.5 text-text-dim hover:text-text-main transition-colors group cursor-pointer font-medium"
-                >
-                    <ArrowLeft size={12} className="group-hover:-translate-x-0.5 transition-transform" />
-                    <span>{fromWorkspace ? 'Volver al Proyecto' : 'Evaluación por Pares'}</span>
-                </button>
-                {arbitraje.codigo_institucional && (
-                    <>
-                        <span className="text-text-dim/30">/</span>
-                        <span className="font-mono text-text-dim font-medium">{arbitraje.codigo_institucional}</span>
-                    </>
-                )}
-            </div>
-
+        <PageContainer
+            breadcrumb={
+                <PageBreadcrumb
+                    onBack={handleBack}
+                    className="animate-fade-in"
+                    items={[
+                        { label: fromWorkspace ? 'Volver al Proyecto' : 'Evaluación por Pares', onClick: handleBack },
+                        ...(arbitraje.codigo_institucional
+                            ? [{ label: arbitraje.codigo_institucional, mono: true }]
+                            : []),
+                    ]}
+                />
+            }
+        >
             {/* Header del Proyecto */}
             <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-6 pb-6 mb-6 border-b border-border-thin animate-fade-in">
                 <div className="space-y-2.5 max-w-3xl">
@@ -650,7 +648,7 @@ const ArbitrajeProyecto: React.FC = () => {
                     onSuccess={() => { setRevisionParaExtender(null); loadData(); }}
                 />
             )}
-        </main>
+        </PageContainer>
     );
 };
 

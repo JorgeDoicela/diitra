@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { PageHeader } from '../../../components/Common/PageHeader';
+import { PageContainer } from '../../../components/Common/PageContainer';
 import { certificatesService, type IssuedCertificateDto } from '../../../services/certificatesService';
 import {
     Award, Download, ExternalLink, Calendar, User, ShieldCheck,
@@ -72,7 +73,7 @@ export const MyCertificatesPage: React.FC = () => {
     ];
 
     return (
-        <main className="flex-1 bg-bg-deep p-6 md:p-10 overflow-y-auto selection:bg-text-main selection:text-bg-deep transition-colors duration-300">
+        <PageContainer className="transition-colors duration-300">
             <PageHeader
                 kicker="Portal de Logros y Reconocimientos · DIITRA"
                 icon={Award}
@@ -266,7 +267,7 @@ export const MyCertificatesPage: React.FC = () => {
                 </div>
 
             </div>
-        </main>
+        </PageContainer>
     );
 };
 

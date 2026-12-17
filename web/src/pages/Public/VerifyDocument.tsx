@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams } from 'react-router-dom';
 import { PageHeader } from '../../components/Common/PageHeader';
+import { PageContainer } from '../../components/Common/PageContainer';
 import { ShieldCheck, ShieldAlert, FileText, Calendar, User, Loader2, Camera, Upload, X, RefreshCw, ScanLine } from 'lucide-react';
 import api from '../../api/axios_config';
 import jsQR from 'jsqr';
@@ -275,7 +276,7 @@ const VerifyDocument = () => {
     }, [code]);
 
     return (
-        <main className="flex-1 bg-bg-deep p-4 md:p-10 overflow-y-auto">
+        <PageContainer>
             <PageHeader
                 kicker="Verificador Documental y de Firmas"
                 icon={ShieldCheck}
@@ -551,7 +552,7 @@ const VerifyDocument = () => {
                     </>
                 )}
             </section>
-        </main>
+        </PageContainer>
     );
 };
 

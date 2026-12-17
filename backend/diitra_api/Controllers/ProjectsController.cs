@@ -633,6 +633,40 @@ namespace diitra_api.Controllers
             return StatusCode(result.StatusCode, result.Data);
         }
 
+        [HttpPut("{uuid}/gastos/{gastoUuid}")]
+        public async Task<IActionResult> EditarGasto(string uuid, string gastoUuid, [FromBody] RegistrarGastoRequest request)
+        {
+            var result = await _projectExpensesService.EditarGastoAsync(uuid, gastoUuid, request, User);
+            if (!result.Success)
+            {
+                return StatusCode(result.StatusCode, new { message = result.Message });
+            }
+            return Ok(result.Data);
+        }
+
+        [HttpPost("{uuid}/gastos/{gastoUuid}/comprobante")]
+        public async Task<IActionResult> SubirComprobanteGasto(string uuid, string gastoUuid, Microsoft.AspNetCore.Http.IFormFile file)
+        {
+            if (file == null || file.Length == 0)
+            {
+                return BadRequest(new { message = "Debe seleccionar un archivo de comprobante válido." });
+            }
+
+            if (file.Length > 10 * 1024 * 1024)
+            {
+                return BadRequest(new { message = "El archivo supera el límite máximo permitido de 10 MB." });
+            }
+
+            using var ms = new System.IO.MemoryStream();
+            await file.CopyToAsync(ms);
+            var result = await _projectExpensesService.SubirComprobanteGastoAsync(uuid, gastoUuid, file.FileName, ms.ToArray(), User);
+            if (!result.Success)
+            {
+                return StatusCode(result.StatusCode, new { message = result.Message });
+            }
+            return Ok(new { comprobante_url = result.Data });
+        }
+
         [HttpDelete("{uuid}/gastos/{gastoUuid}")]
         public async Task<IActionResult> EliminarGasto(string uuid, string gastoUuid)
         {
@@ -664,6 +698,18 @@ namespace diitra_api.Controllers
                 return StatusCode(result.StatusCode, new { message = result.Message });
             }
             return Ok(new { success = true });
+        }
+
+        [HttpPost("{uuid}/presupuesto/recursos-disponibles")]
+        [HttpPut("{uuid}/presupuesto/recursos-disponibles")]
+        public async Task<IActionResult> GuardarRecursosDisponibles(string uuid, [FromBody] GuardarRecursosDisponiblesRequest request)
+        {
+            var result = await _projectExpensesService.GuardarRecursosDisponiblesAsync(uuid, request, User);
+            if (!result.Success)
+            {
+                return StatusCode(result.StatusCode, new { message = result.Message });
+            }
+            return Ok(result.Data);
         }
 
         [HttpGet("{uuid}/presupuesto/liquidacion")]

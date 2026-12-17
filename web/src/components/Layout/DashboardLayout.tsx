@@ -37,6 +37,8 @@ const getPageTitle = (pathname: string): string => {
     if (pathname.includes('/mis-proyectos/workspace/')) return 'Mis Proyectos';
     if (pathname.includes('/investigacion/workspace/')) return 'Proyectos de investigación';
     if (pathname.includes('/innovacion/workspace/')) return 'Innovación';
+    if (pathname.includes('/innovacion/presupuesto/')) return 'Innovación';
+    if (pathname.includes('/revisiones/presupuesto/')) return 'Revisiones por Pares';
     if (pathname.includes('/mis-proyectos/presupuesto/')) return 'Mis Proyectos';
     if (pathname.includes('/mis-proyectos/cronograma/')) return 'Mis Proyectos';
     if (pathname.includes('/mis-proyectos/equipo/')) return 'Mis Proyectos';

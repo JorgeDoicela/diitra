@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { FileText, Copy, Check, X, Download, ShieldCheck, Sparkles, ExternalLink } from 'lucide-react';
+import { FileText, Copy, Check, X, Sparkles } from 'lucide-react';
 import type { PresupuestoResumen } from '../types/budget.types';
 import { generateFinancialReportHtml } from '../utils/budgetReportFormatter';
 

@@ -32,10 +32,15 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
 }) => {
     const location = useLocation();
     const isMisProyectos = location.pathname.includes('/mis-proyectos') || !isAdmin;
+    const isInnovacionRoute = location.pathname.includes('/innovacion');
     const budgetPath = resolvedProjectUuid
-        ? (isMisProyectos
-            ? `/investigacion/mis-proyectos/presupuesto/${resolvedProjectUuid}`
-            : `/investigacion/presupuesto/${resolvedProjectUuid}`)
+        ? (isInnovacionRoute
+            ? (isMisProyectos
+                ? `/innovacion/mis-proyectos/presupuesto/${resolvedProjectUuid}`
+                : `/innovacion/presupuesto/${resolvedProjectUuid}`)
+            : (isMisProyectos
+                ? `/investigacion/mis-proyectos/presupuesto/${resolvedProjectUuid}`
+                : `/investigacion/presupuesto/${resolvedProjectUuid}`))
         : '#';
     const schedulePath = resolvedProjectUuid
         ? (isMisProyectos

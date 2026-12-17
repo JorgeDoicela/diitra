@@ -1,6 +1,6 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Calendar, Layers, Users, FileText, BookOpen, Mail } from 'lucide-react';
+import { Calendar, Layers, Users, FileText, BookOpen, Mail } from 'lucide-react';
+import { PageBreadcrumb } from '../../../../components/Common/PageBreadcrumb';
 import { formatNombre, formatFecha } from '../types';
 import type { Group } from '../types';
 
@@ -9,8 +9,6 @@ interface GroupDetailHeroProps {
 }
 
 export const GroupDetailHero: React.FC<GroupDetailHeroProps> = ({ selectedGroup }) => {
-    const navigate = useNavigate();
-
     const miembrosCount = selectedGroup.miembros?.length || 0;
     const proyectosCount = selectedGroup.proyectos?.length || 0;
     const emailContacto = selectedGroup.nombreCoordinador
@@ -20,17 +18,13 @@ export const GroupDetailHero: React.FC<GroupDetailHeroProps> = ({ selectedGroup 
     return (
         <>
             {/* Breadcrumb */}
-            <div className="flex items-center gap-2 mb-8 animate-fade-up text-xs lg:-ml-24">
-                <button
-                    onClick={() => navigate('/grupos-investigacion')}
-                    className="flex items-center gap-1.5 text-text-dim hover:text-text-main transition-colors group"
-                >
-                    <ArrowLeft size={12} className="group-hover:-translate-x-0.5 transition-transform" />
-                    Grupos de Investigación
-                </button>
-                <span className="text-text-dim/30">/</span>
-                <span className="text-text-main/80 font-medium">{selectedGroup.siglas || selectedGroup.nombre}</span>
-            </div>
+            <PageBreadcrumb
+                className="mb-8 animate-fade-up lg:-ml-24"
+                items={[
+                    { label: 'Grupos de Investigación', to: '/grupos-investigacion' },
+                    { label: selectedGroup.siglas || selectedGroup.nombre },
+                ]}
+            />
 
             {/* Cabecera / Hero del Grupo */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start mb-16 animate-fade-up lg:-ml-24 lg:-mr-24">

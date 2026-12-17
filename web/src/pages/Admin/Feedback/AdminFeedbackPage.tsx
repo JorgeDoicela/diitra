@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { 
     MessageSquare, RefreshCw, Clock, ChevronDown, 
-    Play, Eye, Trash2, FilterX, ArrowLeft, ChevronRight
+    Play, Eye, Trash2, FilterX
 } from 'lucide-react';
 import { 
     getAllFeedback, 
@@ -12,6 +12,8 @@ import {
     type FeedbackReporte 
 } from '../../../services/feedbackService';
 import { PageHeader } from '../../../components/Common/PageHeader';
+import { PageContainer } from '../../../components/Common/PageContainer';
+import { PageBreadcrumb } from '../../../components/Common/PageBreadcrumb';
 import { GeistSelect } from '../../../components/Common/GeistSelect';
 import { FeedbackDiscussionThread } from '../../../components/Feedback/FeedbackDiscussionThread';
 import { getTipoBadge, ESTADO_ROW_OPTIONS } from '../../Feedback/components/FeedbackBadges';
@@ -169,26 +171,18 @@ export const AdminFeedbackPage: React.FC = () => {
     };
 
     return (
-        <main className="flex-1 bg-bg-deep p-6 md:p-8 lg:p-10 space-y-6">
-            {/* Breadcrumb de navegación */}
-            <nav aria-label="Breadcrumb" className="flex items-center gap-2 mb-1 text-xs text-text-dim animate-fade-in select-none">
-                <Link
-                    to="/solicitudes"
-                    className="p-1 -ml-1 rounded-md hover:bg-surface-hover text-text-dim hover:text-text-main transition-colors inline-flex items-center justify-center no-underline"
-                    title="Volver a Solicitudes"
-                >
-                    <ArrowLeft size={14} />
-                </Link>
-                <Link
-                    to="/solicitudes"
-                    className="hover:text-text-main cursor-pointer transition-colors font-medium no-underline text-inherit"
-                >
-                    Solicitudes
-                </Link>
-                <ChevronRight size={12} className="opacity-50 shrink-0" />
-                <span className="text-text-main font-semibold">Bandeja de Incidencias</span>
-            </nav>
-
+        <PageContainer
+            spacing="md"
+            breadcrumb={
+                <PageBreadcrumb
+                    className="animate-fade-in"
+                    items={[
+                        { label: 'Solicitudes', to: '/solicitudes' },
+                        { label: 'Bandeja de Incidencias' },
+                    ]}
+                />
+            }
+        >
             {/* Header */}
             <PageHeader
                 kicker="Administración · DIITRA"
@@ -458,7 +452,7 @@ export const AdminFeedbackPage: React.FC = () => {
                 onClose={() => setDeletingReport(null)}
                 onConfirm={handleConfirmDelete}
             />
-        </main>
+        </PageContainer>
     );
 };
 export default AdminFeedbackPage;

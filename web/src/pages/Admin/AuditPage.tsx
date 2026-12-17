@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { PageHeader } from '../../components/Common/PageHeader';
+import { PageContainer } from '../../components/Common/PageContainer';
 import {
     Shield,
     ShieldCheck,
@@ -58,8 +59,7 @@ const AuditPage: React.FC = () => {
     };
 
     return (
-        <main className="flex-1 bg-bg-deep p-4 md:p-10 overflow-y-auto">
-            <div className="max-w-[1600px] mx-auto">
+        <PageContainer>
                 <PageHeader
                     kicker="Seguridad Institucional"
                     icon={Shield}
@@ -273,7 +273,6 @@ const AuditPage: React.FC = () => {
                         </div>
                     </div>
                 </div>
-            </div>
 
             <AuditDetailDrawer
                 log={selectedLog}
@@ -282,7 +281,7 @@ const AuditPage: React.FC = () => {
                 snapshotView={snapshotView}
                 setSnapshotView={setSnapshotView}
             />
-        </main>
+        </PageContainer>
     );
 };
 

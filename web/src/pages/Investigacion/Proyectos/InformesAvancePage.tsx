@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate, useLocation, Link } from 'react-router-dom';
 import { PageHeader } from '../../../components/Common/PageHeader';
+import { PageContainer } from '../../../components/Common/PageContainer';
+import { PageBreadcrumb } from '../../../components/Common/PageBreadcrumb';
 import {
-    ArrowLeft, Plus, CheckCircle, AlertCircle, FileText,
+    Plus, CheckCircle, AlertCircle, FileText,
     RefreshCw, ChevronDown, ChevronUp, X, FileSignature, Activity,
     Upload, Shield, ExternalLink, MessageSquarePlus, Calendar
 } from 'lucide-react';
@@ -309,16 +311,20 @@ const InformesAvancePage: React.FC = () => {
     //  Render: lista de informes
     // ─────────────────────────────────────────────────────────────────
     return (
-        <main className="flex-1 bg-bg-deep p-8 lg:p-10 overflow-y-auto">
-
-            {/* Header */}
-            <button
-                onClick={() => navigate(-1)}
-                className="flex items-center gap-1.5 text-text-dim hover:text-text-main text-xs font-bold uppercase tracking-widest mb-4 transition-colors"
-            >
-                <ArrowLeft size={13} />
-                Volver al proyecto
-            </button>
+        <PageContainer
+            breadcrumb={
+                <PageBreadcrumb
+                    onBack={() => navigate(-1)}
+                    backTitle="Volver al proyecto"
+                    className="animate-fade-in"
+                    items={[
+                        { label: isResearcherRoute || !isAdmin ? 'Mis Proyectos' : 'Investigación', to: urlPrefix },
+                        { label: 'Proyecto', onClick: () => navigate(-1) },
+                        { label: 'Informes de Avance' },
+                    ]}
+                />
+            }
+        >
             <PageHeader
                     kicker="Informes de Avance · DIITRA CACES"
                     icon={FileText}
@@ -880,7 +886,7 @@ const InformesAvancePage: React.FC = () => {
                     </div>
                 </div>
             )}
-        </main>
+        </PageContainer>
     );
 };
 

@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 
 import { PageHeader } from '../../../components/Common/PageHeader';
+import { PageContainer } from '../../../components/Common/PageContainer';
 
 import {
     useConvocatorias,
@@ -69,7 +70,7 @@ const ConvocatoriasPage = () => {
     } = useConvocatorias();
 
     return (
-        <main className="flex-1 bg-bg-deep p-4 md:p-10 overflow-y-auto">
+        <PageContainer>
             <style>{`
                 .row-last-active {
                     background-color: rgba(0, 112, 243, 0.05) !important;
@@ -291,7 +292,7 @@ const ConvocatoriasPage = () => {
                 onPublishSuccess={handlePublishSuccess}
                 onEdit={handleEditFromPublishDrawer}
             />
-        </main>
+        </PageContainer>
     );
 };
 

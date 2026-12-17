@@ -39,6 +39,23 @@ namespace Diitra.Infrastructure.Common.Documents.Providers
             // Cálculos de Consolidación Presupuestaria
             decimal planificado = proyecto.InvPresupuestoItems.Sum(i => i.ValorTotal);
             decimal ejecutado = proyecto.InvGastos.Sum(g => g.Monto);
+            decimal contrapartePlanificada = 0;
+            if (!string.IsNullOrWhiteSpace(proyecto.FinanciamientosJson))
+            {
+                try
+                {
+                    var fins = System.Text.Json.JsonSerializer.Deserialize<System.Collections.Generic.List<Diitra.Application.Research.Dtos.FinanciamientoItemDto>>(
+                        proyecto.FinanciamientosJson,
+                        new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                    if (fins != null)
+                    {
+                        contrapartePlanificada = fins
+                            .Where(f => f.EsIstpet != true)
+                            .Sum(f => f.Monto ?? 0);
+                    }
+                }
+                catch { }
+            }
             
             // Cálculos de Avance
             double progresoPromedio = proyecto.InvCronogramas.Any() 
@@ -67,9 +84,9 @@ namespace Diitra.Infrastructure.Common.Documents.Providers
                 PresupuestoEjecutado = ejecutado,
                 PresupuestoDiferencia = planificado - ejecutado,
                 
-                ContrapartePlanificada = 0, // Por ahora 0, integrar con contrapartes externas si aplica
+                ContrapartePlanificada = contrapartePlanificada,
                 ContraparteEjecutada = 0,
-                ContraparteDiferencia = 0,
+                ContraparteDiferencia = contrapartePlanificada,
                 
                 TotalPlanificado = planificado,
                 TotalEjecutado = ejecutado,
