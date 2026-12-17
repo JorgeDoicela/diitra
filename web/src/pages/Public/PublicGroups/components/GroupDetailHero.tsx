@@ -105,14 +105,10 @@ export const GroupDetailHero: React.FC<GroupDetailHeroProps> = ({ selectedGroup 
                             <div className="border-t border-border-thin/30 pt-4 flex items-start gap-2.5">
                                 <BookOpen size={14} className="text-text-dim mt-1 shrink-0" />
                                 <div>
-                                    <p className="text-[9px] text-text-dim uppercase tracking-wider font-mono mb-2">Programas Académicos</p>
-                                    <div className="flex flex-wrap gap-1.5">
-                                        {selectedGroup.carrerasNombres.map((c, i) => (
-                                            <span key={i} className="badge-vercel badge-vercel-info text-[9px] font-mono px-2 py-0.5 uppercase tracking-wide">
-                                                {c}
-                                            </span>
-                                        ))}
-                                    </div>
+                                    <p className="text-[9px] text-text-dim uppercase tracking-wider font-mono mb-1">Programas Académicos</p>
+                                    <p className="text-xs font-medium text-text-main leading-relaxed">
+                                        {selectedGroup.carrerasNombres.join(' · ')}
+                                    </p>
                                 </div>
                             </div>
                         )}

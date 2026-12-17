@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { X, BookOpen, Lightbulb, Loader } from 'lucide-react';
@@ -141,30 +141,13 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
             d.descripcion.trim() !== '' ||
             d.presupuestoEstimado.trim() !== '',
         mode: 'prompt',
-        restoreOnOpen,
+        restoreOnOpen: restoreDraftOnOpen,
         actionType: 'new',
     });
     const clearDraft = preproposalDraft.clear;
 
-    // Tracking inputs for unsaved changes checks on close
-    const stateRef = useRef({ titulo, descripcion, presupuestoEstimado, idCarrera, idConvocatoria });
-    useEffect(() => {
-        stateRef.current = { titulo, descripcion, presupuestoEstimado, idCarrera, idConvocatoria };
-    }, [titulo, descripcion, presupuestoEstimado, idCarrera, idConvocatoria]);
-
-    const hasUnsavedChanges = () => {
-        const current = stateRef.current;
-        return (
-            current.titulo.trim() !== '' ||
-            current.descripcion.trim() !== '' ||
-            current.presupuestoEstimado.trim() !== '' ||
-            (!careerLocked && current.idCarrera !== 0) ||
-            (!preselectedConvocatoriaId && current.idConvocatoria !== 0)
-        );
-    };
-
     const handleRequestClose = async () => {
-        if (hasUnsavedChanges()) {
+        if (preproposalDraft.isDirty) {
             const confirmed = await confirm({
                 title: "Salir del Formulario",
                 message: "Sus cambios se conservarán automáticamente como borrador local para continuar más tarde.",
@@ -173,6 +156,7 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
                 variant: "warning"
             });
             if (confirmed) {
+                preproposalDraft.flush();
                 onClose();
             }
         } else {
@@ -462,8 +446,8 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
                                         onClick={() => setModalidad('INVESTIGACION')}
                                         className={`p-4 rounded-xl border text-left transition-all cursor-pointer relative flex flex-col justify-between gap-2.5 ${
                                             modalidad === 'INVESTIGACION'
-                                                ? 'bg-surface border-text-main shadow-xs'
-                                                : 'bg-surface border-border-thin hover:border-border-hover hover:bg-surface-hover/60'
+                                                ? 'border-blue-500/70 bg-blue-500/[0.04] dark:bg-blue-500/[0.08] shadow-[0_0_0_1px_rgba(59,130,246,0.15)]'
+                                                : 'bg-surface border-border-thin hover:border-blue-500/40 hover:bg-blue-500/[0.02]'
                                         }`}
                                     >
                                         <div className="flex items-center justify-between w-full">
@@ -471,13 +455,17 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
                                                 <BookOpen
                                                     size={16}
                                                     className={`transition-colors ${
-                                                        modalidad === 'INVESTIGACION' ? 'text-text-main' : 'text-text-dim'
+                                                        modalidad === 'INVESTIGACION'
+                                                            ? 'text-blue-600 dark:text-blue-400'
+                                                            : 'text-blue-600/65 dark:text-blue-400/65'
                                                     }`}
                                                 />
                                                 <span className="text-xs font-semibold text-text-main">Investigación Aplicada</span>
                                             </div>
                                             <span className={`text-[10px] font-mono transition-colors ${
-                                                modalidad === 'INVESTIGACION' ? 'text-text-main font-semibold' : 'text-text-dim font-medium'
+                                                modalidad === 'INVESTIGACION'
+                                                    ? 'text-blue-600 dark:text-blue-400 font-semibold'
+                                                    : 'text-text-dim font-medium'
                                             }`}>
                                                 I+D
                                             </span>
@@ -492,8 +480,8 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
                                         onClick={() => setModalidad('INNOVACION')}
                                         className={`p-4 rounded-xl border text-left transition-all cursor-pointer relative flex flex-col justify-between gap-2.5 ${
                                             modalidad === 'INNOVACION'
-                                                ? 'bg-surface border-text-main shadow-xs'
-                                                : 'bg-surface border-border-thin hover:border-border-hover hover:bg-surface-hover/60'
+                                                ? 'border-amber-500/70 bg-amber-500/[0.04] dark:bg-amber-500/[0.08] shadow-[0_0_0_1px_rgba(245,158,11,0.15)]'
+                                                : 'bg-surface border-border-thin hover:border-amber-500/40 hover:bg-amber-500/[0.02]'
                                         }`}
                                     >
                                         <div className="flex items-center justify-between w-full">
@@ -501,13 +489,17 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
                                                 <Lightbulb
                                                     size={16}
                                                     className={`transition-colors ${
-                                                        modalidad === 'INNOVACION' ? 'text-text-main' : 'text-text-dim'
+                                                        modalidad === 'INNOVACION'
+                                                            ? 'text-amber-600 dark:text-amber-400'
+                                                            : 'text-amber-600/65 dark:text-amber-400/65'
                                                     }`}
                                                 />
                                                 <span className="text-xs font-semibold text-text-main">Innovación Tecnológica</span>
                                             </div>
                                             <span className={`text-[10px] font-mono transition-colors ${
-                                                modalidad === 'INNOVACION' ? 'text-text-main font-semibold' : 'text-text-dim font-medium'
+                                                modalidad === 'INNOVACION'
+                                                    ? 'text-amber-600 dark:text-amber-400 font-semibold'
+                                                    : 'text-text-dim font-medium'
                                             }`}>
                                                 I+D+i / TT
                                             </span>

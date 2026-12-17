@@ -1,10 +1,18 @@
 -- =============================================================================
 --  ADVERTENCIA DE SEGURIDAD - AMBIENTE DE DESARROLLO
 --  Este script está diseñado para el despliegue del módulo de INVESTIGACIÓN (DIITRA).
---  PRERREQUISITO: Debe ejecutarse después de 'dosier/scripts/base_datos/01_sistema_base.sql',
---  el cual define la plataforma compartida multi-sistema ('doc_*' con id_sistema -> rbac_sistema).
---  SOLO RECREA TABLAS DE DOMINIO 'inv_' Y SEMILLAS DE DIITRA (id_sistema = 10) EN 'doc_*'.
---  NO MODIFICA, ELIMINA NI ALTERA TABLAS INSTITUCIONALES SIGAFI NI DATOS DE DOSIER (id_sistema = 9).
+--
+--  ARQUITECTURA COMPARTIDA CON DOSIER (NO DUPLICAR TABLAS):
+--    - PRERREQUISITO: Ejecutar antes 'dosier/scripts/base_datos/01_sistema_base.sql',
+--      única fuente de verdad de las tablas transversales compartidas ('doc_*',
+--      aisladas por id_sistema -> rbac_sistema: 9 = dosier, 10 = diitra).
+--    - PROHIBIDO duplicar CREATE TABLE 'doc_*' en este script; cualquier columna o
+--      ajuste estructural de tablas compartidas (auditoría, notificaciones, LOPDP,
+--      motor documental, firmas, cowork, correo, calendario, feedback) debe hacerse
+--      exclusivamente en 'dosier/scripts/base_datos/01_sistema_base.sql'.
+--    - Este script SOLO recrea tablas propias 'inv_*', vistas 'v_inv_*' y semillas
+--      de DIITRA (id_sistema = 10) en 'doc_*'.
+--    - NO modifica, elimina ni altera tablas institucionales SIGAFI ni datos de DOSIER.
 -- =============================================================================
 
 USE sigafi_es;

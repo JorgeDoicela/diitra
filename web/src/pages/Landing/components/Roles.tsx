@@ -339,16 +339,14 @@ const Roles: React.FC = () => {
                             </p>
                         </div>
 
-                        {/* Acciones/Permisos en formato Badges */}
-                        <div className="space-y-1">
-                            <div className="flex flex-wrap gap-1.5">
-                                {ROLES_DATA[activeRole].permissions.map((perm, pIdx) => (
-                                    <div key={pIdx} className="flex items-center gap-1 text-[8px] md:text-[9px] text-text-main font-sans border border-border-thin bg-surface/50 px-2 py-0.5 rounded">
-                                        <CheckCircle2 size={10} className="text-brand shrink-0" />
-                                        <span>{perm}</span>
-                                    </div>
-                                ))}
-                            </div>
+                        {/* Acciones/Permisos */}
+                        <div className="flex flex-wrap gap-x-4 gap-y-1.5">
+                            {ROLES_DATA[activeRole].permissions.map((perm, pIdx) => (
+                                <div key={pIdx} className="flex items-center gap-1.5 text-[9px] md:text-[10px] text-text-main font-sans">
+                                    <CheckCircle2 size={10} className="text-brand shrink-0" />
+                                    <span>{perm}</span>
+                                </div>
+                            ))}
                         </div>
                     </div>
 

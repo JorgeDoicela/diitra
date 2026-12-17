@@ -192,20 +192,14 @@ export const GroupInfoEditView: React.FC<GroupInfoEditViewProps> = ({
 
                     if (filtered.length === 0) {
                         return (
-                            <div className="p-3 text-center text-[10px] text-text-dim font-mono bg-bg-deep/30 rounded-xl border border-dashed border-border-thin">
-                                Sin carreras vinculadas.
-                            </div>
+                            <p className="text-xs text-text-dim">Sin carreras vinculadas.</p>
                         );
                     }
 
                     return (
-                        <div className="flex flex-wrap gap-2 p-4 bg-bg-deep/40 rounded-xl border border-border-thin">
-                            {filtered.map((cName, idx) => (
-                                <span key={idx} className="badge-vercel badge-vercel-info text-[9px] py-1 px-2.5 font-bold uppercase">
-                                    {formatCareerName(cName)}
-                                </span>
-                            ))}
-                        </div>
+                        <p className="text-xs font-medium text-text-main leading-relaxed">
+                            {filtered.map(formatCareerName).join(' · ')}
+                        </p>
                     );
                 })()}
             </section>

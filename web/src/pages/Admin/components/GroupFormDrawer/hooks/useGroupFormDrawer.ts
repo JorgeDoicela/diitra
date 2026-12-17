@@ -116,21 +116,14 @@ export function useGroupFormDrawer({
     };
 
     const handleCloseModal = () => {
-        const hasChanges =
-            formData.nombre.trim() !== '' ||
-            formData.siglas.trim() !== '' ||
-            formData.objetivo_general.trim() !== '' ||
-            formData.mision.trim() !== '' ||
-            formData.vision.trim() !== '' ||
-            members.groupMembers.length > 0;
-
-        if (hasChanges) {
+        if (draft.formDraft.isDirty) {
             setConfirmDialog({
                 isOpen: true,
                 title: 'Salir del Formulario',
                 message: 'Sus cambios se conservarán automáticamente como borrador local para continuar más tarde.',
                 type: 'warning',
                 onConfirm: () => {
+                    draft.formDraft.flush();
                     onClose();
                     setConfirmDialog((prev: any) => ({ ...prev, isOpen: false }));
                 }

@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Award, Link, BookOpen, Fingerprint, Save, RefreshCw, ChevronRight, GraduationCap } from 'lucide-react';
 import api from '../../../api/axios_config';
 import { useConfirm } from '../../../api/ConfirmContext';
-import { useFormDraft, DraftBanner, stableEqual } from '../../../core/drafts';
+import { useFormDraft, DraftBanner } from '../../../core/drafts';
 import { formatNombre } from '../../../utils/textFormat';
 
 interface UserProfileModalProps {
@@ -105,8 +105,7 @@ const UserProfileModal = ({ user, onClose, onDraftCleared, restoreDraftOnOpen = 
     };
 
     const handleCloseModal = async () => {
-        const hasChanges = officialMetadata !== null && !stableEqual(metadata, officialMetadata);
-        if (hasChanges) {
+        if (profileDraft.isDirty) {
             if (await confirm({
                 title: "Salir del Formulario",
                 message: "Tienes cambios sin guardar. Si sales y descartas, se perderán las modificaciones locales.",
