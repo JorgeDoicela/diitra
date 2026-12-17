@@ -83,6 +83,26 @@ export const getModuleContext = (rawPathname: string = '', rawSearch: string = '
 
     // ── 2. Investigación: Submódulos Específicos ─────────────────────────────
     if (pathname.includes('/cronograma/')) {
+        if (pathname.includes('/innovacion/')) {
+            return {
+                modulo: 'Innovación',
+                submodulo: 'Cronograma',
+                label: 'Innovación · Cronograma',
+                shortLabel: 'Cronograma',
+                Icon: Calendar,
+                categoryKey: 'investigacion'
+            };
+        }
+        if (pathname.includes('/revisiones/')) {
+            return {
+                modulo: 'Revisiones',
+                submodulo: 'Cronograma',
+                label: 'Revisiones · Cronograma',
+                shortLabel: 'Cronograma',
+                Icon: Calendar,
+                categoryKey: 'revisiones'
+            };
+        }
         return {
             modulo: 'Investigación',
             submodulo: 'Cronograma',

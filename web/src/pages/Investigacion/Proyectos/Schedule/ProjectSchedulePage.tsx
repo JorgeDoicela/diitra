@@ -1,46 +1,72 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate, useLocation, Link } from 'react-router-dom';
+import { useParams, useLocation } from 'react-router-dom';
 import { PageBreadcrumb } from '../../../../components/Common/PageBreadcrumb';
 import { PageContainer } from '../../../../components/Common/PageContainer';
 import api from '../../../../api/axios_config';
 import { ProjectScheduleModule } from '../../../../modules/schedule';
 
+interface ProjectSchedulePageData {
+    titulo?: string;
+    title?: string;
+    codigo_institucional?: string;
+    codigoInstitucional?: string;
+    codigo?: string;
+    estado?: string;
+    template_code?: string;
+    templateCode?: string;
+    modalidad?: string;
+    modalidadEquipo?: string;
+    modalidad_equipo?: string;
+    idGrupo?: number | null;
+    id_grupo?: number | null;
+    grupoInvestigacionNombre?: string | null;
+    grupoInvestigacion?: string | null;
+}
+
 export const ProjectSchedulePage: React.FC = () => {
     const { projectUuid } = useParams<{ projectUuid: string }>();
-    const navigate = useNavigate();
     const location = useLocation();
 
-    const [project, setProject] = useState<any>(null);
-    const [loading, setLoading] = useState<boolean>(true);
-    const [error, setError] = useState<string | null>(null);
-
     const isMisProyectos = location.pathname.includes('/mis-proyectos');
-    const templateCode = (project?.template_code || project?.templateCode || 'PROTOCOLO_INVESTIGACION').toLowerCase().replace(/_/g, '-');
+    const isInnovacionRoute = location.pathname.includes('/innovacion');
+    const isRevisionesRoute = location.pathname.includes('/revisiones');
 
-    const workspaceUrl = projectUuid
-        ? (isMisProyectos
-            ? `/investigacion/mis-proyectos/workspace/${templateCode}/${projectUuid}`
-            : `/investigacion/workspace/${templateCode}/${projectUuid}`)
-        : '/investigacion/mis-proyectos';
+    const [project, setProject] = useState<ProjectSchedulePageData | null>(null);
+    const [loading, setLoading] = useState<boolean>(!isRevisionesRoute);
+
+    const templateCode = (project?.template_code || project?.templateCode || (isInnovacionRoute ? 'PROTOCOLO_INNOVACION' : 'PROTOCOLO_INVESTIGACION')).toLowerCase().replace(/_/g, '-');
+
+    const baseSection = isRevisionesRoute
+        ? '/revisiones'
+        : isInnovacionRoute
+            ? (isMisProyectos ? '/investigacion/mis-proyectos' : '/innovacion')
+            : (isMisProyectos ? '/investigacion/mis-proyectos' : '/investigacion');
+
+    const workspaceUrl = isRevisionesRoute
+        ? '/revisiones'
+        : projectUuid
+            ? `${isInnovacionRoute ? '/innovacion' : (isMisProyectos ? '/investigacion/mis-proyectos' : '/investigacion')}/workspace/${templateCode}/${projectUuid}`
+            : baseSection;
 
     useEffect(() => {
-        if (!projectUuid) return;
-        const fetchProject = async () => {
-            try {
-                setLoading(true);
-                setError(null);
-                const res = await api.get(`/projects/${projectUuid}/detail`);
-                setProject(res.data);
-            } catch (err: any) {
-                console.error('[ProjectSchedulePage] Error fetching project:', err);
-                setError(err.response?.data?.message || 'No se pudo cargar la información del proyecto.');
-            } finally {
-                setLoading(false);
-            }
+        if (!projectUuid || isRevisionesRoute) return;
+        let cancelled = false;
+        api.get(`/projects/${projectUuid}/detail`)
+            .then((res) => {
+                if (!cancelled) {
+                    setProject(res.data);
+                    setLoading(false);
+                }
+            })
+            .catch(() => {
+                if (!cancelled) {
+                    setLoading(false);
+                }
+            });
+        return () => {
+            cancelled = true;
         };
-
-        fetchProject();
-    }, [projectUuid]);
+    }, [projectUuid, isRevisionesRoute]);
 
     if (loading && !project) {
         return (
@@ -52,23 +78,29 @@ export const ProjectSchedulePage: React.FC = () => {
         );
     }
 
-    if (error && !project) {
-        return (
-            <div className="flex-1 bg-bg-deep min-h-screen flex items-center justify-center p-6 text-center">
-                <div className="bento-card bg-surface p-8 max-w-md space-y-4 shadow-xl border border-border-thin">
-                    <h3 className="text-red-500 font-bold text-base">Error al Cargar Cronograma</h3>
-                    <p className="text-xs text-text-dim">{error}</p>
-                    <Link to={workspaceUrl} className="btn-vercel-primary text-xs py-2 px-4 inline-block no-underline">
-                        Volver al Workspace
-                    </Link>
-                </div>
-            </div>
-        );
-    }
-
-    const title = project?.titulo || project?.title || 'Proyecto de Investigación';
+    const title = project?.titulo || project?.title || (isRevisionesRoute ? 'Auditoría de Cronograma de Proyecto' : (isInnovacionRoute ? 'Proyecto de Innovación' : 'Proyecto de Investigación'));
     const code = project?.codigo_institucional || project?.codigoInstitucional || project?.codigo || (projectUuid ? `#${projectUuid.slice(0, 8).toUpperCase()}` : '');
-    const estado = project?.estado || 'En Ejecución';
+    const estado = project?.estado || (isRevisionesRoute ? 'En Revisión' : 'En Ejecución');
+
+    const rootLabel = isRevisionesRoute
+        ? 'Revisiones por Pares'
+        : isMisProyectos
+            ? 'Mis Proyectos'
+            : isInnovacionRoute
+                ? 'Innovación'
+                : 'Investigación';
+
+    const breadcrumbItems = isRevisionesRoute
+        ? [
+            { label: rootLabel, to: '/revisiones' },
+            { label: `Proyecto ${code}`, mono: true },
+            { label: 'Cronograma (Auditoría)' }
+        ]
+        : [
+            { label: rootLabel, to: baseSection },
+            { label: `Proyecto ${code}`, to: workspaceUrl, mono: true },
+            { label: 'Cronograma de Actividades' }
+        ];
 
     return (
         <PageContainer
@@ -77,13 +109,9 @@ export const ProjectSchedulePage: React.FC = () => {
             breadcrumb={
                 <PageBreadcrumb
                     backTo={workspaceUrl}
-                    backTitle="Volver al Workspace del Proyecto"
+                    backTitle={isRevisionesRoute ? 'Volver a Revisiones por Pares' : 'Volver al Workspace del Proyecto'}
                     className="animate-fade-in"
-                    items={[
-                        { label: isMisProyectos ? 'Mis Proyectos' : 'Investigación', to: isMisProyectos ? '/investigacion/mis-proyectos' : '/investigacion' },
-                        { label: `Proyecto ${code}`, to: workspaceUrl, mono: true },
-                        { label: 'Cronograma de Actividades' },
-                    ]}
+                    items={breadcrumbItems}
                 />
             }
         >
@@ -109,10 +137,11 @@ export const ProjectSchedulePage: React.FC = () => {
                 <div className="animate-fade-in">
                     <ProjectScheduleModule
                         projectUuid={projectUuid}
-                        projectTitle={title}
-                        modalidad={project?.modalidad}
-                        modalidadEquipo={project?.modalidadEquipo || (project?.idGrupo ? 'GRUPO' : 'INDIVIDUAL')}
+                        projectTitle={project?.titulo || project?.title || ''}
+                        modalidad={project?.modalidad || (isInnovacionRoute ? 'INNOVACION' : 'INVESTIGACION')}
+                        modalidadEquipo={project?.modalidadEquipo || project?.modalidad_equipo || ((project?.idGrupo || project?.id_grupo) ? 'GRUPO' : 'INDIVIDUAL')}
                         grupoInvestigacion={project?.grupoInvestigacionNombre || project?.grupoInvestigacion}
+                        readOnly={isRevisionesRoute}
                     />
                 </div>
             )}

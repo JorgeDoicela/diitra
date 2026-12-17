@@ -164,12 +164,20 @@ const EvaluacionPage: React.FC = () => {
                             </span>
                             <div className="flex items-center gap-3">
                                 {rubrica.proyecto_uuid && (
-                                    <Link
-                                        to={`/revisiones/presupuesto/${rubrica.proyecto_uuid}`}
-                                        className="text-brand hover:underline no-underline"
-                                    >
-                                        Auditar Presupuesto
-                                    </Link>
+                                    <>
+                                        <Link
+                                            to={`/revisiones/presupuesto/${rubrica.proyecto_uuid}`}
+                                            className="text-brand hover:underline no-underline"
+                                        >
+                                            Presupuesto
+                                        </Link>
+                                        <Link
+                                            to={`/revisiones/cronograma/${rubrica.proyecto_uuid}`}
+                                            className="text-brand hover:underline no-underline"
+                                        >
+                                            Cronograma
+                                        </Link>
+                                    </>
                                 )}
                                 <span>
                                     {Math.round((criteriosEvaluadosCount / detalles.length) * 100)}% Completado

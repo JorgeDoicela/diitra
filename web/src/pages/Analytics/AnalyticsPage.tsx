@@ -23,6 +23,7 @@ import { AnalyticsOverviewTab } from './components/AnalyticsOverviewTab';
 import { AnalyticsCacesTab } from './components/AnalyticsCacesTab';
 import { AnalyticsProductsTab } from './components/AnalyticsProductsTab';
 import { AnalyticsGlobalBudgetTab } from './components/AnalyticsGlobalBudgetTab';
+import { AnalyticsGlobalScheduleTab } from './components/AnalyticsGlobalScheduleTab';
 import { CacesPlannerView } from './planner/CacesPlannerView';
 
 const AnalyticsPage: React.FC = () => {
@@ -163,6 +164,13 @@ const AnalyticsPage: React.FC = () => {
 
                     {activeTab === 'presupuesto' && (
                         <AnalyticsGlobalBudgetTab
+                            period={period}
+                            carrera={carrera}
+                        />
+                    )}
+
+                    {activeTab === 'cronograma' && (
+                        <AnalyticsGlobalScheduleTab
                             period={period}
                             carrera={carrera}
                         />

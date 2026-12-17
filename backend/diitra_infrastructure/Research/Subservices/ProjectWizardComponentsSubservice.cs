@@ -279,10 +279,11 @@ namespace diitra_infrastructure.Research.Subservices
 
             var oldActivities = await _context.InvCronogramas
                 .Where(c => c.IdProyecto == projectId)
+                .OrderBy(c => c.NumeroActividad)
+                .ThenBy(c => c.IdActividad)
                 .ToListAsync();
 
-            _context.InvCronogramas.RemoveRange(oldActivities);
-
+            var matchedOldIds = new HashSet<int>();
             int defaultObjetivoId = objetivosCreadosIds.FirstOrDefault();
 
             foreach (var act in cronograma)
@@ -299,22 +300,52 @@ namespace diitra_infrastructure.Research.Subservices
                     }
                 }
 
-                var nuevaAct = new InvCronograma
-                {
-                    IdProyecto = projectId,
-                    IdObjetivo = dbObjetivoId,
-                    NumeroActividad = act.Numero,
-                    Descripcion = act.Actividad,
-                    RecursosNecesarios = act.RecursosNecesarios,
-                    Responsable = act.Responsable,
-                    Entregable = act.Entregable,
-                    Ponderacion = act.Ponderacion,
-                    EsEntregableCaces = act.EsEntregableCaces ?? false,
-                    FechaInicioPrevista = ProjectHelper.ParseDateOnly(act.FechaInicioPrevista),
-                    FechaFinPrevista = ProjectHelper.ParseDateOnly(act.FechaFinPrevista)
-                };
+                string descTrim = act.Actividad.Trim();
+                var match = oldActivities.FirstOrDefault(o =>
+                    !matchedOldIds.Contains(o.IdActividad) &&
+                    (string.Equals(o.Descripcion.Trim(), descTrim, StringComparison.OrdinalIgnoreCase) ||
+                     (act.Numero > 0 && o.NumeroActividad == act.Numero)));
 
-                _context.InvCronogramas.Add(nuevaAct);
+                if (match != null)
+                {
+                    matchedOldIds.Add(match.IdActividad);
+                    match.IdObjetivo = dbObjetivoId;
+                    match.NumeroActividad = act.Numero > 0 ? act.Numero : match.NumeroActividad;
+                    match.Descripcion = descTrim;
+                    match.RecursosNecesarios = act.RecursosNecesarios;
+                    match.Responsable = act.Responsable;
+                    match.Entregable = act.Entregable;
+                    match.Ponderacion = act.Ponderacion;
+                    match.EsEntregableCaces = act.EsEntregableCaces ?? false;
+                    match.FechaInicioPrevista = ProjectHelper.ParseDateOnly(act.FechaInicioPrevista);
+                    match.FechaFinPrevista = ProjectHelper.ParseDateOnly(act.FechaFinPrevista);
+                }
+                else
+                {
+                    var nuevaAct = new InvCronograma
+                    {
+                        IdProyecto = projectId,
+                        IdObjetivo = dbObjetivoId,
+                        NumeroActividad = act.Numero,
+                        Descripcion = descTrim,
+                        RecursosNecesarios = act.RecursosNecesarios,
+                        Responsable = act.Responsable,
+                        Entregable = act.Entregable,
+                        Ponderacion = act.Ponderacion,
+                        EsEntregableCaces = act.EsEntregableCaces ?? false,
+                        FechaInicioPrevista = ProjectHelper.ParseDateOnly(act.FechaInicioPrevista),
+                        FechaFinPrevista = ProjectHelper.ParseDateOnly(act.FechaFinPrevista)
+                    };
+                    _context.InvCronogramas.Add(nuevaAct);
+                }
+            }
+
+            foreach (var oldAct in oldActivities)
+            {
+                if (!matchedOldIds.Contains(oldAct.IdActividad) && oldAct.Progreso <= 0)
+                {
+                    _context.InvCronogramas.Remove(oldAct);
+                }
             }
         }
 
