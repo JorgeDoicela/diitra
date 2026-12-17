@@ -1,30 +1,29 @@
 using diitra_application.Research;
 using diitra_application.Research.Dtos;
-using diitra_infrastructure.data.models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using System.Security.Claims;
 
 namespace diitra_api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize] // Ajustar roles según sea necesario
-public partial class GroupsController : ControllerBase
+[Authorize]
+public class GroupsController : ControllerBase
 {
     private readonly IGroupsService _groupsService;
-    private readonly DiitraContext _context;
     private readonly IGroupDocumentOrchestrator _groupDocumentOrchestrator;
+    private readonly ILogger<GroupsController> _logger;
 
     public GroupsController(
-        IGroupsService groupsService, 
-        DiitraContext context,
-        IGroupDocumentOrchestrator groupDocumentOrchestrator)
+        IGroupsService groupsService,
+        IGroupDocumentOrchestrator groupDocumentOrchestrator,
+        ILogger<GroupsController> logger)
     {
         _groupsService = groupsService;
-        _context = context;
         _groupDocumentOrchestrator = groupDocumentOrchestrator;
+        _logger = logger;
     }
 
     [HttpGet]
@@ -41,6 +40,12 @@ public partial class GroupsController : ControllerBase
     {
         var group = await _groupsService.GetByUuidAsync(uuid);
         if (group == null) return NotFound();
+
+        if (!CanViewGroup(group))
+        {
+            return StatusCode(403, new { message = "No tienes permisos para visualizar este grupo de investigación." });
+        }
+
         return Ok(group);
     }
 
@@ -86,9 +91,14 @@ public partial class GroupsController : ControllerBase
             var group = await _groupsService.CreateAsync(dto, solicitanteNombre);
             return CreatedAtAction(nameof(GetByUuid), new { uuid = group.Uuid }, group);
         }
+        catch (InvalidOperationException ioe)
+        {
+            return BadRequest(new { message = ioe.Message });
+        }
         catch (Exception ex)
         {
-            return StatusCode(500, new { message = ex.Message, detail = ex.InnerException?.Message });
+            _logger.LogError(ex, "Error al crear grupo de investigación");
+            return StatusCode(500, new { message = "Error interno al crear el grupo de investigación." });
         }
     }
 
@@ -100,14 +110,14 @@ public partial class GroupsController : ControllerBase
             var existingGroup = await _groupsService.GetByUuidAsync(uuid);
             if (existingGroup == null) return NotFound();
 
-            if (!await CanManageGroupAsync(uuid))
+            if (!CanManageGroup(existingGroup))
             {
                 return StatusCode(403, new { message = "No tienes permisos para modificar este grupo de investigación." });
             }
 
             var solicitanteNombre = User.FindFirst(ClaimTypes.Name)?.Value ?? User.FindFirst("nombre")?.Value;
 
-            var isAdmin = User.IsInRole(diitra_domain.Identity.Enums.RbacRoles.Admin);
+            var isAdmin = IsAdminUser();
             if (!isAdmin)
             {
                 dto.Estado = "Pendiente";
@@ -120,9 +130,18 @@ public partial class GroupsController : ControllerBase
             var group = await _groupsService.UpdateAsync(uuid, dto, solicitanteNombre);
             return Ok(group);
         }
+        catch (KeyNotFoundException knf)
+        {
+            return NotFound(new { message = knf.Message });
+        }
+        catch (InvalidOperationException ioe)
+        {
+            return BadRequest(new { message = ioe.Message });
+        }
         catch (Exception ex)
         {
-            return BadRequest(ex.Message);
+            _logger.LogError(ex, "Error al actualizar el grupo {Uuid}", uuid);
+            return StatusCode(500, new { message = "Error interno al actualizar el grupo de investigación." });
         }
     }
 
@@ -135,7 +154,7 @@ public partial class GroupsController : ControllerBase
         }
 
         var userIdRef = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        bool isAdmin = User.IsInRole(diitra_domain.Identity.Enums.RbacRoles.Admin);
+        bool isAdmin = IsAdminUser();
 
         if (isAdmin)
         {
@@ -148,6 +167,22 @@ public partial class GroupsController : ControllerBase
             var result = await _groupsService.DeleteAsync(uuid, userIdRef);
             if (!result) return NotFound();
             return Ok(new { message = "Propuesta de grupo enviada a la papelera" });
+        }
+    }
+
+    [HttpPatch("{uuid}/reactivate")]
+    [Authorize(Roles = diitra_domain.Identity.Enums.RbacRoles.AdminRoles)]
+    public async Task<IActionResult> Reactivate(string uuid)
+    {
+        try
+        {
+            var result = await _groupsService.ReactivateAsync(uuid);
+            if (!result) return NotFound(new { message = "Grupo no encontrado" });
+            return Ok(new { message = "Grupo reactivado exitosamente" });
+        }
+        catch (InvalidOperationException ioe)
+        {
+            return BadRequest(new { message = ioe.Message });
         }
     }
 
@@ -167,10 +202,7 @@ public partial class GroupsController : ControllerBase
     [HttpDelete("members/{memberId}")]
     public async Task<IActionResult> RemoveMember(int memberId, [FromQuery] string? reason = null)
     {
-        var groupUuid = await _context.InvGruposMiembros
-            .Where(m => m.IdGrupoMiembro == memberId)
-            .Select(m => m.IdGrupoNavigation.Uuid)
-            .FirstOrDefaultAsync();
+        var groupUuid = await _groupsService.GetGroupUuidByMemberIdAsync(memberId);
 
         if (string.IsNullOrEmpty(groupUuid))
         {
@@ -240,6 +272,13 @@ public partial class GroupsController : ControllerBase
     {
         try
         {
+            var group = await _groupsService.GetByUuidAsync(uuid);
+            if (group == null) return NotFound(new { message = "Grupo no encontrado" });
+            if (!CanViewGroup(group))
+            {
+                return StatusCode(403, new { message = "No tienes permisos para acceder al documento de este grupo de investigación." });
+            }
+
             var requestedBy = User.FindFirst(ClaimTypes.Name)?.Value ?? User.FindFirst("nombre")?.Value ?? "Usuario";
             var result = await _groupDocumentOrchestrator.GenerateProposalDocumentAsync(uuid, requestedBy, isDraft);
 
@@ -256,7 +295,8 @@ public partial class GroupsController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new { message = ex.Message, detail = ex.InnerException?.Message });
+            _logger.LogError(ex, "Error al generar PDF de propuesta para el grupo {Uuid}", uuid);
+            return StatusCode(500, new { message = "Error interno al generar el PDF de la propuesta de grupo." });
         }
     }
 
@@ -265,6 +305,13 @@ public partial class GroupsController : ControllerBase
     {
         try
         {
+            var group = await _groupsService.GetByUuidAsync(uuid);
+            if (group == null) return NotFound(new { message = "Grupo no encontrado" });
+            if (!CanViewGroup(group))
+            {
+                return StatusCode(403, new { message = "No tienes permisos para acceder a los datos de este grupo de investigación." });
+            }
+
             var data = await _groupDocumentOrchestrator.BuildGroupDocumentDataAsync(uuid);
             return Ok(data);
         }
@@ -274,25 +321,11 @@ public partial class GroupsController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new { message = ex.Message, detail = ex.InnerException?.Message });
+            _logger.LogError(ex, "Error al obtener datos de propuesta para el grupo {Uuid}", uuid);
+            return StatusCode(500, new { message = "Error interno al obtener los datos de la propuesta de grupo." });
         }
     }
-}
 
-public class ReviewGroupRequest
-{
-    public bool Aprobado { get; set; }
-    public string? Resolucion { get; set; }
-    public string? ResolucionAprobacion { get; set; }
-
-    public string? GetResolucion() =>
-        !string.IsNullOrWhiteSpace(Resolucion)
-            ? Resolucion
-            : ResolucionAprobacion;
-}
-
-public partial class GroupsController
-{
     private bool IsAdminUser()
     {
         var roles = User.FindAll(ClaimTypes.Role).Select(c => c.Value)
@@ -319,7 +352,39 @@ public partial class GroupsController
     private string? GetCurrentUserReference() =>
         User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
-    private async Task<bool> CanManageGroupAsync(string groupUuid)
+    private bool CanViewGroup(GroupDto group)
+    {
+        if (IsAdminUser()) return true;
+        if (string.Equals(group.Estado, "Aprobado", StringComparison.OrdinalIgnoreCase) && group.Activo)
+        {
+            return true;
+        }
+
+        var userRef = GetCurrentUserReference();
+        if (string.IsNullOrWhiteSpace(userRef)) return false;
+
+        var userRefTrim = userRef.Trim();
+        if (string.Equals(group.IdProfesorCoordinador?.Trim(), userRefTrim, StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        if (group.Miembros != null && group.Miembros.Any(m =>
+                m.Activo && string.Equals(m.Cedula?.Trim(), userRefTrim, StringComparison.OrdinalIgnoreCase)))
+        {
+            return true;
+        }
+
+        if (group.TeacherMemberCedulas != null && group.TeacherMemberCedulas.Any(ced =>
+                string.Equals(ced.Trim(), userRefTrim, StringComparison.OrdinalIgnoreCase)))
+        {
+            return true;
+        }
+
+        return false;
+    }
+
+    private bool CanManageGroup(GroupDto group)
     {
         if (IsAdminUser()) return true;
         if (IsStudentUser()) return false;
@@ -328,9 +393,6 @@ public partial class GroupsController
         if (string.IsNullOrEmpty(userRef)) return false;
 
         var userRefTrim = userRef.Trim();
-        var group = await _groupsService.GetByUuidAsync(groupUuid);
-        if (group == null) return false;
-
         if (group.Estado == "Aprobado" || group.Estado == "En Evaluación")
         {
             return false;
@@ -349,5 +411,28 @@ public partial class GroupsController
 
         return false;
     }
+
+    private async Task<bool> CanManageGroupAsync(string groupUuid)
+    {
+        if (IsAdminUser()) return true;
+        if (IsStudentUser()) return false;
+
+        var group = await _groupsService.GetByUuidAsync(groupUuid);
+        if (group == null) return false;
+
+        return CanManageGroup(group);
+    }
+}
+
+public class ReviewGroupRequest
+{
+    public bool Aprobado { get; set; }
+    public string? Resolucion { get; set; }
+    public string? ResolucionAprobacion { get; set; }
+
+    public string? GetResolucion() =>
+        !string.IsNullOrWhiteSpace(Resolucion)
+            ? Resolucion
+            : ResolucionAprobacion;
 }
 

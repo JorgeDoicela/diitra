@@ -10,5 +10,6 @@ namespace diitra_application.Research
         Task<GroupDto?> GetByUuidAsync(string uuid);
         Task<IEnumerable<GroupDto>> GetPublicGroupsAsync(string? search = null);
         Task<GroupDto?> GetPublicGroupByUuidAsync(string uuid);
+        Task<string?> GetGroupUuidByMemberIdAsync(int memberId);
     }
 }

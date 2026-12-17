@@ -48,6 +48,7 @@ public partial class DiitraContext : DbContext
     public virtual DbSet<InvEvidencia>          InvEvidencias          { get; set; }
     public virtual DbSet<InvGasto>              InvGastos              { get; set; }
     public virtual DbSet<InvTrazabilidadProyecto> InvTrazabilidadProyectos { get; set; }
+    public virtual DbSet<InvProyectoCambioEquipo> InvProyectoCambiosEquipo { get; set; }
     public virtual DbSet<InvConfigWorkflow> InvConfigWorkflows { get; set; }
     public virtual DbSet<InvDocumentoSeccionMetadata> InvDocumentosSeccionesMetadata { get; set; }
     public virtual DbSet<InvCollaborationComment> InvCollaborationComments { get; set; }

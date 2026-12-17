@@ -30,8 +30,8 @@ namespace diitra_infrastructure.Research
             if (user == null) return false;
 
             var canonicalUuid = await _queryService.ResolveCanonicalUuidAsync(projectUuid) ?? projectUuid;
-            var project = await _context.InvProyectos.FirstOrDefaultAsync(p => p.Uuid == canonicalUuid);
-            if (project == null) return true;
+            var project = await _context.InvProyectos.AsNoTracking().FirstOrDefaultAsync(p => p.Uuid == canonicalUuid);
+            if (project == null) return false;
 
             // Si el proyecto ya fue enviado o aprobado, está blindado para el usuario regular
             if (project.Estado != "Borrador" && project.Estado != "En Corrección" && project.Estado != "Prepropuesta" && project.Estado != "Prepropuesta Rechazada")
@@ -41,12 +41,16 @@ namespace diitra_infrastructure.Research
 
             if (project.TieneGrupo == true && project.IdGrupo.HasValue)
             {
-                var isGroupMember = await _context.InvGruposMiembros
+                var isGroupCoordinator = await _context.InvGruposInvestigacion.AsNoTracking()
+                    .AnyAsync(g => g.IdGrupo == project.IdGrupo.Value && g.IdCoordinador == user.IdUsuario);
+                if (isGroupCoordinator) return true;
+
+                var isGroupMember = await _context.InvGruposMiembros.AsNoTracking()
                     .AnyAsync(m => m.IdGrupo == project.IdGrupo.Value && m.IdUsuario == user.IdUsuario && m.Activo != false);
                 if (isGroupMember) return true;
             }
 
-            return await _context.InvProyectoParticipantes.AnyAsync(pp => pp.IdProyecto == project.IdProyecto && pp.IdUsuario == user.IdUsuario && pp.Activo != false);
+            return await _context.InvProyectoParticipantes.AsNoTracking().AnyAsync(pp => pp.IdProyecto == project.IdProyecto && pp.IdUsuario == user.IdUsuario && pp.Activo != false);
         }
 
         public async Task<bool> UserCanViewProjectAsync(string projectUuid, string userSigafiId)
@@ -57,17 +61,21 @@ namespace diitra_infrastructure.Research
             if (user == null) return false;
 
             var canonicalUuid = await _queryService.ResolveCanonicalUuidAsync(projectUuid) ?? projectUuid;
-            var project = await _context.InvProyectos.FirstOrDefaultAsync(p => p.Uuid == canonicalUuid);
-            if (project == null) return true;
+            var project = await _context.InvProyectos.AsNoTracking().FirstOrDefaultAsync(p => p.Uuid == canonicalUuid);
+            if (project == null) return false;
 
             // 1. Verificar si es integrante directo del equipo del proyecto
-            var isTeamMember = await _context.InvProyectoParticipantes.AnyAsync(pp => pp.IdProyecto == project.IdProyecto && pp.IdUsuario == user.IdUsuario && pp.Activo != false);
+            var isTeamMember = await _context.InvProyectoParticipantes.AsNoTracking().AnyAsync(pp => pp.IdProyecto == project.IdProyecto && pp.IdUsuario == user.IdUsuario && pp.Activo != false);
             if (isTeamMember) return true;
 
-            // 2. Verificar si es miembro del grupo de investigación asociado al proyecto
+            // 2. Verificar si es coordinador o miembro del grupo de investigación asociado al proyecto
             if (project.TieneGrupo == true && project.IdGrupo.HasValue)
             {
-                var isGroupMember = await _context.InvGruposMiembros
+                var isGroupCoordinator = await _context.InvGruposInvestigacion.AsNoTracking()
+                    .AnyAsync(g => g.IdGrupo == project.IdGrupo.Value && g.IdCoordinador == user.IdUsuario);
+                if (isGroupCoordinator) return true;
+
+                var isGroupMember = await _context.InvGruposMiembros.AsNoTracking()
                     .AnyAsync(m => m.IdGrupo == project.IdGrupo.Value && m.IdUsuario == user.IdUsuario && m.Activo != false);
                 if (isGroupMember) return true;
             }
@@ -95,12 +103,13 @@ namespace diitra_infrastructure.Research
                 return true;
             }
 
+            var adminCodes = diitra_domain.Identity.Enums.RbacRoles.AdminRoleCodes;
             return await _context.UserRoles.AsNoTracking()
                 .AnyAsync(ur => ur.IdUsuario == user.IdUsuario
                     && (ur.EsActivo ?? true)
                     && ur.Role != null
                     && (ur.Role.EsActivo ?? true)
-                    && ur.Role.CodigoRol.ToLower() == diitra_domain.Identity.Enums.RbacRoles.Admin);
+                    && adminCodes.Contains(ur.Role.CodigoRol.ToLower()));
         }
 
         public async Task<int?> GetUserInternalIdBySigafiIdAsync(string sigafiId)

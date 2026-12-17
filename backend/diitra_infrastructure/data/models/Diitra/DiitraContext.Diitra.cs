@@ -24,6 +24,7 @@ public partial class DiitraContext
         // Ciclo de vida de Proyectos
         modelBuilder.ApplyConfiguration(new InvProyectoConfiguration());
         modelBuilder.ApplyConfiguration(new InvTrazabilidadProyectoConfiguration());
+        modelBuilder.ApplyConfiguration(new InvProyectoCambioEquipoConfiguration());
         modelBuilder.ApplyConfiguration(new InvProyectoCarreraConfiguration());
         modelBuilder.ApplyConfiguration(new InvProyectoDominioConfiguration());
         modelBuilder.ApplyConfiguration(new InvProyectoParticipanteConfiguration());

@@ -1,4 +1,4 @@
-import { useState, Dispatch, SetStateAction } from 'react';
+import { useState, type Dispatch, type SetStateAction } from 'react';
 import type { GroupMember, Career, GroupFormData } from '../types';
 import type { SelectedMemberResult } from '../../../../../components/Common/MemberSearchSelector';
 import { normalizeGroupRole } from '../../../../../utils/roleCatalog';

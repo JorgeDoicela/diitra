@@ -6,6 +6,7 @@ import { MemberSearchSelector, type SelectedMemberResult, formatNombre } from '.
 import { GeistSelect } from '../../Common/GeistSelect';
 import { useDocenteDistributivo, isStudentMember } from './hooks/useDocenteDistributivo';
 import { isProjectDirector } from '../../../utils/roleCatalog';
+import { useNotifications } from '../../../api/NotificationsContext';
 
 interface TeamSectionProps {
     investigadores: any[];
@@ -31,8 +32,9 @@ export const TeamSection: React.FC<TeamSectionProps> = ({
     carreras: _carreras = [],
     investigadoresReales = []
 }) => {
+    const { addToast } = useNotifications();
     const isAssociative = formData?.GrupoInvestigacionTipo === 'SI';
-    const rawMod = (formData?.ModalidadProyecto || '').toUpperCase();
+    const rawMod = (formData?.ModalidadEquipo || formData?.modalidad_equipo || formData?.ModalidadProyecto || '').toUpperCase();
     const modalidad = rawMod || (isAssociative ? 'GRUPO' : (investigadores.length > 1 ? 'EQUIPO' : 'INDIVIDUAL'));
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
     const repairedCedulasRef = useRef<Set<string>>(new Set());
@@ -83,9 +85,11 @@ export const TeamSection: React.FC<TeamSectionProps> = ({
             const hasOtherDirector = otherMembers.some(x => isProjectDirector(x.inv.Rol || x.inv.rol) || x.inv.EsDirector || x.inv.esDirector);
 
             if (wasDirector && !hasOtherDirector && otherMembers.length > 0) {
-                const candidate = otherMembers.find(x => !isStudentMember(x.inv)) || otherMembers[0];
-                updateMemberField(candidate.i, 'Rol', 'Director de Proyecto');
-                updateMemberField(candidate.i, 'EsDirector', true);
+                const candidate = otherMembers.find(x => !isStudentMember(x.inv));
+                if (candidate) {
+                    updateMemberField(candidate.i, 'Rol', 'Director de Proyecto');
+                    updateMemberField(candidate.i, 'EsDirector', true);
+                }
             }
         }
     };
@@ -129,7 +133,7 @@ export const TeamSection: React.FC<TeamSectionProps> = ({
         });
 
         if (alreadyExists) {
-            alert('Esta persona ya se encuentra registrada en el equipo de este proyecto.');
+            addToast('Integrante duplicado', 'Esta persona ya se encuentra registrada en el equipo de este proyecto.', 'warning');
             return;
         }
 
@@ -139,6 +143,7 @@ export const TeamSection: React.FC<TeamSectionProps> = ({
             defaultRole = 'Co-Investigador';
         }
         const defaultNivel = isStudent ? 'Pregrado' : 'Tercer Nivel';
+        const cupoDisponible = Math.max(0, Number(member.horas_investigacion ?? 0) - Number(member.horas_asignadas ?? 0));
 
         const newInvestigador = {
             Nombre: formatNombre(member.nombre_completo),
@@ -147,7 +152,7 @@ export const TeamSection: React.FC<TeamSectionProps> = ({
             Telefono: member.telefono || '',
             NivelAcademico: defaultNivel,
             Rol: defaultRole,
-            HorasSemanales: member.horas_investigacion ?? (isStudent ? 0 : 5),
+            HorasSemanales: isStudent ? 0 : cupoDisponible,
             HorasDisponibles: member.horas_investigacion ?? 0,
             HorasAsignadas: member.horas_asignadas ?? 0,
             Carrera: member.carrera || '',
@@ -409,9 +414,14 @@ export const TeamSection: React.FC<TeamSectionProps> = ({
                                                 onChange={(val) => handleRoleChange(idx, val)}
                                                 className="!py-2.5 !rounded-xl !text-xs !font-bold"
                                             >
-                                                <option value="Director de Proyecto">Director de Proyecto</option>
-                                                <option value="Co-Investigador">Co-Investigador</option>
-                                                <option value="Semillerista">Semillerista</option>
+                                                {isStudent ? (
+                                                    <option value="Semillerista">Semillerista</option>
+                                                ) : (
+                                                    <>
+                                                        <option value="Director de Proyecto">Director de Proyecto</option>
+                                                        <option value="Co-Investigador">Co-Investigador</option>
+                                                    </>
+                                                )}
                                             </GeistSelect>
                                         )}
                                         <label className="text-[9px] font-black text-text-dim uppercase tracking-widest block mt-2 px-2">

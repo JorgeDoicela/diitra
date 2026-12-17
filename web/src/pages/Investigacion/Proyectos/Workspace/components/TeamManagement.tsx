@@ -1,14 +1,15 @@
-import React, { useState, useMemo, useCallback } from 'react';
-import { createPortal } from 'react-dom';
+import React, { useState, useMemo } from 'react';
 import {
-    Users, User, Layers, Info, AlertCircle, ExternalLink, RefreshCw, X,
-    Search, History, CheckSquare, UserPlus, Trash2, ChevronDown, ChevronUp, AlertTriangle, ChevronRight
+    Users, User, Layers, Info, AlertCircle, ExternalLink, RefreshCw,
+    CheckSquare, UserPlus, Trash2, AlertTriangle
 } from 'lucide-react';
 import { GeistSelect } from '../../../../../components/Common/GeistSelect';
-import { MemberSearchSelector, type SelectedMemberResult } from '../../../../../components/Common/MemberSearchSelector';
+import type { SelectedMemberResult } from '../../../../../components/Common/MemberSearchSelector';
 import { normalizeProjectRole } from '../../../../../utils/roleCatalog';
 import { formatNombre } from '../../../../../utils/textFormat';
-import { useFormDraft, DraftBanner } from '../../../../../core/drafts';
+import { TeamHistorySection } from './team/TeamHistorySection';
+import { TeamChangeRequestsPanel } from './team/TeamChangeRequestsPanel';
+import { AddTeamMemberDrawer } from './team/AddTeamMemberDrawer';
 
 const normalizeRole = (role: string | null | undefined): string => {
     return normalizeProjectRole(role);
@@ -117,43 +118,6 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
 }) => {
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
 
-    const teamChangeBaseline = useMemo(
-        () => ({
-            tipo: 'ALTA',
-            cedulaObjetivo: '',
-            rolPropuesto: 'Co-Investigador',
-            motivo: '',
-            resolucionReferencia: '',
-        }),
-        []
-    );
-    const teamChangeDraft = useFormDraft({
-        draftId: currentProject?.uuid ? `project:team-change:${currentProject.uuid}` : null,
-        data: teamChangeForm,
-        baseline: teamChangeBaseline,
-        enabled: Boolean(currentProject?.puedeSolicitarCambioEquipo && currentProject?.uuid),
-        mode: 'prompt',
-        actionType: 'new',
-        entityId: currentProject?.uuid,
-        isDirty: d => d.motivo.trim() !== '' || d.cedulaObjetivo.trim() !== '' || d.resolucionReferencia.trim() !== '',
-        getLabel: () => 'Solicitud de cambio de equipo',
-        onRestore: useCallback(
-            (r: typeof teamChangeForm) => {
-                setTeamChangeForm({
-                    tipo: r.tipo || 'ALTA',
-                    cedulaObjetivo: r.cedulaObjetivo || '',
-                    rolPropuesto: r.rolPropuesto || 'Co-Investigador',
-                    motivo: r.motivo || '',
-                    resolucionReferencia: r.resolucionReferencia || '',
-                });
-            },
-            [setTeamChangeForm]
-        ),
-        onReset: useCallback(() => {
-            setTeamChangeForm(teamChangeBaseline);
-        }, [setTeamChangeForm, teamChangeBaseline]),
-    });
-
     const activeModalidad: 'INDIVIDUAL' | 'EQUIPO' | 'GRUPO' = propModalidad ?? (tieneGrupo ? 'GRUPO' : (investigadores.filter((m: any) => m.activo !== false).length > 1 ? 'EQUIPO' : 'INDIVIDUAL'));
 
     const handleSwitchModalidad = (target: 'INDIVIDUAL' | 'EQUIPO' | 'GRUPO') => {
@@ -189,6 +153,7 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
         }
         const defaultNivel = isStudent ? 'Pregrado' : 'Tercer Nivel';
 
+        const cupoLibre = Math.max(0, Number(member.horas_investigacion ?? 0) - Number(member.horas_asignadas ?? 0));
         const newInvestigador = {
             nombre: formatNombre(member.nombre_completo),
             cedula: cedula,
@@ -196,7 +161,7 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
             telefono: member.telefono || '',
             nivelAcademico: defaultNivel,
             rol: defaultRole,
-            horasSemanales: member.horas_investigacion ?? (isStudent ? 0 : 5),
+            horasSemanales: isStudent ? 0 : cupoLibre,
             horasDisponibles: member.horas_investigacion ?? 0,
             horasAsignadas: member.horas_asignadas ?? 0,
             carrera: member.carrera || '',
@@ -558,48 +523,12 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
                 </div>
 
                 {/* Historial de Ex-Integrantes */}
-                {investigadores.some((member: any) => member.activo === false) && (
-                    <div className="border-t border-border-thin pt-4">
-                        <button
-                            type="button"
-                            onClick={() => setIsHistoryExpanded(!isHistoryExpanded)}
-                            className="w-full flex items-center justify-between text-[10px] font-semibold text-text-dim uppercase tracking-wider hover:text-text-main transition-colors py-1 outline-none"
-                        >
-                            <div className="flex items-center gap-2">
-                                <History size={12} className="text-brand-light" />
-                                <span>
-                                    {tieneGrupo ? 'Ex-Integrantes' : 'Ex-Investigadores'} ({investigadores.filter((m: any) => m.activo === false).length})
-                                </span>
-                            </div>
-                            <span className="font-mono text-[10px]">{isHistoryExpanded ? '▲' : '▼'}</span>
-                        </button>
-                        {isHistoryExpanded && (
-                            <div className="mt-3 space-y-2 animate-fade-in">
-                                {investigadores.filter((member: any) => member.activo === false).map((member: any, idx: number) => {
-                                    const isExDirector = member.rol?.toLowerCase().includes('director');
-                                    return (
-                                        <div key={member.cedula || idx} className="p-3 rounded-md bg-bg-deep border border-border-thin/50 flex items-center justify-between gap-3">
-                                            <div className="flex items-center gap-2">
-                                                <div className={`w-7 h-7 shrink-0 rounded-full flex items-center justify-center text-[9px] font-semibold border uppercase ${isExDirector ? 'icon-circle-brand !p-0 !w-7 !h-7' : 'bg-surface border-border-thin text-text-dim'}`}>
-                                                    {member.nombre ? member.nombre.substring(0, 2) : 'EX'}
-                                                </div>
-                                                <div>
-                                                    <span className="text-[11px] font-semibold text-text-main">{formatNombre(member.nombre)}</span>
-                                                    <span className="text-[9px] text-text-dim font-mono ml-1.5">C.I. {member.cedula || 'N/A'}</span>
-                                                </div>
-                                            </div>
-                                            <span className="badge-vercel badge-vercel-error text-[9px] font-semibold">
-                                                Baja
-                                            </span>
-                                        </div>
-                                    );
-                                })}
-                            </div>
-                        )}
-                    </div>
-                )}
-
-
+                <TeamHistorySection
+                    investigadores={investigadores}
+                    tieneGrupo={tieneGrupo}
+                    isHistoryExpanded={isHistoryExpanded}
+                    setIsHistoryExpanded={setIsHistoryExpanded}
+                />
 
                 {/* Toast message display */}
                 {teamMessage && (
@@ -636,389 +565,42 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
                     </div>
                 )}
 
-                {(tieneGrupo || currentProject.puedeSolicitarCambioEquipo || teamChangeRequests.length > 0) && (
-                    <div className="border border-border-thin rounded-md p-3 bg-bg-deep/50 transition-all duration-300">
-                        <button
-                            type="button"
-                            onClick={() => setIsChangeRequestsExpanded(!isChangeRequestsExpanded)}
-                            className="w-full flex items-center justify-between outline-none group/btn text-left"
-                        >
-                            <div className="flex items-center gap-2">
-                                <h4 className="text-[10px] font-semibold uppercase tracking-wider text-text-main group-hover/btn:text-brand transition-colors">Solicitudes Formales de Cambio</h4>
-                                <span className="text-[9px] text-text-dim">Con registro y revisión</span>
-                            </div>
-                            <div className="text-text-dim group-hover/btn:text-text-main transition-colors flex items-center gap-1.5">
-                                {teamChangeRequests.length > 0 && !isChangeRequestsExpanded && (
-                                    <span className="badge-vercel badge-vercel-info text-[8px] font-bold px-1.5 py-0.5" title="Solicitudes registradas">
-                                        {teamChangeRequests.length}
-                                    </span>
-                                )}
-                                {isChangeRequestsExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-                            </div>
-                        </button>
-
-                        {isChangeRequestsExpanded && (
-                            <div className="space-y-3 mt-3 animate-fade-in">
-                                {currentProject.puedeSolicitarCambioEquipo && (() => {
-                                    const isStudentRole = ['Semillerista', 'SEMILLERISTA'].includes(teamChangeForm.rolPropuesto);
-                                    const suggestedUsers = (teamChangeForm.tipo === 'CAMBIO_DIRECTOR' || !isStudentRole)
-                                        ? availableProfessors
-                                        : availableStudents;
-                                    return (
-                                        <div className="space-y-4 animate-fade-in">
-                                            <DraftBanner
-                                                draft={teamChangeDraft}
-                                                variant="inline"
-                                                contextText="de la solicitud de cambio"
-                                            />
-                                            {/* Row 1: Tipo & Referencia */}
-                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                                <div className="flex flex-col gap-1.5">
-                                                    <label className="text-[10px] font-semibold text-text-dim uppercase tracking-wider">Tipo de Solicitud</label>
-                                                    <GeistSelect<string>
-                                                        value={teamChangeForm.tipo}
-                                                        onChange={(val) => {
-                                                            setTeamChangeForm(prev => ({ ...prev, tipo: val, cedulaObjetivo: '' }));
-                                                            setRequestSearchQuery('');
-                                                        }}
-                                                        className="!py-2 !rounded-md !text-xs"
-                                                    >
-                                                        <option value="ALTA">{tieneGrupo ? 'Alta de integrante' : 'Alta de personal'}</option>
-                                                        <option value="BAJA">{tieneGrupo ? 'Baja de integrante' : 'Baja de personal'}</option>
-                                                        <option value="CAMBIO_DIRECTOR">Cambio de director</option>
-                                                        <option value="CAMBIO_GRUPO">Cambio de grupo de investigación</option>
-                                                    </GeistSelect>
-                                                </div>
-
-                                                <div className="flex flex-col gap-1.5">
-                                                    <label className="text-[10px] font-semibold text-text-dim uppercase tracking-wider">Referencia Acta / Memo (Opcional)</label>
-                                                    <input
-                                                        type="text"
-                                                        value={teamChangeForm.resolucionReferencia}
-                                                        onChange={(e) => setTeamChangeForm(prev => ({ ...prev, resolucionReferencia: e.target.value }))}
-                                                        placeholder="Ej. ACTA-INV-2026-004"
-                                                        className="w-full bg-surface border border-border-thin rounded-md px-3 py-2 text-xs text-text-main placeholder-text-muted outline-none focus:border-text-main focus:ring-1 focus:ring-text-main transition-all font-sans"
-                                                    />
-                                                </div>
-                                            </div>
-
-                                            {/* Row 2: Dynamic Fields (Rol and Target User) */}
-                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
-                                                {teamChangeForm.tipo === 'ALTA' && (
-                                                    <div className="flex flex-col gap-1.5">
-                                                        <label className="text-[10px] font-semibold text-text-dim uppercase tracking-wider">Rol Propuesto</label>
-                                                        <GeistSelect<string>
-                                                            value={teamChangeForm.rolPropuesto}
-                                                            onChange={(val) => {
-                                                                setTeamChangeForm(prev => ({ ...prev, rolPropuesto: val, cedulaObjetivo: '' }));
-                                                                setRequestSearchQuery('');
-                                                            }}
-                                                            className="!py-2 !rounded-md !text-xs"
-                                                        >
-                                                            <option value="Director de Proyecto" disabled={hasActiveDirector}>
-                                                                {hasActiveDirector ? "Director de Proyecto (Usar relevo de Director)" : "Director de Proyecto"}
-                                                            </option>
-                                                            <option value="Co-Investigador">Co-Investigador</option>
-                                                            <option value="Semillerista">Semillerista</option>
-                                                        </GeistSelect>
-                                                    </div>
-                                                )}
-
-                                                <div className={`flex flex-col gap-1.5 ${teamChangeForm.tipo === 'ALTA' ? '' : 'md:col-span-2'}`}>
-                                                    <label className="text-[10px] font-semibold text-text-dim uppercase tracking-wider">
-                                                        {teamChangeForm.tipo === 'ALTA' && (tieneGrupo ? 'Integrante a Vincular' : 'Personal a Vincular')}
-                                                        {teamChangeForm.tipo === 'BAJA' && (tieneGrupo ? 'Integrante a dar de Baja' : 'Personal a dar de Baja')}
-                                                        {teamChangeForm.tipo === 'CAMBIO_DIRECTOR' && 'Nuevo Director Propuesto'}
-                                                        {teamChangeForm.tipo === 'CAMBIO_GRUPO' && 'Grupo de Investigación Destino'}
-                                                    </label>
-
-                                                    {teamChangeForm.tipo === 'CAMBIO_GRUPO' ? (
-                                                        <GeistSelect<string>
-                                                            value={teamChangeForm.cedulaObjetivo}
-                                                            onChange={(val) => setTeamChangeForm(prev => ({ ...prev, cedulaObjetivo: val }))}
-                                                            placeholder="-- Seleccione Grupo Destino --"
-                                                            className="!py-2 !rounded-md !text-xs"
-                                                        >
-                                                            <option value="">-- Seleccione Grupo Destino --</option>
-                                                            {approvedGroups.map((g: any) => (
-                                                                <option key={g.uuid} value={g.uuid}>
-                                                                    {g.nombre} {g.siglas ? `(${g.siglas})` : ''}
-                                                                </option>
-                                                            ))}
-                                                        </GeistSelect>
-                                                    ) : teamChangeForm.tipo === 'BAJA' ? (
-                                                        <GeistSelect<string>
-                                                            value={teamChangeForm.cedulaObjetivo}
-                                                            onChange={(val) => setTeamChangeForm(prev => ({ ...prev, cedulaObjetivo: val }))}
-                                                            placeholder={tieneGrupo ? '-- Seleccione Integrante --' : '-- Seleccione Personal --'}
-                                                            className="!py-2 !rounded-md !text-xs"
-                                                        >
-                                                            <option value="">{tieneGrupo ? '-- Seleccione Integrante --' : '-- Seleccione Personal --'}</option>
-                                                            {investigadores.filter((m: any) => m.activo !== false).map((m: any) => (
-                                                                <option key={m.cedula} value={m.cedula}>
-                                                                    {formatNombre(m.nombre)} ({m.cedula}) - {m.rol}
-                                                                </option>
-                                                            ))}
-                                                        </GeistSelect>
-                                                    ) : (
-                                                        <div className="w-full relative">
-                                                            {teamChangeForm.cedulaObjetivo ? (
-                                                                (() => {
-                                                                    const selectedUserObj = [...availableProfessors, ...availableStudents, ...requestSearchResults].find(u => u.cedula === teamChangeForm.cedulaObjetivo);
-                                                                    return (
-                                                                        <div className="border border-border-thin bg-surface rounded-md px-3 py-2 flex items-center justify-between animate-fade-in">
-                                                                            <div className="flex items-center gap-2.5">
-                                                                                <div className="h-7 w-7 rounded-full bg-text-main/10 border border-text-main/10 flex items-center justify-center font-bold text-[10px] text-text-main">
-                                                                                    {selectedUserObj?.nombre?.substring(0, 2).toUpperCase() || 'CI'}
-                                                                                </div>
-                                                                                <div>
-                                                                                    <p className="text-xs font-semibold text-text-main leading-tight">{selectedUserObj ? formatNombre(selectedUserObj.nombre) : 'Usuario Seleccionado'}</p>
-                                                                                    <p className="text-[9px] text-text-dim font-mono leading-none mt-0.5">
-                                                                                        C.I. {teamChangeForm.cedulaObjetivo} {selectedUserObj?.tipo ? `· ${selectedUserObj.tipo === 'profesor' ? 'Docente' : 'Estudiante'}` : ''}
-                                                                                    </p>
-                                                                                </div>
-                                                                            </div>
-                                                                            <button
-                                                                                type="button"
-                                                                                onClick={() => {
-                                                                                    setTeamChangeForm(prev => ({ ...prev, cedulaObjetivo: '' }));
-                                                                                    setRequestSearchQuery('');
-                                                                                }}
-                                                                                className="text-text-dim hover:text-brand hover:bg-surface-hover transition-all p-1 rounded-full"
-                                                                                title="Cambiar integrante"
-                                                                            >
-                                                                                <X size={12} />
-                                                                            </button>
-                                                                        </div>
-                                                                    );
-                                                                })()
-                                                            ) : (
-                                                                <div className="relative">
-                                                                    <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-text-dim" />
-                                                                    <input
-                                                                        type="text"
-                                                                        value={requestSearchQuery}
-                                                                        onChange={(e) => setRequestSearchQuery(e.target.value)}
-                                                                        onFocus={() => setShowRequestSearchResults(true)}
-                                                                        placeholder="Buscar por nombre o cédula..."
-                                                                        className="w-full bg-surface border border-border-thin rounded-md pl-9 pr-8 py-2 text-xs text-text-main placeholder-text-muted outline-none focus:border-text-main focus:ring-1 focus:ring-text-main transition-all font-sans"
-                                                                    />
-                                                                    {isRequestSearching && (
-                                                                        <div className="absolute right-3 top-1/2 -translate-y-1/2">
-                                                                            <div className="animate-spin h-3.5 w-3.5 border-2 border-brand border-t-transparent rounded-full"></div>
-                                                                        </div>
-                                                                    )}
-                                                                    {showRequestSearchResults && (
-                                                                        <>
-                                                                            <div className="fixed inset-0 z-20" onClick={() => setShowRequestSearchResults(false)}></div>
-                                                                            <div className="absolute left-0 right-0 top-full mt-1.5 popover-vercel z-30 custom-scrollbar">
-                                                                                {(!requestSearchQuery.trim() || requestSearchQuery.length < 2) ? (
-                                                                                    <>
-                                                                                        <div className="popover-header-vercel">
-                                                                                            Sugerencias disponibles ({suggestedUsers.length})
-                                                                                        </div>
-                                                                                        {suggestedUsers.length === 0 ? (
-                                                                                            <div className="p-3 text-center text-[10px] text-text-dim font-mono">
-                                                                                                {tieneGrupo ? 'No hay integrantes disponibles' : 'No hay personal disponible'}
-                                                                                                </div>
-                                                                                        ) : (
-                                                                                            suggestedUsers.map((su: any) => (
-                                                                                                <button
-                                                                                                    key={su.cedula}
-                                                                                                    type="button"
-                                                                                                    onClick={() => {
-                                                                                                        setTeamChangeForm(prev => ({ ...prev, cedulaObjetivo: su.cedula }));
-                                                                                                        setRequestSearchQuery(formatNombre(su.nombre));
-                                                                                                        setShowRequestSearchResults(false);
-                                                                                                    }}
-                                                                                                    className="popover-item-vercel transition-colors"
-                                                                                                >
-                                                                                                    <div>
-                                                                                                        <p className="font-medium text-text-main text-xs">{formatNombre(su.nombre)}</p>
-                                                                                                        <p className="text-text-dim font-mono text-[10px] mt-0.5">C.I. {su.cedula}</p>
-                                                                                                    </div>
-                                                                                                    <span className="badge-vercel text-[10px] font-medium px-2 py-0.5 badge-vercel-violet">
-                                                                                                        Docente
-                                                                                                    </span>
-                                                                                                </button>
-                                                                                            ))
-                                                                                        )}
-                                                                                    </>
-                                                                                ) : (
-                                                                                    <>
-                                                                                        <div className="popover-header-vercel">
-                                                                                            Resultados de búsqueda
-                                                                                        </div>
-                                                                                        {requestSearchResults.length === 0 ? (
-                                                                                            <div className="p-3 text-center text-[10px] text-text-dim font-mono">
-                                                                                                Sin resultados
-                                                                                            </div>
-                                                                                        ) : (
-                                                                                            requestSearchResults.map((su: any) => (
-                                                                                                <button
-                                                                                                    key={su.cedula}
-                                                                                                    type="button"
-                                                                                                    onClick={() => {
-                                                                                                        setTeamChangeForm(prev => ({ ...prev, cedulaObjetivo: su.cedula }));
-                                                                                                        setRequestSearchQuery(formatNombre(su.nombre));
-                                                                                                        setShowRequestSearchResults(false);
-
-                                                                                                        const isTeacher = su.tipo === 'profesor';
-                                                                                                        if (isTeacher) {
-                                                                                                            if (!availableProfessors.some(p => p.cedula === su.cedula)) {
-                                                                                                                setAvailableProfessors(prev => [su, ...prev]);
-                                                                                                            }
-                                                                                                        } else {
-                                                                                                            if (!availableStudents.some(s => s.cedula === su.cedula)) {
-                                                                                                                setAvailableStudents(prev => [su, ...prev]);
-                                                                                                            }
-                                                                                                        }
-                                                                                                    }}
-                                                                                                    className="popover-item-vercel transition-colors"
-                                                                                                >
-                                                                                                    <div>
-                                                                                                        <p className="font-medium text-text-main text-xs">{formatNombre(su.nombre)}</p>
-                                                                                                        <p className="text-text-dim font-mono text-[10px] mt-0.5">C.I. {su.cedula}</p>
-                                                                                                    </div>
-                                                                                                    <span className={`badge-vercel text-[10px] font-medium px-2 py-0.5 ${su.tipo === 'profesor' ? 'badge-vercel-violet' : 'badge-vercel-success'}`}>
-                                                                                                        {su.tipo === 'profesor' ? 'Docente' : 'Estudiante'}
-                                                                                                    </span>
-                                                                                                </button>
-                                                                                            ))
-                                                                                        )}
-                                                                                    </>
-                                                                                )}
-                                                                            </div>
-                                                                        </>
-                                                                    )}
-                                                                </div>
-                                                            )}
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            </div>
-                                            {/* Row 3: Motivo */}
-                                            <div className="flex flex-col gap-1.5">
-                                                <label className="text-[10px] font-semibold text-text-dim uppercase tracking-wider">Motivo Formal del Cambio</label>
-                                                <textarea
-                                                    value={teamChangeForm.motivo}
-                                                    onChange={(e) => setTeamChangeForm(prev => ({ ...prev, motivo: e.target.value }))}
-                                                    placeholder="Describa detalladamente el motivo de esta solicitud..."
-                                                    className="w-full bg-surface border border-border-thin rounded-md px-3 py-2 text-xs text-text-main placeholder-text-muted outline-none focus:border-text-main focus:ring-1 focus:ring-text-main transition-all min-h-[64px] font-sans resize-y"
-                                                />
-                                            </div>
-
-                                            {/* Row 4: Submit Button */}
-                                            <div className="flex justify-end pt-2">
-                                                <button
-                                                    type="button"
-                                                    disabled={isSubmittingTeamChangeRequest}
-                                                    onClick={onCreateTeamChangeRequest}
-                                                    className="btn-vercel-primary !py-2 !px-4 text-xs font-semibold uppercase tracking-wider flex items-center gap-2 justify-center"
-                                                >
-                                                    {isSubmittingTeamChangeRequest ? 'Registrando...' : 'Registrar Solicitud'}
-                                                </button>
-                                            </div>
-                                        </div>
-                                    );
-                                })()}
-
-                                {currentProject.puedeEditar === false && currentProject.puedeSolicitarCambioEquipo && (
-                                    <div className="badge-vercel badge-vercel-info !rounded-md !p-2.5 !text-[10px] !font-normal !leading-relaxed w-full">
-                                        El protocolo está en solo lectura, pero como integrante del proyecto o del grupo puedes registrar solicitudes formales (alta, baja, cambio de director o de grupo). Solo el administrador puede aprobarlas y ejecutarlas.
-                                    </div>
-                                )}
-
-                                <div className="space-y-2">
-                                    {isLoadingTeamChangeRequests ? (
-                                        <div className="text-[10px] text-text-dim uppercase tracking-wider">Cargando solicitudes...</div>
-                                    ) : teamChangeRequests.length === 0 ? (
-                                        <div className="text-[10px] text-text-dim uppercase tracking-wider">Sin solicitudes registradas</div>
-                                    ) : (
-                                        teamChangeRequests.map((req: any) => (
-                                            <div key={req.requestUuid} className="p-2 rounded border border-border-thin bg-surface">
-                                                <div className="flex items-center justify-between gap-2">
-                                                    <span className="text-[10px] font-semibold text-text-main uppercase">{req.tipo} · {req.estado}</span>
-                                                    <span className="text-[9px] text-text-dim">
-                                                        {req.tipo === 'CAMBIO_GRUPO'
-                                                            ? (approvedGroups.find((g: any) => g.uuid === req.cedulaObjetivo)?.siglas || 'Grupo')
-                                                            : (req.cedulaObjetivo || 'N/A')}
-                                                    </span>
-                                                </div>
-                                                <p className="text-[10px] text-text-dim mt-1">{req.motivo}</p>
-                                                {canReviewTeamChanges && req.estado === 'PENDIENTE' && (
-                                                    <div className="flex gap-2 mt-2">
-                                                        <button type="button" className="btn-vercel-secondary !py-1.5 !px-2 text-[10px]" onClick={() => onReviewTeamChangeRequest(req.requestUuid, true)}>
-                                                            Aprobar y Ejecutar
-                                                        </button>
-                                                        <button type="button" className="btn-vercel-outline !py-1.5 !px-2 text-[10px]" onClick={() => onReviewTeamChangeRequest(req.requestUuid, false)}>
-                                                            Rechazar
-                                                        </button>
-                                                    </div>
-                                                )}
-                                            </div>
-                                        ))
-                                    )}
-                                </div>
-                            </div>
-                        )}
-                    </div>
-                )}
+                <TeamChangeRequestsPanel
+                    currentProject={currentProject}
+                    tieneGrupo={tieneGrupo}
+                    investigadores={investigadores}
+                    approvedGroups={approvedGroups}
+                    hasActiveDirector={hasActiveDirector}
+                    teamChangeRequests={teamChangeRequests}
+                    isLoadingTeamChangeRequests={isLoadingTeamChangeRequests}
+                    isSubmittingTeamChangeRequest={isSubmittingTeamChangeRequest}
+                    teamChangeForm={teamChangeForm}
+                    setTeamChangeForm={setTeamChangeForm}
+                    availableProfessors={availableProfessors}
+                    setAvailableProfessors={setAvailableProfessors}
+                    availableStudents={availableStudents}
+                    setAvailableStudents={setAvailableStudents}
+                    requestSearchQuery={requestSearchQuery}
+                    setRequestSearchQuery={setRequestSearchQuery}
+                    requestSearchResults={requestSearchResults}
+                    isRequestSearching={isRequestSearching}
+                    showRequestSearchResults={showRequestSearchResults}
+                    setShowRequestSearchResults={setShowRequestSearchResults}
+                    canReviewTeamChanges={canReviewTeamChanges}
+                    isChangeRequestsExpanded={isChangeRequestsExpanded}
+                    setIsChangeRequestsExpanded={setIsChangeRequestsExpanded}
+                    onCreateTeamChangeRequest={onCreateTeamChangeRequest}
+                    onReviewTeamChangeRequest={onReviewTeamChangeRequest}
+                />
             </div>
 
-            {/* Drawer Lateral a la Derecha para Añadir Integrantes (Estilo Vercel Geist DIITRA) */}
-            {isAddModalOpen && createPortal(
-                <div className="fixed inset-0 z-[9999] flex justify-end">
-                    <div
-                        className="absolute inset-0 bg-bg-deep/80 backdrop-blur-xs cursor-pointer animate-fade-in"
-                        onClick={() => setIsAddModalOpen(false)}
-                    />
-                    <div className="relative w-full max-w-xl md:max-w-2xl h-full bg-surface border-l border-border-thin flex flex-col z-10 animate-slide-in-right overflow-hidden shadow-2xl">
-                        {/* Header del Drawer */}
-                        <div className="modal-header border-b border-border-thin px-6 py-5 flex items-center justify-between shrink-0 bg-surface">
-                            <div className="flex items-center gap-3">
-                                <div className="w-9 h-9 rounded-xl bg-surface-hover border border-border-thin flex items-center justify-center text-text-main shrink-0">
-                                    <UserPlus size={18} />
-                                </div>
-                                <div>
-                                    <h3 className="text-sm font-bold text-text-main tracking-tight uppercase">
-                                        Añadir Integrante al Equipo
-                                    </h3>
-                                    <p className="text-[11px] text-text-dim mt-0.5">
-                                        Docentes con horas de investigación y estudiantes con matrícula activa
-                                    </p>
-                                </div>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={() => setIsAddModalOpen(false)}
-                                className="text-text-dim hover:text-text-main transition-colors p-2 rounded-lg hover:bg-surface-hover cursor-pointer"
-                                title="Cerrar panel"
-                            >
-                                <ChevronRight size={20} />
-                            </button>
-                        </div>
-
-                        {/* Contenido del Drawer */}
-                        <div className="flex-1 overflow-y-auto p-6 space-y-6">
-                            <MemberSearchSelector
-                                title="Búsqueda de Personal"
-                                subtitle="Filtrado en tiempo real por carga horaria y matrícula vigente."
-                                onAddMember={handleAddMemberFromSearch}
-                                existingCedulas={existingCedulas}
-                                allowedTypes={['DOCENTE', 'ESTUDIANTE']}
-                                defaultType="DOCENTE"
-                                soloConHorasDocentes={true}
-                                estadoEstudiante="ACTIVO"
-                                variant="embedded"
-                                context="PROJECT"
-                                hasDirector={hasActiveDirector}
-                            />
-                        </div>
-                    </div>
-                </div>,
-                document.body
-            )}
+            <AddTeamMemberDrawer
+                isOpen={isAddModalOpen}
+                onClose={() => setIsAddModalOpen(false)}
+                onAddMember={handleAddMemberFromSearch}
+                existingCedulas={existingCedulas}
+                hasActiveDirector={hasActiveDirector}
+            />
         </div>
     );
 };

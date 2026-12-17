@@ -16,6 +16,7 @@ public partial class InvProyecto
     public int? IdPrograma { get; set; }
     public int? IdGrupo { get; set; }
     public bool? TieneGrupo { get; set; }
+    public string ModalidadEquipo { get; set; } = "EQUIPO";
     public int? IdTipo { get; set; }
     public DateOnly? FechaPresentacion { get; set; }
     public DateOnly? FechaInicio { get; set; }

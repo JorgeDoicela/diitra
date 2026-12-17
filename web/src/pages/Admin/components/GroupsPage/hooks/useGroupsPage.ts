@@ -232,24 +232,45 @@ export function useGroupsPage() {
                 try {
                     await api.delete(`/Groups/${uuid}`);
                     fetchData();
-                    addToast(
-                        canManageAllGroups ? 'Grupo Desactivado' : 'Propuesta Eliminada',
-                        `El grupo "${name}" se envió a la papelera de reciclaje.`,
-                        'success',
-                        undefined,
-                        async () => {
-                            try {
-                                await api.post(`/recyclebin/restore/group/${uuid}`);
-                                addToast('Acción Revertida', `El grupo "${name}" ha sido restaurado con éxito.`, 'success');
-                                await fetchData();
-                            } catch (err: unknown) {
-                                console.error('[Undo Delete Group] Failed:', err);
-                                const errMsg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message
-                                    || 'No se pudo restaurar el grupo.';
-                                addToast('Error al Restaurar', errMsg, 'error');
+                    if (canManageAllGroups) {
+                        addToast(
+                            'Grupo Desactivado',
+                            `El grupo "${name}" ha sido desactivado.`,
+                            'success',
+                            undefined,
+                            async () => {
+                                try {
+                                    await api.patch(`/Groups/${uuid}/reactivate`);
+                                    addToast('Acción Revertida', `El grupo "${name}" ha sido reactivado con éxito.`, 'success');
+                                    await fetchData();
+                                } catch (err: unknown) {
+                                    console.error('[Undo Deactivate Group] Failed:', err);
+                                    const errMsg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message
+                                        || 'No se pudo reactivar el grupo.';
+                                    addToast('Error al Reactivar', errMsg, 'error');
+                                }
                             }
-                        }
-                    );
+                        );
+                    } else {
+                        addToast(
+                            'Propuesta Eliminada',
+                            `El grupo "${name}" se envió a la papelera de reciclaje.`,
+                            'success',
+                            undefined,
+                            async () => {
+                                try {
+                                    await api.post(`/recyclebin/restore/group/${uuid}`);
+                                    addToast('Acción Revertida', `El grupo "${name}" ha sido restaurado con éxito.`, 'success');
+                                    await fetchData();
+                                } catch (err: unknown) {
+                                    console.error('[Undo Delete Group] Failed:', err);
+                                    const errMsg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message
+                                        || 'No se pudo restaurar el grupo.';
+                                    addToast('Error al Restaurar', errMsg, 'error');
+                                }
+                            }
+                        );
+                    }
                 } catch (error: unknown) {
                     console.error('Error deactivating/deleting group:', error);
                     const errMsg = (error as { response?: { data?: { message?: string } }; message?: string })?.response?.data?.message
@@ -270,7 +291,6 @@ export function useGroupsPage() {
     return {
         user,
         isAdmin: canManageAllGroups,
-        isSuperAdmin,
         canManageAllGroups,
         groups,
         lines,
