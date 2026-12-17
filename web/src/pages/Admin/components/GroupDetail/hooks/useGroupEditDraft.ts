@@ -264,7 +264,6 @@ export const useGroupEditDraft = ({
         setSelectedCoordName,
         clearDraft,
         toggleLine,
-        hasChangesFromDb,
         handleCloseAttempt,
         handleSaveInlineChanges,
     };

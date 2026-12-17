@@ -521,21 +521,32 @@ namespace diitra_infrastructure.Research.Subservices
                 dto.GrupoInvestigacionTipo = dto.GrupoInvestigacionTipo ?? "NO";
             }
 
-            if (string.IsNullOrWhiteSpace(dto.ModalidadProyecto))
+            var resolvedModalidadEquipo = !string.IsNullOrWhiteSpace(p.ModalidadEquipo)
+                ? p.ModalidadEquipo.Trim().ToUpperInvariant()
+                : (!string.IsNullOrWhiteSpace(dto.ModalidadEquipo)
+                    ? dto.ModalidadEquipo.Trim().ToUpperInvariant()
+                    : (!string.IsNullOrWhiteSpace(dto.ModalidadProyecto)
+                        ? dto.ModalidadProyecto.Trim().ToUpperInvariant()
+                        : null));
+
+            if (string.IsNullOrWhiteSpace(resolvedModalidadEquipo))
             {
                 if (p.TieneGrupo == true || p.IdGrupo.HasValue || dto.TieneGrupoInvestigacion == true)
                 {
-                    dto.ModalidadProyecto = "GRUPO";
+                    resolvedModalidadEquipo = "GRUPO";
                 }
                 else if (investigadoresList.Count > 1)
                 {
-                    dto.ModalidadProyecto = "EQUIPO";
+                    resolvedModalidadEquipo = "EQUIPO";
                 }
                 else
                 {
-                    dto.ModalidadProyecto = "INDIVIDUAL";
+                    resolvedModalidadEquipo = "INDIVIDUAL";
                 }
             }
+
+            dto.ModalidadEquipo = resolvedModalidadEquipo;
+            dto.ModalidadProyecto = resolvedModalidadEquipo;
 
             dto.Modalidad = p.Modalidad ?? "INVESTIGACION";
             dto.CostoTotal = p.InvPresupuestoItems.Any()

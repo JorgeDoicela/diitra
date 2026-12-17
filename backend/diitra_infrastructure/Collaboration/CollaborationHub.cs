@@ -96,7 +96,9 @@ namespace diitra_infrastructure.Collaboration
 
                         if (!hasAccess && project.TieneGrupo == true && project.IdGrupo.HasValue)
                         {
-                            var isGroupMember = await _db.InvGruposMiembros
+                            var isGroupCoordinator = await _db.InvGruposInvestigacion.AsNoTracking()
+                                .AnyAsync(g => g.IdGrupo == project.IdGrupo.Value && g.IdCoordinador == user.IdUsuario);
+                            var isGroupMember = isGroupCoordinator || await _db.InvGruposMiembros.AsNoTracking()
                                 .AnyAsync(m => m.IdGrupo == project.IdGrupo.Value && m.IdUsuario == user.IdUsuario && m.Activo != false);
                             if (isGroupMember) hasAccess = true;
                         }

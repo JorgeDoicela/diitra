@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-    Users, Shield, Calendar, AlertTriangle, BookOpen, User, UserMinus, FileText
+    Users, Shield, Calendar, BookOpen, User, UserMinus, FileText
 } from 'lucide-react';
 import type { useGroupDetail } from '../useGroupDetail';
 import { formatNombre } from '../utils/groupInfoHelpers';

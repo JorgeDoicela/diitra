@@ -1,180 +1,165 @@
-﻿/**
- * DIITRA — Tests: useProjectTeam.ts (lógica pura)
- *
- * Valida la lógica del hook de gestión del equipo de proyecto:
- *  - Validación: el equipo debe tener exactamente UN director
- *  - Validación: no se puede agregar el mismo investigador dos veces
- *  - Cálculo de horas semanales totales del equipo
- *  - Clasificación de miembros por tipo (Director / Investigador / Codirector)
- *  - Restricciones de roles disponibles según tipo de participante
- *  - Detección de cambios pendientes (isDirty)
- */
-import { describe, it, expect } from "vitest";
+﻿import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { renderHook, act, waitFor } from '@testing-library/react';
+import { useProjectTeam } from '../useProjectTeam';
 
-// ─── Tipos ────────────────────────────────────────────────────────────────────
+const mockGet = vi.fn();
+const mockPatch = vi.fn();
+const mockPost = vi.fn();
+const mockAddToast = vi.fn();
+const mockConfirm = vi.fn();
 
-interface MiembroEquipo {
-    cedula: string;
-    nombre: string;
-    rol: string;
-    esDirector: boolean;
-    horasSemanales: number | null;
-    tipoParticipante: "Docente" | "Alumno" | "Externo";
-    activo: boolean;
-}
+vi.mock('../../../../../../api/axios_config', () => ({
+    default: {
+        get: (...args: any[]) => mockGet(...args),
+        patch: (...args: any[]) => mockPatch(...args),
+        post: (...args: any[]) => mockPost(...args),
+    },
+}));
 
-// ─── Lógica pura ──────────────────────────────────────────────────────────────
+const mockAuthValue = {
+    user: { id_referencia: '1700000001', nombre: 'Docente Ejemplo' },
+    isAdminView: false,
+};
 
-function validarEquipo(miembros: MiembroEquipo[]): string | null {
-    const activos = miembros.filter((m) => m.activo);
-    const directores = activos.filter((m) => m.esDirector);
+vi.mock('../../../../../../api/AuthContext', () => ({
+    useAuth: () => mockAuthValue,
+}));
 
-    if (directores.length === 0) return "El equipo debe tener al menos un director";
-    if (directores.length > 1) return "El equipo solo puede tener un director";
-    return null;
-}
+vi.mock('../../../../../../api/NotificationsContext', () => ({
+    useNotifications: () => ({
+        addToast: (...args: any[]) => mockAddToast(...args),
+    }),
+}));
 
-function tieneDuplicados(miembros: MiembroEquipo[]): boolean {
-    const cedulas = miembros.map((m) => m.cedula);
-    return cedulas.length !== new Set(cedulas).size;
-}
+vi.mock('../../../../../../api/ConfirmContext', () => ({
+    useConfirm: () => mockConfirm,
+}));
 
-function calcularHorasTotal(miembros: MiembroEquipo[]): number {
-    return miembros
-        .filter((m) => m.activo)
-        .reduce((sum, m) => sum + (m.horasSemanales ?? 0), 0);
-}
+vi.mock('../../../../../../core/catalogs', () => ({
+    fetchCatalogCached: vi.fn().mockResolvedValue([]),
+}));
 
-function getDirector(miembros: MiembroEquipo[]): MiembroEquipo | null {
-    return miembros.find((m) => m.esDirector && m.activo) ?? null;
-}
-
-function filtrarPorTipo(
-    miembros: MiembroEquipo[],
-    tipo: "Docente" | "Alumno" | "Externo"
-): MiembroEquipo[] {
-    return miembros.filter((m) => m.tipoParticipante === tipo && m.activo);
-}
-
-function detectarCambios(
-    original: MiembroEquipo[],
-    actual: MiembroEquipo[]
-): boolean {
-    if (original.length !== actual.length) return true;
-    return JSON.stringify(original) !== JSON.stringify(actual);
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-
-const EQUIPO_VALIDO: MiembroEquipo[] = [
-    { cedula: "1712345678", nombre: "Dr. Luis Torres", rol: "Director", esDirector: true, horasSemanales: 20, tipoParticipante: "Docente", activo: true },
-    { cedula: "1798765432", nombre: "Mg. Ana Ruiz", rol: "Investigador", esDirector: false, horasSemanales: 10, tipoParticipante: "Docente", activo: true },
-    { cedula: "1756789012", nombre: "Carlos Pérez", rol: "Estudiante", esDirector: false, horasSemanales: 8, tipoParticipante: "Alumno", activo: true },
-];
-
-describe("validarEquipo — reglas del equipo", () => {
-    it("acepta equipo con exactamente un director", () => {
-        expect(validarEquipo(EQUIPO_VALIDO)).toBeNull();
+describe('useProjectTeam (hook real)', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        mockGet.mockImplementation((url: string) => {
+            if (url === '/groups') return Promise.resolve({ data: [] });
+            if (url.includes('/team-change-requests')) return Promise.resolve({ data: [] });
+            if (url.includes('/detail')) {
+                return Promise.resolve({
+                    data: {
+                        uuid: 'proj-1',
+                        investigadores: [
+                            {
+                                nombre: 'Docente Ejemplo',
+                                cedula: '1700000001',
+                                email: 'docente@ejemplo.edu.ec',
+                                rol: 'Director de Proyecto',
+                                nivel_academico: 'Tercer Nivel',
+                                carrera: 'Software',
+                                horas_semanales: 6,
+                                es_director: true,
+                                activo: true,
+                            },
+                        ],
+                        tiene_grupo_investigacion: false,
+                        modalidad_equipo: 'INDIVIDUAL',
+                    },
+                });
+            }
+            return Promise.resolve({ data: {} });
+        });
+        mockPatch.mockResolvedValue({ data: { success: true } });
+        mockConfirm.mockResolvedValue(true);
     });
 
-    it("rechaza equipo sin director", () => {
-        const sinDirector = EQUIPO_VALIDO.map((m) => ({ ...m, esDirector: false }));
-        expect(validarEquipo(sinDirector)).toContain("director");
-    });
+    it('guarda el equipo enviando carrera, email y es_director sin ReferenceError', async () => {
+        const setCurrentProject = vi.fn();
+        const currentProject = { uuid: 'proj-1', puedeEditar: true };
 
-    it("rechaza equipo con más de un director", () => {
-        const dosDirectores = EQUIPO_VALIDO.map((m) => ({ ...m, esDirector: true }));
-        expect(validarEquipo(dosDirectores)).toContain("director");
-    });
-
-    it("miembros inactivos no cuentan para la validación", () => {
-        // Si el segundo director está inactivo, no debe contar
-        const conInactivo = [
-            ...EQUIPO_VALIDO,
-            { cedula: "1700000001", nombre: "Ex-Director", rol: "Director", esDirector: true, horasSemanales: 0, tipoParticipante: "Docente" as const, activo: false },
-        ];
-        expect(validarEquipo(conInactivo)).toBeNull();
-    });
-});
-
-describe("tieneDuplicados — detección de cédulas repetidas", () => {
-    it("retorna false para equipo sin duplicados", () => {
-        expect(tieneDuplicados(EQUIPO_VALIDO)).toBe(false);
-    });
-
-    it("retorna true cuando la misma cédula aparece dos veces", () => {
-        const conDuplicado = [
-            ...EQUIPO_VALIDO,
-            { ...EQUIPO_VALIDO[0] }, // mismo miembro duplicado
-        ];
-        expect(tieneDuplicados(conDuplicado)).toBe(true);
-    });
-});
-
-describe("calcularHorasTotal — horas semanales del equipo", () => {
-    it("suma correctamente las horas de miembros activos", () => {
-        expect(calcularHorasTotal(EQUIPO_VALIDO)).toBe(38); // 20+10+8
-    });
-
-    it("ignora miembros inactivos en el cálculo", () => {
-        const conInactivo = [
-            ...EQUIPO_VALIDO,
-            { cedula: "9900000001", nombre: "Inactivo", rol: "Ex", esDirector: false, horasSemanales: 100, tipoParticipante: "Docente" as const, activo: false },
-        ];
-        expect(calcularHorasTotal(conInactivo)).toBe(38);
-    });
-
-    it("maneja null de horasSemanales como 0", () => {
-        const conNull = EQUIPO_VALIDO.map((m) => ({ ...m, horasSemanales: null }));
-        expect(calcularHorasTotal(conNull)).toBe(0);
-    });
-});
-
-describe("getDirector", () => {
-    it("retorna el director activo del equipo", () => {
-        const director = getDirector(EQUIPO_VALIDO);
-        expect(director).not.toBeNull();
-        expect(director!.esDirector).toBe(true);
-        expect(director!.cedula).toBe("1712345678");
-    });
-
-    it("retorna null si no hay director activo", () => {
-        const sinDirector = EQUIPO_VALIDO.map((m) => ({ ...m, esDirector: false }));
-        expect(getDirector(sinDirector)).toBeNull();
-    });
-});
-
-describe("filtrarPorTipo — clasificación por tipo de participante", () => {
-    it("filtra solo docentes activos", () => {
-        const result = filtrarPorTipo(EQUIPO_VALIDO, "Docente");
-        expect(result).toHaveLength(2);
-        expect(result.every((m) => m.tipoParticipante === "Docente")).toBe(true);
-    });
-
-    it("filtra solo alumnos activos", () => {
-        const result = filtrarPorTipo(EQUIPO_VALIDO, "Alumno");
-        expect(result).toHaveLength(1);
-        expect(result[0].cedula).toBe("1756789012");
-    });
-
-    it("retorna vacío para tipo Externo si no hay externos", () => {
-        expect(filtrarPorTipo(EQUIPO_VALIDO, "Externo")).toHaveLength(0);
-    });
-});
-
-describe("detectarCambios — isDirty", () => {
-    it("retorna false para equipos idénticos", () => {
-        expect(detectarCambios(EQUIPO_VALIDO, [...EQUIPO_VALIDO])).toBe(false);
-    });
-
-    it("retorna true si cambia el número de miembros", () => {
-        expect(detectarCambios(EQUIPO_VALIDO, [EQUIPO_VALIDO[0]])).toBe(true);
-    });
-
-    it("retorna true si cambia un campo de un miembro", () => {
-        const modificado = EQUIPO_VALIDO.map((m, i) =>
-            i === 0 ? { ...m, rol: "Codirector" } : m
+        const { result } = renderHook(() =>
+            useProjectTeam(currentProject, setCurrentProject, 'proj-1', false, false)
         );
-        expect(detectarCambios(EQUIPO_VALIDO, modificado)).toBe(true);
+
+        act(() => {
+            result.current.populateTeamFromProject({
+                uuid: 'proj-1',
+                estado: 'Borrador',
+                modalidad_equipo: 'EQUIPO',
+                investigadores: [
+                    {
+                        nombre: 'Docente Ejemplo',
+                        cedula: '1700000001',
+                        email: 'docente@ejemplo.edu.ec',
+                        rol: 'Director de Proyecto',
+                        nivel_academico: 'Tercer Nivel',
+                        carrera: 'Software',
+                        horas_semanales: 6,
+                        es_director: true,
+                        activo: true,
+                    },
+                ],
+            });
+        });
+
+        await act(async () => {
+            await result.current.handleSaveTeam();
+        });
+
+        expect(mockPatch).toHaveBeenCalledTimes(1);
+        const [url, payload] = mockPatch.mock.calls[0];
+        expect(url).toBe('/projects/proj-1/team');
+        expect(payload[0]).toMatchObject({
+            cedula: '1700000001',
+            email: 'docente@ejemplo.edu.ec',
+            carrera: 'Software',
+            es_director: true,
+        });
+        expect(setCurrentProject).toHaveBeenCalled();
+        expect(mockAddToast).not.toHaveBeenCalledWith('Error al Guardar', expect.anything(), 'error');
+    });
+
+    it('impide promover un estudiante a Director de Proyecto', async () => {
+        const setCurrentProject = vi.fn();
+        const { result } = renderHook(() =>
+            useProjectTeam({ uuid: 'proj-1', puedeEditar: true }, setCurrentProject, 'proj-1', false, false)
+        );
+
+        act(() => {
+            result.current.populateTeamFromProject({
+                uuid: 'proj-1',
+                estado: 'Borrador',
+                modalidad_equipo: 'EQUIPO',
+                investigadores: [
+                    {
+                        nombre: 'Docente Ejemplo',
+                        cedula: '1700000001',
+                        rol: 'Director de Proyecto',
+                        nivel_academico: 'Tercer Nivel',
+                        es_director: true,
+                        activo: true,
+                    },
+                    {
+                        nombre: 'Estudiante Ejemplo',
+                        cedula: '1700000002',
+                        rol: 'Semillerista',
+                        nivel_academico: 'Pregrado',
+                        tipo: 'ESTUDIANTE',
+                        es_director: false,
+                        activo: true,
+                    },
+                ],
+            });
+        });
+
+        act(() => {
+            result.current.handleUpdateMember('1700000002', 'rol', 'Director de Proyecto');
+        });
+
+        await waitFor(() => {
+            const student = result.current.investigadores.find(i => i.cedula === '1700000002');
+            expect(student?.rol).toBe('Semillerista');
+            expect(student?.esDirector).toBe(false);
+        });
     });
 });

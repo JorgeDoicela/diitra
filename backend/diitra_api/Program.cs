@@ -251,6 +251,8 @@ builder.Services.AddScoped<Diitra.Application.Research.IProjectSecurityService, 
 builder.Services.AddScoped<Diitra.Application.Research.IProjectWizardService, ProjectWizardService>();
 builder.Services.AddScoped<Diitra.Application.Research.IProjectTeamChangeService, diitra_infrastructure.Research.ProjectTeamChangeService>();
 builder.Services.AddScoped<Diitra.Application.Research.IProjectTeamSyncService, diitra_infrastructure.Research.ProjectTeamSyncService>();
+builder.Services.AddScoped<Diitra.Application.Research.IProjectTeamValidator, diitra_infrastructure.Research.ProjectTeamValidator>();
+builder.Services.AddScoped<diitra_application.Research.IGroupCareerResolverService, diitra_infrastructure.Research.GroupCareerResolverService>();
 builder.Services.AddScoped<Diitra.Application.Research.IProjectTeamService, ProjectTeamService>();
 builder.Services.AddScoped<diitra_infrastructure.Research.Subservices.IProjectWizardCoreSubservice, diitra_infrastructure.Research.Subservices.ProjectWizardCoreSubservice>();
 builder.Services.AddScoped<diitra_infrastructure.Research.Subservices.IProjectWizardClassificationSubservice, diitra_infrastructure.Research.Subservices.ProjectWizardClassificationSubservice>();

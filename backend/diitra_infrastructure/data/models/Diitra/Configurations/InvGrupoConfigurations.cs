@@ -31,6 +31,7 @@ public class InvGrupoInvestigacionConfiguration : IEntityTypeConfiguration<InvGr
         entity.Property(e => e.FechaRegistro).HasColumnName("fechaRegistro").HasDefaultValueSql("CURRENT_TIMESTAMP");
         entity.Property(e => e.LinkWhatsapp).HasColumnName("linkWhatsapp").HasMaxLength(255);
         entity.Property(e => e.TelefonoCoordinador).HasColumnName("telefonoCoordinador").HasMaxLength(20);
+        entity.Property(e => e.FotoUrl).HasColumnName("fotoUrl").HasMaxLength(500);
 
         entity.HasOne(d => d.IdCoordinadorNavigation).WithMany()
             .HasForeignKey(d => d.IdCoordinador).OnDelete(DeleteBehavior.SetNull).HasConstraintName("fk_grupo_coordinador");

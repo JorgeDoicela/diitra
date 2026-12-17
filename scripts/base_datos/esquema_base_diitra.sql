@@ -334,6 +334,7 @@ CREATE TABLE inv_proyectos (
     idPrograma            INT           NULL,
     idGrupo               INT           NULL,
     tieneGrupo            TINYINT(1)    DEFAULT 0,
+    modalidadEquipo       VARCHAR(20)   NOT NULL DEFAULT 'EQUIPO' COMMENT 'Conformación del equipo: INDIVIDUAL, EQUIPO o GRUPO',
     idTipo                INT           NULL,
     fechaPresentacion     DATE          NULL,
     fechaInicio           DATE,
@@ -409,6 +410,31 @@ CREATE TABLE inv_trazabilidad_proyectos (
     hashActual      VARCHAR(100) NULL COMMENT 'Hash SHA-256 de esta transición (Integridad)',
     FOREIGN KEY (idProyecto) REFERENCES inv_proyectos(idProyecto) ON DELETE CASCADE,
     FOREIGN KEY (idUsuario) REFERENCES usuarios(idUsuario) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Solicitudes formales de cambio de equipo de proyecto (ALTA, BAJA, CAMBIO_DIRECTOR, CAMBIO_GRUPO)
+CREATE TABLE inv_proyecto_cambios_equipo (
+    idCambioEquipo        INT AUTO_INCREMENT PRIMARY KEY,
+    uuid                  VARCHAR(36)  NOT NULL UNIQUE,
+    idProyecto            INT          NOT NULL,
+    tipo                  VARCHAR(30)  NOT NULL,
+    estado                VARCHAR(20)  NOT NULL DEFAULT 'PENDIENTE',
+    cedulaObjetivo        VARCHAR(64)  NULL,
+    rolPropuesto          VARCHAR(100) NULL,
+    motivo                TEXT         NOT NULL,
+    resolucionReferencia  VARCHAR(150) NULL,
+    resolucionAprobacion  VARCHAR(150) NULL,
+    observacion           TEXT         NULL,
+    observacionRevision   TEXT         NULL,
+    idSolicitante         INT(11)      NOT NULL,
+    idRevisor             INT(11)      NULL,
+    fechaSolicitud        DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    fechaRevision         DATETIME     NULL,
+    fechaEfectiva         DATETIME     NULL,
+    INDEX idx_cambio_equipo_proyecto (idProyecto),
+    FOREIGN KEY (idProyecto)    REFERENCES inv_proyectos(idProyecto) ON DELETE CASCADE,
+    FOREIGN KEY (idSolicitante) REFERENCES usuarios(idUsuario) ON DELETE RESTRICT,
+    FOREIGN KEY (idRevisor)     REFERENCES usuarios(idUsuario) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- Nota: Auditoría administrativa (doc_audit_admin) gestionada en 01_sistema_base.sql (id_sistema = 10)

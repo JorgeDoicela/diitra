@@ -37,7 +37,8 @@ namespace Diitra.Application.Research.Dtos
         public string? GrupoInvestigacion { get; set; }
         public string? GrupoInvestigacionUuid { get; set; }
         public bool? TieneGrupoInvestigacion { get; set; } // Opcional para pruebas
-        public string? ModalidadProyecto { get; set; } // "INDIVIDUAL" | "EQUIPO" | "GRUPO"
+        public string? ModalidadEquipo { get; set; } // SSOT: "INDIVIDUAL" | "EQUIPO" | "GRUPO"
+        public string? ModalidadProyecto { get; set; } // Compatibilidad legacy: "INDIVIDUAL" | "EQUIPO" | "GRUPO"
         public string? GrupoInvestigacionTipo { get; set; }
         public string? GrupoInvestigacionNombre { get; set; }
         public string? Dominio { get; set; }

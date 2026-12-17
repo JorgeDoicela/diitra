@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate, useLocation, Link } from 'react-router-dom';
+import { useParams, useLocation, Link } from 'react-router-dom';
 import { PageBreadcrumb } from '../../../../components/Common/PageBreadcrumb';
 import { PageContainer } from '../../../../components/Common/PageContainer';
 import api from '../../../../api/axios_config';
@@ -11,7 +11,6 @@ import { GroupDetailDrawer } from '../../../Admin/components/GroupDetailDrawer';
 
 export const ProjectTeamPage: React.FC = () => {
     const { projectUuid } = useParams<{ projectUuid: string }>();
-    const navigate = useNavigate();
     const location = useLocation();
     const { user, isAdminView } = useAuth();
     const isAdmin = isAdminView;
@@ -44,7 +43,15 @@ export const ProjectTeamPage: React.FC = () => {
                 setLoading(true);
                 setError(null);
                 const res = await api.get(`/projects/${projectUuid}/detail`);
-                setProject(res.data);
+                const normalizedProject = res.data
+                    ? {
+                        ...res.data,
+                        puedeEditar: res.data.puede_editar ?? res.data.puedeEditar ?? false,
+                        puedeSolicitarCambioEquipo:
+                            res.data.puede_solicitar_cambio_equipo ?? res.data.puedeSolicitarCambioEquipo ?? false,
+                    }
+                    : null;
+                setProject(normalizedProject);
                 team.populateTeamFromProject(res.data);
             } catch (err: any) {
                 console.error('[ProjectTeamPage] Error fetching project:', err);
