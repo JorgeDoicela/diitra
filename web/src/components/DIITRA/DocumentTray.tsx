@@ -15,6 +15,9 @@ import { buildWorkspacePath } from '../../core/documents/templateUrl';
 
 interface DocumentInstance {
     uuid: string;
+    entity_uuid?: string;
+    entityUuid?: string;
+    EntityUuid?: string;
     templateCode?: string;
     title?: string;
     state?: number;
@@ -67,7 +70,12 @@ const DocumentTray: React.FC<DocumentTrayProps> = ({ entityUuid, title = "Docume
                 entityUuid: entityUuid,
                 title: `Protocolo - ${new Date().toLocaleDateString()}`
             });
-            navigate(buildWorkspacePath('PROTOCOLO_INVESTIGACION', response.data.uuid));
+            const targetProjectUuid =
+                (response.data?.entity_uuid && response.data.entity_uuid !== 'GLOBAL' ? response.data.entity_uuid : null) ||
+                (response.data?.entityUuid && response.data.entityUuid !== 'GLOBAL' ? response.data.entityUuid : null) ||
+                (entityUuid !== 'GLOBAL' ? entityUuid : null) ||
+                response.data.uuid;
+            navigate(buildWorkspacePath('PROTOCOLO_INVESTIGACION', targetProjectUuid));
             window.dispatchEvent(new CustomEvent('diitra-projects-changed'));
         } catch (error) {
             alert("No se pudo crear el documento.");
@@ -128,11 +136,18 @@ const DocumentTray: React.FC<DocumentTrayProps> = ({ entityUuid, title = "Docume
                         }
 
                         const isProtocolo = tCode.toUpperCase().includes('PROTOCOLO');
+                        const targetProjectUuid =
+                            (doc.entity_uuid && doc.entity_uuid !== 'GLOBAL' ? doc.entity_uuid : null) ||
+                            (doc.entityUuid && doc.entityUuid !== 'GLOBAL' ? doc.entityUuid : null) ||
+                            (doc.EntityUuid && doc.EntityUuid !== 'GLOBAL' ? doc.EntityUuid : null) ||
+                            (entityUuid !== 'GLOBAL' ? entityUuid : null) ||
+                            doc.uuid ||
+                            doc.Uuid!;
 
                         return (
                             <Link
                                 key={doc.uuid || doc.Uuid}
-                                to={buildWorkspacePath(tCode, doc.uuid || doc.Uuid!)}
+                                to={buildWorkspacePath(tCode, targetProjectUuid)}
                                 className="flex flex-col md:flex-row md:items-center justify-between gap-4 px-6 py-3.5 hover:bg-surface-hover/30 transition-all duration-150 group cursor-pointer no-underline text-inherit"
                             >
                                 {/* Col 1: Documento / Actividad */}

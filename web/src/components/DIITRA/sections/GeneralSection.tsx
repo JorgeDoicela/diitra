@@ -815,16 +815,12 @@ export const GeneralSection: React.FC<GeneralSectionProps> = ({
                                 )}
                                 {formData.GrupoInvestigacionTipo === 'SI' && coejecutoras.length > 0 && (
                                     <div className="mt-2.5 ml-2 animate-fade-in">
-                                        <span className="text-[9px] font-black text-warning uppercase tracking-widest block mb-1.5">
+                                        <span className="text-[9px] font-black text-warning uppercase tracking-widest block mb-1">
                                             Carreras Co-ejecutoras (Asociativas)
                                         </span>
-                                        <div className="flex flex-wrap gap-1.5">
-                                            {coejecutoras.map((name, i) => (
-                                                <span key={i} className="px-2.5 py-1 text-[9px] font-extrabold bg-warning/10 border border-warning/20 text-warning uppercase rounded-md tracking-wider">
-                                                    {name}
-                                                </span>
-                                            ))}
-                                        </div>
+                                        <p className="text-xs font-medium text-text-main leading-relaxed">
+                                            {coejecutoras.join(' · ')}
+                                        </p>
                                     </div>
                                 )}
                             </div>

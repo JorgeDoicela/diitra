@@ -165,13 +165,11 @@ export const MyCertificatesPage: React.FC = () => {
                                                 key={code}
                                                 className="p-5 md:p-6 hover:bg-surface/50 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-4 group"
                                             >
-                                                <div className="flex items-start gap-4 min-w-0">
-                                                    <div className="w-10 h-10 rounded-xl bg-brand/10 border border-brand/20 flex items-center justify-center shrink-0 text-brand mt-0.5 group-hover:scale-105 transition-transform">
-                                                        <Award size={20} strokeWidth={1.8} />
-                                                    </div>
+                                                <div className="flex items-start gap-3.5 min-w-0">
+                                                    <Award size={18} strokeWidth={1.8} className="shrink-0 text-brand mt-1" />
                                                     <div className="min-w-0 space-y-1">
                                                         <div className="flex flex-wrap items-center gap-2">
-                                                            <span className="badge-vercel text-[9px] font-semibold uppercase tracking-wider py-0.5 px-2 bg-surface border border-border-thin text-brand">
+                                                            <span className="text-[10px] font-mono font-semibold uppercase tracking-wider text-brand">
                                                                 {role}
                                                             </span>
                                                             {cert.issue_date && (

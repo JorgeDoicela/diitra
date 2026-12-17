@@ -183,13 +183,8 @@ export const useGroupEditDraft = ({
         });
     };
 
-    const hasChangesFromDb = () => {
-        if (!detailGroup) return false;
-        return compareChanges(currentPayload, baseline);
-    };
-
     const handleCloseAttempt = async (action: 'cancel-edit' | 'close-drawer') => {
-        if (isEditing && hasChangesFromDb()) {
+        if (isEditing && editDraft.isDirty) {
             const hasConfirmed = await confirm({
                 title: 'Salir de la Edición',
                 message: 'Tiene cambios sin guardar. Su borrador local se conservará si cierra el panel, o puede descartarlo al cancelar.',
@@ -204,6 +199,9 @@ export const useGroupEditDraft = ({
             setIsEditing(false);
             resetToOfficial();
         } else if (action === 'close-drawer') {
+            if (isEditing && editDraft.isDirty) {
+                editDraft.flush();
+            }
             onClose();
             setIsFieldModalOpen(false);
             setActiveFieldKey(null);

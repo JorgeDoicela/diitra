@@ -177,7 +177,7 @@ namespace diitra_api.Services
                 {
                     _logger.LogError(ex, "Fallo al enviar correo ID {Id} por SMTP hacia {To}.", email.IdEmailHistorial, email.Destinatario);
                     email.Estado = "Fallido";
-                    
+
                     var cleanReason = ex switch
                     {
                         SmtpFailedRecipientException fre => $"Dirección rechazada ({fre.FailedRecipient}): {fre.Message}",

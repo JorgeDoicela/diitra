@@ -416,7 +416,7 @@ const ArbitrajePage: React.FC = () => {
                                                             </p>
                                                             <div className="flex items-center flex-wrap gap-1.5 mt-1.5">
                                                                 {p.codigo_institucional && (
-                                                                    <span className="text-[10px] font-mono text-text-dim bg-surface border border-border-thin rounded px-1.5 py-0.5">
+                                                                    <span className="text-[10px] font-mono text-text-dim">
                                                                         {p.codigo_institucional}
                                                                     </span>
                                                                 )}

@@ -379,14 +379,14 @@ export const useUsersPage = () => {
     };
 
     const handleCloseExternalModal = () => {
-        const hasChanges = Object.values(externalForm).some(v => v.trim() !== '');
-        if (hasChanges) {
+        if (externalDraft.isDirty) {
             setConfirmDialog({
                 isOpen: true,
                 title: 'Salir del Formulario',
                 message: 'Sus cambios se conservarán automáticamente como borrador local para continuar más tarde.',
                 type: 'warning',
                 onConfirm: () => {
+                    externalDraft.flush();
                     setShowExternalForm(false);
                     setRestoreExternalDraftOnOpen(false);
                     setExternalForm(emptyExternalForm);

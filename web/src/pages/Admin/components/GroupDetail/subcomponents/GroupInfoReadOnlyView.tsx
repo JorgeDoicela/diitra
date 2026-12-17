@@ -221,17 +221,17 @@ export const GroupInfoReadOnlyView: React.FC<GroupInfoReadOnlyViewProps> = ({
                         </label>
                         {renderFieldFeedbackButton('lineas', 'Líneas de Investigación')}
                     </div>
-                    <div className="flex flex-col gap-1.5">
+                    <ul className="space-y-1.5">
                         {detailGroup.lineas_ids.map((lineId: number) => {
                             const line = lines.find(l => l.id === lineId);
                             if (!line) return null;
                             return (
-                                <span key={lineId} className="text-xs font-bold text-text-main uppercase tracking-tight bg-bg-deep border border-border-thin rounded-xl p-2.5">
+                                <li key={lineId} className="text-xs font-semibold text-text-main leading-relaxed">
                                     {line.nombre}
-                                </span>
+                                </li>
                             );
                         })}
-                    </div>
+                    </ul>
                 </div>
             )}
 
@@ -251,17 +251,15 @@ export const GroupInfoReadOnlyView: React.FC<GroupInfoReadOnlyViewProps> = ({
                         </label>
                         {renderFieldFeedbackButton('carreras', 'Carreras / Programas')}
                     </div>
-                    <div className="flex flex-wrap gap-1.5">
-                        {detailGroup.carreras_ids.map((carrId: number) => {
-                            const career = carreras.find(c => c.id_carrera === carrId);
-                            if (!career) return null;
-                            return (
-                                <span key={carrId} className="badge-vercel badge-vercel-info text-[9px] py-1 px-2.5 font-bold uppercase">
-                                    {formatCareerName(career.carrera1)}
-                                </span>
-                            );
-                        })}
-                    </div>
+                    <p className="text-xs font-medium text-text-main leading-relaxed">
+                        {detailGroup.carreras_ids
+                            .map((carrId: number) => {
+                                const career = carreras.find(c => c.id_carrera === carrId);
+                                return career ? formatCareerName(career.carrera1) : null;
+                            })
+                            .filter(Boolean)
+                            .join(' · ')}
+                    </p>
                 </div>
             )}
 

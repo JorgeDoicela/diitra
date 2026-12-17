@@ -251,17 +251,13 @@ export const EmailComposerSection: React.FC<EmailComposerSectionProps> = ({
 
                 {/* Datos automáticos del sistema */}
                 {autoFilledTokens.length > 0 && (
-                    <div className="space-y-2 p-4 rounded-xl border border-border-thin bg-surface shadow-sm">
+                    <div className="space-y-1.5 p-4 rounded-xl border border-border-thin bg-surface shadow-sm">
                         <span className="text-[9px] font-black text-text-main uppercase tracking-widest flex items-center gap-1.5">
                             <CheckCircle2 size={11} className="text-success" /> Autocompletados al enviar
                         </span>
-                        <div className="flex flex-wrap gap-1.5">
-                            {autoFilledTokens.map(tok => (
-                                <span key={tok} className="text-[8px] px-2 py-0.5 rounded-full bg-surface border border-border-thin text-text-dim">
-                                    {getTokenLabel(tok)}
-                                </span>
-                            ))}
-                        </div>
+                        <p className="text-xs text-text-dim leading-relaxed">
+                            {autoFilledTokens.map(getTokenLabel).join(' · ')}
+                        </p>
                     </div>
                 )}
 

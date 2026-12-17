@@ -348,28 +348,7 @@ export const useConvocatorias = () => {
     };
 
     const handleCloseModal = async () => {
-        let hasChanges = false;
-        if (isEditing && selectedUuid) {
-            const conv = convocatorias.find(c => c.uuid === selectedUuid);
-            if (conv) {
-                hasChanges =
-                    formData.codigo_convocatoria !== conv.codigo_convocatoria ||
-                    formData.titulo !== conv.titulo ||
-                    formData.id_periodo !== conv.id_periodo ||
-                    formData.anio !== conv.anio ||
-                    !areSameTipoIds(formData.tipos_convocatoria_ids, resolveConvocatoriaTipoIds(conv)) ||
-                    formData.fecha_apertura !== conv.fecha_apertura ||
-                    formData.fecha_cierre !== conv.fecha_cierre;
-            }
-        } else {
-            hasChanges =
-                formData.codigo_convocatoria.trim() !== '' ||
-                formData.titulo.trim() !== '' ||
-                formData.fecha_apertura.trim() !== '' ||
-                formData.fecha_cierre.trim() !== '';
-        }
-
-        if (hasChanges) {
+        if (convocatoriaDraft.isDirty) {
             if (await confirm({
                 title: "Salir del Formulario",
                 message: "Sus cambios se conservarán automáticamente como borrador local para continuar más tarde.",
@@ -377,6 +356,7 @@ export const useConvocatorias = () => {
                 cancelText: "Continuar editando",
                 variant: "warning"
             })) {
+                convocatoriaDraft.flush();
                 const targetUuid = returnToPublishUuid;
                 setShowModal(false);
                 setRestoreDraftOnOpen(false);

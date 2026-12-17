@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
-import { createPortal } from 'react-dom';
-import { PenTool, Calendar, Search, X, BookOpen, FileText, ArrowRight, Archive, Layers } from 'lucide-react';
+import { PenTool, Calendar, Search, ArrowRight, Archive } from 'lucide-react';
 import api from '../../../api/axios_config';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -8,9 +7,9 @@ import { CreateProjectModal } from '../../../components/DIITRA/CreateProjectModa
 import { useExternalDraft, DraftBanner } from '../../../core/drafts';
 import { parseLocalDate } from '../../../utils/dateFormat';
 import { useAuth } from '../../../api/AuthContext';
-import { useSearchParams, Link, useNavigate } from 'react-router-dom';
-import { useConfirm } from '../../../api/ConfirmContext';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import { type Catalogo, resolveConvocatoriaTipoNombres } from './types';
+import { ConvocatoriaBasesPopover } from './components/ConvocatoriaBasesPopover';
 
 interface Convocatoria {
     id_convocatoria: number;
@@ -56,11 +55,38 @@ const PublicConvocatoriasPage = () => {
     const [showNewProject, setShowNewProject] = useState(false);
     const [preselectedConvocatoriaId, setPreselectedConvocatoriaId] = useState<number | null>(null);
     const [selectedConvocatoria, setSelectedConvocatoria] = useState<Convocatoria | null>(null);
+    const [basesAnchorEl, setBasesAnchorEl] = useState<HTMLElement | null>(null);
 
     const postularId = searchParams.get('postular');
 
-    const confirm = useConfirm();
     const [restoreDraftOnOpen, setRestoreDraftOnOpen] = useState(false);
+
+    const handleToggleBases = (conv: Convocatoria, anchorEl: HTMLElement | null) => {
+        if (selectedConvocatoria?.uuid === conv.uuid) {
+            setSelectedConvocatoria(null);
+            setBasesAnchorEl(null);
+            return;
+        }
+        setSelectedConvocatoria(conv);
+        setBasesAnchorEl(anchorEl);
+    };
+
+    const handleCloseBases = () => {
+        setSelectedConvocatoria(null);
+        setBasesAnchorEl(null);
+    };
+
+    const handleStartPostulacion = (conv: Convocatoria) => {
+        setSelectedConvocatoria(null);
+        setBasesAnchorEl(null);
+        setPreselectedConvocatoriaId(conv.id_convocatoria);
+        setShowNewProject(true);
+        setSearchParams(prev => {
+            const next = new URLSearchParams(prev);
+            next.set('postular', String(conv.id_convocatoria));
+            return next;
+        });
+    };
 
     const {
         latestDraft: pendingDraft,
@@ -251,12 +277,14 @@ const PublicConvocatoriasPage = () => {
                                 </div>
                             ) : (
                                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-                                    {abiertas.map((c) => (
+                                    {abiertas.map((c) => {
+                                        const tipoNombres = resolveConvocatoriaTipoNombres(c, [], '').filter(Boolean);
+                                        return (
                                         <div
                                             key={c.uuid}
-                                            onClick={() => setSelectedConvocatoria(c)}
+                                            onClick={() => handleStartPostulacion(c)}
                                             className={`bento-card p-6 flex flex-col justify-between group relative overflow-hidden transition-all cursor-pointer border-border-thin hover:border-text-main/40 ${selectedConvocatoria?.uuid === c.uuid
-                                                ? 'bg-brand/[0.05] border-brand/35 shadow-[0_0_12px_rgba(0,112,243,0.08)]'
+                                                ? 'bg-brand/[0.04] border-brand/35 shadow-[0_0_12px_rgba(0,112,243,0.08)]'
                                                 : ''
                                             }`}
                                         >
@@ -270,25 +298,18 @@ const PublicConvocatoriasPage = () => {
                                                     </div>
                                                 </div>
 
-                                                <div className="space-y-2 min-h-[48px]">
+                                                <div className="space-y-1.5 min-h-[48px]">
                                                     <h3 className="text-base md:text-lg font-bold text-text-main leading-snug group-hover:text-brand transition-colors">
                                                         {c.titulo}
                                                     </h3>
-                                                    {resolveConvocatoriaTipoNombres(c, [], '').filter(Boolean).length > 0 && (
-                                                        <div className="flex flex-wrap gap-1.5">
-                                                            {resolveConvocatoriaTipoNombres(c, [], '').filter(Boolean).map((nombre, idx) => (
-                                                                <span
-                                                                    key={`${nombre}-${idx}`}
-                                                                    className="inline-flex items-center px-2 py-0.5 rounded-md border border-border-thin bg-bg-deep text-[10.5px] font-medium text-text-dim"
-                                                                >
-                                                                    {nombre}
-                                                                </span>
-                                                            ))}
-                                                        </div>
+                                                    {tipoNombres.length > 0 && (
+                                                        <p className="text-xs font-medium text-text-dim leading-relaxed">
+                                                            {tipoNombres.join(' · ')}
+                                                        </p>
                                                     )}
                                                 </div>
 
-                                                <div className="pt-3 border-t border-border-thin/50 flex items-center justify-between">
+                                                <div className="pt-3 border-t border-border-thin/50 flex items-end justify-between gap-3">
                                                     <div className="space-y-0.5">
                                                         <span className="text-[10px] font-mono uppercase tracking-wider text-text-dim flex items-center gap-1">
                                                             <Calendar size={11} />
@@ -298,6 +319,21 @@ const PublicConvocatoriasPage = () => {
                                                             {formatLocalDate(c.fecha_cierre)}
                                                         </p>
                                                     </div>
+                                                    <button
+                                                        type="button"
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            handleToggleBases(c, e.currentTarget);
+                                                        }}
+                                                        aria-expanded={selectedConvocatoria?.uuid === c.uuid}
+                                                        className={`text-xs font-medium underline-offset-4 hover:underline transition-colors cursor-pointer shrink-0 ${
+                                                            selectedConvocatoria?.uuid === c.uuid
+                                                                ? 'text-text-main underline'
+                                                                : 'text-text-dim hover:text-text-main'
+                                                        }`}
+                                                    >
+                                                        Ver bases
+                                                    </button>
                                                 </div>
                                             </div>
 
@@ -306,7 +342,7 @@ const PublicConvocatoriasPage = () => {
                                                     type="button"
                                                     onClick={(e) => {
                                                         e.stopPropagation();
-                                                        setSelectedConvocatoria(c);
+                                                        handleStartPostulacion(c);
                                                     }}
                                                     className="btn-vercel-primary w-full flex items-center justify-center gap-2 !h-10 !text-xs font-medium cursor-pointer"
                                                 >
@@ -315,7 +351,8 @@ const PublicConvocatoriasPage = () => {
                                                 </button>
                                             </div>
                                         </div>
-                                    ))}
+                                        );
+                                    })}
                                 </div>
                             )}
                         </section>
@@ -339,8 +376,7 @@ const PublicConvocatoriasPage = () => {
                                     {cerradas.map((c) => (
                                         <div
                                             key={c.uuid}
-                                            onClick={() => setSelectedConvocatoria(c)}
-                                            className={`bento-card p-5 flex flex-col justify-between group relative overflow-hidden transition-all cursor-pointer bg-surface/50 border-border-thin/70 hover:border-border-thin hover:bg-surface/80 ${selectedConvocatoria?.uuid === c.uuid
+                                            className={`bento-card p-5 flex flex-col justify-between group relative overflow-hidden transition-all bg-surface/50 border-border-thin/70 hover:border-border-thin hover:bg-surface/80 ${selectedConvocatoria?.uuid === c.uuid
                                                 ? 'border-text-dim shadow-xs'
                                                 : ''
                                             }`}
@@ -379,8 +415,9 @@ const PublicConvocatoriasPage = () => {
                                                     type="button"
                                                     onClick={(e) => {
                                                         e.stopPropagation();
-                                                        setSelectedConvocatoria(c);
+                                                        handleToggleBases(c, e.currentTarget);
                                                     }}
+                                                    aria-expanded={selectedConvocatoria?.uuid === c.uuid}
                                                     className="btn-vercel-secondary w-full flex items-center justify-center gap-1.5 !h-9 !text-xs font-medium text-text-dim group-hover:text-text-main cursor-pointer"
                                                 >
                                                     <Archive size={12} />
@@ -420,144 +457,14 @@ const PublicConvocatoriasPage = () => {
                 />
             )}
 
-            {/* Detail Panel */}
-            {selectedConvocatoria && createPortal(
-                <div className="fixed inset-0 z-[9999] flex justify-end">
-                    <div
-                        className="absolute inset-0 bg-bg-deep/90 backdrop-blur-sm cursor-pointer animate-fade-in"
-                        onClick={() => setSelectedConvocatoria(null)}
-                    />
-
-                    <div className="relative w-full max-w-2xl h-full bg-surface border-l border-border-thin flex flex-col z-10 animate-slide-in-right">
-                        <div className="flex items-center justify-between px-8 py-6 border-b border-border-thin bg-surface">
-                            <div className="flex items-center gap-3">
-                                <span className="font-mono text-xs text-text-dim font-medium uppercase">
-                                    {selectedConvocatoria.codigo_convocatoria}
-                                </span>
-                                <div className="flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-wider">
-                                    {selectedConvocatoria.estado === 'Cerrada' || isPastDeadline(selectedConvocatoria.fecha_cierre) ? (
-                                        <>
-                                            <span className="dot dot-error" />
-                                            <span className="text-error">
-                                                Convocatoria Cerrada (Plazo Vencido)
-                                            </span>
-                                        </>
-                                    ) : (
-                                        <>
-                                            <span className={`dot dot-pulse ${selectedConvocatoria.estado === 'Abierta' ? 'dot-success' : 'dot-warning'}`} />
-                                            <span className={selectedConvocatoria.estado === 'Abierta' ? 'text-success' : 'text-warning'}>
-                                                {selectedConvocatoria.estado === 'Abierta' ? 'Convocatoria Activa' : `Estado: ${selectedConvocatoria.estado}`}
-                                            </span>
-                                        </>
-                                    )}
-                                </div>
-                            </div>
-                            <button
-                                onClick={() => setSelectedConvocatoria(null)}
-                                className="p-2 rounded-lg text-text-dim hover:text-text-main hover:bg-surface-hover transition-colors"
-                            >
-                                <X size={18} />
-                            </button>
-                        </div>
-
-                        <div className="flex-1 overflow-y-auto p-8 space-y-8 bg-surface">
-                            <div className="space-y-2">
-                                <h2 className="text-3xl font-semibold tracking-tight text-text-main leading-tight font-sans">
-                                    {selectedConvocatoria.titulo}
-                                </h2>
-                            </div>
-
-                            <div className="grid grid-cols-2 gap-4">
-                                <div className="bento-card p-5 space-y-1.5">
-                                    <div className="text-[10px] font-semibold text-text-dim uppercase tracking-widest flex items-center gap-1.5">
-                                        <Calendar size={12} /> Fecha de Apertura
-                                    </div>
-                                    <div className="text-sm font-semibold text-text-main font-mono">
-                                        {formatLocalDate(selectedConvocatoria.fecha_apertura)}
-                                    </div>
-                                </div>
-                                <div className="bento-card p-5 space-y-1.5">
-                                    <div className="text-[10px] font-semibold text-error uppercase tracking-widest flex items-center gap-1.5">
-                                        <Calendar size={12} /> Fecha de Cierre (Límite)
-                                    </div>
-                                    <div className="text-sm font-semibold text-error font-mono">
-                                        {formatLocalDate(selectedConvocatoria.fecha_cierre)}
-                                    </div>
-                                </div>
-                                {resolveConvocatoriaTipoNombres(selectedConvocatoria, [], '').filter(Boolean).length > 0 && (
-                                    <div className="bento-card p-5 space-y-2 col-span-2">
-                                        <div className="text-[10px] font-semibold text-text-dim uppercase tracking-widest flex items-center gap-1.5">
-                                            <Layers size={12} /> {resolveConvocatoriaTipoNombres(selectedConvocatoria, [], '').filter(Boolean).length > 1 ? 'Tipos de Convocatoria' : 'Tipo de Convocatoria'}
-                                        </div>
-                                        <div className="flex flex-wrap gap-2">
-                                            {resolveConvocatoriaTipoNombres(selectedConvocatoria, [], '').filter(Boolean).map((nombre, idx) => (
-                                                <span
-                                                    key={`${nombre}-${idx}`}
-                                                    className="inline-flex items-center px-2.5 py-1 rounded-lg border border-border-thin bg-bg-deep text-xs font-semibold text-text-main"
-                                                >
-                                                    {nombre}
-                                                </span>
-                                            ))}
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
-
-                            <div className="bento-card p-6 space-y-3">
-                                <div className="flex items-center gap-2 text-xs font-semibold text-text-main uppercase tracking-wider">
-                                    <BookOpen size={14} /> Marco Normativo y Calidad (CES · CACES · SENESCYT)
-                                </div>
-                                <p className="text-xs text-text-dim leading-relaxed font-normal">
-                                    En cumplimiento de la <strong>Ley Orgánica de Educación Superior (LOES)</strong>, el Reglamento de Formación Técnica y Tecnológica del <strong>CES</strong> y el modelo de aseguramiento de la calidad del <strong>CACES</strong>, esta convocatoria promueve proyectos de <strong>investigación aplicada, desarrollo tecnológico e innovación (I+D+i)</strong> orientados a responder a problemáticas de los sectores social y productivo.
-                                </p>
-                                <p className="text-xs text-text-dim leading-relaxed font-normal">
-                                    Todas las propuestas son sometidas a <strong>evaluación por pares técnicos o comités arbitrales especializados</strong>, garantizando rigor metodológico, trazabilidad inmutable y la adecuada custodia de la propiedad intelectual conforme a los principios del <strong>Código Orgánico INGENIOS</strong>.
-                                </p>
-                            </div>
-
-                            <div className="bento-card p-6 space-y-4">
-                                <div className="flex items-center gap-2 text-xs font-semibold text-text-main uppercase tracking-wider">
-                                    <FileText size={14} /> Requisitos Clave para Postulación
-                                </div>
-                                <ul className="space-y-3 text-xs text-text-dim">
-                                    <li className="flex items-start gap-2.5">
-                                        <span className="w-1.5 h-1.5 bg-text-main rounded-full mt-1.5 shrink-0" />
-                                        <span><strong>Equipo de Investigación:</strong> Contar al menos con un Docente Investigador del ISTPET (con asignación horaria institucional para I+D+i) y fomentar la incorporación de estudiantes en calidad de semilleristas o asistentes técnicos.</span>
-                                    </li>
-                                    <li className="flex items-start gap-2.5">
-                                        <span className="w-1.5 h-1.5 bg-text-main rounded-full mt-1.5 shrink-0" />
-                                        <span><strong>Alineación Estratégica:</strong> La propuesta debe responder a las líneas institucionales de investigación formalizadas por el ISTPET y evidenciar aplicabilidad técnica y pertinencia territorial.</span>
-                                    </li>
-                                    <li className="flex items-start gap-2.5">
-                                        <span className="w-1.5 h-1.5 bg-text-main rounded-full mt-1.5 shrink-0" />
-                                        <span><strong>Protocolo Colaborativo:</strong> Formular de forma integral el protocolo de investigación/innovación y su plan de trabajo en la plataforma colaborativa de DIITRA.</span>
-                                    </li>
-                                </ul>
-                            </div>
-                        </div>
-
-                        <div className="p-8 border-t border-border-thin bg-surface flex gap-4">
-                            {selectedConvocatoria.estado === 'Cerrada' || isPastDeadline(selectedConvocatoria.fecha_cierre) ? (
-                                <button
-                                    disabled
-                                    className="btn-vercel-secondary flex-1 cursor-not-allowed opacity-50"
-                                >
-                                    Plazo Vencido
-                                </button>
-                            ) : (
-                                <Link
-                                    to={`?postular=${selectedConvocatoria.id_convocatoria}`}
-                                    onClick={() => setSelectedConvocatoria(null)}
-                                    className="btn-vercel-primary flex-1 justify-center text-center flex items-center"
-                                >
-                                    Iniciar Postulación
-                                </Link>
-                            )}
-                        </div>
-                    </div>
-                </div>,
-                document.body
-            )}
+            {/* Tarjeta flotante de bases (popover estilo macOS sin duplicar datos de la tarjeta) */}
+            <ConvocatoriaBasesPopover
+                convocatoria={selectedConvocatoria}
+                anchorEl={basesAnchorEl}
+                isClosed={selectedConvocatoria ? isConvocatoriaCerrada(selectedConvocatoria) : false}
+                formatDate={(dateStr) => formatLocalDate(dateStr)}
+                onClose={handleCloseBases}
+            />
         </div>
     );
 };
