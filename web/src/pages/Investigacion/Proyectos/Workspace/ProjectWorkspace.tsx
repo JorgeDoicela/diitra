@@ -24,6 +24,7 @@ import { useProjectPreferences } from '../hooks/useProjectPreferences';
 
 // Subcomponentes Desacoplados
 import WorkspaceHeader from './components/WorkspaceHeader';
+import { PageContainer } from '../../../../components/Common/PageContainer';
 import WorkspaceTitle from './components/WorkspaceTitle';
 import CacesWorkflow from './components/CacesWorkflow';
 import InnovationWorkflow from './components/InnovationWorkflow';
@@ -343,8 +344,11 @@ export const ProjectWorkspace: React.FC = () => {
     }
 
     return (
-        <div className="w-full bg-bg-deep selection:bg-text-main selection:text-bg-deep transition-colors duration-300">
-            <main className="max-w-[1600px] mx-auto p-4 md:p-10 animate-fade-up space-y-4">
+        <PageContainer
+            spacing="sm"
+            className="w-full transition-colors duration-300"
+            innerClassName="animate-fade-up"
+        >
                 <WorkspaceHeader
                     currentProject={currentProject}
                     isSidebarCollapsed={isSidebarCollapsed}
@@ -435,8 +439,7 @@ export const ProjectWorkspace: React.FC = () => {
                             />
                         </div>
                     </div>
-                </main>
-            </div>
+        </PageContainer>
         );
 };
 

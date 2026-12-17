@@ -10,6 +10,8 @@ import { useAuth } from '../../../api/AuthContext';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { type Catalogo, resolveConvocatoriaTipoNombres } from './types';
 import { ConvocatoriaBasesPopover } from './components/ConvocatoriaBasesPopover';
+import { PageContainer } from '../../../components/Common/PageContainer';
+import { PageHeader } from '../../../components/Common/PageHeader';
 
 interface Convocatoria {
     id_convocatoria: number;
@@ -161,16 +163,12 @@ const PublicConvocatoriasPage = () => {
             : filtered;
 
     return (
-        <div className="p-8 lg:p-12 space-y-10 animate-fade-up">
+        <PageContainer spacing="lg" innerClassName="animate-fade-up">
             {/* Header Section */}
-            <header className="max-w-4xl space-y-3">
-                <div className="flex items-center gap-3">
-                    <h1 className="text-2xl md:text-3xl font-semibold text-text-main tracking-tight">Oportunidades de Investigación e Innovación</h1>
-                </div>
-                <p className="text-text-dim text-sm md:text-base leading-relaxed max-w-2xl font-normal">
-                    Explora las convocatorias vigentes y postula tus proyectos de investigación e innovación institucional.
-                </p>
-            </header>
+            <PageHeader
+                title="Oportunidades de Investigación e Innovación"
+                description="Explora las convocatorias vigentes y postula tus proyectos de investigación e innovación institucional."
+            />
 
             {/* Filter & Search Bar */}
             <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between bg-surface p-3.5 sm:p-4 rounded-xl border border-border-thin shadow-xs">
@@ -465,7 +463,7 @@ const PublicConvocatoriasPage = () => {
                 formatDate={(dateStr) => formatLocalDate(dateStr)}
                 onClose={handleCloseBases}
             />
-        </div>
+        </PageContainer>
     );
 };
 

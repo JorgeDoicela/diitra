@@ -51,9 +51,12 @@ public class ReportsControllerTests
                 TraceabilityCode = "TRC-001"
             });
 
+        var expensesMock = new Mock<IProjectExpensesService>();
+
         var controller = new ReportsController(
             docEngineMock.Object,
             orchestratorMock.Object,
+            expensesMock.Object,
             groupsMock.Object,
             ctx,
             NullLogger<ReportsController>.Instance)

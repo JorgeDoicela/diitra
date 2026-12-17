@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { User, Loader2, Shield, CheckCircle2, KeyRound, Info, Eye, EyeOff, CheckCircle, XCircle, Settings2, HardDrive, Video } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { PageHeader } from '../../components/Common/PageHeader';
+import { PageContainer } from '../../components/Common/PageContainer';
 import api from '../../api/axios_config';
 import { useNotifications } from '../../api/NotificationsContext';
 import { useFormDraft, DraftBanner } from '../../core/drafts';
@@ -340,7 +341,7 @@ const SettingsPage: React.FC = () => {
     };
 
     return (
-        <main className="flex-1 bg-bg-deep p-4 md:p-10 overflow-y-auto space-y-8 animate-fade-up">
+        <PageContainer spacing="lg" innerClassName="animate-fade-up">
             <PageHeader
                 kicker={
                     activeMainTab === 'parametros' ? 'Parámetros del Sistema'
@@ -763,7 +764,7 @@ const SettingsPage: React.FC = () => {
             ) : activeMainTab === 'almacenamiento' && isSuperAdmin ? (
                 <DocumentMaintenancePage isEmbedded={true} />
             ) : null}
-        </main>
+        </PageContainer>
     );
 };
 

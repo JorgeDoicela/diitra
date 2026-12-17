@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import { parseObservation } from '../hooks/usePreproposalState';
 
 export const isSystemReversion = (obs?: string) => {
@@ -7,12 +8,49 @@ export const isSystemReversion = (obs?: string) => {
     return lower.startsWith('reversión') || lower.startsWith('reversion') || lower.startsWith('deshacer');
 };
 
-interface ProjectTraceabilitySectionProps {
-    trazabilidad: any[];
-    isLoadingTrazabilidad: boolean;
+interface TraceabilityItem {
+    estadoNuevo?: string;
+    EstadoNuevo?: string;
+    fechaTransicion?: string;
+    FechaTransicion?: string;
+    observacion?: string;
+    Observacion?: string;
 }
 
-export const renderTrazabilidadObservation = (observationText: string) => {
+interface ProjectTraceabilitySectionProps {
+    trazabilidad: TraceabilityItem[];
+    isLoadingTrazabilidad: boolean;
+    collapseObservationsByDefault?: boolean;
+}
+
+const getObservationSummary = (observationText: string): {
+    isStructured: boolean;
+    summaryLabel: string;
+} => {
+    if (!observationText || isSystemReversion(observationText)) {
+        return { isStructured: false, summaryLabel: '' };
+    }
+
+    const parsed = parseObservation(observationText);
+    const specificCount = [
+        parsed.carrera,
+        parsed.titulo,
+        parsed.descripcion,
+        parsed.presupuesto,
+    ].filter(Boolean).length;
+
+    if (specificCount > 0) {
+        const camposTexto = specificCount === 1 ? '1 campo observado' : `${specificCount} campos observados`;
+        return {
+            isStructured: true,
+            summaryLabel: parsed.general ? `Dictamen general y ${camposTexto}` : camposTexto,
+        };
+    }
+
+    return { isStructured: false, summaryLabel: '' };
+};
+
+export const renderTrazabilidadObservation = (observationText: string, isErrorState = true) => {
     if (!observationText) return null;
 
     if (isSystemReversion(observationText)) {
@@ -23,9 +61,9 @@ export const renderTrazabilidadObservation = (observationText: string) => {
             .trim();
 
         return (
-            <div className="bg-surface border border-border-thin p-2 rounded-lg mt-1 text-[11px] text-text-dim leading-snug">
-                <span>Acción revertida: {cleanText || observationText}</span>
-            </div>
+            <p className="mt-1 text-[11px] text-text-dim leading-snug">
+                Acción revertida: {cleanText || observationText}
+            </p>
         );
     }
 
@@ -38,8 +76,16 @@ export const renderTrazabilidadObservation = (observationText: string) => {
         { key: 'presupuesto', label: 'Presupuesto Estimado', text: parsed.presupuesto },
     ].filter(item => Boolean(item.text));
 
-    // Si solo hay observación general simple sin campos específicos
+    // Si solo hay nota simple sin campos específicos
     if (parsed.general && specificList.length === 0) {
+        if (!isErrorState) {
+            return (
+                <p className="mt-0.5 text-[11px] text-text-dim leading-snug whitespace-pre-wrap">
+                    {parsed.general}
+                </p>
+            );
+        }
+
         return (
             <div className="bg-bg-deep/70 p-2.5 rounded-lg border border-border-thin mt-1 space-y-0.5 text-[11px]">
                 <span className="text-[9px] font-bold text-error uppercase tracking-wider flex items-center gap-1">
@@ -55,7 +101,7 @@ export const renderTrazabilidadObservation = (observationText: string) => {
 
     // Si hay desglose completo (general + campos específicos)
     return (
-        <div className="bg-bg-deep/70 p-2.5 rounded-lg border border-border-thin mt-1 space-y-2 text-[11px]">
+        <div className="bg-bg-deep/70 p-2.5 rounded-lg border border-border-thin mt-1.5 space-y-2 text-[11px]">
             {parsed.general && (
                 <div className="space-y-0.5">
                     <span className="text-[9px] font-bold text-error uppercase tracking-wider flex items-center gap-1">
@@ -69,7 +115,7 @@ export const renderTrazabilidadObservation = (observationText: string) => {
             )}
 
             {specificList.length > 0 && (
-                <div className="space-y-1.5 pt-1.5 border-t border-border-thin/60">
+                <div className={`space-y-1.5 ${parsed.general ? 'pt-1.5 border-t border-border-thin/60' : ''}`}>
                     <span className="text-[8px] font-bold text-text-dim uppercase tracking-wider block">
                         Correcciones por Campo
                     </span>
@@ -92,10 +138,20 @@ export const renderTrazabilidadObservation = (observationText: string) => {
     );
 };
 
-export const ProjectTraceabilitySection: React.FC<ProjectTraceabilitySectionProps> = ({
+export const ProjectTraceabilitySection: React.FC<ProjectTraceabilitySectionProps> = React.memo(({
     trazabilidad,
-    isLoadingTrazabilidad
+    isLoadingTrazabilidad,
+    collapseObservationsByDefault = true,
 }) => {
+    const [expandedItems, setExpandedItems] = useState<Record<number, boolean>>({});
+
+    const toggleItem = (index: number) => {
+        setExpandedItems(prev => ({
+            ...prev,
+            [index]: !(prev[index] ?? !collapseObservationsByDefault),
+        }));
+    };
+
     return (
         <div className="space-y-4">
             <label className="text-[10px] font-bold text-text-dim uppercase tracking-widest ml-1">Línea de Tiempo del Estado</label>
@@ -105,12 +161,15 @@ export const ProjectTraceabilitySection: React.FC<ProjectTraceabilitySectionProp
                 <div className="text-[10px] text-text-dim italic pl-2">Sin transiciones registradas.</div>
             ) : (
                 <div className="space-y-4 pl-2 border-l border-border-thin ml-2">
-                    {trazabilidad.map((item: any, index: number) => {
+                    {trazabilidad.map((item, index) => {
                         const statusName = String(item.estadoNuevo ?? item.EstadoNuevo ?? 'Estado Desconocido');
                         const dateStr = item.fechaTransicion ?? item.FechaTransicion;
                         const formattedDate = dateStr ? new Date(dateStr).toLocaleString('es-EC') : '';
                         const observationText = String(item.observacion ?? item.Observacion ?? '');
-                        const isErrorState = statusName.toLowerCase().includes('rechazado') || statusName.toLowerCase().includes('devuelto');
+                        const lowerStatus = statusName.toLowerCase();
+                        const isErrorState = lowerStatus.includes('rechazad') || lowerStatus.includes('devuelt');
+                        const { isStructured, summaryLabel } = getObservationSummary(observationText);
+                        const isExpanded = expandedItems[index] ?? !collapseObservationsByDefault;
 
                         return (
                             <div key={index} className="relative">
@@ -118,7 +177,29 @@ export const ProjectTraceabilitySection: React.FC<ProjectTraceabilitySectionProp
                                 <div className="space-y-1">
                                     <p className="text-[10px] font-black text-text-main uppercase tracking-widest">{statusName}</p>
                                     {formattedDate && <p className="text-[8px] text-text-dim font-mono">{formattedDate}</p>}
-                                    {observationText && renderTrazabilidadObservation(observationText)}
+
+                                    {observationText && (
+                                        isStructured ? (
+                                            <div className="pt-0.5">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => toggleItem(index)}
+                                                    aria-expanded={isExpanded}
+                                                    className="inline-flex items-center gap-1.5 text-[11px] font-medium text-text-dim hover:text-text-main transition-colors cursor-pointer"
+                                                >
+                                                    <span>{summaryLabel}</span>
+                                                    <span className="text-text-dim/50">·</span>
+                                                    <span className="underline underline-offset-2">
+                                                        {isExpanded ? 'Ocultar detalle' : 'Ver detalle'}
+                                                    </span>
+                                                    {isExpanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+                                                </button>
+                                                {isExpanded && renderTrazabilidadObservation(observationText, isErrorState)}
+                                            </div>
+                                        ) : (
+                                            renderTrazabilidadObservation(observationText, isErrorState)
+                                        )
+                                    )}
                                 </div>
                             </div>
                         );
@@ -127,4 +208,6 @@ export const ProjectTraceabilitySection: React.FC<ProjectTraceabilitySectionProp
             )}
         </div>
     );
-};
+});
+
+ProjectTraceabilitySection.displayName = 'ProjectTraceabilitySection';

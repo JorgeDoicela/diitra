@@ -1,13 +1,15 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import {
     Bell, ExternalLink, Mail, Info, AlertTriangle,
-    CheckCheck, Search, Inbox, Trash2, ArrowLeft
+    CheckCheck, Search, Inbox, Trash2
 } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import api from '../../api/axios_config';
 import { useNotifications } from '../../api/NotificationsContext';
 import { stripHtmlToText } from '../../utils/notificationText';
 import { PageHeader } from '../../components/Common/PageHeader';
+import { PageContainer } from '../../components/Common/PageContainer';
+import { PageBreadcrumb } from '../../components/Common/PageBreadcrumb';
 
 interface NotificationItem {
     uuid: string;
@@ -267,19 +269,19 @@ const NotificationsPage = () => {
     ];
 
     return (
-        <main className="flex-1 bg-bg-deep p-4 md:p-10 overflow-y-auto custom-scrollbar">
-            {/* Navegación de retorno al menú/página anterior */}
-            <nav aria-label="Breadcrumb" className="flex items-center gap-2 mb-4 animate-fade-in text-xs text-text-dim select-none">
-                <button
-                    onClick={handleGoBack}
-                    className="flex items-center gap-1.5 p-1 -ml-1 rounded-md hover:bg-surface-hover text-text-dim hover:text-text-main transition-colors border-0 bg-transparent cursor-pointer group"
-                    title="Regresar a la página anterior"
-                >
-                    <ArrowLeft size={14} className="group-hover:-translate-x-0.5 transition-transform" />
-                    <span className="font-medium">Volver</span>
-                </button>
-            </nav>
-
+        <PageContainer
+            breadcrumb={
+                <PageBreadcrumb
+                    onBack={handleGoBack}
+                    backTitle="Regresar a la página anterior"
+                    className="animate-fade-in"
+                    items={[
+                        { label: 'Volver', onClick: handleGoBack },
+                        { label: 'Notificaciones' },
+                    ]}
+                />
+            }
+        >
             {/* Header */}
             <PageHeader
                 kicker="Centro de Notificaciones"
@@ -462,7 +464,7 @@ const NotificationsPage = () => {
                     />
                 </div>
             </div>
-        </main>
+        </PageContainer>
     );
 };
 

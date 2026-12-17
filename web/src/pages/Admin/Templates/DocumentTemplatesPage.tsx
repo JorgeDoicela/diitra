@@ -13,6 +13,7 @@
 import React from 'react';
 import { useAuth } from '../../../api/AuthContext';
 import { PageHeader } from '../../../components/Common/PageHeader';
+import { PageContainer } from '../../../components/Common/PageContainer';
 import {
     FileCode2,
     Save,
@@ -122,10 +123,15 @@ export const DocumentTemplatesPage: React.FC = () => {
     }
 
     return (
-        <main className={`flex-1 bg-bg-deep p-4 md:px-10 md:pb-4 flex flex-col h-full overflow-hidden relative transition-[padding] duration-150 ease-out ${headerCollapsed
-            ? 'md:pt-3'
-            : 'md:pt-10'
-            }`}>
+        <PageContainer
+            padding="none"
+            size="full"
+            className={`p-4 md:px-10 md:pb-4 flex flex-col h-full !overflow-hidden relative transition-[padding] duration-150 ease-out ${headerCollapsed
+                ? 'md:pt-3'
+                : 'md:pt-10'
+                }`}
+            innerClassName="flex flex-col flex-1 min-h-0"
+        >
             {/* Cabecera Principal Colapsable */}
             <div className={`transition-[max-height,opacity,margin,padding] duration-150 ease-out origin-top shrink-0 relative ${headerCollapsed
                 ? 'max-h-0 opacity-0 mb-0 pb-0 pointer-events-none overflow-hidden'
@@ -343,7 +349,7 @@ export const DocumentTemplatesPage: React.FC = () => {
                 blocks={(previewingTemplate?.code === selectedTemplate?.code || !previewingTemplate) ? blocks : undefined}
                 themeConfig={selectedTemplate?.themeConfigJson ? mergeWithDefaults(selectedTemplate.themeConfigJson) : undefined}
             />
-        </main>
+        </PageContainer>
     );
 };
 

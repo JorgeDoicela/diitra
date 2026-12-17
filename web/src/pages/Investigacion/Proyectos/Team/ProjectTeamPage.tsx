@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, useLocation, Link } from 'react-router-dom';
-import { ArrowLeft, ChevronRight } from 'lucide-react';
+import { PageBreadcrumb } from '../../../../components/Common/PageBreadcrumb';
+import { PageContainer } from '../../../../components/Common/PageContainer';
 import api from '../../../../api/axios_config';
 import { useAuth } from '../../../../api/AuthContext';
 import { useProjectTeam } from '../Workspace/hooks/useProjectTeam';
@@ -85,28 +86,24 @@ export const ProjectTeamPage: React.FC = () => {
     const estado = project?.estado || 'En Ejecución';
 
     return (
-        <div className="flex-1 bg-bg-deep min-h-screen text-text-main p-4 md:p-8 space-y-6">
-            {/* Cabecera y Navegación de Retorno */}
-            <div className="space-y-3 border-b border-border-thin pb-4">
-                <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-text-dim animate-fade-in">
-                    <Link
-                        to={workspaceUrl}
-                        className="p-1 -ml-1 rounded-md hover:bg-surface-hover text-text-dim hover:text-text-main transition-colors inline-flex items-center justify-center no-underline cursor-pointer"
-                        title="Volver al Workspace del Proyecto"
-                    >
-                        <ArrowLeft size={14} />
-                    </Link>
-                    <Link to={isMisProyectos ? '/investigacion/mis-proyectos' : '/investigacion'} className="hover:text-text-main cursor-pointer transition-colors font-medium no-underline text-inherit">
-                        {isMisProyectos ? 'Mis Proyectos' : 'Investigación'}
-                    </Link>
-                    <ChevronRight size={12} className="opacity-50 shrink-0" />
-                    <Link to={workspaceUrl} className="hover:text-text-main cursor-pointer transition-colors font-mono font-medium no-underline text-inherit">
-                        Proyecto {code}
-                    </Link>
-                    <ChevronRight size={12} className="opacity-50 shrink-0" />
-                    <span className="text-text-main font-semibold">Equipo de Investigación</span>
-                </nav>
-
+        <PageContainer
+            spacing="md"
+            className="min-h-screen"
+            breadcrumb={
+                <PageBreadcrumb
+                    backTo={workspaceUrl}
+                    backTitle="Volver al Workspace del Proyecto"
+                    className="animate-fade-in"
+                    items={[
+                        { label: isMisProyectos ? 'Mis Proyectos' : 'Investigación', to: isMisProyectos ? '/investigacion/mis-proyectos' : '/investigacion' },
+                        { label: `Proyecto ${code}`, to: workspaceUrl, mono: true },
+                        { label: 'Equipo de Investigación' },
+                    ]}
+                />
+            }
+        >
+            {/* Cabecera del Proyecto */}
+            <div className="border-b border-border-thin pb-4">
                 <div className="pt-1">
                     <div className="flex items-center gap-2">
                         <span className="badge-vercel badge-vercel-neutral font-mono text-[10px] font-bold">
@@ -204,7 +201,7 @@ export const ProjectTeamPage: React.FC = () => {
                 formatCareerName={team.formatCareerName}
                 handleOpenReview={() => { }}
             />
-        </div>
+        </PageContainer>
     );
 };
 

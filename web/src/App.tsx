@@ -132,7 +132,7 @@ const AdminRoute = ({ children }: { children: React.ReactNode }) => {
         if (location.pathname === '/investigacion') {
             return <Navigate to="/investigacion/mis-proyectos" replace />;
         }
-        if (/^\/investigacion\/(presupuesto|cronograma|equipo|informes-avance)\//.test(location.pathname)) {
+        if (/^\/(investigacion|innovacion|revisiones)\/(presupuesto|cronograma|equipo|informes-avance)\//.test(location.pathname)) {
             return <Navigate to={location.pathname.replace(/^\/investigacion\//, '/investigacion/mis-proyectos/') + location.search} replace />;
         }
         return <Navigate to="/dashboard" replace />;
@@ -358,6 +358,8 @@ function App() {
                             
                             {/* Innovation Context */}
                             <Route path="/innovacion/workspace/:templateCode/:projectUuid" element={<ProtectedRoute><ProjectWorkspace /></ProtectedRoute>} />
+                            <Route path="/innovacion/presupuesto/:projectUuid" element={<AdminRoute><ProjectBudgetPage /></AdminRoute>} />
+                            <Route path="/innovacion/mis-proyectos/presupuesto/:projectUuid" element={<ResearcherRoute><ProjectBudgetPage /></ResearcherRoute>} />
 
                             {/* Researcher Context (Docentes, Estudiantes, Externos) */}
                             <Route path="/investigacion/mis-proyectos" element={<ResearcherRoute><MyProjectsPage /></ResearcherRoute>} />
@@ -372,6 +374,7 @@ function App() {
                             <Route path="/convocatorias" element={<ConvocatoriaRoute />} />
                             <Route path="/revisiones" element={<PeerReviewPage />} />
                             <Route path="/revisiones/:revisionUuid" element={<EvaluacionPage />} />
+                            <Route path="/revisiones/presupuesto/:projectUuid" element={<ProtectedRoute><ProjectBudgetPage /></ProtectedRoute>} />
                             <Route path="/evaluacion-pares" element={<AdminRoute><ArbitrajePage /></AdminRoute>} />
                             <Route path="/evaluacion-pares/proyecto/:projectUuid" element={<AdminRoute><ArbitrajeProyecto /></AdminRoute>} />
                             <Route path="/arbitraje/proyecto/:projectUuid" element={<NavigateToArbitrajeProyecto />} />

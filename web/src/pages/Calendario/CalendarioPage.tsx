@@ -4,6 +4,7 @@ import 'react-big-calendar/lib/css/react-big-calendar.css';
 import 'react-big-calendar/lib/addons/dragAndDrop/styles.css';
 import './CalendarioPage.css';
 import { PageHeader } from '../../components/Common/PageHeader';
+import { PageContainer } from '../../components/Common/PageContainer';
 import { useExternalDraft, DraftBanner } from '../../core/drafts';
 
 import { CalendarioSidebar } from './components/CalendarioSidebar';
@@ -153,7 +154,11 @@ export const CalendarioPage: React.FC = () => {
     };
 
     return (
-        <main className="flex-1 bg-bg-deep p-4 md:p-8 flex flex-col h-[calc(100vh-56px)] overflow-hidden font-sans gap-4">
+        <PageContainer
+            padding="compact"
+            className="flex flex-col h-[calc(100vh-56px)] !overflow-hidden font-sans"
+            innerClassName="flex flex-col flex-1 min-h-0 gap-4"
+        >
             <PageHeader
                 kicker="Planificación y Seguimiento"
                 icon={Calendar}
@@ -322,6 +327,6 @@ export const CalendarioPage: React.FC = () => {
                 onClose={() => setPlanificando(null)}
                 handleConfirmPlanificacion={handleConfirmPlanificacion}
             />
-        </main>
+        </PageContainer>
     );
 };

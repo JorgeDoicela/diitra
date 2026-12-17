@@ -569,6 +569,7 @@ namespace diitra_infrastructure.Research.Subservices
                 Descripcion = i.Detalle,
                 Cantidad = i.Cantidad.ToString(),
                 CostoUnitario = i.ValorUnitario,
+                CostoTotal = i.ValorTotal,
                 IdPartida = i.IdPartida,
                 EsGastoCapital = i.EsGastoCapital
             }).ToList();
@@ -576,6 +577,21 @@ namespace diitra_infrastructure.Research.Subservices
             dto.RecursosDisponibles = !string.IsNullOrWhiteSpace(p.RecursosDisponiblesJson)
                 ? System.Text.Json.JsonSerializer.Deserialize<List<RecursoDisponibleDto>>(p.RecursosDisponiblesJson, jsonOpts) ?? new List<RecursoDisponibleDto>()
                 : new List<RecursoDisponibleDto>();
+            if (string.IsNullOrWhiteSpace(dto.FuenteFinanciamiento) && !string.IsNullOrWhiteSpace(p.FinanciamientosJson))
+            {
+                try
+                {
+                    var fins = System.Text.Json.JsonSerializer.Deserialize<List<FinanciamientoItemDto>>(p.FinanciamientosJson, jsonOpts);
+                    if (fins != null && fins.Count > 0)
+                    {
+                        var labels = fins.Select(f =>
+                            f.EsIstpet == true ? "ISTPET" : (!string.IsNullOrWhiteSpace(f.NombreEmpresa) ? f.NombreEmpresa.Trim() : "Otras Fuentes")
+                        ).Distinct();
+                        dto.FuenteFinanciamiento = string.Join(", ", labels);
+                    }
+                }
+                catch { }
+            }
             dto.ProductosEsperados = p.InvProductos.Select(pr => new ProductoEsperadoDto
             {
                 Tipo = pr.IdTipoProductoNavigation != null ? pr.IdTipoProductoNavigation.Nombre : pr.Titulo,

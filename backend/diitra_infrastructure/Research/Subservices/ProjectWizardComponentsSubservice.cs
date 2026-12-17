@@ -141,24 +141,58 @@ namespace diitra_infrastructure.Research.Subservices
             if (recursos == null) return;
 
             var existing = await _context.InvPresupuestoItems
+                .Include(p => p.InvGastos)
                 .Where(p => p.IdProyecto == projectId)
+                .OrderBy(p => p.IdItem)
                 .ToListAsync();
 
-            _context.InvPresupuestoItems.RemoveRange(existing);
-            await _context.SaveChangesAsync();
+            var matchedExistingIds = new HashSet<int>();
 
             foreach (var r in recursos)
             {
-                _context.InvPresupuestoItems.Add(new InvPresupuestoItem
+                if (string.IsNullOrWhiteSpace(r.Descripcion)) continue;
+
+                decimal cantidad = decimal.TryParse(r.Cantidad, out var c) && c > 0 ? c : 1;
+                decimal valorTotal = Math.Round(cantidad * r.CostoUnitario, 2);
+                string detalle = r.Descripcion.Trim();
+
+                var match = existing.FirstOrDefault(e =>
+                    !matchedExistingIds.Contains(e.IdItem) &&
+                    string.Equals(e.Detalle.Trim(), detalle, StringComparison.OrdinalIgnoreCase));
+
+                if (match != null)
                 {
-                    IdProyecto = projectId,
-                    Categoria = "Gasto",
-                    Detalle = r.Descripcion ?? "Sin detalle",
-                    Cantidad = decimal.TryParse(r.Cantidad, out var c) ? c : 1,
-                    ValorUnitario = r.CostoUnitario,
-                    EsGastoCapital = r.EsGastoCapital ?? false,
-                    IdPartida = r.IdPartida
-                });
+                    matchedExistingIds.Add(match.IdItem);
+                    decimal ejecutado = match.InvGastos.Sum(g => g.Monto);
+                    match.Detalle = detalle;
+                    match.Cantidad = cantidad;
+                    match.ValorUnitario = r.CostoUnitario;
+                    match.ValorTotal = Math.Max(valorTotal, ejecutado);
+                    if (r.EsGastoCapital.HasValue) match.EsGastoCapital = r.EsGastoCapital.Value;
+                    if (!string.IsNullOrWhiteSpace(r.IdPartida)) match.IdPartida = r.IdPartida.Trim();
+                }
+                else
+                {
+                    _context.InvPresupuestoItems.Add(new InvPresupuestoItem
+                    {
+                        IdProyecto = projectId,
+                        Categoria = "Otros Gastos Operativos",
+                        Detalle = detalle,
+                        Cantidad = cantidad,
+                        ValorUnitario = r.CostoUnitario,
+                        ValorTotal = valorTotal,
+                        EsGastoCapital = r.EsGastoCapital ?? false,
+                        IdPartida = string.IsNullOrWhiteSpace(r.IdPartida) ? null : r.IdPartida.Trim()
+                    });
+                }
+            }
+
+            foreach (var oldItem in existing)
+            {
+                if (!matchedExistingIds.Contains(oldItem.IdItem) && !oldItem.InvGastos.Any())
+                {
+                    _context.InvPresupuestoItems.Remove(oldItem);
+                }
             }
         }
 

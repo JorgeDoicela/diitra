@@ -94,6 +94,26 @@ export const getModuleContext = (rawPathname: string = '', rawSearch: string = '
     }
 
     if (pathname.includes('/presupuesto/')) {
+        if (pathname.includes('/innovacion/')) {
+            return {
+                modulo: 'Innovación',
+                submodulo: 'Presupuesto',
+                label: 'Innovación · Presupuesto',
+                shortLabel: 'Presupuesto',
+                Icon: DollarSign,
+                categoryKey: 'investigacion'
+            };
+        }
+        if (pathname.includes('/revisiones/')) {
+            return {
+                modulo: 'Revisiones',
+                submodulo: 'Presupuesto',
+                label: 'Revisiones · Presupuesto',
+                shortLabel: 'Presupuesto',
+                Icon: DollarSign,
+                categoryKey: 'revisiones'
+            };
+        }
         return {
             modulo: 'Investigación',
             submodulo: 'Presupuesto',

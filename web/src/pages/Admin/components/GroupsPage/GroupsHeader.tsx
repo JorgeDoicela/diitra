@@ -1,7 +1,7 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
-import { Users, Search, Plus, ArrowLeft, ChevronRight } from 'lucide-react';
+import { Users, Search, Plus } from 'lucide-react';
 import { PageHeader } from '../../../../components/Common/PageHeader';
+import { PageBreadcrumb } from '../../../../components/Common/PageBreadcrumb';
 import { useAuth } from '../../../../api/AuthContext';
 
 interface GroupsHeaderProps {
@@ -22,23 +22,13 @@ export const GroupsHeader: React.FC<GroupsHeaderProps> = ({
     return (
         <div className="space-y-4 mb-2">
             {/* Breadcrumb de navegación */}
-            <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-text-dim animate-fade-in">
-                <Link
-                    to="/solicitudes"
-                    className="p-1 -ml-1 rounded-md hover:bg-surface-hover text-text-dim hover:text-text-main transition-colors inline-flex items-center justify-center no-underline"
-                    title="Volver a Solicitudes"
-                >
-                    <ArrowLeft size={14} />
-                </Link>
-                <Link
-                    to="/solicitudes"
-                    className="hover:text-text-main cursor-pointer transition-colors font-medium no-underline text-inherit"
-                >
-                    Solicitudes
-                </Link>
-                <ChevronRight size={12} className="opacity-50 shrink-0" />
-                <span className="text-text-main font-semibold">Grupos de Investigación</span>
-            </nav>
+            <PageBreadcrumb
+                className="animate-fade-in"
+                items={[
+                    { label: 'Solicitudes', to: '/solicitudes' },
+                    { label: 'Grupos de Investigación' },
+                ]}
+            />
 
             <PageHeader
                 kicker="Investigación y Desarrollo"
