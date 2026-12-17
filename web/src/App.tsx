@@ -360,6 +360,8 @@ function App() {
                             <Route path="/innovacion/workspace/:templateCode/:projectUuid" element={<ProtectedRoute><ProjectWorkspace /></ProtectedRoute>} />
                             <Route path="/innovacion/presupuesto/:projectUuid" element={<AdminRoute><ProjectBudgetPage /></AdminRoute>} />
                             <Route path="/innovacion/mis-proyectos/presupuesto/:projectUuid" element={<ResearcherRoute><ProjectBudgetPage /></ResearcherRoute>} />
+                            <Route path="/innovacion/cronograma/:projectUuid" element={<AdminRoute><ProjectSchedulePage /></AdminRoute>} />
+                            <Route path="/innovacion/mis-proyectos/cronograma/:projectUuid" element={<ResearcherRoute><ProjectSchedulePage /></ResearcherRoute>} />
 
                             {/* Researcher Context (Docentes, Estudiantes, Externos) */}
                             <Route path="/investigacion/mis-proyectos" element={<ResearcherRoute><MyProjectsPage /></ResearcherRoute>} />
@@ -375,6 +377,7 @@ function App() {
                             <Route path="/revisiones" element={<PeerReviewPage />} />
                             <Route path="/revisiones/:revisionUuid" element={<EvaluacionPage />} />
                             <Route path="/revisiones/presupuesto/:projectUuid" element={<ProtectedRoute><ProjectBudgetPage /></ProtectedRoute>} />
+                            <Route path="/revisiones/cronograma/:projectUuid" element={<ProtectedRoute><ProjectSchedulePage /></ProtectedRoute>} />
                             <Route path="/evaluacion-pares" element={<AdminRoute><ArbitrajePage /></AdminRoute>} />
                             <Route path="/evaluacion-pares/proyecto/:projectUuid" element={<AdminRoute><ArbitrajeProyecto /></AdminRoute>} />
                             <Route path="/arbitraje/proyecto/:projectUuid" element={<NavigateToArbitrajeProyecto />} />

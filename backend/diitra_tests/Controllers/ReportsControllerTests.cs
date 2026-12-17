@@ -52,11 +52,13 @@ public class ReportsControllerTests
             });
 
         var expensesMock = new Mock<IProjectExpensesService>();
+        var scheduleMock = new Mock<IProjectScheduleService>();
 
         var controller = new ReportsController(
             docEngineMock.Object,
             orchestratorMock.Object,
             expensesMock.Object,
+            scheduleMock.Object,
             groupsMock.Object,
             ctx,
             NullLogger<ReportsController>.Instance)

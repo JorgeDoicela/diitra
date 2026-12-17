@@ -43,9 +43,13 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
                 : `/investigacion/presupuesto/${resolvedProjectUuid}`))
         : '#';
     const schedulePath = resolvedProjectUuid
-        ? (isMisProyectos
-            ? `/investigacion/mis-proyectos/cronograma/${resolvedProjectUuid}`
-            : `/investigacion/cronograma/${resolvedProjectUuid}`)
+        ? (isInnovacionRoute
+            ? (isMisProyectos
+                ? `/innovacion/mis-proyectos/cronograma/${resolvedProjectUuid}`
+                : `/innovacion/cronograma/${resolvedProjectUuid}`)
+            : (isMisProyectos
+                ? `/investigacion/mis-proyectos/cronograma/${resolvedProjectUuid}`
+                : `/investigacion/cronograma/${resolvedProjectUuid}`))
         : '#';
     const teamPath = resolvedProjectUuid
         ? (isMisProyectos
