@@ -17,7 +17,6 @@ export const FirmaModal: React.FC<FirmaModalProps> = ({
     onClose 
 }) => {
     const [profile, setProfile] = useState<UserSignatureProfileDto | null>(null);
-    const [password, setPassword] = useState('');
     const [loadingProfile, setLoadingProfile] = useState(true);
     const [signing, setSigning] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -41,19 +40,17 @@ export const FirmaModal: React.FC<FirmaModalProps> = ({
 
     const handleSign = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!password) return;
 
         try {
             setSigning(true);
             setError(null);
             const result = await signDocumentWithDiitra({
                 documentoUuid,
-                password,
                 rolFirmante
             });
             onSuccess(result.firmaCode);
         } catch (err: any) {
-            setError(err.response?.data?.error || 'Contraseña incorrecta o error al estampar la firma.');
+            setError(err.response?.data?.error || 'Error al estampar la firma institucional.');
         } finally {
             setSigning(false);
         }
@@ -103,22 +100,6 @@ export const FirmaModal: React.FC<FirmaModalProps> = ({
 
                         {error && <div className="sig-alert sig-alert-error">{error}</div>}
 
-                        <div className="sig-form-group">
-                            <label htmlFor="modal-sig-pwd">Confirme su identidad con su contraseña de DIITRA</label>
-                            <input 
-                                id="modal-sig-pwd"
-                                type="password" 
-                                value={password}
-                                onChange={(e) => setPassword(e.target.value)}
-                                required
-                                placeholder="Ingrese su contraseña institucional"
-                                disabled={signing}
-                            />
-                            <span className="input-tip">
-                                Al ingresar su contraseña, certifica el contenido del documento bajo firma de no repudio.
-                            </span>
-                        </div>
-
                         <div className="firma-modal-actions">
                             <button 
                                 type="button" 
@@ -131,7 +112,7 @@ export const FirmaModal: React.FC<FirmaModalProps> = ({
                             <button 
                                 type="submit" 
                                 className="btn-sig btn-sig-primary"
-                                disabled={signing || !password}
+                                disabled={signing}
                             >
                                 {signing ? 'Firmando y Estampando...' : 'Confirmar y Firmar'}
                             </button>

@@ -362,6 +362,8 @@ function App() {
                             <Route path="/innovacion/mis-proyectos/presupuesto/:projectUuid" element={<ResearcherRoute><ProjectBudgetPage /></ResearcherRoute>} />
                             <Route path="/innovacion/cronograma/:projectUuid" element={<AdminRoute><ProjectSchedulePage /></AdminRoute>} />
                             <Route path="/innovacion/mis-proyectos/cronograma/:projectUuid" element={<ResearcherRoute><ProjectSchedulePage /></ResearcherRoute>} />
+                            <Route path="/innovacion/equipo/:projectUuid" element={<AdminRoute><ProjectTeamPage /></AdminRoute>} />
+                            <Route path="/innovacion/mis-proyectos/equipo/:projectUuid" element={<ResearcherRoute><ProjectTeamPage /></ResearcherRoute>} />
 
                             {/* Researcher Context (Docentes, Estudiantes, Externos) */}
                             <Route path="/investigacion/mis-proyectos" element={<ResearcherRoute><MyProjectsPage /></ResearcherRoute>} />

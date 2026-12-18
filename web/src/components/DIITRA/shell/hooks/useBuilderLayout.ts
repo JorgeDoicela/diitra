@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import type { CoWorkHandle } from '../../../../core/cowork/types';
 import api from '../../../../api/axios_config';
 import { useAuth } from '../../../../api/AuthContext';
@@ -30,7 +30,6 @@ export const useBuilderLayout = ({
 }: UseBuilderLayoutProps) => {
     const { isAdminView } = useAuth();
     const isAdmin = isAdminView;
-    const navigate = useNavigate();
     const location = useLocation();
     const queryParams = useMemo(() => new URLSearchParams(location.search), [location.search]);
 
@@ -46,10 +45,24 @@ export const useBuilderLayout = ({
         localStorage.setItem('theme', nextMode ? 'dark' : 'light');
     };
 
-    // ── Navegación de Secciones y URL ──
-    const sectionParam = queryParams.get('section');
+    // ── Navegación de Secciones y URL (estado local + replaceState sin re-renderizar React Router) ──
+    const urlSectionParam = queryParams.get('section');
+    const [selectedSection, setSelectedSection] = useState<string | null>(() => urlSectionParam);
+
+    // Sincronizar si otra parte de la app cambia explícitamente location.search
+    useEffect(() => {
+        if (urlSectionParam) {
+            setSelectedSection(urlSectionParam);
+        }
+    }, [urlSectionParam]);
+
     const defaultTab = (sections && sections.length > 0 && !readOnly) ? sections[0].id : 'output';
-    const activeTab = (readOnly && (sections.length === 0 || !sections.some(s => s.id === sectionParam))) ? 'output' : (sectionParam || defaultTab);
+    const isValidSelected = Boolean(
+        selectedSection && (selectedSection === 'output' || sections.some(s => s.id === selectedSection))
+    );
+    const activeTab = readOnly
+        ? (sections.length > 0 && sections.some(s => s.id === selectedSection) ? selectedSection! : 'output')
+        : (isValidSelected ? selectedSection! : defaultTab);
     const activeSectionIndex = sections.findIndex(s => s.id === activeTab);
     const activeSection = activeSectionIndex >= 0 ? sections[activeSectionIndex] : null;
     const activeSectionLabel = activeSection
@@ -58,11 +71,27 @@ export const useBuilderLayout = ({
     const isSectionBlocked = formData?.BlockedSections?.[activeTab] === true;
     const isDirectorOrAdmin = !!canSign || !!isAdmin;
 
+    const syncSectionQuerySilently = useCallback((tabId: string) => {
+        if (typeof window === 'undefined') return;
+        const url = new URL(window.location.href);
+        if (url.searchParams.get('section') !== tabId) {
+            url.searchParams.set('section', tabId);
+            window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+        }
+    }, []);
+
     const setActiveTab = useCallback((tabId: string) => {
-        const searchParams = new URLSearchParams(location.search);
-        searchParams.set('section', tabId);
-        navigate({ search: searchParams.toString() }, { replace: true });
-    }, [location.search, navigate]);
+        setSelectedSection(tabId);
+        syncSectionQuerySilently(tabId);
+    }, [syncSectionQuerySilently]);
+
+    // Sincronizar URL si el parámetro ?section= apunta a una sección inexistente o legacy
+    useEffect(() => {
+        if (selectedSection && sections.length > 0 && !isValidSelected && activeTab) {
+            setSelectedSection(activeTab);
+            syncSectionQuerySilently(activeTab);
+        }
+    }, [selectedSection, sections.length, isValidSelected, activeTab, syncSectionQuerySilently]);
 
     // Ref para evitar notificar la misma sección múltiples veces a CoWork
     const lastNotifiedTabRef = useRef<string | null>(null);

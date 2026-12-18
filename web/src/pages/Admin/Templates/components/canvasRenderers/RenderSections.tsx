@@ -1,8 +1,13 @@
 import React, { useState } from 'react';
-import { ArrowUp, ArrowDown, Scissors, Pencil, Check, X, EyeOff, Plus } from 'lucide-react';
+import { ArrowUp, ArrowDown, Scissors, Pencil, Check, X, EyeOff, Plus, Lock, Unlock } from 'lucide-react';
 import type { ImpactCategory } from '../../types';
 import { DEFAULT_TECHNICAL_SUBSECTIONS, DEFAULT_IMPACT_CATEGORIES, DEFAULT_FINAL_REPORT_WRITING_SUBSECTIONS } from '../../types';
 import { getNormalizedColumns, getNormalizedCategories } from '../properties/ExpectedProductsProperties';
+import {
+    GENERAL_FIELD_GROUPS,
+    getGroupLockState,
+    setFieldsLockState,
+} from '../../../../../core/documents/templateLockPolicy';
 
 import { resolveHeaderColor, getContrastFg } from '../properties/SharedColorPicker';
 
@@ -80,6 +85,30 @@ export const RenderProjectGeneralSection: React.FC<{
         }
     };
 
+    const handleToggleLockDirect = (itemKey: string, isCustom = false) => {
+        if (!onUpdateConfig || !blockId) return;
+        if (isCustom) {
+            const updated = customFields.map(f =>
+                (f.fieldKey || f.id) === itemKey ? { ...f, locked: !f.locked } : f
+            );
+            onUpdateConfig(blockId, 'customFields', updated);
+        } else {
+            const subfields = GENERAL_FIELD_GROUPS[itemKey] || [];
+            const keys = subfields.length > 0 ? subfields.map(sf => sf.fieldKey) : [itemKey];
+            const currentState = getGroupLockState(c, itemKey);
+            const nextMap = setFieldsLockState(c.lockedFields, keys, currentState !== 'all');
+            onUpdateConfig(blockId, 'lockedFields', nextMap);
+        }
+    };
+
+    const isItemLockedDirect = (itemKey: string, isCustom = false): 'none' | 'partial' | 'all' => {
+        if (isCustom) {
+            const match = customFields.find(f => (f.fieldKey || f.id) === itemKey);
+            return match?.locked ? 'all' : 'none';
+        }
+        return getGroupLockState(c, itemKey);
+    };
+
     const handleSaveLabelDirect = (itemKey: string, isCustom = false) => {
         if (!onUpdateConfig || !blockId) return;
         if (itemKey === 'section_title') {
@@ -123,11 +152,33 @@ export const RenderProjectGeneralSection: React.FC<{
         allActiveKeys: string[]
     ) => {
         if (!onUpdateConfig) return null;
+        const lockState = isItemLockedDirect(itemKey, isCustom);
         return (
+            <>
+                {lockState !== 'none' && (
+                    <span
+                        className="absolute top-1 left-1.5 z-20 inline-flex items-center gap-0.5 text-[7.5px] font-bold text-amber-700 bg-white/90 px-1 py-0.2 rounded pointer-events-none select-none print:hidden"
+                        title={lockState === 'all' ? 'Bloqueado para usuarios en Workspace' : 'Bloqueo parcial de subcampos en Workspace'}
+                    >
+                        <Lock className="w-2.5 h-2.5" />
+                        <span>{lockState === 'all' ? 'Bloqueado' : 'Parcial'}</span>
+                    </span>
+                )}
             <div
                 onClick={(e) => e.stopPropagation()}
                 className="opacity-0 group-hover/row:opacity-100 transition-opacity absolute top-1 right-2 flex items-center gap-1 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xs px-1.5 py-0.5 rounded-md shadow-md border border-slate-200 dark:border-slate-700 text-[8px] z-30 font-sans select-none"
             >
+                <button
+                    type="button"
+                    onClick={(e) => { e.stopPropagation(); handleToggleLockDirect(itemKey, isCustom); }}
+                    className={`p-0.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer transition-colors ${
+                        lockState !== 'none' ? 'text-amber-600' : 'text-slate-500 hover:text-slate-800'
+                    }`}
+                    title={lockState === 'all' ? 'Desbloquear campo en Workspace' : 'Bloquear campo para usuarios en Workspace'}
+                >
+                    {lockState !== 'none' ? <Lock className="w-2.5 h-2.5" /> : <Unlock className="w-2.5 h-2.5" />}
+                </button>
+                <span className="w-px h-2.5 bg-slate-200 dark:bg-slate-700 my-auto" />
                 <button
                     type="button"
                     onClick={(e) => { e.stopPropagation(); handleMoveDirect(itemKey, 'up', allActiveKeys); }}
@@ -192,6 +243,7 @@ export const RenderProjectGeneralSection: React.FC<{
                     <EyeOff className="w-2.5 h-2.5" />
                 </button>
             </div>
+            </>
         );
     };
 

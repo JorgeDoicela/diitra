@@ -10,6 +10,7 @@ import { BuilderFloatingTab } from './shell/components/BuilderFloatingTab';
 import { OutputSection } from './shell/components/OutputSection';
 import { useAuth } from '../../api/AuthContext';
 import { BlockClipboardWrapper, getSectionClipboardMeta } from '../../core/clipboard';
+import { isSectionTemplateLocked, getSectionTemplateLockReason } from '../../core/documents/templateLockPolicy';
 
 export type { BuilderSection };
 
@@ -74,7 +75,18 @@ const DIITRABuilderShell: React.FC<DIITRABuilderShellProps> = (props) => {
         return templateCode !== 'OFICIO_APROBACION';
     }, [templateCode]);
 
+    const activeSectionObj = useMemo(() => sections.find(s => s.id === layout.activeTab), [sections, layout.activeTab]);
+    const isActiveSectionTemplateLocked = useMemo(
+        () => isSectionTemplateLocked(activeSectionObj?.config, isAdmin),
+        [activeSectionObj?.config, isAdmin]
+    );
+    const activeSectionTemplateLockReason = useMemo(
+        () => getSectionTemplateLockReason(activeSectionObj?.config),
+        [activeSectionObj?.config]
+    );
+
     const shouldShowLockControl = useMemo(() => {
+        if (isActiveSectionTemplateLocked) return false;
         // 1. Si la sección está bloqueada, siempre se muestra para informar su estado a cualquier usuario
         if (layout.isSectionBlocked) return true;
         // 2. El Administrador siempre tiene disponible el control institucional de bloqueo en cualquier documento
@@ -105,15 +117,18 @@ const DIITRABuilderShell: React.FC<DIITRABuilderShellProps> = (props) => {
     const handleCloseSidebar = useCallback(() => layout.setIsSidebarOpen(false), [layout.setIsSidebarOpen]);
     const handleOpenSidebar = useCallback(() => layout.setIsSidebarOpen(true), [layout.setIsSidebarOpen]);
 
+    const metadataContextValue = useMemo(() => ({ readOnlyReason }), [readOnlyReason]);
+    const sectionLockContextValue = useMemo(() => ({
+        formData,
+        readOnly,
+        isDirectorOrAdmin: layout.isDirectorOrAdmin,
+        onUpdateField
+    }), [formData, readOnly, layout.isDirectorOrAdmin, onUpdateField]);
+
     return (
         <DocumentDataContext.Provider value={formData}>
-            <DocumentMetadataContext.Provider value={{ readOnlyReason }}>
-                <SectionLockContext.Provider value={{
-                    formData,
-                    readOnly,
-                    isDirectorOrAdmin: layout.isDirectorOrAdmin,
-                    onUpdateField
-                }}>
+            <DocumentMetadataContext.Provider value={metadataContextValue}>
+                <SectionLockContext.Provider value={sectionLockContextValue}>
                     <div className="fixed inset-0 z-[100] bg-bg-deep flex justify-center items-center p-0 md:p-0 backdrop-blur-sm">
                         <div className="bg-surface w-full h-full flex flex-col shadow-2xl overflow-hidden animate-fade-in">
                             {/* ── Header Universal ── */}
@@ -271,6 +286,18 @@ const DIITRABuilderShell: React.FC<DIITRABuilderShellProps> = (props) => {
                                                                     </>
                                                                 )}
                                                             </button>
+                                                        </div>
+                                                    )}
+
+                                                    {!readOnly && isActiveSectionTemplateLocked && (
+                                                        <div className="callout-vercel callout-vercel-warning mb-8 animate-fade-in">
+                                                            <Lock size={16} className="text-warning mt-0.5 shrink-0" />
+                                                            <div>
+                                                                <p className="callout-vercel-title">Sección protegida por plantilla institucional</p>
+                                                                <p className="callout-vercel-body">
+                                                                    {activeSectionTemplateLockReason || 'Los campos de esta sección han sido bloqueados desde la configuración de la plantilla y no admiten modificaciones.'}
+                                                                </p>
+                                                            </div>
                                                         </div>
                                                     )}
 

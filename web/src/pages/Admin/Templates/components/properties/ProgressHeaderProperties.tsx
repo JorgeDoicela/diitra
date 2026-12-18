@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Trash2, ArrowUp, ArrowDown, Pencil, Check, X, RotateCcw } from 'lucide-react';
+import { Plus, Trash2, ArrowUp, ArrowDown, Pencil, Check, X, RotateCcw, Lock, Unlock } from 'lucide-react';
 import type { DocumentBlock, ProgressHeaderField } from '../../types';
 import { DEFAULT_PROGRESS_HEADER_FIELDS } from '../../types';
 import { ColorPickerField } from './SharedColorPicker';
@@ -48,6 +48,11 @@ export const ProgressHeaderProperties: React.FC<ProgressHeaderPropertiesProps> =
 
     const handleSpanChange = (id: string, colSpan: 1 | 2) => {
         const updated = fields.map(f => f.id === id ? { ...f, colSpan } : f);
+        updateFields(updated);
+    };
+
+    const handleToggleReadOnly = (id: string) => {
+        const updated = fields.map(f => f.id === id ? { ...f, readOnly: !f.readOnly } : f);
         updateFields(updated);
     };
 
@@ -103,8 +108,18 @@ export const ProgressHeaderProperties: React.FC<ProgressHeaderPropertiesProps> =
                                 </div>
                             </div>
 
-                            {/* Controles de orden y colSpan */}
+                            {/* Controles de bloqueo, orden y colSpan */}
                             <div className="flex items-center gap-1 shrink-0">
+                                <button
+                                    type="button"
+                                    onClick={() => handleToggleReadOnly(field.id)}
+                                    className={`p-1 cursor-pointer transition-colors ${
+                                        field.readOnly ? 'text-amber-600' : 'text-slate-400 hover:text-slate-700'
+                                    }`}
+                                    title={field.readOnly ? 'Desbloquear campo en Workspace' : 'Bloquear campo para usuarios en Workspace'}
+                                >
+                                    {field.readOnly ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}
+                                </button>
                                 <button
                                     type="button"
                                     onClick={() => handleSpanChange(field.id, field.colSpan === 1 ? 2 : 1)}

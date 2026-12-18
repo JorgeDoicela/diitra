@@ -14,6 +14,7 @@ interface ScheduleGanttTabProps {
   objetivos?: ObjetivoCronograma[];
   participantes?: ParticipanteCronograma[];
   canEdit: boolean;
+  isInnovacion?: boolean;
   onSaveActividad: (payload: GuardarActividadPayload) => Promise<boolean>;
   onDeleteActividad: (actividadId: number) => Promise<boolean>;
   actionLoading?: boolean;
@@ -24,6 +25,7 @@ export const ScheduleGanttTab: React.FC<ScheduleGanttTabProps> = ({
   objetivos = [],
   participantes = [],
   canEdit,
+  isInnovacion = false,
   onSaveActividad,
   onDeleteActividad,
   actionLoading = false
@@ -117,7 +119,9 @@ export const ScheduleGanttTab: React.FC<ScheduleGanttTabProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h4 className="text-xs font-bold text-text-main uppercase tracking-wider">
-            Matriz de Semanas y Actividades Planificadas (§7 Oficial CACES)
+            {isInnovacion
+              ? 'Matriz de Semanas y Actividades Planificadas (§6 Oficial)'
+              : 'Matriz de Semanas y Actividades Planificadas (§7 Oficial CACES)'}
           </h4>
           <p className="text-[11px] text-text-dim">
             Estructura cronológica para la formulación, informes de avance y entrega de productos.

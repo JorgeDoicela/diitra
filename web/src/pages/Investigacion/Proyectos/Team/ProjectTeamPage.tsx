@@ -20,13 +20,17 @@ export const ProjectTeamPage: React.FC = () => {
     const [error, setError] = useState<string | null>(null);
 
     const isMisProyectos = location.pathname.includes('/mis-proyectos');
-    const templateCode = (project?.template_code || project?.templateCode || 'PROTOCOLO_INVESTIGACION').toLowerCase().replace(/_/g, '-');
+    const isInnovacionRoute = location.pathname.includes('/innovacion');
+    const isInnovacion = isInnovacionRoute || String(project?.modalidad || '').toUpperCase().includes('INNOV');
+    const templateCode = (project?.template_code || project?.templateCode || (isInnovacion ? 'PROTOCOLO_INNOVACION' : 'PROTOCOLO_INVESTIGACION')).toLowerCase().replace(/_/g, '-');
+
+    const baseSection = isInnovacionRoute
+        ? (isMisProyectos ? '/investigacion/mis-proyectos' : '/innovacion')
+        : (isMisProyectos ? '/investigacion/mis-proyectos' : '/investigacion');
 
     const workspaceUrl = projectUuid
-        ? (isMisProyectos
-            ? `/investigacion/mis-proyectos/workspace/${templateCode}/${projectUuid}`
-            : `/investigacion/workspace/${templateCode}/${projectUuid}`)
-        : '/investigacion/mis-proyectos';
+        ? `${isInnovacionRoute ? '/innovacion' : (isMisProyectos ? '/investigacion/mis-proyectos' : '/investigacion')}/workspace/${templateCode}/${projectUuid}`
+        : baseSection;
 
     const team = useProjectTeam(
         project,
@@ -88,9 +92,10 @@ export const ProjectTeamPage: React.FC = () => {
         );
     }
 
-    const title = project?.titulo || project?.title || 'Proyecto de Investigación';
+    const title = project?.titulo || project?.title || (isInnovacion ? 'Proyecto de Innovación' : 'Proyecto de Investigación');
     const code = project?.codigo_institucional || project?.codigoInstitucional || project?.codigo || (projectUuid ? `#${projectUuid.slice(0, 8).toUpperCase()}` : '');
     const estado = project?.estado || 'En Ejecución';
+    const rootLabel = isMisProyectos ? 'Mis Proyectos' : (isInnovacionRoute ? 'Innovación' : 'Investigación');
 
     return (
         <PageContainer
@@ -102,9 +107,9 @@ export const ProjectTeamPage: React.FC = () => {
                     backTitle="Volver al Workspace del Proyecto"
                     className="animate-fade-in"
                     items={[
-                        { label: isMisProyectos ? 'Mis Proyectos' : 'Investigación', to: isMisProyectos ? '/investigacion/mis-proyectos' : '/investigacion' },
+                        { label: rootLabel, to: baseSection },
                         { label: `Proyecto ${code}`, to: workspaceUrl, mono: true },
-                        { label: 'Equipo de Investigación' },
+                        { label: isInnovacion ? 'Equipo del Proyecto' : 'Equipo de Investigación' },
                     ]}
                 />
             }

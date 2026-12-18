@@ -177,15 +177,17 @@ namespace Diitra.Infrastructure.Research
                 }
             }
 
-            // 1.1.b Validación de Instrumentos Obligatorios (Protocolo y Plan de Aprendizaje firmados)
+            // 1.1.b Validación de Instrumentos Obligatorios (Protocolo; Plan de Aprendizaje solo aplica a Investigación)
             if (nuevoEstado == "Enviado")
             {
+                bool isInnovacion = string.Equals(proyecto.Modalidad, "INNOVACION", StringComparison.OrdinalIgnoreCase);
+
                 var hasSignedProtocol = await _context.DocumentInstances.AnyAsync(d =>
                     d.EntityUuid == proyecto.Uuid &&
                     (d.TemplateCode == "PROTOCOLO_INVESTIGACION" || d.TemplateCode == "PROTOCOLO_INNOVACION") &&
                     (d.State == DocumentState.Signed || !string.IsNullOrEmpty(d.FinalPdfPath)));
 
-                var hasSignedPlan = await _context.DocumentInstances.AnyAsync(d =>
+                var hasSignedPlan = isInnovacion || await _context.DocumentInstances.AnyAsync(d =>
                     d.EntityUuid == proyecto.Uuid &&
                     d.TemplateCode == "PLAN_APRENDIZAJE" &&
                     (d.State == DocumentState.Signed || !string.IsNullOrEmpty(d.FinalPdfPath)));
@@ -193,7 +195,7 @@ namespace Diitra.Infrastructure.Research
                 if (!hasSignedProtocol || !hasSignedPlan)
                 {
                     var pendientes = new List<string>();
-                    if (!hasSignedProtocol) pendientes.Add("Protocolo de Investigación");
+                    if (!hasSignedProtocol) pendientes.Add(isInnovacion ? "Protocolo de Innovación" : "Protocolo de Investigación");
                     if (!hasSignedPlan) pendientes.Add("Plan de Aprendizaje");
 
                     throw new InvalidOperationException($"No es posible habilitar la revisión del administrador. El director del proyecto debe firmar y enviar: {string.Join(" y ", pendientes)}.");
