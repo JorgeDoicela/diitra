@@ -1,3 +1,5 @@
+import { getDefaultTemplateImages } from './templateDefaultImages';
+
 export interface ThemeToken {
     key: string;            // Nombre en snake_case para Handlebars: theme.colors.primary
     camelKey: string;       // Nombre en camelCase para el JSON
@@ -44,9 +46,16 @@ export const THEME_SCHEMA: ThemeToken[] = [
     { key: 'margin_right', camelKey: 'marginRight', label: 'Margen Derecho', type: 'text', category: 'layout', defaultValue: '2cm', unit: 'cm' },
     // BRAND
     { key: 'cover_image', camelKey: 'coverImage', label: 'Imagen de Portada (Personalizada)', type: 'image', category: 'brand', defaultValue: '' },
-    { key: 'background_image', camelKey: 'backgroundImage', label: 'Imagen de Fondo de Hojas', type: 'image', category: 'brand', defaultValue: '' },
     {
-        key: 'background_opacity', camelKey: 'backgroundOpacity', label: 'Opacidad de Marca de Agua / Fondo', type: 'select', category: 'brand', defaultValue: '0.12',
+        key: 'background_image', camelKey: 'backgroundImage', label: 'Imagen de Fondo de Hojas (Vertical)', type: 'image', category: 'brand', defaultValue: '',
+        description: 'Se aplica automáticamente en hojas verticales (A4 Portrait).'
+    },
+    {
+        key: 'background_image_landscape', camelKey: 'backgroundImageLandscape', label: 'Imagen de Fondo de Hojas (Horizontal)', type: 'image', category: 'brand', defaultValue: '',
+        description: 'Se aplica automáticamente cuando una hoja o sección es horizontal (A4 Landscape).'
+    },
+    {
+        key: 'background_opacity', camelKey: 'backgroundOpacity', label: 'Opacidad de Marca de Agua / Fondo', type: 'select', category: 'brand', defaultValue: '1.0',
         options: [
             { label: '5% - Muy Suave (Recomendado)', value: '0.05' },
             { label: '12% - Suave Estándar (Recomendado)', value: '0.12' },
@@ -57,7 +66,7 @@ export const THEME_SCHEMA: ThemeToken[] = [
         ]
     },
     {
-        key: 'background_fit', camelKey: 'backgroundFit', label: 'Modo de Ajuste de Fondo', type: 'select', category: 'brand', defaultValue: 'contain',
+        key: 'background_fit', camelKey: 'backgroundFit', label: 'Modo de Ajuste de Fondo', type: 'select', category: 'brand', defaultValue: '100% 100%',
         options: [
             { label: 'Marca de Agua Central (Sello)', value: 'contain' },
             { label: 'Hoja Membretada Completa (Full Bleed)', value: 'cover' },
@@ -66,11 +75,22 @@ export const THEME_SCHEMA: ThemeToken[] = [
     },
 ];
 
-export function buildDefaultTheme(): Record<string, Record<string, any>> {
+export function buildDefaultTheme(templateCode?: string): Record<string, Record<string, any>> {
     const theme: Record<string, Record<string, any>> = { colors: {}, typography: {}, layout: { sectionOrientations: {} }, brand: {} };
     for (const token of THEME_SCHEMA) {
+        if (token.camelKey === 'backgroundImageLandscape') {
+            continue;
+        }
         theme[token.category][token.camelKey] = token.defaultValue;
     }
+
+    const defaultImages = getDefaultTemplateImages(templateCode);
+    theme.brand.coverImage = defaultImages.coverImage;
+    theme.brand.backgroundImage = defaultImages.backgroundImage;
+    if (defaultImages.backgroundImageLandscape) {
+        theme.brand.backgroundImageLandscape = defaultImages.backgroundImageLandscape;
+    }
+
     return theme;
 }
 
@@ -90,7 +110,7 @@ export function getOfficialDocumentCode(templateCode?: string): string {
 }
 
 export function mergeWithDefaults(partial: any, templateCode?: string): Record<string, Record<string, any>> {
-    const defaults = buildDefaultTheme();
+    const defaults = buildDefaultTheme(templateCode);
     let result = defaults;
 
     if (partial) {
@@ -105,18 +125,40 @@ export function mergeWithDefaults(partial: any, templateCode?: string): Record<s
             parsed = partial;
         }
 
+        const parsedBrand = parsed.brand || {};
+        const hasExplicitCover =
+            Object.prototype.hasOwnProperty.call(parsedBrand, 'coverImage') ||
+            Object.prototype.hasOwnProperty.call(parsedBrand, 'cover_image');
+        const hasExplicitBackground =
+            Object.prototype.hasOwnProperty.call(parsedBrand, 'backgroundImage') ||
+            Object.prototype.hasOwnProperty.call(parsedBrand, 'background_image');
+        const hasExplicitLandscapeBackground =
+            Object.prototype.hasOwnProperty.call(parsedBrand, 'backgroundImageLandscape') ||
+            Object.prototype.hasOwnProperty.call(parsedBrand, 'background_image_landscape');
+
+        const mergedBrand = { ...defaults.brand, ...parsedBrand };
+        if (hasExplicitCover) {
+            mergedBrand.coverImage = parsedBrand.coverImage ?? parsedBrand.cover_image ?? '';
+        }
+        if (hasExplicitBackground) {
+            mergedBrand.backgroundImage = parsedBrand.backgroundImage ?? parsedBrand.background_image ?? '';
+        }
+        if (hasExplicitLandscapeBackground) {
+            mergedBrand.backgroundImageLandscape = parsedBrand.backgroundImageLandscape ?? parsedBrand.background_image_landscape ?? '';
+        }
+
         result = {
             colors: { ...defaults.colors, ...(parsed.colors || {}) },
             typography: { ...defaults.typography, ...(parsed.typography || {}) },
-            layout: { 
-                ...defaults.layout, 
+            layout: {
+                ...defaults.layout,
                 ...(parsed.layout || {}),
                 sectionOrientations: {
                     ...(defaults.layout.sectionOrientations || {}),
                     ...(parsed.layout?.sectionOrientations || parsed.layout?.section_orientations || {})
                 }
             },
-            brand: { ...defaults.brand, ...(parsed.brand || {}) },
+            brand: mergedBrand,
         };
     }
 

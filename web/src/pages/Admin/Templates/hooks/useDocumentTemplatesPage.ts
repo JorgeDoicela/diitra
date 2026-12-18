@@ -730,7 +730,7 @@ export const useDocumentTemplatesPage = () => {
         }
 
         const blacklist = new Set([
-            'default', 'logo_base64', 'portada_base64', 'participantes', 'criterios_evaluados',
+            'default', 'logo_base64', 'portada_base64', 'portada_mime', 'participantes', 'criterios_evaluados',
             'puntaje_total', 'firma_trazabilidad', 'fecha_emision', 'this', 'each',
             'if', 'else', 'end', 'with', 'index', 'parent', 'carreras_coejecutoras',
             'investigador_director', 'investigadores_docentes', 'investigadores_estudiantes',
@@ -766,7 +766,7 @@ export const useDocumentTemplatesPage = () => {
 
         setSaving(true);
         try {
-            const themeConfig = mergeWithDefaults(selectedTemplate.themeConfigJson);
+            const themeConfig = mergeWithDefaults(selectedTemplate.themeConfigJson, selectedTemplate.code);
             const generatedHtml = generateHtmlFromBlocks(blocks, themeConfig);
             const blocksJson = JSON.stringify(blocks);
             const htmlWithEmbeddedJson = `<!-- DIITRA_SECTIONS_JSON: ${btoa(unescape(encodeURIComponent(blocksJson)))} -->\n${generatedHtml}`;
@@ -937,7 +937,7 @@ export const useDocumentTemplatesPage = () => {
             addToast("Generando PDF", `Preparando descarga de "${tmpl.name}"...`, "info");
             let response;
             if (selectedTemplate && tmpl.code === selectedTemplate.code && blocks && blocks.length > 0) {
-                const mergedTheme = mergeWithDefaults(selectedTemplate.themeConfigJson);
+                const mergedTheme = mergeWithDefaults(selectedTemplate.themeConfigJson, selectedTemplate.code);
                 const generatedHtml = generateHtmlFromBlocks(blocks, mergedTheme);
                 response = await api.post(
                     `/admin/templates/${tmpl.code}/render-pdf?download=true`,

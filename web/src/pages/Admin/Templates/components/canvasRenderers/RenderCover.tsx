@@ -4,6 +4,7 @@ import { useFreeFormDrag } from '../../hooks/useFreeFormDrag';
 import type { FreeFormPosition } from '../../hooks/useFreeFormDrag';
 
 import { resolveHeaderColor, getContrastFg } from '../properties/SharedColorPicker';
+import { resolveTemplateImageUrl } from '../../utils/templateDefaultImages';
 
 export interface HeaderStylePair {
     id: string;
@@ -114,7 +115,7 @@ export const RenderCover: React.FC<RenderCoverProps> = ({
     isLandscape = false
 }) => {
     const gCover = themeConfig?.brand?.coverConfig || {};
-    const activeCoverImage = coverImage || config.coverImage || gCover.coverImage || themeConfig?.brand?.coverImage;
+    const activeCoverImage = resolveTemplateImageUrl(coverImage || config.coverImage || gCover.coverImage || themeConfig?.brand?.coverImage);
 
     const showInst = config.showInstitution !== undefined ? config.showInstitution : (gCover.showInstitution !== undefined ? gCover.showInstitution : false);
     const showTitle = config.showTitle !== undefined ? config.showTitle : (gCover.showTitle !== undefined ? gCover.showTitle : true);
@@ -166,7 +167,7 @@ export const RenderCover: React.FC<RenderCoverProps> = ({
     const displayPeriodo = textPeriodo;
 
     const instMode = config.institutionMode || gCover.institutionMode || 'text';
-    const instImage = config.institutionImage || gCover.institutionImage || '';
+    const instImage = resolveTemplateImageUrl(config.institutionImage || gCover.institutionImage || '');
     const instLogoHeight = Number(config.institutionLogoHeight || gCover.institutionLogoHeight || 48);
     const instLogoRadius = config.institutionLogoRadius || gCover.institutionLogoRadius || 'none';
     const instLogoInvert = config.institutionLogoInvert ?? gCover.institutionLogoInvert ?? false;

@@ -18,5 +18,6 @@ namespace Diitra.Application.Common.Documents
         Task<bool> PurgeObsoleteFileByUuidAsync(string uuid, string purgedBy, CancellationToken ct = default);
         Task<int> PurgeAllObsoleteDocumentFilesAsync(string purgedBy, CancellationToken ct = default);
         Task<DocumentInstance> UpgradeTemplateAsync(string uuid, CancellationToken ct = default);
+        Task<SyncFromParentResult> SyncFromParentAsync(string uuid, bool overwriteExisting = false, CancellationToken ct = default);
     }
 }

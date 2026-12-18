@@ -203,9 +203,9 @@ namespace diitra_infrastructure.Research.Subservices
 
             // Entidad Aliada & TRL
             project.IdEntidadAliada = (dto.IdEntidadAliada.HasValue && dto.IdEntidadAliada.Value > 0) ? dto.IdEntidadAliada.Value : null;
-            project.TrlInicial = (sbyte?)(dto.TrlInicial ?? 1);
-            project.TrlActual = (sbyte?)(dto.TrlActual ?? 1);
-            project.TrlMeta = (sbyte?)(dto.TrlMeta ?? 1);
+            project.TrlInicial = (sbyte?)dto.TrlInicial;
+            project.TrlActual = (sbyte?)dto.TrlActual;
+            project.TrlMeta = (sbyte?)dto.TrlMeta;
 
             project.MetadataCacesJson = System.Text.Json.JsonSerializer.Serialize(dto);
             project.FechaModificacion = DateTime.Now;

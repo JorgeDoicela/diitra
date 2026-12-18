@@ -116,7 +116,7 @@ export const DocumentTemplatesPage: React.FC = () => {
                     isOpen={previewModalOpen}
                     onClose={handleClosePreview}
                     template={previewingTemplate || selectedTemplate}
-                    themeConfig={selectedTemplate?.themeConfigJson ? mergeWithDefaults(selectedTemplate.themeConfigJson) : undefined}
+                    themeConfig={mergeWithDefaults(selectedTemplate?.themeConfigJson, selectedTemplate?.code)}
                 />
             </>
         );
@@ -347,7 +347,7 @@ export const DocumentTemplatesPage: React.FC = () => {
                 onClose={handleClosePreview}
                 template={previewingTemplate || selectedTemplate}
                 blocks={(previewingTemplate?.code === selectedTemplate?.code || !previewingTemplate) ? blocks : undefined}
-                themeConfig={selectedTemplate?.themeConfigJson ? mergeWithDefaults(selectedTemplate.themeConfigJson) : undefined}
+                themeConfig={mergeWithDefaults(selectedTemplate?.themeConfigJson, selectedTemplate?.code)}
             />
         </PageContainer>
     );

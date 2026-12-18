@@ -14,6 +14,14 @@ import {
     Italic
 } from 'lucide-react';
 import type { DocumentBlock } from '../../types';
+import {
+    DEFAULT_REPO_LOGO_COLOR_KEY,
+    DEFAULT_REPO_LOGO_BLANCO_KEY,
+    DEFAULT_REPO_LOGO_REDUCIDO_KEY,
+    resolveTemplateImageUrl,
+    isRepoDefaultImage,
+    getRepoDefaultFileName,
+} from '../../utils/templateDefaultImages';
 
 interface CoverPropertiesProps {
     activeBlock: DocumentBlock;
@@ -93,11 +101,11 @@ export const CoverProperties: React.FC<CoverPropertiesProps> = ({
         }
     }, [config._activeCoverTab]);
 
-    // Quick logos oficiales
+    // Quick logos oficiales (servidos desde la fuente única de verdad en backend Resources/Images/)
     const quickLogos = [
-        { label: 'ISTPET Color', url: '/logo_istpet_negro.png' },
-        { label: 'ISTPET Blanco', url: '/logo_istpet_blanco.png' },
-        { label: 'Logo Reducido', url: '/logo_negro.png' },
+        { label: 'ISTPET Color', url: DEFAULT_REPO_LOGO_COLOR_KEY },
+        { label: 'ISTPET Blanco', url: DEFAULT_REPO_LOGO_BLANCO_KEY },
+        { label: 'Logo Reducido', url: DEFAULT_REPO_LOGO_REDUCIDO_KEY },
     ];
 
     // Presets de títulos oficiales
@@ -281,7 +289,7 @@ export const CoverProperties: React.FC<CoverPropertiesProps> = ({
                                                 <div className="flex items-center gap-2.5 p-2 bg-surface-hover rounded-md border border-border">
                                                     <div className="w-10 h-10 bg-black/5 dark:bg-white/5 rounded flex items-center justify-center p-1 border border-border shrink-0 overflow-hidden">
                                                         <img
-                                                            src={instImage}
+                                                            src={resolveTemplateImageUrl(instImage)}
                                                             alt="Logo"
                                                             className="max-h-full max-w-full object-contain"
                                                             style={instLogoInvert ? { filter: 'brightness(0) invert(1)' } : undefined}
@@ -290,7 +298,11 @@ export const CoverProperties: React.FC<CoverPropertiesProps> = ({
                                                     <div className="flex-1 min-w-0">
                                                         <div className="text-[10px] font-semibold text-foreground truncate">Logo institucional cargado</div>
                                                         <div className="text-[9px] text-text-dim truncate">
-                                                            {instImage.startsWith('data:') ? 'Imagen personalizada' : instImage}
+                                                            {instImage.startsWith('data:')
+                                                                ? 'Imagen personalizada'
+                                                                : isRepoDefaultImage(instImage)
+                                                                    ? getRepoDefaultFileName(instImage)
+                                                                    : instImage}
                                                         </div>
                                                     </div>
                                                     <button

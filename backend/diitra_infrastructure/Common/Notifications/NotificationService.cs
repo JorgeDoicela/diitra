@@ -105,12 +105,15 @@ namespace diitra_infrastructure.Common.Notifications
 
             _logger.LogInformation("Notificaciones internas creadas para {Count} usuarios. Iniciando envio externo...", recipients.Count);
 
+            var resolvedUsers = await ResolveUsersEmailAndNameBatchAsync(recipients);
             var failedCount = 0;
             foreach (var user in recipients)
             {
                 try
                 {
-                    var resolved = await ResolveUserEmailAndNameAsync(user);
+                    var resolved = resolvedUsers.TryGetValue(user.IdUsuario, out var info)
+                        ? info
+                        : (Email: (string?)null, Name: user.Nombre ?? "Usuario");
                     DispatchToDriversBackground(
                         user.IdUsuario,
                         resolved.Email ?? "",
@@ -125,8 +128,6 @@ namespace diitra_infrastructure.Common.Notifications
                     _logger.LogError(ex, "Error critico en broadcast para usuario {UserId}", user.IdUsuario);
                     failedCount++;
                 }
-
-                await Task.Delay(100);
             }
 
             _logger.LogInformation(
@@ -209,11 +210,14 @@ namespace diitra_infrastructure.Common.Notifications
 
             _logger.LogInformation("Notificaciones internas creadas para {Count} usuarios. Iniciando envio externo...", recipients.Count);
 
+            var resolvedUsers = await ResolveUsersEmailAndNameBatchAsync(recipients);
             foreach (var user in recipients)
             {
                 try
                 {
-                    var resolved = await ResolveUserEmailAndNameAsync(user);
+                    var resolved = resolvedUsers.TryGetValue(user.IdUsuario, out var info)
+                        ? info
+                        : (Email: (string?)null, Name: user.Nombre ?? "Usuario");
                     DispatchToDriversBackground(
                         user.IdUsuario,
                         resolved.Email ?? "",
@@ -227,9 +231,105 @@ namespace diitra_infrastructure.Common.Notifications
                 {
                     _logger.LogError(ex, "Error en NotifyByRoleCodes para usuario {UserId}", user.IdUsuario);
                 }
-
-                await Task.Delay(100);
             }
+        }
+
+        private async Task<Dictionary<int, (string? Email, string Name)>> ResolveUsersEmailAndNameBatchAsync(List<User> recipients)
+        {
+            var result = new Dictionary<int, (string? Email, string Name)>(recipients.Count);
+            var profIdsToLookup = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var alumIdsToLookup = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var pendingLookup = new List<(User User, string SigafiId)>();
+
+            foreach (var user in recipients)
+            {
+                var name = user.Nombre ?? "Usuario";
+                var email = user.EmailInstitucional?.Trim();
+                if (!string.IsNullOrEmpty(email) && email.Contains('@'))
+                {
+                    result[user.IdUsuario] = (email, name);
+                    continue;
+                }
+
+                var sigafiId = user.IdSigafi?.Trim() ?? "";
+                if (user.TablaSigafi == "profesor" && !string.IsNullOrEmpty(sigafiId))
+                {
+                    profIdsToLookup.Add(sigafiId);
+                    pendingLookup.Add((user, sigafiId));
+                }
+                else if (user.TablaSigafi == "alumno" && !string.IsNullOrEmpty(sigafiId))
+                {
+                    alumIdsToLookup.Add(sigafiId);
+                    pendingLookup.Add((user, sigafiId));
+                }
+                else if (user.TablaSigafi == "otros" && sigafiId.Contains('@'))
+                {
+                    result[user.IdUsuario] = (sigafiId, name);
+                }
+                else
+                {
+                    result[user.IdUsuario] = (null, name);
+                }
+            }
+
+            Dictionary<string, (string? Email, string Name)> profMap = new(StringComparer.OrdinalIgnoreCase);
+            if (profIdsToLookup.Count > 0)
+            {
+                var profList = await _context.Profesores
+                    .AsNoTracking()
+                    .Where(p => profIdsToLookup.Contains(p.IdProfesor))
+                    .Select(p => new { p.IdProfesor, p.EmailInstitucional, p.Email, p.PrimerNombre, p.PrimerApellido })
+                    .ToListAsync();
+
+                foreach (var p in profList)
+                {
+                    var key = p.IdProfesor.Trim();
+                    var pEmail = (p.EmailInstitucional ?? p.Email)?.Trim();
+                    var pName = $"{p.PrimerNombre} {p.PrimerApellido}".Replace("  ", " ").Trim();
+                    profMap[key] = (pEmail, pName);
+                }
+            }
+
+            Dictionary<string, (string? Email, string Name)> alumMap = new(StringComparer.OrdinalIgnoreCase);
+            if (alumIdsToLookup.Count > 0)
+            {
+                var alumList = await _context.Alumnos
+                    .AsNoTracking()
+                    .Where(a => alumIdsToLookup.Contains(a.IdAlumno))
+                    .Select(a => new { a.IdAlumno, a.EmailInstitucional, a.Email, a.PrimerNombre, a.ApellidoPaterno })
+                    .ToListAsync();
+
+                foreach (var a in alumList)
+                {
+                    var key = a.IdAlumno.Trim();
+                    var aEmail = (a.EmailInstitucional ?? a.Email)?.Trim();
+                    var aName = $"{a.PrimerNombre} {a.ApellidoPaterno}".Replace("  ", " ").Trim();
+                    alumMap[key] = (aEmail, aName);
+                }
+            }
+
+            foreach (var (user, sigafiId) in pendingLookup)
+            {
+                var name = user.Nombre ?? "Usuario";
+                string? email = null;
+
+                if (user.TablaSigafi == "profesor" && profMap.TryGetValue(sigafiId, out var pInfo))
+                {
+                    email = pInfo.Email;
+                    if (!string.IsNullOrWhiteSpace(pInfo.Name)) name = pInfo.Name;
+                }
+                else if (user.TablaSigafi == "alumno" && alumMap.TryGetValue(sigafiId, out var aInfo))
+                {
+                    email = aInfo.Email;
+                    if (!string.IsNullOrWhiteSpace(aInfo.Name)) name = aInfo.Name;
+                }
+
+                result[user.IdUsuario] = (!string.IsNullOrEmpty(email) && email.Contains('@'))
+                    ? (email, name)
+                    : (null, name);
+            }
+
+            return result;
         }
 
         private async Task<(string? Email, string Name)> ResolveUserEmailAndNameAsync(User user)
@@ -243,7 +343,7 @@ namespace diitra_infrastructure.Common.Notifications
             if (user.TablaSigafi == "profesor" && !string.IsNullOrEmpty(sigafiId))
             {
                 var p = await _context.Profesores.AsNoTracking()
-                    .FirstOrDefaultAsync(x => x.IdProfesor.Trim() == sigafiId);
+                    .FirstOrDefaultAsync(x => x.IdProfesor == sigafiId);
                 if (p != null)
                 {
                     email = (p.EmailInstitucional ?? p.Email)?.Trim();
@@ -254,7 +354,7 @@ namespace diitra_infrastructure.Common.Notifications
             else if (user.TablaSigafi == "alumno" && !string.IsNullOrEmpty(sigafiId))
             {
                 var a = await _context.Alumnos.AsNoTracking()
-                    .FirstOrDefaultAsync(x => x.IdAlumno.Trim() == sigafiId);
+                    .FirstOrDefaultAsync(x => x.IdAlumno == sigafiId);
                 if (a != null)
                 {
                     email = (a.EmailInstitucional ?? a.Email)?.Trim();

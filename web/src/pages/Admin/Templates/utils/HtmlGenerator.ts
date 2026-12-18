@@ -142,10 +142,15 @@ export const generateHtmlFromBlocks = (blockList: DocumentBlock[], themeConfig?:
     const pushPage = (isCover = false, isGantt = false) => {
         if (currentBlocks.length === 0) return;
         const firstBlock = currentBlocks[0];
+        const hasLandscapeBlock = isGantt || currentBlocks.some(b =>
+            b.type === 'gantt' ||
+            (b.type as string) === 'timeline' ||
+            (b.config as any)?.pageOrientation === 'landscape'
+        );
         const orientation: 'portrait' | 'landscape' = 
             (firstBlock?.id && sectionOverrides[firstBlock.id])
                 ? sectionOverrides[firstBlock.id]
-                : (isGantt ? 'landscape' : globalDocOrientation);
+                : (hasLandscapeBlock ? 'landscape' : globalDocOrientation);
 
         pages.push({
             blocks: currentBlocks,
@@ -163,7 +168,10 @@ export const generateHtmlFromBlocks = (blockList: DocumentBlock[], themeConfig?:
         if (!block.isActive) continue;
 
         const hasBreakBefore = (block.config as any)?.pageBreakBefore === true;
-        const isGantt = block.type === 'gantt';
+        const isGantt =
+            block.type === 'gantt' ||
+            (block.type as string) === 'timeline' ||
+            (block.config as any)?.pageOrientation === 'landscape';
         const isCover = block.type === 'cover';
         const isPageBreak = block.type === 'page_break';
         const hasOrientationOverride = !!sectionOverrides[block.id];
@@ -218,15 +226,15 @@ export const generateHtmlFromBlocks = (blockList: DocumentBlock[], themeConfig?:
             pageHtml += renderSingleBlockHtml(block, themeConfig, docCode);
         }
 
-        // Si la página es Gantt, ya incluye internamente el wrapper START_LANDSCAPE_SECTION
-        if (page.isGantt) {
+        // Si la página ya incluye START_LANDSCAPE_SECTION (ej. ganttGenerator), no volver a envolver
+        if (page.isGantt && pageHtml.includes('START_LANDSCAPE_SECTION')) {
             html += pageHtml;
         } else if (page.orientation !== globalDocOrientation) {
             // Sección con orientación personalizada diferente a la predeterminada del documento
             if (page.orientation === 'landscape') {
-                html += `\n<!-- START_LANDSCAPE_SECTION -->\n<div class="landscape-section" data-page-orientation="landscape" style="page-break-before: always; page-break-after: always; width: 100%;">\n${pageHtml}\n</div>\n<!-- END_LANDSCAPE_SECTION -->`;
+                html += `\n<!-- START_LANDSCAPE_SECTION -->\n<div class="landscape-section" data-page-orientation="landscape" style="width: 100%;">\n${pageHtml}\n</div>\n<!-- END_LANDSCAPE_SECTION -->`;
             } else {
-                html += `\n<!-- START_PORTRAIT_SECTION -->\n<div class="portrait-section" data-page-orientation="portrait" style="page-break-before: always; page-break-after: always; width: 100%;">\n${pageHtml}\n</div>\n<!-- END_PORTRAIT_SECTION -->`;
+                html += `\n<!-- START_PORTRAIT_SECTION -->\n<div class="portrait-section" data-page-orientation="portrait" style="width: 100%;">\n${pageHtml}\n</div>\n<!-- END_PORTRAIT_SECTION -->`;
             }
         } else {
             html += pageHtml;

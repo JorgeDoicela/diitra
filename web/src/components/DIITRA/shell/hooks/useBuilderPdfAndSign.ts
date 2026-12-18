@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import api from '../../../../api/axios_config';
 import { useNotifications } from '../../../../api/NotificationsContext';
+import { documentWorkflowService } from '../../../../services/documentWorkflowService';
 
 export interface UseBuilderPdfAndSignProps {
     templateCode: string;
@@ -153,6 +154,22 @@ export const useBuilderPdfAndSign = ({
         return () => { isMounted = false; };
     }, [entityUuid, documentUuid, projectStatus, signatureRefreshTrigger, fetchSignedPdf, templateCode, formData?.Uuid, formData?.uuid]);
 
+    const resolveSignerRole = async (targetDocUuid?: string): Promise<string> => {
+        if (targetDocUuid && !targetDocUuid.startsWith('temp_')) {
+            try {
+                const caps = await documentWorkflowService.getCapabilities(targetDocUuid);
+                if (caps?.suggestedSignerRole) {
+                    return caps.suggestedSignerRole;
+                }
+            } catch {
+                // Fallback seguro si la instancia aún no expone capabilities
+            }
+        }
+        return (templateCode === 'OFICIO_APROBACION' || templateCode === 'EVALUACION_PLAN_APRENDIZAJE')
+            ? 'Coordinador de Investigación'
+            : 'Director de Proyecto';
+    };
+
     // ── Firma Electrónica PAdES — Upload-on-Demand ──
     const handleSign = async () => {
         if (!signatureCertFile) {
@@ -163,10 +180,6 @@ export const useBuilderPdfAndSign = ({
         setIsSigning(true);
         addAudit('Iniciando proceso de firma electrónica...');
         try {
-            const calculatedRol = (templateCode === 'OFICIO_APROBACION' || templateCode === 'EVALUACION_PLAN_APRENDIZAJE')
-                ? 'Coordinador de Investigación'
-                : 'Director de Proyecto';
-
             let targetDocUuid = documentUuid || formData?.Uuid || formData?.uuid;
             const pUuid = entityUuid || formData?.EntityUuid || formData?.entityUuid;
 
@@ -178,6 +191,8 @@ export const useBuilderPdfAndSign = ({
                     targetDocUuid = res.data?.uuid || res.data?.Uuid || targetDocUuid;
                 } catch {}
             }
+
+            const calculatedRol = await resolveSignerRole(targetDocUuid);
 
             const formDataObj = new FormData();
             formDataObj.append('certificate', signatureCertFile);
@@ -287,10 +302,6 @@ export const useBuilderPdfAndSign = ({
         setIsSigning(true);
         addAudit('Iniciando proceso de firma institucional DIITRA...');
         try {
-            const calculatedRol = (templateCode === 'OFICIO_APROBACION' || templateCode === 'EVALUACION_PLAN_APRENDIZAJE')
-                ? 'Coordinador de Investigación'
-                : 'Director de Proyecto';
-
             let targetDocUuid = documentUuid || formData?.Uuid || formData?.uuid;
             const pUuid = entityUuid || formData?.EntityUuid || formData?.entityUuid;
 
@@ -302,6 +313,8 @@ export const useBuilderPdfAndSign = ({
                     targetDocUuid = res.data?.uuid || res.data?.Uuid || targetDocUuid;
                 } catch {}
             }
+
+            const calculatedRol = await resolveSignerRole(targetDocUuid);
 
             const dto = {
                 documento_uuid: targetDocUuid || '',

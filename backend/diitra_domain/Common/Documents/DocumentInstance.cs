@@ -34,6 +34,33 @@ namespace Diitra.Domain.Common.Documents
         
         public string? Title { get; private set; }
         public DocumentState State { get; private set; } = DocumentState.Draft;
+
+        /// <summary>Ámbito documental de la instancia (PROYECTO, GRUPO, CONVOCATORIA, INSTITUCIONAL).</summary>
+        public string ScopeType { get; private set; } = "PROYECTO";
+
+        /// <summary>Período académico SIGAFI indexado para consultas y reportes CACES.</summary>
+        public string? IdPeriodo { get; private set; }
+
+        /// <summary>Carrera SIGAFI indexada para filtros y cumplimiento CACES.</summary>
+        public int? IdCarrera { get; private set; }
+
+        /// <summary>IdSigafi del docente/investigador propietario de la instancia.</summary>
+        public string? IdDocentePropietario { get; private set; }
+
+        /// <summary>Número secuencial en plantillas con cardinalidad MULTIPLE (ej. Informe #1, #2...).</summary>
+        public int SequenceNumber { get; private set; } = 1;
+
+        /// <summary>Estado granular del flujo declarativo (Borrador, EnRevision, Observado, Aprobado, etc.).</summary>
+        public string WorkflowState { get; private set; } = "Borrador";
+
+        /// <summary>Versión de contenido para trazabilidad de herencia padre -> hijo.</summary>
+        public int ContentVersion { get; private set; } = 1;
+
+        /// <summary>Fecha de aprobación/legalización definitiva.</summary>
+        public DateTime? ApprovedAt { get; private set; }
+
+        /// <summary>Resumen estandarizado de métricas numéricas para analíticas sin parsear todo el snapshot.</summary>
+        public string? MetricsJson { get; private set; }
         
         public DateTime CreatedAt { get; private set; } = DateTime.UtcNow;
         public DateTime UpdatedAt { get; private set; } = DateTime.UtcNow;
@@ -62,7 +89,13 @@ namespace Diitra.Domain.Common.Documents
             string entityType = "Proyecto",
             string? dataSnapshotJson = null,
             string? templateConfigSnapshotJson = null,
-            string? regulatoryCode = null)
+            string? regulatoryCode = null,
+            string scopeType = "PROYECTO",
+            int sequenceNumber = 1,
+            string workflowState = "Borrador",
+            string? idPeriodo = null,
+            int? idCarrera = null,
+            string? idDocentePropietario = null)
         {
             return new DocumentInstance
             {
@@ -75,7 +108,14 @@ namespace Diitra.Domain.Common.Documents
                 State = DocumentState.Draft,
                 DataSnapshotJson = dataSnapshotJson,
                 TemplateConfigSnapshotJson = templateConfigSnapshotJson,
-                RegulatoryCode = regulatoryCode
+                RegulatoryCode = regulatoryCode,
+                ScopeType = string.IsNullOrWhiteSpace(scopeType) ? "PROYECTO" : scopeType.Trim().ToUpperInvariant(),
+                SequenceNumber = sequenceNumber < 1 ? 1 : sequenceNumber,
+                WorkflowState = string.IsNullOrWhiteSpace(workflowState) ? "Borrador" : workflowState.Trim(),
+                ContentVersion = 1,
+                IdPeriodo = idPeriodo,
+                IdCarrera = idCarrera,
+                IdDocentePropietario = idDocentePropietario
             };
         }
 
@@ -121,7 +161,35 @@ namespace Diitra.Domain.Common.Documents
             if (State == DocumentState.Archived)
                 throw new InvalidOperationException("No se puede modificar la data de un documento archivado.");
 
+            if (!string.Equals(DataSnapshotJson, json, StringComparison.Ordinal))
+            {
+                ContentVersion++;
+            }
+
             DataSnapshotJson = json;
+            UpdatedAt = DateTime.UtcNow;
+        }
+
+        public void TransitionWorkflowState(string newWorkflowState, DocumentState? mappedState = null, bool markApproved = false)
+        {
+            if (string.IsNullOrWhiteSpace(newWorkflowState))
+                throw new ArgumentException("El estado de workflow no puede estar vacío.", nameof(newWorkflowState));
+
+            WorkflowState = newWorkflowState.Trim();
+            if (mappedState.HasValue)
+            {
+                State = mappedState.Value;
+            }
+            if (markApproved)
+            {
+                ApprovedAt = DateTime.UtcNow;
+            }
+            UpdatedAt = DateTime.UtcNow;
+        }
+
+        public void UpdateMetrics(string? metricsJson)
+        {
+            MetricsJson = metricsJson;
             UpdatedAt = DateTime.UtcNow;
         }
 

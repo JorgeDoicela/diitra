@@ -302,6 +302,7 @@ export const ProjectWorkspace: React.FC = () => {
                     currentProject={currentProject}
                     isSidebarCollapsed={isSidebarCollapsed}
                     urlPrefix={urlPrefix}
+                    templateCode={templateCode}
                     feedbackMode={preproposal.feedbackMode}
                     setFeedbackMode={preproposal.setFeedbackMode}
                     activeSectionTab={preproposal.activeSectionTab}
@@ -325,6 +326,7 @@ export const ProjectWorkspace: React.FC = () => {
                 currentProject={currentProject}
                 isSidebarCollapsed={isSidebarCollapsed}
                 urlPrefix={urlPrefix}
+                templateCode={templateCode}
                 editTitulo={preproposal.editTitulo}
                 setEditTitulo={preproposal.setEditTitulo}
                 editDescripcion={preproposal.editDescripcion}

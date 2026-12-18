@@ -29,6 +29,9 @@ namespace Diitra.Infrastructure.Common.Documents.Engine
         private readonly bool _isDraft;
         private readonly ImageData? _stationaryImageData;
         private readonly Image? _stationaryImage;
+        private readonly ImageData? _stationaryLandscapeImageData;
+        private readonly Image? _stationaryLandscapeImage;
+        private readonly bool _allowPortraitFallbackOnLandscape;
         private readonly PdfFont? _watermarkFont;
         private readonly string _verificationBaseUrl;
         private readonly int _cronogramaPage;
@@ -44,6 +47,8 @@ namespace Diitra.Infrastructure.Common.Documents.Engine
             bool isDraft = false,
             string? stationaryImageBase64 = null,
             ImageData? stationaryImageData = null,
+            ImageData? stationaryLandscapeImageData = null,
+            bool allowPortraitFallbackOnLandscape = true,
             string? verificationBaseUrl = null,
             int cronogramaPage = 5,
             int pageOffset = 0,
@@ -63,6 +68,8 @@ namespace Diitra.Infrastructure.Common.Documents.Engine
                 ? "https://diitra.ist.edu.ec"
                 : verificationBaseUrl.TrimEnd('/');
             _cronogramaPage = cronogramaPage;
+            _allowPortraitFallbackOnLandscape = allowPortraitFallbackOnLandscape;
+            _stationaryLandscapeImageData = stationaryLandscapeImageData;
 
             if (stationaryImageData != null)
             {
@@ -88,6 +95,17 @@ namespace Diitra.Infrastructure.Common.Documents.Engine
                 {
                     // PERFORMANCE: Pre-create the Image instance to avoid repeated wrapper creation per page
                     _stationaryImage = new Image(_stationaryImageData)
+                        .SetFixedPosition(0, 0)
+                        .SetOpacity(0.35f);
+                }
+                catch { }
+            }
+
+            if (_stationaryLandscapeImageData != null)
+            {
+                try
+                {
+                    _stationaryLandscapeImage = new Image(_stationaryLandscapeImageData)
                         .SetFixedPosition(0, 0)
                         .SetOpacity(0.35f);
                 }
@@ -144,18 +162,22 @@ namespace Diitra.Infrastructure.Common.Documents.Engine
 
                 Console.WriteLine($"[DIITRA EVENT DEBUG] Page: {pageNumber} (Logical: {logicalPageNumber}), Width: {width}, Height: {height}, Rotation: {rotation}, IsLandscape: {isLandscape}");
 
-                // 0.1 Fondo Institucional (Papel Membretado)
-                if ((logicalPageNumber > 1 || !_hasCoverPage) && _stationaryImage != null)
+                // 0.1 Fondo Institucional (Papel Membretado) — Selección automática por orientación de hoja
+                var activeStationary = isLandscape
+                    ? (_stationaryLandscapeImage ?? (_allowPortraitFallbackOnLandscape ? _stationaryImage : null))
+                    : _stationaryImage;
+
+                if ((logicalPageNumber > 1 || !_hasCoverPage) && activeStationary != null)
                 {
                     try
                     {
                         PdfCanvas pc = new PdfCanvas(page.NewContentStreamBefore(), page.GetResources(), pdfDoc);
                         Canvas underCanvas = new Canvas(pc, pageSize);
 
-                        _stationaryImage.SetWidth(pageSize.GetWidth())
+                        activeStationary.SetWidth(pageSize.GetWidth())
                                         .SetHeight(pageSize.GetHeight());
 
-                        underCanvas.Add(_stationaryImage);
+                        underCanvas.Add(activeStationary);
                         underCanvas.Close();
                     }
                     catch { }
@@ -237,13 +259,7 @@ namespace Diitra.Infrastructure.Common.Documents.Engine
                 // canvas.SetFontSize(7);
                 // ...
 
-                // 3. Pie de Página Global + QR de Verificación
-                Paragraph pLopdp = new Paragraph(_lopdpClause)
-                    .SetFontSize(7.5f)
-                    .SetFontColor(new iText.Kernel.Colors.DeviceRgb(50, 50, 50));
-                canvas.ShowTextAligned(pLopdp,
-                    36, 12, TextAlignment.LEFT);
-
+                // 3. Pie de Página Global: numeración de hoja + QR de Verificación (sin cláusula LOPDP en texto)
                 Paragraph pPage = new Paragraph($"Página {logicalPageNumber}")
                     .SetFontSize(7.5f)
                     .SetFontColor(new iText.Kernel.Colors.DeviceRgb(50, 50, 50));

@@ -13,6 +13,7 @@ interface PreproposalAuthorViewProps {
     currentProject: any;
     isSidebarCollapsed: boolean;
     urlPrefix: string;
+    templateCode?: string;
     editTitulo: string;
     setEditTitulo: (val: string) => void;
     editDescripcion: string;
@@ -33,6 +34,7 @@ export const PreproposalAuthorView: React.FC<PreproposalAuthorViewProps> = ({
     currentProject,
     isSidebarCollapsed,
     urlPrefix,
+    templateCode,
     editTitulo,
     setEditTitulo,
     editDescripcion,
@@ -54,6 +56,15 @@ export const PreproposalAuthorView: React.FC<PreproposalAuthorViewProps> = ({
     const [focusedField, setFocusedField] = useState<string | null>(null);
 
     const activeField = focusedField || hoveredField;
+
+    const isInnovacion = Boolean(
+        String(currentProject.modalidad || currentProject.modalidad_proyecto || '').toUpperCase() === 'INNOVACION' ||
+        String(currentProject.template_code || currentProject.templateCode || templateCode || '').toUpperCase().includes('INNOVACION')
+    );
+    const tipoLabel = isInnovacion ? 'Innovación' : 'Investigación';
+    const direccionLabel = `Dirección de ${tipoLabel}`;
+    const tituloFieldLabel = `Tema / Título de la ${tipoLabel}`;
+    const resolvedTemplateCode = templateCode || (isInnovacion ? 'PROTOCOLO_INNOVACION' : 'PROTOCOLO_INVESTIGACION');
 
     const isRejected = currentProject.status === 'Prepropuesta Rechazada';
 
@@ -118,7 +129,7 @@ export const PreproposalAuthorView: React.FC<PreproposalAuthorViewProps> = ({
             message: (
                 <div className="space-y-5">
                     <p className="text-xs text-text-dim leading-relaxed">
-                        Estás a punto de enviar las correcciones de tu prepropuesta a la Dirección de Investigación. Una vez enviada, pasará a estado <span className="font-semibold text-text-main">En Revisión</span> y no podrás modificarla hasta recibir un nuevo dictamen.
+                        Estás a punto de enviar las correcciones de tu prepropuesta a la {direccionLabel}. Una vez enviada, pasará a estado <span className="font-semibold text-text-main">En Revisión</span> y no podrás modificarla hasta recibir un nuevo dictamen.
                     </p>
 
                     <div className="rounded-xl border border-border-thin divide-y divide-border-thin">
@@ -132,7 +143,7 @@ export const PreproposalAuthorView: React.FC<PreproposalAuthorViewProps> = ({
                         </div>
                         <div className="p-3.5 space-y-1">
                             <span className="block text-[10px] font-bold text-text-dim uppercase tracking-widest">
-                                Tema / Título de la Investigación
+                                {tituloFieldLabel}
                             </span>
                             <p className="text-xs font-semibold text-text-main uppercase whitespace-pre-wrap break-words">
                                 {editTitulo.trim()}
@@ -175,6 +186,7 @@ export const PreproposalAuthorView: React.FC<PreproposalAuthorViewProps> = ({
                 isSidebarCollapsed={isSidebarCollapsed}
                 isPublishingDSpace={false}
                 urlPrefix={urlPrefix}
+                templateCode={resolvedTemplateCode}
                 onExportCaces={() => { }}
                 onPublishDSpace={() => { }}
             />
@@ -285,7 +297,7 @@ export const PreproposalAuthorView: React.FC<PreproposalAuthorViewProps> = ({
                                     className="flex justify-between items-center cursor-default"
                                     data-field-anchor="titulo"
                                 >
-                                    <label className="text-[10px] font-bold text-text-dim uppercase tracking-widest ml-1">Tema / Título de la Investigación</label>
+                                    <label className="text-[10px] font-bold text-text-dim uppercase tracking-widest ml-1">{tituloFieldLabel}</label>
                                     {parsedObs.titulo && (
                                         <span className={`text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded ${activeField === 'titulo'
                                             ? 'bg-error/10 border border-error/25 text-error'
@@ -433,7 +445,7 @@ export const PreproposalAuthorView: React.FC<PreproposalAuthorViewProps> = ({
                                 <h3 className="text-sm font-black text-text-main uppercase tracking-widest">En Revisión</h3>
                             </div>
                             <p className="text-xs text-text-dim leading-relaxed">
-                                Su propuesta de idea de investigación está bajo análisis de la Dirección de Investigación. Se le notificará en cuanto sea aprobada para proceder con el protocolo completo.
+                                Su propuesta de idea de {tipoLabel.toLowerCase()} está bajo análisis de la {direccionLabel}. Se le notificará en cuanto sea aprobada para proceder con el protocolo completo.
                             </p>
                         </div>
                     )}

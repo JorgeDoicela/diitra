@@ -40,14 +40,14 @@ export const useRevisionTecnicaData = ({
     const [templateBlocks, setTemplateBlocks] = useState<any[]>([]);
     const [templateSections, setTemplateSections] = useState<any[]>([]);
 
-    const loadTemplateBlocks = useCallback(async (uuid: string) => {
+    const loadTemplateBlocks = useCallback(async (uuid: string, templateCode: string = 'PROTOCOLO_INVESTIGACION') => {
         try {
             let loadedBlocks: any[] = [];
 
             // 1. Anclaje de versión: obtener el snapshot inmutable guardado en la instancia del documento
             try {
                 const instanceRes = await api.get(`/documents/instances/resolve`, {
-                    params: { templateCode: 'PROTOCOLO_INVESTIGACION', entityUuid: uuid }
+                    params: { templateCode, entityUuid: uuid }
                 });
 
                 const instanceUuid = instanceRes.data?.uuid || instanceRes.data?.Uuid;
@@ -74,13 +74,13 @@ export const useRevisionTecnicaData = ({
             // 2. Fallback: Si es un borrador nuevo sin snapshot congelado, usar la versión activa publicada
             if (loadedBlocks.length === 0) {
                 try {
-                    const uiConfigRes = await api.get('/documents/instances/templates/PROTOCOLO_INVESTIGACION/ui-config');
+                    const uiConfigRes = await api.get(`/documents/instances/templates/${templateCode}/ui-config`);
                     if (uiConfigRes.data?.sections && Array.isArray(uiConfigRes.data.sections)) {
                         setTemplateSections(uiConfigRes.data.sections);
                     }
                 } catch {}
 
-                const tmplRes = await api.get('/admin/templates/PROTOCOLO_INVESTIGACION');
+                const tmplRes = await api.get(`/admin/templates/${templateCode}`);
                 if (tmplRes.data?.htmlContent) {
                     const match = tmplRes.data.htmlContent.match(/<!-- DIITRA_SECTIONS_JSON: (.*?) -->/);
                     if (match && match[1]) {
@@ -114,11 +114,11 @@ export const useRevisionTecnicaData = ({
     });
     const isHoursOk = teachersWithExceedingHours.length === 0;
 
-    const loadPdf = useCallback(async (uuid: string) => {
+    const loadPdf = useCallback(async (uuid: string, templateCode: string = 'PROTOCOLO_INVESTIGACION') => {
         setLoadingPdf(true);
         try {
             const instanceRes = await api.get(`/documents/instances/resolve`, {
-                params: { templateCode: 'PROTOCOLO_INVESTIGACION', entityUuid: uuid }
+                params: { templateCode, entityUuid: uuid }
             });
             const finalPath = instanceRes.data?.finalPdfPath || instanceRes.data?.final_pdf_path || instanceRes.data?.FinalPdfPath;
 
@@ -148,10 +148,10 @@ export const useRevisionTecnicaData = ({
         }
     }, []);
 
-    const calculateMetrics = useCallback(async (uuid: string, projectData?: any) => {
+    const calculateMetrics = useCallback(async (uuid: string, projectData?: any, templateCode: string = 'PROTOCOLO_INVESTIGACION') => {
         try {
             const instanceRes = await api.get(`/documents/instances/resolve`, {
-                params: { templateCode: 'PROTOCOLO_INVESTIGACION', entityUuid: uuid }
+                params: { templateCode, entityUuid: uuid }
             });
             const dataJson = instanceRes.data?.dataSnapshotJson || instanceRes.data?.data_snapshot_json || '{}';
             let metadata = JSON.parse(dataJson);
@@ -219,9 +219,15 @@ export const useRevisionTecnicaData = ({
                 setComments(JSON.parse(savedComments));
             }
 
-            loadPdf(projectUuid);
-            await calculateMetrics(projectUuid, res.data);
-            await loadTemplateBlocks(projectUuid);
+            const tipoRaw = String(res.data?.tipo_investigacion || res.data?.tipoInvestigacion || '').toUpperCase();
+            const activeTemplateCode =
+                res.data?.template_code ||
+                res.data?.templateCode ||
+                (tipoRaw.includes('INNOV') ? 'PROTOCOLO_INNOVACION' : 'PROTOCOLO_INVESTIGACION');
+
+            loadPdf(projectUuid, activeTemplateCode);
+            await calculateMetrics(projectUuid, res.data, activeTemplateCode);
+            await loadTemplateBlocks(projectUuid, activeTemplateCode);
 
             try {
                 const collabRes = await api.get(`/collaboration/${projectUuid}/pulse`);

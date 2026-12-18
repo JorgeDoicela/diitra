@@ -78,6 +78,24 @@ namespace Diitra.Domain.Common.Documents
         /// </summary>
         public string? ThemeConfigJson { get; private set; }
 
+        /// <summary>Ámbito documental: PROYECTO, GRUPO, CONVOCATORIA, INSTITUCIONAL.</summary>
+        public string ScopeType { get; private set; } = "PROYECTO";
+
+        /// <summary>Cardinalidad por ámbito: SINGLE (1:1) o MULTIPLE (1:N).</summary>
+        public string Cardinality { get; private set; } = "SINGLE";
+
+        /// <summary>Definición declarativa de etapas, transiciones y roles del workflow.</summary>
+        public string? WorkflowConfigJson { get; private set; }
+
+        /// <summary>Política declarativa de slots, orden y roles firmantes.</summary>
+        public string? SignaturePolicyJson { get; private set; }
+
+        /// <summary>Reglas declarativas de herencia de datos desde documento padre.</summary>
+        public string? InheritanceConfigJson { get; private set; }
+
+        /// <summary>Patrón de nomenclatura para el nombre de archivo y título del PDF.</summary>
+        public string? FilenamePattern { get; private set; }
+
         public bool IsActive { get; private set; } = true;
         public DateTime CreatedAt { get; private set; } = DateTime.UtcNow;
         public DateTime UpdatedAt { get; private set; } = DateTime.UtcNow;
@@ -94,7 +112,13 @@ namespace Diitra.Domain.Common.Documents
             string signatureType = "DIITRA",
             string? collaborativeFields = null, int version = 1,
             string? themeConfigJson = null,
-            string? regulatoryCode = null)
+            string? regulatoryCode = null,
+            string scopeType = "PROYECTO",
+            string cardinality = "SINGLE",
+            string? workflowConfigJson = null,
+            string? signaturePolicyJson = null,
+            string? inheritanceConfigJson = null,
+            string? filenamePattern = null)
         {
             return new DocumentTemplate
             {
@@ -111,7 +135,13 @@ namespace Diitra.Domain.Common.Documents
                 CollaborativeFieldsJson = collaborativeFields,
                 Version = version,
                 ThemeConfigJson = themeConfigJson,
-                RegulatoryCode = regulatoryCode
+                RegulatoryCode = regulatoryCode,
+                ScopeType = string.IsNullOrWhiteSpace(scopeType) ? "PROYECTO" : scopeType.Trim().ToUpperInvariant(),
+                Cardinality = string.IsNullOrWhiteSpace(cardinality) ? "SINGLE" : cardinality.Trim().ToUpperInvariant(),
+                WorkflowConfigJson = workflowConfigJson,
+                SignaturePolicyJson = signaturePolicyJson,
+                InheritanceConfigJson = inheritanceConfigJson,
+                FilenamePattern = filenamePattern
             };
         }
 
@@ -198,8 +228,49 @@ namespace Diitra.Domain.Common.Documents
             {
                 RegulatoryCode = seed.RegulatoryCode;
             }
+            if (!string.IsNullOrWhiteSpace(seed.ScopeType) &&
+                (string.IsNullOrWhiteSpace(ScopeType) || string.Equals(ScopeType, "ASIGNATURA", StringComparison.OrdinalIgnoreCase)))
+            {
+                ScopeType = seed.ScopeType;
+            }
+            if (!string.IsNullOrWhiteSpace(seed.Cardinality) && string.Equals(Cardinality, "SINGLE", StringComparison.OrdinalIgnoreCase) && !string.Equals(seed.Cardinality, "SINGLE", StringComparison.OrdinalIgnoreCase))
+            {
+                Cardinality = seed.Cardinality;
+            }
+            if (!string.IsNullOrWhiteSpace(seed.InheritanceConfigJson) && string.IsNullOrWhiteSpace(InheritanceConfigJson))
+            {
+                InheritanceConfigJson = seed.InheritanceConfigJson;
+            }
+            if (!string.IsNullOrWhiteSpace(seed.SignaturePolicyJson) && string.IsNullOrWhiteSpace(SignaturePolicyJson))
+            {
+                SignaturePolicyJson = seed.SignaturePolicyJson;
+            }
             UpdatedAt = DateTime.UtcNow;
             UpdatedBy = "SYSTEM_SYNC";
+        }
+
+        /// <summary>
+        /// Actualiza los metadatos declarativos multi-documento (ámbito, cardinalidad, workflow, firmas y herencia).
+        /// </summary>
+        public void UpdateDeclarativeConfig(
+            string? scopeType,
+            string? cardinality,
+            string? workflowConfigJson,
+            string? signaturePolicyJson,
+            string? inheritanceConfigJson,
+            string? filenamePattern,
+            string updatedBy)
+        {
+            if (!string.IsNullOrWhiteSpace(scopeType))
+                ScopeType = scopeType.Trim().ToUpperInvariant();
+            if (!string.IsNullOrWhiteSpace(cardinality))
+                Cardinality = cardinality.Trim().ToUpperInvariant();
+            WorkflowConfigJson = workflowConfigJson;
+            SignaturePolicyJson = signaturePolicyJson;
+            InheritanceConfigJson = inheritanceConfigJson;
+            FilenamePattern = filenamePattern;
+            UpdatedAt = DateTime.UtcNow;
+            UpdatedBy = updatedBy;
         }
 
         public void Deactivate() => IsActive = false;
