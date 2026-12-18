@@ -359,9 +359,9 @@ CREATE TABLE inv_proyectos (
 
     -- NÚCLEO DE INNOVACIÓN Y VINCULACIÓN PRODUCTIVA
     idEntidadAliada      INT           NULL COMMENT 'Empresa o Institución Co-ejecutora',
-    trlInicial           TINYINT       DEFAULT 1 COMMENT 'Technology Readiness Level Inicial (1-9)',
-    trlActual            TINYINT       DEFAULT 1 COMMENT 'Technology Readiness Level Actual (1-9)',
-    trlMeta              TINYINT       DEFAULT 1 COMMENT 'Technology Readiness Level Meta (1-9)',
+    trlInicial           TINYINT       NULL DEFAULT NULL COMMENT 'Technology Readiness Level Inicial (1-9)',
+    trlActual            TINYINT       NULL DEFAULT NULL COMMENT 'Technology Readiness Level Actual (1-9)',
+    trlMeta              TINYINT       NULL DEFAULT NULL COMMENT 'Technology Readiness Level Meta (1-9)',
     autoExtendDeadlines  TINYINT(1)    DEFAULT 0,
     autoExtendDays       INT           DEFAULT 7,
 

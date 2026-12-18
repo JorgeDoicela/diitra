@@ -248,11 +248,12 @@ namespace diitra_api.Controllers
                                             : "un docente";
 
                                         string targetSlug = instance.TemplateCode.ToLower().Replace('_', '-');
+                                        string moduleBase = instance.TemplateCode == "PROTOCOLO_INNOVACION" ? "innovacion" : "investigacion";
                                         string notifTitle = instance.TemplateCode == "PROTOCOLO_INNOVACION" 
                                             ? "Propuesta de Innovación Registrada" 
                                             : "Prepropuesta Registrada";
                                         string notifBody = $"La prepropuesta del proyecto '{dto.Titulo}' (Autores: {participantes}) ha sido registrada/reenviada y está pendiente de aprobación de idea.";
-                                        string notifUrl = $"/investigacion/workspace/{targetSlug}/{dto.Uuid}";
+                                        string notifUrl = $"/{moduleBase}/workspace/{targetSlug}/{dto.Uuid}";
                                         var scopeFactory = HttpContext.RequestServices.GetRequiredService<IServiceScopeFactory>();
 
                                         _ = Task.Run(async () =>
@@ -343,5 +344,8 @@ namespace diitra_api.Controllers
         public string IconName { get; set; } = string.Empty;
         public string? ComponentName { get; set; }
         public object? Config { get; set; }
+        public bool? TemplateLocked { get; set; }
+        public string? TemplateLockMode { get; set; }
+        public string? TemplateLockReason { get; set; }
     }
 }

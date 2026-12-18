@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Trash2, RotateCcw, Pencil, Check, X, Layers, Palette, ChevronUp, ChevronDown, Scissors, Bookmark } from 'lucide-react';
+import { Plus, Trash2, RotateCcw, Pencil, Check, X, Layers, Palette, ChevronUp, ChevronDown, Scissors, Bookmark, Lock, Unlock } from 'lucide-react';
 import type { DocumentBlock, TechnicalSubsection } from '../../types';
 import { DEFAULT_TECHNICAL_SUBSECTIONS } from '../../types';
 import { ColorPickerField } from './SharedColorPicker';
@@ -62,6 +62,11 @@ export const ProjectTechnicalProperties: React.FC<ProjectTechnicalPropertiesProp
 
     const handleToggleEnabled = (id: string, enabled: boolean) => {
         const updated = sections.map(s => s.id === id ? { ...s, enabled } : s);
+        updateSections(updated);
+    };
+
+    const handleToggleLocked = (id: string) => {
+        const updated = sections.map(s => s.id === id ? { ...s, locked: !s.locked } : s);
         updateSections(updated);
     };
 
@@ -453,6 +458,9 @@ export const ProjectTechnicalProperties: React.FC<ProjectTechnicalPropertiesProp
                                                     {sec.toolbarMode === 'none' && (
                                                         <span className="badge-vercel-neutral text-[7.5px] px-1.5 py-0.2">Sin barra</span>
                                                     )}
+                                                    {sec.locked && (
+                                                        <span className="text-[8px] font-bold text-amber-700 dark:text-amber-400 uppercase tracking-wider">Bloqueado</span>
+                                                    )}
                                                 </div>
                                                 {sec.requirementText && (
                                                     <span className="text-[9.5px] text-text-dim italic truncate block">
@@ -462,8 +470,20 @@ export const ProjectTechnicalProperties: React.FC<ProjectTechnicalPropertiesProp
                                             </div>
                                         </div>
 
-                                        {/* Botones de acción rápida: Editar y Eliminar */}
+                                        {/* Botones de acción rápida: Bloquear, Editar y Eliminar */}
                                         <div className="flex items-center gap-0.5 shrink-0">
+                                            {!sec.isGroupHeader && sec.hasContent !== false && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleToggleLocked(sec.id)}
+                                                    className={`p-1.5 rounded-lg hover:bg-surface-hover transition-colors cursor-pointer ${
+                                                        sec.locked ? 'text-amber-600 dark:text-amber-400' : 'text-text-dim hover:text-text-main'
+                                                    }`}
+                                                    title={sec.locked ? 'Desbloquear apartado en Workspace' : 'Bloquear apartado para usuarios en Workspace'}
+                                                >
+                                                    {sec.locked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
+                                                </button>
+                                            )}
                                             <button
                                                 type="button"
                                                 onClick={() => handleStartEdit(sec)}

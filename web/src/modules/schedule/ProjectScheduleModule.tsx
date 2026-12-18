@@ -137,11 +137,13 @@ export const ProjectScheduleModule: React.FC<ProjectScheduleModuleProps> = ({
               Cronograma y Seguimiento de Actividades
             </h3>
             <span className="badge-vercel text-[10px] font-bold text-text-dim">
-              Sección 7 Oficial
+              {isInnovacion ? 'Sección 6 Oficial' : 'Sección 7 Oficial'}
             </span>
           </div>
           <p className="text-xs text-text-dim mt-0.5">
-            Planificación de semanas de trabajo, hitos CACES y monitoreo de cumplimiento de metas.
+            {isInnovacion
+              ? 'Planificación de semanas de trabajo, hitos clave y monitoreo de cumplimiento de metas.'
+              : 'Planificación de semanas de trabajo, hitos CACES y monitoreo de cumplimiento de metas.'}
             {fechaInicioProj && fechaFinProj && (
               <span className="ml-2 font-mono text-[11px] text-text-main">
                 ({fechaInicioProj} → {fechaFinProj})
@@ -232,7 +234,7 @@ export const ProjectScheduleModule: React.FC<ProjectScheduleModuleProps> = ({
 
         <div className="p-3.5 rounded-xl border border-border-thin bg-surface/50 space-y-1">
           <span className="text-[10px] font-bold text-text-dim uppercase tracking-wider block">
-            Hitos CACES
+            {isInnovacion ? 'Hitos Clave' : 'Hitos CACES'}
           </span>
           <div className="flex items-center justify-between">
             <span className="text-base font-mono font-bold text-amber-500">
@@ -257,7 +259,7 @@ export const ProjectScheduleModule: React.FC<ProjectScheduleModuleProps> = ({
             }`}
           >
             <Calendar size={13} />
-            <span>Diagrama de Gantt (§7)</span>
+            <span>{isInnovacion ? 'Diagrama de Gantt (§6)' : 'Diagrama de Gantt (§7)'}</span>
           </button>
 
           <button
@@ -291,6 +293,7 @@ export const ProjectScheduleModule: React.FC<ProjectScheduleModuleProps> = ({
           objetivos={objetivos}
           participantes={participantes}
           canEdit={puedeEditar}
+          isInnovacion={isInnovacion}
           onSaveActividad={handleGuardarActividad}
           onDeleteActividad={handleEliminarActividad}
           actionLoading={actionLoading}
@@ -299,6 +302,7 @@ export const ProjectScheduleModule: React.FC<ProjectScheduleModuleProps> = ({
         <ScheduleTrackerTab
           actividades={resumen.actividades || []}
           canEdit={puedeEditar}
+          isInnovacion={isInnovacion}
           onUpdateProgreso={handleActualizarProgreso}
           actionLoading={actionLoading}
         />

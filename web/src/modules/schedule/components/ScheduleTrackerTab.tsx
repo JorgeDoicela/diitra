@@ -5,6 +5,7 @@ import type { ActividadCronogramaItem, ActualizarProgresoPayload } from '../type
 interface ScheduleTrackerTabProps {
   actividades: ActividadCronogramaItem[];
   canEdit: boolean;
+  isInnovacion?: boolean;
   onUpdateProgreso: (actividadId: number, payload: ActualizarProgresoPayload) => Promise<boolean>;
   actionLoading?: boolean;
 }
@@ -12,6 +13,7 @@ interface ScheduleTrackerTabProps {
 export const ScheduleTrackerTab: React.FC<ScheduleTrackerTabProps> = ({
   actividades,
   canEdit,
+  isInnovacion = false,
   onUpdateProgreso,
   actionLoading = false
 }) => {
@@ -102,7 +104,7 @@ export const ScheduleTrackerTab: React.FC<ScheduleTrackerTabProps> = ({
               onChange={(e) => setSoloCaces(e.target.checked)}
               className="accent-brand"
             />
-            <span>Solo Hitos CACES</span>
+            <span>{isInnovacion ? 'Solo Hitos Clave' : 'Solo Hitos CACES'}</span>
           </label>
         </div>
       )}
@@ -147,7 +149,7 @@ export const ScheduleTrackerTab: React.FC<ScheduleTrackerTabProps> = ({
                     <h5 className="font-semibold text-text-main text-xs">{act.descripcion}</h5>
                     {esCacesAct && (
                       <span className="badge-vercel badge-vercel-warning text-[9px] flex items-center gap-1 font-bold">
-                        <Award size={10} /> CACES
+                        <Award size={10} /> {isInnovacion ? 'Hito Clave' : 'CACES'}
                       </span>
                     )}
                   </div>

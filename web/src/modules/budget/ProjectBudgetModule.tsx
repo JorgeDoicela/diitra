@@ -224,7 +224,7 @@ export const ProjectBudgetModule: React.FC<ProjectBudgetModuleProps> = ({
 
         <div className="space-y-0.5">
           <span className="text-[10px] font-bold text-text-dim uppercase tracking-wider block font-mono">
-            Semáforo CACES
+            {isInnovacion ? 'Semáforo de Ejecución' : 'Semáforo CACES'}
           </span>
           <span className={`text-xs font-mono font-bold ${SEMAFORO_COLOR[semaforo]}`}>
             {semaforo}
@@ -275,7 +275,7 @@ export const ProjectBudgetModule: React.FC<ProjectBudgetModuleProps> = ({
               }`}
             >
               <ShieldCheck size={13} className={activeTab === 'liquidacion' ? 'text-brand' : 'opacity-70'} />
-              <span>Liquidación CACES</span>
+              <span>{isInnovacion ? 'Liquidación Financiera' : 'Liquidación CACES'}</span>
             </button>
           </div>
 

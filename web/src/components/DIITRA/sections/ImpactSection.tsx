@@ -4,11 +4,19 @@ import { CoWorkField } from '../../../core/cowork/components/CoWorkField';
 import type { CoWorkHandle } from '../../../core/cowork/types';
 import { SectionBlockGuard } from '../SectionBlockGuard';
 import { SectionGuardContext, DocumentDataContext } from '../../../core/documents/context/DocumentDataContext';
+import {
+    isItemTemplateLocked,
+    getFieldTemplateLockReason,
+    type TemplateLockMode,
+    type TemplateLockableConfig,
+} from '../../../core/documents/templateLockPolicy';
 
 interface ImpactCategoryItem {
     key: string;
     title: string;
     placeholder?: string;
+    locked?: boolean;
+    lockMode?: TemplateLockMode;
 }
 
 interface ImpactSectionProps {
@@ -16,6 +24,7 @@ interface ImpactSectionProps {
     onUpdateImpacto?: (tipo: string, value: string) => void;
     onUpdate?: (field: string, value: unknown) => void;
     readOnly?: boolean;
+    isAdmin?: boolean;
     config?: Record<string, unknown>;
 }
 
@@ -24,6 +33,7 @@ export const ImpactSection: React.FC<ImpactSectionProps> = ({
     onUpdateImpacto,
     onUpdate,
     readOnly = false,
+    isAdmin = false,
     config
 }) => {
     const { readOnly: blockReadOnly } = useContext(SectionGuardContext);
@@ -46,7 +56,9 @@ export const ImpactSection: React.FC<ImpactSectionProps> = ({
                 .map((c) => ({
                     key: String(c.key || String(c.title ?? '').toLowerCase()),
                     title: String(c.title || `Impacto ${String(c.key)}`),
-                    placeholder: c.placeholder ? String(c.placeholder) : `Describa el ${String(c.title)}...`
+                    placeholder: c.placeholder ? String(c.placeholder) : `Describa el ${String(c.title)}...`,
+                    locked: Boolean(c.locked),
+                    lockMode: c.lockMode as TemplateLockMode | undefined,
                 }));
         }
 
@@ -118,19 +130,25 @@ export const ImpactSection: React.FC<ImpactSectionProps> = ({
                     <Target size={18} /> Matriz de Impactos del Proyecto
                 </h4>
                 <div className="grid grid-cols-1 gap-3">
-                    {activeImpacts.map((item) => (
-                        <div key={item.key} className="p-5 bg-bg-deep border border-border-thin rounded-2xl flex gap-6 items-center shadow-sm">
-                            <div className="w-36 text-[10px] font-black uppercase text-text-main">{item.title}</div>
-                            <CoWorkField
-                                name={`Impacto_${item.key}`}
-                                cowork={cowork}
-                                placeholder={item.placeholder || `Describa el ${item.title.toLowerCase()} del proyecto...`}
-                                onValueChange={(v) => onUpdateImpacto && onUpdateImpacto(item.key, v)}
-                                readOnly={effectiveReadOnly}
-                                className="flex-1 bg-bg-deep border border-border-thin rounded-xl px-4 py-2.5 text-xs"
-                            />
-                        </div>
-                    ))}
+                    {activeImpacts.map((item) => {
+                        const isItemLocked =
+                            effectiveReadOnly ||
+                            isItemTemplateLocked(item, config as TemplateLockableConfig | undefined, isAdmin);
+                        return (
+                            <div key={item.key} className="p-5 bg-bg-deep border border-border-thin rounded-2xl flex gap-6 items-center shadow-sm">
+                                <div className="w-36 text-[10px] font-black uppercase text-text-main">{item.title}</div>
+                                <CoWorkField
+                                    name={`Impacto_${item.key}`}
+                                    cowork={cowork}
+                                    placeholder={item.placeholder || `Describa el ${item.title.toLowerCase()} del proyecto...`}
+                                    onValueChange={(v) => onUpdateImpacto && onUpdateImpacto(item.key, v)}
+                                    readOnly={isItemLocked}
+                                    lockTooltip={isItemLocked ? getFieldTemplateLockReason(config as TemplateLockableConfig | undefined, `Impacto_${item.key}`) : undefined}
+                                    className="flex-1 bg-bg-deep border border-border-thin rounded-xl px-4 py-2.5 text-xs"
+                                />
+                            </div>
+                        );
+                    })}
                 </div>
             </div>
         </SectionBlockGuard>

@@ -158,6 +158,8 @@ export interface TechnicalSubsection {
     pageBreakBefore?: boolean;  // Forzar salto de página antes de esta subsección en PDF
     avoidBreakInside?: boolean; // Evitar que la subsección se divida entre páginas en PDF
     borderStyle?: 'solid' | 'accent_left' | 'none' | string;
+    locked?: boolean;           // Bloquea la edición de este apartado en el Workspace
+    lockMode?: 'admin_only' | 'nobody';
 }
 
 type TechnicalSubsectionExtra = Partial<
@@ -223,6 +225,8 @@ export interface FinalReportWritingSubsection {
     hasContent?: boolean;
     isGroupHeader?: boolean;
     parentId?: string;
+    locked?: boolean;
+    lockMode?: 'admin_only' | 'nobody';
 }
 
 export const DEFAULT_FINAL_REPORT_WRITING_SUBSECTIONS: FinalReportWritingSubsection[] = [
@@ -252,6 +256,8 @@ export interface ImpactCategory {
     scribanVariable?: string;  // p. ej. 'impacto.social'
     colSpan?: 1 | 2;           // 1 = 50%, 2 = 100%
     legacyKey?: string;        // p. ej. 'showImpactoSocial'
+    locked?: boolean;
+    lockMode?: 'admin_only' | 'nobody';
 }
 
 export const DEFAULT_IMPACT_CATEGORIES: ImpactCategory[] = [
@@ -283,6 +289,8 @@ export interface IdentificationField {
     variant?: 'standard' | 'banner_gold' | 'banner_navy' | 'banner_emerald' | string;
     requirementText?: string;   // Texto de orientación para el docente
     helpText?: string;
+    locked?: boolean;           // Bloquea la edición del campo en el Workspace
+    lockMode?: 'admin_only' | 'nobody';
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -319,6 +327,10 @@ export interface DocumentBlock {
         pageBreakBefore?: boolean;
         isEditableWorkspace?: boolean;
         allowDynamicRows?: boolean;
+        lockedInWorkspace?: boolean;
+        lockMode?: 'admin_only' | 'nobody';
+        lockReason?: string;
+        lockedFields?: Record<string, boolean | { locked: boolean; mode?: 'admin_only' | 'nobody'; reason?: string }>;
 
         // ── cover ──────────────────────────────────────────────────────────
         coverLayoutMode?: 'zones' | 'freeform'; // 'freeform' es el default moderno

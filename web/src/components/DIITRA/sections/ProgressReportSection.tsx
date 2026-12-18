@@ -22,6 +22,7 @@ import { GeistDatePicker } from '../../Common/GeistDatePicker';
 import { fetchCatalogCached } from '../../../core/catalogs';
 import { toDisplayDate, toISODate } from '../../../utils/dateFormat';
 import { BlockClipboardWrapper } from '../../../core/clipboard/components/BlockClipboardWrapper';
+import { isSectionTemplateLocked } from '../../../core/documents/templateLockPolicy';
 
 const DEFAULT_TIPOS_INVESTIGACION = [
     { idTipo: 1, nombre: 'BÁSICA PURA' },
@@ -39,6 +40,8 @@ interface ProgressReportSectionProps {
     onUpdateItem: (list: string, index: number, field: string, value: any) => void;
     tiposInvestigacion?: any[];
     config?: any;
+    readOnly?: boolean;
+    isAdmin?: boolean;
 }
 
 export const ProgressReportSection: React.FC<ProgressReportSectionProps> = ({
@@ -49,7 +52,9 @@ export const ProgressReportSection: React.FC<ProgressReportSectionProps> = ({
     onRemove,
     onUpdateItem,
     tiposInvestigacion: initialTiposInvestigacion = [],
-    config
+    config,
+    readOnly = false,
+    isAdmin = false,
 }) => {
     const toolbarMode: ToolbarMode = (config?.toolbarMode as ToolbarMode) || 'standard';
     const [tiposInvestigacionList, setTiposInvestigacionList] = React.useState<any[]>(
@@ -70,7 +75,7 @@ export const ProgressReportSection: React.FC<ProgressReportSectionProps> = ({
         }
     }, [initialTiposInvestigacion]);
 
-    const isReadOnly = cowork?.session?.readOnly;
+    const isReadOnly = readOnly || cowork?.session?.readOnly || isSectionTemplateLocked(config, isAdmin);
 
     // Configuración dinámica enviada desde la maquetación (Plantilla Admin)
     const sectionType = config?.sectionType;

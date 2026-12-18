@@ -294,11 +294,6 @@ export const useBuilderPdfAndSign = ({
     };
 
     const handleSignDiitra = async () => {
-        if (!institutionalPassword.trim()) {
-            addAudit('Debe ingresar su contraseña institucional para firmar.', 'warning');
-            return;
-        }
-
         setIsSigning(true);
         addAudit('Iniciando proceso de firma institucional DIITRA...');
         try {
@@ -318,8 +313,7 @@ export const useBuilderPdfAndSign = ({
 
             const dto = {
                 documento_uuid: targetDocUuid || '',
-                rol_firmante: calculatedRol,
-                password: institutionalPassword
+                rol_firmante: calculatedRol
             };
 
             await api.post('/signatures/sign', dto);

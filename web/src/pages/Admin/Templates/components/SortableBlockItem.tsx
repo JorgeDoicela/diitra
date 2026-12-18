@@ -1,7 +1,7 @@
 import React from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Eye, EyeOff, Copy, Trash2, GripVertical } from 'lucide-react';
+import { Eye, EyeOff, Copy, Trash2, GripVertical, Lock, Unlock } from 'lucide-react';
 import type { DocumentBlock, BlockType } from '../types';
 import { RenderCover } from './canvasRenderers/RenderCover';
 import {
@@ -203,6 +203,8 @@ export const SortableBlockItem: React.FC<SortableBlockItemProps> = ({
     };
 
     const isCover = block.type === 'cover';
+    const isLockableBlock = !['cover', 'page_break', 'regulatory_code', 'title', 'certificate_header', 'certificate_recipient_badge', 'certificate_body'].includes(block.type);
+    const isBlockLocked = Boolean(block.config?.lockedInWorkspace);
 
     return (
         <div
@@ -219,6 +221,19 @@ export const SortableBlockItem: React.FC<SortableBlockItemProps> = ({
                         : 'hover:ring-1 hover:ring-indigo-300/40'
                 }`}
         >
+            {/* Indicador persistente cuando la sección está bloqueada en Workspace */}
+            {isBlockLocked && block.isActive && (
+                <div
+                    className="absolute top-1 left-2 z-20 flex items-center gap-1 text-[9px] font-bold text-amber-700 dark:text-amber-400 select-none pointer-events-none"
+                    title={block.config?.lockReason || 'Sección bloqueada para usuarios en Workspace'}
+                >
+                    <Lock className="w-3 h-3" />
+                    <span className="uppercase tracking-wider">
+                        {block.config?.lockMode === 'nobody' ? 'Solo lectura total' : 'Bloqueado (Usuarios)'}
+                    </span>
+                </div>
+            )}
+
             {/* Toolbar flotante superior Notion-style para reordenamiento y acciones */}
             <div className="absolute top-1 right-2 z-30 opacity-0 group-hover:opacity-100 transition-opacity bg-white text-slate-800 border border-slate-200/80 rounded-md px-2 py-1 shadow-lg flex items-center gap-1.5 text-[10px] dark:bg-slate-900 dark:text-white dark:border-slate-800">
                 <div
@@ -228,6 +243,24 @@ export const SortableBlockItem: React.FC<SortableBlockItemProps> = ({
                     <GripVertical className="w-3.5 h-3.5" />
                 </div>
                 <div className="w-px h-3 bg-slate-200 dark:bg-slate-700" />
+                {isLockableBlock && onUpdateConfig && (
+                    <button
+                        type="button"
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            onUpdateConfig(block.id, 'lockedInWorkspace', !isBlockLocked);
+                            if (!isBlockLocked && !block.config?.lockMode) {
+                                onUpdateConfig(block.id, 'lockMode', 'admin_only');
+                            }
+                        }}
+                        className={`p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer ${
+                            isBlockLocked ? 'text-amber-600 dark:text-amber-400' : 'text-slate-500 dark:text-slate-300 hover:text-slate-800 dark:hover:text-white'
+                        }`}
+                        title={isBlockLocked ? 'Desbloquear edición en Workspace' : 'Bloquear sección en Workspace para usuarios'}
+                    >
+                        {isBlockLocked ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}
+                    </button>
+                )}
                 <button
                     type="button"
                     onClick={(e) => { e.stopPropagation(); onToggleActive(index); }}

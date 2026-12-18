@@ -24,6 +24,7 @@ interface FinalReportHeaderSectionProps {
     tiposInvestigacion?: any[];
     config?: any;
     isAdmin?: boolean;
+    readOnly?: boolean;
 }
 
 export const FinalReportHeaderSection: React.FC<FinalReportHeaderSectionProps> = ({
@@ -34,7 +35,8 @@ export const FinalReportHeaderSection: React.FC<FinalReportHeaderSectionProps> =
     onRemove,
     onUpdateItem,
     tiposInvestigacion: initialTiposInvestigacion = [],
-    config = {}
+    config = {},
+    readOnly = false,
 }) => {
     const [tiposInvestigacionList, setTiposInvestigacionList] = React.useState<any[]>(
         initialTiposInvestigacion && initialTiposInvestigacion.length > 0 ? initialTiposInvestigacion : DEFAULT_TIPOS_INVESTIGACION
@@ -53,7 +55,7 @@ export const FinalReportHeaderSection: React.FC<FinalReportHeaderSectionProps> =
                 .catch(() => {});
         }
     }, [initialTiposInvestigacion]);
-    const isReadOnly = cowork?.session?.readOnly;
+    const isReadOnly = readOnly || cowork?.session?.readOnly;
 
     const showTipoInvestigacion = config?.showTipoInvestigacion !== false;
     const showAlcanceProyecto = config?.showAlcanceProyecto !== false;

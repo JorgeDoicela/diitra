@@ -52,67 +52,7 @@ public class DiitraInternalSignerSubservice : IDiitraInternalSignerSubservice
         var user = await _context.Users.FirstOrDefaultAsync(u => u.IdUsuario == idUsuario)
             ?? throw new UnauthorizedAccessException("Usuario no encontrado.");
 
-        var skipAuth = _config.GetValue<bool>("Firma:SkipCertificateValidation");
-
-        if (skipAuth)
-        {
-            var env = _config["ASPNETCORE_ENVIRONMENT"] ?? _config["Environment"] ?? "Production";
-            if (!env.Equals("Development", StringComparison.OrdinalIgnoreCase))
-            {
-                _logger.LogError("[DIITRA Firma] CRÍTICO: Firma:SkipCertificateValidation=true en entorno '{Env}'. La re-autenticación está desactivada.", env);
-                throw new InvalidOperationException("Configuración de seguridad inválida en producción. Contacte al administrador del sistema.");
-            }
-            _logger.LogWarning("[DIITRA Firma] ADVERTENCIA: Firma:SkipCertificateValidation=true — modo de desarrollo, sin verificación de contraseña.");
-        }
-
-        if (!skipAuth)
-        {
-            if (string.IsNullOrWhiteSpace(user.Contrasenia))
-                throw new UnauthorizedAccessException("El usuario no tiene contraseña configurada.");
-
-            bool isPasswordCorrect = false;
-            try
-            {
-                if (BCrypt.Net.BCrypt.Verify(dto.Password, user.Contrasenia))
-                {
-                    isPasswordCorrect = true;
-                }
-            }
-            catch
-            {
-                if (user.Contrasenia == dto.Password)
-                {
-                    isPasswordCorrect = true;
-                    try
-                    {
-                        user.Contrasenia = BCrypt.Net.BCrypt.HashPassword(dto.Password, 11);
-                    }
-                    catch { /* ignorar fallos de hash en caliente */ }
-                }
-            }
-
-            if (!isPasswordCorrect)
-            {
-                _logger.LogWarning("[DIITRA Firma] Intento de firma fallido — contraseña incorrecta. Usuario {Id}", idUsuario);
-
-                var failAudit = new InvAuditAdmin
-                {
-                    IdUsuarioAdmin = idUsuario,
-                    IdUsuarioAfectado = idUsuario,
-                    Accion = SignatureAuditEvent.SignatureFailed.ToString(),
-                    Modulo = "Signatures",
-                    Detalle = $"Intento de firma fallido para el documento {dto.DocumentoUuid}: contraseña incorrecta.",
-                    IpOrigen = ipAddress,
-                    UserAgent = userAgent,
-                    Fecha = DateTime.UtcNow
-                };
-                _context.InvAuditAdmin.Add(failAudit);
-                await _context.SaveChangesAsync();
-
-                throw new UnauthorizedAccessException("Contraseña incorrecta. La firma requiere verificación de identidad.");
-            }
-        }
-
+        // La firma institucional DIITRA confía en la sesión autenticada (JWT + usuario activo en BD) sin requerir reingreso de contraseña.
         var nombreUsuario = user.Nombre ?? user.IdSigafi ?? "Usuario DIITRA";
         var cedulaUsuario = user.IdSigafi;
 
