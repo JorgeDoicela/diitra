@@ -39,10 +39,10 @@ namespace Diitra.Infrastructure.Common.Documents.Engine
         }
 
         /// <summary>
-        /// Carga una imagen como string Base64 (para inyectar en HTML/CSS vía Handlebars).
-        /// Devuelve null si el archivo no existe.
+        /// Carga una imagen como bytes crudos con su Content-Type para servirla vía HTTP
+        /// o incrustarla como data URI. Devuelve null si el archivo no existe.
         /// </summary>
-        public async Task<string?> LoadAsBase64Async(string imageName)
+        public async Task<(byte[] Bytes, string ContentType, string FileName)?> LoadRawAsync(string imageName)
         {
             var filePath = GetImagePath(imageName);
 
@@ -53,7 +53,18 @@ namespace Diitra.Infrastructure.Common.Documents.Engine
             }
 
             var bytes = await File.ReadAllBytesAsync(filePath);
-            return Convert.ToBase64String(bytes);
+            var fileName = Path.GetFileName(filePath);
+            return (bytes, GetContentType(fileName), fileName);
+        }
+
+        /// <summary>
+        /// Carga una imagen como string Base64 (para inyectar en HTML/CSS vía Handlebars).
+        /// Devuelve null si el archivo no existe.
+        /// </summary>
+        public async Task<string?> LoadAsBase64Async(string imageName)
+        {
+            var raw = await LoadRawAsync(imageName);
+            return raw == null ? null : Convert.ToBase64String(raw.Value.Bytes);
         }
 
         /// <summary>
@@ -62,27 +73,53 @@ namespace Diitra.Infrastructure.Common.Documents.Engine
         /// </summary>
         public async Task<ImageData?> LoadAsImageDataAsync(string imageName)
         {
-            var filePath = GetImagePath(imageName);
+            var raw = await LoadRawAsync(imageName);
+            return raw == null ? null : ImageDataFactory.Create(raw.Value.Bytes);
+        }
 
-            if (!File.Exists(filePath))
+        public static string GetContentType(string fileName)
+        {
+            var ext = Path.GetExtension(fileName).ToLowerInvariant();
+            return ext switch
             {
-                _logger?.LogWarning("ImageResourceLoader: Imagen '{Name}' no encontrada en '{Path}'.", imageName, filePath);
-                return null;
-            }
-
-            var bytes = await File.ReadAllBytesAsync(filePath);
-            return await Task.FromResult(ImageDataFactory.Create(bytes));
+                ".png" => "image/png",
+                ".webp" => "image/webp",
+                ".jpg" or ".jpeg" => "image/jpeg",
+                _ => "application/octet-stream"
+            };
         }
 
         private string GetImagePath(string imageName)
         {
-            // Añadimos la extensión si no la tiene
-            var fileName = imageName.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase) ||
-                           imageName.EndsWith(".png", StringComparison.OrdinalIgnoreCase)
-                ? imageName
-                : $"{imageName}.jpg";
+            var sanitizedName = Path.GetFileName(imageName.Trim());
+            if (string.IsNullOrEmpty(sanitizedName))
+            {
+                return Path.Combine(_sourceRoot, "__invalid__");
+            }
 
-            return Path.Combine(_sourceRoot, fileName);
+            // Si ya tiene extensión soportada, usarla directamente
+            if (sanitizedName.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase) ||
+                sanitizedName.EndsWith(".jpeg", StringComparison.OrdinalIgnoreCase) ||
+                sanitizedName.EndsWith(".png", StringComparison.OrdinalIgnoreCase) ||
+                sanitizedName.EndsWith(".webp", StringComparison.OrdinalIgnoreCase))
+            {
+                return Path.Combine(_sourceRoot, sanitizedName);
+            }
+
+            // Si no tiene extensión, priorizar .jpg y hacer fallback a .png
+            var jpgPath = Path.Combine(_sourceRoot, $"{sanitizedName}.jpg");
+            if (File.Exists(jpgPath))
+            {
+                return jpgPath;
+            }
+
+            var pngPath = Path.Combine(_sourceRoot, $"{sanitizedName}.png");
+            if (File.Exists(pngPath))
+            {
+                return pngPath;
+            }
+
+            return jpgPath;
         }
 
         private string FindSourceRoot()

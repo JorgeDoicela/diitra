@@ -47,6 +47,16 @@ namespace Diitra.Infrastructure.Common.Documents
             if (_context.Entry(template).State == EntityState.Detached)
                 _context.Set<DocumentTemplate>().Update(template);
             await _context.SaveChangesAsync(ct);
+
+            // Registrar snapshot inmutable en doc_document_template_versions si esta versión aún no existe
+            bool versionExists = await _context.DocumentTemplateVersions
+                .AnyAsync(v => v.TemplateCode == template.Code && v.Version == template.Version, ct);
+
+            if (!versionExists)
+            {
+                _context.DocumentTemplateVersions.Add(DocDocumentTemplateVersion.FromTemplate(template));
+                await _context.SaveChangesAsync(ct);
+            }
         }
     }
 

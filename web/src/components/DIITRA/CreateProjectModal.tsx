@@ -353,15 +353,13 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
                 actionLabel
             );
 
-            setTimeout(() => {
-                window.dispatchEvent(new CustomEvent('diitra-projects-changed'));
-                if (onSuccess) {
-                    onSuccess(targetPath);
-                } else {
-                    navigate(targetPath, { replace: true });
-                    onClose();
-                }
-            }, 600);
+            window.dispatchEvent(new CustomEvent('diitra-projects-changed'));
+            if (onSuccess) {
+                onSuccess(targetPath);
+            } else {
+                navigate(targetPath, { replace: true });
+                onClose();
+            }
 
         } catch (err: any) {
             console.error("[DIITRA] Error creating proposal:", err);

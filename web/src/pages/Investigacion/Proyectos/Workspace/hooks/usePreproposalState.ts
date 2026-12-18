@@ -231,9 +231,13 @@ export function usePreproposalState(
 
         setIsSavingPreproposal(true);
         try {
+            const isInnovacion = Boolean(
+                String(currentProject?.modalidad || currentProject?.modalidad_proyecto || '').toUpperCase() === 'INNOVACION' ||
+                String(currentProject?.template_code || currentProject?.templateCode || '').toUpperCase().includes('INNOVACION')
+            );
             const docInstanceRes = await api.get(`/documents/instances/resolve`, {
                 params: {
-                    templateCode: 'PROTOCOLO_INVESTIGACION',
+                    templateCode: isInnovacion ? 'PROTOCOLO_INNOVACION' : 'PROTOCOLO_INVESTIGACION',
                     entityUuid: resolvedProjectUuid
                 }
             });
@@ -333,7 +337,11 @@ export function usePreproposalState(
             }
             const finalObservation = lines.join('\n\n');
 
-            const obs = finalObservation || "Idea de proyecto aprobada por Dirección de Investigación";
+            const isInnovacion = Boolean(
+                String(currentProject?.modalidad || currentProject?.modalidad_proyecto || '').toUpperCase() === 'INNOVACION' ||
+                String(currentProject?.template_code || currentProject?.templateCode || '').toUpperCase().includes('INNOVACION')
+            );
+            const obs = finalObservation || `Idea de proyecto aprobada por Dirección de ${isInnovacion ? 'Innovación' : 'Investigación'}`;
             await api.post(`/projects/${currentProject.uuid}/transition?newState=Borrador&observation=${encodeURIComponent(obs)}`);
             addToast(
                 "Idea Aprobada",
@@ -401,8 +409,12 @@ export function usePreproposalState(
         if (sectionObservations.carrera.trim()) {
             sectionList.push({ label: 'Carrera / Unidad Postulante', text: sectionObservations.carrera.trim() });
         }
+        const isInnovacion = Boolean(
+            String(currentProject?.modalidad || currentProject?.modalidad_proyecto || '').toUpperCase() === 'INNOVACION' ||
+            String(currentProject?.template_code || currentProject?.templateCode || '').toUpperCase().includes('INNOVACION')
+        );
         if (sectionObservations.titulo.trim()) {
-            sectionList.push({ label: 'Tema / Título de la Investigación', text: sectionObservations.titulo.trim() });
+            sectionList.push({ label: `Tema / Título de la ${isInnovacion ? 'Innovación' : 'Investigación'}`, text: sectionObservations.titulo.trim() });
         }
         if (sectionObservations.descripcion.trim()) {
             sectionList.push({ label: 'Descripción / Justificación', text: sectionObservations.descripcion.trim() });

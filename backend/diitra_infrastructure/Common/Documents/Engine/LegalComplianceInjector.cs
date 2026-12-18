@@ -22,8 +22,8 @@ namespace Diitra.Infrastructure.Common.Documents.Engine
             "emisora. Para ejercer sus derechos ARCO, diríjase al Delegado de Protección de Datos.";
 
         /// <summary>
-        /// Enriquece el HTML generado con los elementos legales obligatorios:
-        /// Pie de página con LOPDP, código de trazabilidad, y marcas de modo doble ciego.
+        /// Mantiene el HTML limpio sin bloques de texto legal/LOPDP al pie del documento.
+        /// La trazabilidad y verificación se conservan mediante el QR nativo y el registro de auditoría en BD.
         /// </summary>
         public string InjectLegalFooter(
             string renderedHtml,
@@ -32,69 +32,7 @@ namespace Diitra.Infrastructure.Common.Documents.Engine
             bool isBlindMode,
             string? customLopdpClause = null)
         {
-            bool isCertificate = template.Category == DocumentCategory.CertificadoCompletacion 
-                || template.Category == DocumentCategory.CertificadoGrupo 
-                || template.Category == DocumentCategory.CertificadoParticipacion 
-                || template.Category == DocumentCategory.CertificadoDocente 
-                || (template.Code != null && template.Code.StartsWith("CERTIFICADO_"));
-
-            if (isCertificate)
-            {
-                return renderedHtml;
-            }
-
-            var legalSections = new System.Text.StringBuilder();
-
-            // 2. Pie de página legal
-            var lopdpText = customLopdpClause ?? DefaultLopdpClause;
-
-            var footer = $@"
-            <div class=""legal-footer"">
-                <div class=""traceability-block"">
-                    <table class=""trace-table"">
-                        <tr>
-                            <td class=""trace-code"">
-                                Código de Verificación: <strong>{traceabilityCode}</strong>
-                                &nbsp;|&nbsp;
-                                Versión de Plantilla: v{template.Version}
-                                &nbsp;|&nbsp;
-                                Categoría: {GetCategoryLabel(template.Category)}
-                            </td>
-                            <td class=""trace-code"" style=""text-align:right"">
-                                Generado por DIITRA · {DateTime.Now:dd/MM/yyyy HH:mm} UTC-5
-                            </td>
-                        </tr>
-                    </table>
-                </div>";
-
-            if (template.RequiresLopdpClause)
-            {
-                footer += $@"
-                <div class=""lopdp-clause"">
-                    <strong>Protección de Datos:</strong> {lopdpText}
-                </div>";
-            }
-
-            if (template.RequiresElectronicSignature)
-            {
-                footer += @"
-                <div class=""lopdp-clause"" style=""margin-top:4px"">
-                    Este documento admite firma electrónica reconocida conforme a la Ley de Comercio 
-                    Electrónico, Firmas y Mensajes de Datos (R.O. N.° 557-S, 17/04/2002) y la normativa 
-                    de Entidades de Certificación (BCE/SECURITY DATA/ANF Ecuador).
-                </div>";
-            }
-
-            footer += "</div>"; // cierra legal-footer
-
-            // 3. Inyectar el aviso de doble ciego al inicio y el footer al final del body
-            var result = renderedHtml;
-            if (isBlindMode && template.SupportsBlindMode)
-            {
-                result = legalSections.ToString() + result;
-            }
-
-            return result + footer;
+            return renderedHtml;
         }
 
         /// <summary>

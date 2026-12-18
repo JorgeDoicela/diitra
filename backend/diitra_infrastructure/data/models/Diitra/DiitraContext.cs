@@ -82,8 +82,13 @@ public partial class DiitraContext : DbContext
 
     // --- DIITRA Document Engine (Persistence & Audit) ---
     public virtual DbSet<Diitra.Domain.Common.Documents.DocumentTemplate> DocumentTemplates { get; set; }
+    public virtual DbSet<Diitra.Domain.Common.Documents.DocDocumentTemplateVersion> DocumentTemplateVersions { get; set; }
     public virtual DbSet<Diitra.Domain.Common.Documents.DocumentInstance> DocumentInstances { get; set; }
     public virtual DbSet<Diitra.Domain.Common.Documents.DocumentAuditEntry> DocumentAuditEntries { get; set; }
+    public virtual DbSet<Diitra.Domain.Common.Documents.DocDocumentoObservacion> DocumentoObservaciones { get; set; }
+    public virtual DbSet<Diitra.Domain.Common.Documents.DocDocumentoTrazabilidad> DocumentoTrazabilidades { get; set; }
+    public virtual DbSet<Diitra.Domain.Common.Documents.DocDocumentoRelacion> DocumentoRelaciones { get; set; }
+    public virtual DbSet<Diitra.Domain.Common.Documents.DocDocumentoColaborador> DocumentoColaboradores { get; set; }
 
     // --- DIITRA Firma (Módulo de Firma Digital Institucional) ---
     public virtual DbSet<InvDocumentoFirma>       InvDocumentoFirmas       { get; set; }

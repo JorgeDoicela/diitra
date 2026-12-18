@@ -35,6 +35,7 @@ interface PreproposalAdminViewProps {
     currentProject: PreproposalProjectData;
     isSidebarCollapsed: boolean;
     urlPrefix: string;
+    templateCode?: string;
     feedbackMode: 'general' | 'secciones';
     setFeedbackMode: (mode: 'general' | 'secciones') => void;
     activeSectionTab: 'carrera' | 'titulo' | 'descripcion' | 'presupuesto';
@@ -65,6 +66,7 @@ export const PreproposalAdminView: React.FC<PreproposalAdminViewProps> = ({
     currentProject,
     isSidebarCollapsed,
     urlPrefix,
+    templateCode,
     feedbackMode,
     setFeedbackMode,
     activeSectionTab,
@@ -135,9 +137,19 @@ export const PreproposalAdminView: React.FC<PreproposalAdminViewProps> = ({
             : null;
     }, [isLoadingTrazabilidad, trazabilidad]);
 
+    const isInnovacion = Boolean(
+        String(currentProject.modalidad || currentProject.modalidad_proyecto || '').toUpperCase() === 'INNOVACION' ||
+        String(currentProject.template_code || currentProject.templateCode || templateCode || '').toUpperCase().includes('INNOVACION')
+    );
+    const tipoLabel = isInnovacion ? 'Innovación' : 'Investigación';
+    const prepropuestaDocType = `Prepropuesta de ${tipoLabel}`;
+    const tituloFieldLabel = `Tema / Título de la ${tipoLabel}`;
+    const revisionSubtitle = `Revisión de Idea de ${tipoLabel}`;
+    const resolvedTemplateCode = templateCode || (isInnovacion ? 'PROTOCOLO_INNOVACION' : 'PROTOCOLO_INVESTIGACION');
+
     const docSnapshot = useMemo(() => ({
-        title: currentProject.title || 'Prepropuesta de Investigación',
-        document_type: 'Prepropuesta de Investigación',
+        title: currentProject.title || prepropuestaDocType,
+        document_type: prepropuestaDocType,
         code: String(currentProject.code || currentProject.id || ''),
         carrera: currentProject.carrera || '',
         descripcion: currentProject.descripcion || '',
@@ -146,7 +158,7 @@ export const PreproposalAdminView: React.FC<PreproposalAdminViewProps> = ({
         convocatoria: currentProject.convocatoria || '',
         estado: currentProject.status || '',
         observacion_previa: ultimaObservacion || ''
-    }), [currentProject, ultimaObservacion]);
+    }), [currentProject, ultimaObservacion, prepropuestaDocType]);
 
     return (
         <PageContainer
@@ -165,6 +177,7 @@ export const PreproposalAdminView: React.FC<PreproposalAdminViewProps> = ({
                 isSidebarCollapsed={isSidebarCollapsed}
                 isPublishingDSpace={false}
                 urlPrefix={urlPrefix}
+                templateCode={resolvedTemplateCode}
                 onExportCaces={() => { }}
                 onPublishDSpace={() => { }}
             />
@@ -292,11 +305,11 @@ export const PreproposalAdminView: React.FC<PreproposalAdminViewProps> = ({
                                 </div>
                             </BlockClipboardWrapper>
 
-                            {/* Tema / Título de la Investigación */}
+                            {/* Tema / Título de la propuesta */}
                             <BlockClipboardWrapper
                                 role="reviewer"
                                 fieldKey="titulo"
-                                title="Tema / Título de la Investigación"
+                                title={tituloFieldLabel}
                                 instructions="Evaluar si el tema es claro, delimitado, pertinente y cumple con la estructura requerida."
                                 currentContent={currentProject.title || ''}
                             >
@@ -314,7 +327,7 @@ export const PreproposalAdminView: React.FC<PreproposalAdminViewProps> = ({
                                         data-field-anchor="titulo"
                                     >
                                         <label className={`text-[10px] font-bold uppercase tracking-widest ml-1 ${isEvaluating ? 'text-text-dim cursor-pointer transition-colors group-hover:text-text-main' : 'text-text-dim'}`}>
-                                            Tema / Título de la Investigación
+                                            {tituloFieldLabel}
                                         </label>
                                         {isEvaluating && feedbackMode === 'secciones' && activeSectionTab === 'titulo' && (
                                             <span className="w-1.5 h-1.5 rounded-full bg-brand animate-pulse" />
@@ -476,7 +489,7 @@ export const PreproposalAdminView: React.FC<PreproposalAdminViewProps> = ({
                                 <h3 className="text-sm font-black text-text-main uppercase tracking-widest flex items-center gap-2">
                                     Panel de Evaluación
                                 </h3>
-                                <p className="text-[9px] text-text-dim font-bold uppercase tracking-widest mt-1">Revisión de Idea de Investigación</p>
+                                <p className="text-[9px] text-text-dim font-bold uppercase tracking-widest mt-1">{revisionSubtitle}</p>
                             </div>
 
                             <div className="space-y-4">

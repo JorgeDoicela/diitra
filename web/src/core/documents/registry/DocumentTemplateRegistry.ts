@@ -210,6 +210,7 @@ export const DocumentTemplateRegistry: Record<string, DocumentSchema> = {
             MetodologiaEvaluacion: '',
             Beneficiarios: '',
             ResultadosEsperados: [],
+            ProductosEsperados: [],
             Viabilidad: '',
             TransferenciaConocimiento: '',
 
@@ -221,25 +222,50 @@ export const DocumentTemplateRegistry: Record<string, DocumentSchema> = {
             FinanciamientoOtrasFuentes: false,
             NombresOtrasFuentes: '',
 
-            // Sección 5: Impactos
-            Impacto: { social: '', cientifico: '', economico: '', ambiental: '', otro: '' },
+            // Sección 5: Impacto del Proyecto (6 impactos oficiales 2025)
+            Impacto: { social: '', cientifico: '', economico: '', politico: '', ambiental: '', otro: '' },
 
-            // Sección 6: Firmas de Responsabilidad
+            // Sección 6: Cronograma de Actividades (Horizontal / Gantt 12 meses)
+            Cronograma: [],
+
+            // Sección 7: Referencias Bibliográficas (mínimo 8, máximo 12)
+            Bibliografia: '',
+
+            // Sección 8: Firmas de Responsabilidad (Oficial 2025)
             FirmasResponsabilidad: {
                 DirectorNombre: '',
-                DirectorCargo: 'Director del Proyecto de Innovación',
+                DirectorCargo: 'Director del Proyecto',
                 CoordinadorNombre: '',
-                CoordinadorCargo: 'Coordinador de Innovación y Transferencia'
+                CoordinadorCargo: 'Coordinador de Carrera'
             }
         },
-        lists: ['Investigadores', 'RecursosDisponibles', 'RecursosNecesarios', 'ResultadosEsperados'],
+        lists: ['Investigadores', 'RecursosDisponibles', 'RecursosNecesarios', 'ResultadosEsperados', 'ProductosEsperados', 'Cronograma'],
         sections: [
-            { id: 'identificacion', label: 'Identificación', iconName: 'FileText', componentName: 'InnovationGeneralSection' },
-            { id: 'investigadores', label: 'Investigadores', iconName: 'Users', componentName: 'ResearchersSection' },
-            { id: 'descripcion', label: 'Descripción del Proyecto', iconName: 'Layers', componentName: 'InnovationDescriptionSection' },
-            { id: 'recursos', label: 'Recursos y Presupuesto', iconName: 'DollarSign', componentName: 'ProjectBudgetSection' },
-            { id: 'impactos', label: 'Impactos', iconName: 'TrendingUp', componentName: 'ImpactsSection' },
-            { id: 'firmas', label: 'Firmas de Responsabilidad', iconName: 'PenTool', componentName: 'SignaturesSection' }
+            { id: 'identificacion', label: '1. Identificación', iconName: 'FileText', componentName: 'ProjectGeneralSection' },
+            { id: 'investigadores', label: '2. Investigadores', iconName: 'Users', componentName: 'ResearchersSection' },
+            { id: 'descripcion', label: '3. Descripción del Proyecto', iconName: 'Layers', componentName: 'ProjectTechnicalSection' },
+            { id: 'resultados', label: 'Resultados Esperados', iconName: 'Package', componentName: 'ExpectedProductsSection' },
+            { id: 'recursos', label: '4. Recursos y Financiamiento', iconName: 'DollarSign', componentName: 'ProjectBudgetSection' },
+            { id: 'impactos', label: '5. Impacto del Proyecto', iconName: 'TrendingUp', componentName: 'ImpactsSection' },
+            { id: 'cronograma', label: '6. Cronograma (Gantt)', iconName: 'Calendar', componentName: 'GanttSection' },
+            {
+                id: 'bibliografia',
+                label: '7. Referencias Bibliográficas',
+                iconName: 'BookOpen',
+                componentName: 'AgnosticSection',
+                config: {
+                    fields: [
+                        {
+                            name: 'Bibliografia',
+                            label: 'Referencias Bibliográficas (Mínimo 8 y máximo 12 fuentes en normas APA)',
+                            type: 'rich-text',
+                            collaborative: true,
+                            placeholder: '[El proyecto debe tener mínimo 8 y máximo 12 fuentes bibliográficas]'
+                        }
+                    ]
+                }
+            },
+            { id: 'firmas', label: '8. Firmas de Responsabilidad', iconName: 'PenTool', componentName: 'SignaturesSection' }
         ]
     },
 

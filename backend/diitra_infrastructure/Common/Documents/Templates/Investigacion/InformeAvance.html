@@ -51,7 +51,7 @@
       padding: 0;
       margin: 0;
       {{#if portada_base64}}
-      background-image: url('data:image/jpeg;base64,{{portada_base64}}');
+      background-image: url('data:{{default portada_mime "image/jpeg"}};base64,{{portada_base64}}');
       background-size: 100% 100%;
       background-repeat: no-repeat;
       {{/if}}

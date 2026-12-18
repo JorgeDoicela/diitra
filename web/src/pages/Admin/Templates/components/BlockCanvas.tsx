@@ -17,6 +17,7 @@ import { SortableBlockItem } from './SortableBlockItem';
 import { DYN_COLORS, HEADER_STYLE_OPTIONS, getHeaderStylePair } from './canvasRenderers/RenderCover';
 import type { HeaderStylePair } from './canvasRenderers/RenderCover';
 import { mergeWithDefaults, getOfficialDocumentCode } from '../utils/theme-schema';
+import { resolvePageBackgroundUrl } from '../utils/templateDefaultImages';
 import { FreeFormRegulatoryCode } from './FreeFormRegulatoryCode';
 
 export { DYN_COLORS, HEADER_STYLE_OPTIONS, getHeaderStylePair };
@@ -226,11 +227,15 @@ export const BlockCanvas: React.FC<BlockCanvasProps> = ({
         const pushPage = () => {
             if (currentPageBlocks.length === 0) return;
             const firstBlockId = currentPageBlocks[0]?.block?.id;
-            const isGantt = currentPageBlocks.some(b => b.block.type === 'gantt');
+            const isLandscapeBlock = currentPageBlocks.some(b =>
+                b.block.type === 'gantt' ||
+                (b.block.type as string) === 'timeline' ||
+                (b.block.config as any)?.pageOrientation === 'landscape'
+            );
             const orientation: 'portrait' | 'landscape' = 
                 (firstBlockId && sectionOverrides[firstBlockId])
                     ? sectionOverrides[firstBlockId]
-                    : (isGantt ? 'landscape' : docOrientation);
+                    : (isLandscapeBlock ? 'landscape' : docOrientation);
 
             result.push({
                 pageNum: currentPageNum,
@@ -247,7 +252,10 @@ export const BlockCanvas: React.FC<BlockCanvasProps> = ({
 
         blocks.forEach((block, idx) => {
             const hasBreakBefore = (block.config as any)?.pageBreakBefore === true;
-            const isGantt = block.type === 'gantt';
+            const isGantt =
+                block.type === 'gantt' ||
+                (block.type as string) === 'timeline' ||
+                (block.config as any)?.pageOrientation === 'landscape';
             const isCover = block.type === 'cover';
             const isPageBreak = block.type === 'page_break';
             const hasOrientationOverride = !!sectionOverrides[block.id];
@@ -530,9 +538,9 @@ export const BlockCanvas: React.FC<BlockCanvasProps> = ({
                             {pages.map((page, pIdx) => {
                                 const isCoverPage = page.blocks.some(b => b.block.type === 'cover');
                                 const isLandscapePage = page.orientation === 'landscape';
-                                const bgImg = !isCoverPage && themeConfig?.brand?.backgroundImage;
-                                const bgOpacity = parseFloat(themeConfig?.brand?.backgroundOpacity ?? '0.12');
-                                const bgFit = themeConfig?.brand?.backgroundFit || 'contain';
+                                const bgImg = !isCoverPage ? resolvePageBackgroundUrl(themeConfig?.brand, isLandscapePage) : '';
+                                const bgOpacity = parseFloat(themeConfig?.brand?.backgroundOpacity ?? '1.0');
+                                const bgFit = themeConfig?.brand?.backgroundFit || '100% 100%';
                                 const marginTop = themeConfig?.layout?.marginTop || '3cm';
                                 const marginBottom = themeConfig?.layout?.marginBottom || '2cm';
                                 const marginLeft = themeConfig?.layout?.marginLeft || '2cm';

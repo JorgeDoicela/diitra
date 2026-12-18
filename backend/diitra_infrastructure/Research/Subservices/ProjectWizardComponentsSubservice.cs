@@ -200,7 +200,7 @@ namespace diitra_infrastructure.Research.Subservices
         {
             if (mml == null) return;
 
-            var project = await _context.InvProyectos.FirstOrDefaultAsync(p => p.IdProyecto == projectId);
+            var project = await _context.InvProyectos.FindAsync(projectId);
             if (project == null) return;
 
             var cleaned = mml
@@ -224,7 +224,7 @@ namespace diitra_infrastructure.Research.Subservices
         {
             if (impacto == null) return;
 
-            var project = await _context.InvProyectos.FirstOrDefaultAsync(p => p.IdProyecto == projectId);
+            var project = await _context.InvProyectos.FindAsync(projectId);
             if (project == null) return;
 
             bool hasAny = !string.IsNullOrWhiteSpace(impacto.Social)
@@ -353,7 +353,7 @@ namespace diitra_infrastructure.Research.Subservices
         {
             if (biblio == null) return;
 
-            var project = await _context.InvProyectos.FirstOrDefaultAsync(p => p.IdProyecto == projectId);
+            var project = await _context.InvProyectos.FindAsync(projectId);
             if (project == null) return;
 
             var cleaned = biblio
@@ -371,7 +371,7 @@ namespace diitra_infrastructure.Research.Subservices
         {
             if (recursos == null) return;
 
-            var project = await _context.InvProyectos.FirstOrDefaultAsync(p => p.IdProyecto == projectId);
+            var project = await _context.InvProyectos.FindAsync(projectId);
             if (project == null) return;
 
             var cleaned = recursos

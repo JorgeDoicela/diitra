@@ -228,8 +228,6 @@ namespace diitra_api.Controllers
                                     await context.SaveChangesAsync(ct);
                                     if (dto.Estado == "Prepropuesta")
                                     {
-                                        var notificationService = HttpContext.RequestServices.GetRequiredService<diitra_application.Common.Notifications.INotificationService>();
-
                                         var participantsList = new List<string>();
                                         if (!string.IsNullOrEmpty(dto.DirectorProyecto))
                                         {
@@ -253,20 +251,28 @@ namespace diitra_api.Controllers
                                         string notifTitle = instance.TemplateCode == "PROTOCOLO_INNOVACION" 
                                             ? "Propuesta de Innovación Registrada" 
                                             : "Prepropuesta Registrada";
+                                        string notifBody = $"La prepropuesta del proyecto '{dto.Titulo}' (Autores: {participantes}) ha sido registrada/reenviada y está pendiente de aprobación de idea.";
+                                        string notifUrl = $"/investigacion/workspace/{targetSlug}/{dto.Uuid}";
+                                        var scopeFactory = HttpContext.RequestServices.GetRequiredService<IServiceScopeFactory>();
 
-                                        try
+                                        _ = Task.Run(async () =>
                                         {
-                                            await notificationService.NotifyByRoleCodesAsync(
-                                                notifTitle,
-                                                $"La prepropuesta del proyecto '{dto.Titulo}' (Autores: {participantes}) ha sido registrada/reenviada y está pendiente de aprobación de idea.",
-                                                new[] { diitra_domain.Identity.Enums.RbacRoles.Admin },
-                                                $"/investigacion/workspace/{targetSlug}/{dto.Uuid}"
-                                            );
-                                        }
-                                        catch (Exception ex)
-                                        {
-                                            Console.WriteLine($"[DIITRA] Error al notificar prepropuesta nueva: {ex.Message}");
-                                        }
+                                            try
+                                            {
+                                                using var scope = scopeFactory.CreateScope();
+                                                var scopedNotificationService = scope.ServiceProvider.GetRequiredService<diitra_application.Common.Notifications.INotificationService>();
+                                                await scopedNotificationService.NotifyByRoleCodesAsync(
+                                                    notifTitle,
+                                                    notifBody,
+                                                    new[] { diitra_domain.Identity.Enums.RbacRoles.Admin },
+                                                    notifUrl
+                                                );
+                                            }
+                                            catch (Exception ex)
+                                            {
+                                                Console.WriteLine($"[DIITRA] Error al notificar prepropuesta nueva: {ex.Message}");
+                                            }
+                                        });
                                     }
                                 }
                             }

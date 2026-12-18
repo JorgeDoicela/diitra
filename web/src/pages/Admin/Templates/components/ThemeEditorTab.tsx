@@ -1,6 +1,11 @@
 import React from 'react';
 import { Palette, Plus, Trash2, Type, Layout, Shield, RotateCcw } from 'lucide-react';
 import { THEME_SCHEMA, mergeWithDefaults, buildDefaultTheme } from '../utils/theme-schema';
+import {
+    resolveTemplateImageUrl,
+    isRepoDefaultImage,
+    getRepoDefaultFileName
+} from '../utils/templateDefaultImages';
 
 interface ThemeEditorTabProps {
     themeConfigJson: string | null | undefined;
@@ -11,9 +16,12 @@ interface ThemeEditorTabProps {
     templateCode?: string;
 }
 
-const LabeledField: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
+const LabeledField: React.FC<{ label: string; description?: string; children: React.ReactNode }> = ({ label, description, children }) => (
     <div className="space-y-1.5">
         <label className="text-[11px] font-medium text-text-dim block">{label}</label>
+        {description && (
+            <p className="text-[9.5px] text-text-dim/80 leading-snug">{description}</p>
+        )}
         {children}
     </div>
 );
@@ -64,7 +72,7 @@ export const ThemeEditorTab: React.FC<ThemeEditorTabProps> = ({
                 </p>
                 <button
                     type="button"
-                    onClick={() => onUpdateThemeConfig(JSON.stringify(buildDefaultTheme()))}
+                    onClick={() => onUpdateThemeConfig(JSON.stringify(buildDefaultTheme(templateCode)))}
                     className="p-1.5 text-[10px] font-medium text-text-dim hover:text-text-main hover:bg-surface-hover rounded-md border border-border-thin shrink-0 flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap"
                     title="Restablece únicamente los colores, tipografías y márgenes por defecto (no altera bloques ni contenido)"
                 >
@@ -91,7 +99,7 @@ export const ThemeEditorTab: React.FC<ThemeEditorTabProps> = ({
 
                                 return (
                                     <div key={token.key}>
-                                        <LabeledField label={token.label}>
+                                        <LabeledField label={token.label} description={token.description}>
                                             {token.type === 'color' && (
                                                 <div className="flex items-center gap-2">
                                                     <div className="w-7 h-7 rounded-md border border-border-thin shadow-xs overflow-hidden shrink-0 relative bg-surface">
@@ -145,26 +153,32 @@ export const ThemeEditorTab: React.FC<ThemeEditorTabProps> = ({
                                                 </div>
                                             )}
 
-                                            {token.type === 'image' && (
+                                            {token.type === 'image' && (() => {
+                                                const resolvedPreviewUrl = resolveTemplateImageUrl(currentVal as string);
+                                                const isDefaultRepo = isRepoDefaultImage(currentVal as string);
+
+                                                return (
                                                 <div className="space-y-2">
-                                                    {currentVal ? (
+                                                    {resolvedPreviewUrl ? (
                                                         <div className="relative group border border-border-thin rounded-lg overflow-hidden bg-surface-hover/30 p-1.5 flex items-center justify-between gap-3 animate-fade-in">
                                                             <div className="flex items-center gap-2 overflow-hidden">
                                                                 <img
-                                                                    src={currentVal as string}
+                                                                    src={resolvedPreviewUrl}
                                                                     alt={token.label}
                                                                     className="w-10 h-10 object-cover rounded-md border border-border-thin shrink-0 bg-white"
                                                                 />
                                                                 <div className="text-[10px] text-text-dim truncate">
-                                                                    <span className="font-semibold text-text-main block">Personalizado</span>
-                                                                    Imagen cargada
+                                                                    <span className="font-semibold text-text-main block">
+                                                                        {isDefaultRepo ? 'Por defecto (Repositorio)' : 'Personalizado'}
+                                                                    </span>
+                                                                    {isDefaultRepo ? getRepoDefaultFileName(currentVal as string) : 'Imagen cargada'}
                                                                 </div>
                                                             </div>
                                                             <button
                                                                 type="button"
                                                                 onClick={() => handleThemeChange(cat, token.camelKey, '')}
                                                                 className="p-1 text-red-500 hover:bg-red-500/10 rounded-md transition-colors duration-150 shrink-0 cursor-pointer"
-                                                                title="Eliminar imagen y usar valor por defecto"
+                                                                title="Eliminar imagen"
                                                             >
                                                                 <Trash2 className="w-4 h-4" />
                                                             </button>
@@ -195,7 +209,8 @@ export const ThemeEditorTab: React.FC<ThemeEditorTabProps> = ({
                                                         </label>
                                                     )}
                                                 </div>
-                                            )}
+                                                );
+                                            })()}
                                         </LabeledField>
                                     </div>
                                 );

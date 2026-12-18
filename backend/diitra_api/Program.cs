@@ -224,6 +224,8 @@ foreach (var type in providerTypes)
 builder.Services.AddScoped<IDocumentTemplateRepository, DocumentTemplateRepository>();
 builder.Services.AddScoped<IDocumentAuditRepository, DocumentAuditRepository>();
 builder.Services.AddScoped<Diitra.Application.Common.Documents.IDocumentInstanceService, Diitra.Infrastructure.Common.Documents.DocumentInstanceService>();
+builder.Services.AddScoped<Diitra.Application.Common.Documents.IDocumentWorkflowService, Diitra.Infrastructure.Common.Documents.DocumentWorkflowService>();
+builder.Services.AddScoped<Diitra.Application.Common.Documents.IDocumentPortfolioService, Diitra.Infrastructure.Common.Documents.DocumentPortfolioService>();
 builder.Services.AddScoped<IDocumentDataOrchestrator, DocumentDataOrchestrator>();
 builder.Services.AddScoped<IDocumentDataProvider, ProjectDocumentDataProvider>();
 builder.Services.AddScoped<IDocumentDataProvider, FinalReportDataProvider>();

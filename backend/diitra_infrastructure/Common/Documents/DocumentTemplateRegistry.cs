@@ -41,20 +41,21 @@ namespace Diitra.Infrastructure.Common.Documents
                 version: 412,
                 regulatoryCode: "F – ISTPET – 001 – INDIV – ABR 2026");
 
-            // 2. FORMATO PROYECTO DE INNOVACIÓN
+            // 2. FORMATO PROYECTO DE INNOVACIÓN (Oficial 2025 - Aprobado)
             yield return DocumentTemplate.Create(
                 code: ProyectoInnovacionTemplate.CODE,
                 name: "2. Formato Proyecto de Innovación",
-                description: "Documento oficial para formulación de proyectos de innovación y transferencia tecnológica - ISTPET.",
+                description: "Documento oficial para formulación de proyectos de innovación y transferencia tecnológica - ISTPET (Formato 2025 Aprobado).",
                 category: DocumentCategory.Protocolo,
                 htmlContent: "<!-- Cargado desde Templates/Innovacion/ProyectoInnovacion.html -->",
                 requiresLopdp: true,
                 supportsBlind: true,
                 requiresTraceability: true,
                 requiresSignature: true,
-                collaborativeFields: "[\"programa\", \"grupo_investigacion\", \"tipo_innovacion\", \"linea_investigacion\", \"sublinea_investigacion\", \"campo_amplio\", \"campo_especifico\", \"campo_detallado\", \"carrera\", \"alcance\", \"resumen_proyecto\", \"objetivo_general\", \"objetivos_especificos\", \"antecedentes\", \"justificacion_innovacion\", \"descripcion_innovacion\", \"vinculacion_sociedad\", \"convenio_asociado\", \"estado_arte_conceptual\", \"metodologia_aplicacion\", \"metodologia_evaluacion\", \"beneficiarios\", \"viabilidad\", \"transferencia_conocimiento\", \"recursos_disponibles\", \"recursos_necesarios\", \"financiamiento\", \"impactos\"]",
-                version: 100,
-                regulatoryCode: "F – ISTPET – 001 – INNOV – ABR 2026");
+                collaborativeFields: "[\"codigo_institucional\", \"programa\", \"grupo_investigacion\", \"tipo_innovacion\", \"linea_investigacion\", \"sublinea_investigacion\", \"campo_amplio\", \"campo_especifico\", \"campo_detallado\", \"carrera\", \"periodo_convocatoria\", \"tiempo_ejecucion\", \"alcance\", \"fecha_presentacion\", \"fecha_inicio\", \"fecha_fin\", \"resumen_proyecto\", \"objetivo_general\", \"objetivos_especificos\", \"antecedentes\", \"justificacion_innovacion\", \"descripcion_innovacion\", \"vinculacion_sociedad\", \"convenio_asociado\", \"estado_arte_conceptual\", \"metodologia_aplicacion\", \"metodologia_evaluacion\", \"beneficiarios\", \"resultados_esperados\", \"productos_esperados\", \"viabilidad\", \"transferencia_conocimiento\", \"recursos_disponibles\", \"recursos_necesarios\", \"financiamiento\", \"impactos\", \"cronograma\", \"bibliografia\"]",
+                version: 106,
+                regulatoryCode: "F – ISTPET – 001 – INNOV – ABR 2026",
+                signaturePolicyJson: "{\"requiredSlots\":[{\"roleCode\":\"DIRECTOR\",\"label\":\"Director del Proyecto\",\"order\":1,\"allowedAppRoles\":[\"DOCENTE\",\"INVESTIGADOR\"]},{\"roleCode\":\"COORDINADOR_CARRERA\",\"label\":\"Coordinador de Carrera\",\"order\":2,\"allowedAppRoles\":[\"COORDINADOR\",\"ADMIN\"]}]}");
 
             // 3. PLAN DE APRENDIZAJE DEL ESTUDIANTE (ELABORACIÓN DIRECTOR / EQUIPO)
             yield return DocumentTemplate.Create(
@@ -84,7 +85,8 @@ namespace Diitra.Infrastructure.Common.Documents
                 requiresSignature: true,
                 collaborativeFields: "[\"NombreProyecto\", \"LineaInvestigacion\", \"SublineaInvestigacion\", \"Carrera\", \"DirectorProyecto\", \"PeriodoAcademico\", \"EstudiantesEvaluaciones\", \"FirmasResponsabilidad\"]",
                 version: 200,
-                regulatoryCode: "F – ISTPET – 003 – INDIV – ABR 2026");
+                regulatoryCode: "F – ISTPET – 003 – INDIV – ABR 2026",
+                inheritanceConfigJson: "{\"sourceTemplateCode\":\"PLAN_APRENDIZAJE\",\"fieldMappings\":{\"EstudiantesEvaluaciones\":\"EstudiantesEvaluaciones\",\"NumeroEstudiantes\":\"NumeroEstudiantes\",\"EstudianteActivoId\":\"EstudianteActivoId\",\"NombreEstudiante\":\"NombreEstudiante\"},\"overwriteExisting\":false}");
 
             // ══════════════════════════════════════════════════════════════
             // OTRAS ÁREAS (Registro de marcadores de posición)
@@ -141,7 +143,8 @@ namespace Diitra.Infrastructure.Common.Documents
                 requiresTraceability: true,
                 requiresSignature: true,
                 collaborativeFields: "[\"ActividadesEjecutadas\", \"ActividadesNoPrevistas\", \"Obstaculos\", \"ConclusionesParciales\", \"EstadoEjecucion\", \"DescripcionFaseActual\", \"ObservacionesDirector\", \"ObservacionesCoordinador\", \"HitosCompletados\", \"Evidencias\", \"PresupuestoEjecutado\"]",
-                version: 20);
+                version: 20,
+                cardinality: "MULTIPLE");
 
             yield return DocumentTemplate.Create(
                 code: ReporteAnaliticasTemplate.CODE,
@@ -192,7 +195,8 @@ namespace Diitra.Infrastructure.Common.Documents
                 supportsBlind: false,
                 requiresTraceability: true,
                 requiresSignature: true,
-                version: 10);
+                version: 10,
+                scopeType: "GRUPO");
 
             // ══════════════════════════════════════════════════════════════
             // GRUPOS Y SEMILLEROS DE INVESTIGACIÓN
@@ -208,7 +212,8 @@ namespace Diitra.Infrastructure.Common.Documents
                 requiresTraceability: true,
                 requiresSignature: true,
                 collaborativeFields: "[\"nombre_grupo\", \"siglas\", \"tipo_grupo\", \"dominio\", \"lineas_investigacion\", \"carreras_vinculadas\", \"mision\", \"vision\", \"objetivo_general\", \"coordinador_nombre\", \"coordinador_cedula\", \"coordinador_email\", \"coordinador_telefono\", \"miembros_docentes\", \"miembros_estudiantes\"]",
-                version: 10);
+                version: 10,
+                scopeType: "GRUPO");
 
             // Nota: Para agregar una nueva plantilla:
             //   1. Crear el .html en Templates/{Categoria}/{NombreArchivo}.html
