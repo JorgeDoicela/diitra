@@ -65,9 +65,18 @@ public class SignatureHashService
     /// </summary>
     public bool VerifyHmac(string docHash, string userUuid, DateTime issuedAt, string firmaCode, string storedHmac)
     {
-        var computed = GenerateHmac(docHash, userUuid, issuedAt, firmaCode);
-        return CryptographicOperations.FixedTimeEquals(
-            Convert.FromHexString(computed),
-            Convert.FromHexString(storedHmac));
+        if (string.IsNullOrWhiteSpace(storedHmac)) return false;
+
+        try
+        {
+            var computed = GenerateHmac(docHash, userUuid, issuedAt, firmaCode);
+            return CryptographicOperations.FixedTimeEquals(
+                Convert.FromHexString(computed),
+                Convert.FromHexString(storedHmac.Trim()));
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
     }
 }

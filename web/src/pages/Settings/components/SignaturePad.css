@@ -134,12 +134,12 @@
 }
 
 .sig-option-title {
-    font-size: 0.65rem;
+    font-size: 10px;
     font-weight: 600;
-    font-family: var(--font-mono, monospace);
+    font-family: var(--font-sans);
     color: var(--text-dim);
     text-transform: uppercase;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.06em;
 }
 
 .sig-color-options {
