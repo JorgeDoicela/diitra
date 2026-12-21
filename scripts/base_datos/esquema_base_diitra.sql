@@ -944,11 +944,19 @@ ON DUPLICATE KEY UPDATE nombre = VALUES(nombre), idTipoPadre = VALUES(idTipoPadr
 
 -- 6. ODS (Se conservan los 17 ODS de la ONU y sus 5 ejes definidos al inicio del script)
 
--- 7. Programas de Investigación (Ejemplos Institucionales)
+-- 7. Programas de Investigación (Catálogo Oficial ISTPET)
 INSERT INTO inv_programas (uuid, nombre, activo) VALUES
-(UUID(), 'Programa de Transformación Digital', 1),
-(UUID(), 'Programa de Sostenibilidad Urbana', 1),
-(UUID(), 'Programa de Innovación Social', 1);
+(UUID(), 'Programa de Investigación en Contabilidad y Asesoría Tributaria', 1),
+(UUID(), 'Programa de Investigación en Desarrollo de Software', 1),
+(UUID(), 'Programa de Investigación en Diseño Gráfico', 1),
+(UUID(), 'Programa de Investigación en Educación', 1),
+(UUID(), 'Programa de Investigación en Entrenamiento Deportivo', 1),
+(UUID(), 'Programa de Investigación en Gastronomía', 1),
+(UUID(), 'Programa de Investigación en Marketing y Comercio', 1),
+(UUID(), 'Programa de Investigación en Mecánica Automotriz', 1),
+(UUID(), 'Programa de Investigación en Redes y Telecomunicaciones', 1),
+(UUID(), 'Programa de Investigación en Electrónica', 1),
+(UUID(), 'Programa de Investigación en Talento Humano', 1);
 
 -- 8. Dominios Académicos
 INSERT INTO inv_dominios (uuid, nombre, activo) VALUES

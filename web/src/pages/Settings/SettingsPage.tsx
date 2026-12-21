@@ -12,6 +12,7 @@ import { SignatureProfileCard } from './components/SignatureProfileCard';
 import ConfiguracionPage from '../Admin/ConfiguracionPage';
 import DocumentMaintenancePage from '../Admin/DocumentMaintenancePage';
 import { HelpVideosAdminPanel } from '../Admin/HelpVideosAdminPanel';
+import { FEATURES } from '../../core/config/features';
 
 interface PerfilData {
     orcid_id?: string;
@@ -36,7 +37,15 @@ const SettingsPage: React.FC = () => {
     const mainTabParam = searchParams.get('mainTab');
 
     // Activar pestaña de administración si el parámetro de URL apunta a catálogos
-    const isParamTab = tabParam === 'lineas' || tabParam === 'periodos' || tabParam === 'productos' || tabParam === 'dominios' || tabParam === 'indicadores' || tabParam === 'calendario';
+    const isParamTab =
+        mainTabParam === 'parametros' ||
+        tabParam === 'lineas' ||
+        tabParam === 'periodos' ||
+        tabParam === 'productos' ||
+        (FEATURES.SHOW_ACADEMIC_DOMAINS && tabParam === 'dominios') ||
+        tabParam === 'indicadores' ||
+        tabParam === 'calendario' ||
+        tabParam === 'codificacion';
     const activeMainTab = (isAdmin && isParamTab) 
         ? 'parametros' 
         : (isAdmin && (tabParam === 'plantillas' || mainTabParam === 'plantillas')) 
@@ -365,7 +374,11 @@ const SettingsPage: React.FC = () => {
                     : 'Mi Cuenta'
                 }
                 description={
-                    activeMainTab === 'parametros' ? 'Administre las líneas de investigación, períodos académicos, dominios institucionales e hitos normativos CACES.'
+                    activeMainTab === 'parametros' ? (
+                        FEATURES.SHOW_ACADEMIC_DOMAINS
+                            ? 'Administre las líneas de investigación, períodos académicos, dominios institucionales e hitos normativos CACES.'
+                            : 'Administre las líneas de investigación, períodos académicos e hitos normativos CACES.'
+                    )
                     : activeMainTab === 'plantillas' ? 'Configure las firmas requeridas y el tipo de firma electrónica para cada plantilla de documento oficial de la institución.'
                     : activeMainTab === 'videos' ? 'Publique, edite y ordene videotutoriales contextuales (archivos locales o enlaces externos) visibles en la guía de cada pantalla de DIITRA.'
                     : activeMainTab === 'almacenamiento' ? 'Depure y audite el almacenamiento físico de versiones preliminares de documentos obsoletos bajo políticas del CACES.'

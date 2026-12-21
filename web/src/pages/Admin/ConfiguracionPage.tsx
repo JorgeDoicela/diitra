@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { 
-    Calendar, BookOpen, Plus, Search, Settings2, Tag, Globe, BarChart2
+    Calendar, BookOpen, Plus, Search, Settings2, Tag, Globe, BarChart2, Hash
 } from 'lucide-react';
 import { PageContainer } from '../../components/Common/PageContainer';
 import { PageHeader } from '../../components/Common/PageHeader';
@@ -11,8 +11,10 @@ import { ProductosTab } from './Configuracion/ProductosTab';
 import { DominiosTab } from './Configuracion/DominiosTab';
 import { IndicadoresTab } from './Configuracion/IndicadoresTab';
 import { CalendarioTab } from './Configuracion/CalendarioTab';
+import { CodificacionTab } from './Configuracion/CodificacionTab';
 import { ConfiguracionDetailDrawer } from './Configuracion/ConfiguracionDetailDrawer';
 import { useExternalDraft, DraftBanner, type DraftMeta } from '../../core/drafts';
+import { FEATURES } from '../../core/config/features';
 
 interface ConfiguracionPageProps {
     embedded?: boolean;
@@ -101,7 +103,7 @@ const ConfiguracionPage: React.FC<ConfiguracionPageProps> = ({ embedded = false 
                     Nuevo Tipo
                 </button>
             )}
-            {activeTab === 'dominios' && (
+            {FEATURES.SHOW_ACADEMIC_DOMAINS && activeTab === 'dominios' && (
                 <button
                     onClick={() => handleOpenDominioModal()}
                     className="btn-vercel-primary"
@@ -191,15 +193,17 @@ const ConfiguracionPage: React.FC<ConfiguracionPageProps> = ({ embedded = false 
                     <Tag size={14} />
                     <span>Tipos de Productos</span>
                 </button>
-                <button
-                    onClick={() => { setActiveTab('dominios'); setSearch(''); }}
-                    className={`tab-vercel-item flex items-center gap-2 ${
-                        activeTab === 'dominios' ? 'active' : ''
-                    }`}
-                >
-                    <Globe size={14} />
-                    <span>Dominios Académicos</span>
-                </button>
+                {FEATURES.SHOW_ACADEMIC_DOMAINS && (
+                    <button
+                        onClick={() => { setActiveTab('dominios'); setSearch(''); }}
+                        className={`tab-vercel-item flex items-center gap-2 ${
+                            activeTab === 'dominios' ? 'active' : ''
+                        }`}
+                    >
+                        <Globe size={14} />
+                        <span>Dominios Académicos</span>
+                    </button>
+                )}
                 <button
                     onClick={() => { setActiveTab('indicadores'); setSearch(''); }}
                     className={`tab-vercel-item flex items-center gap-2 ${
@@ -218,6 +222,15 @@ const ConfiguracionPage: React.FC<ConfiguracionPageProps> = ({ embedded = false 
                     <Calendar size={14} />
                     <span>Hitos de Calendario</span>
                 </button>
+                <button
+                    onClick={() => { setActiveTab('codificacion'); setSearch(''); }}
+                    className={`tab-vercel-item flex items-center gap-2 ${
+                        activeTab === 'codificacion' ? 'active' : ''
+                    }`}
+                >
+                    <Hash size={14} />
+                    <span>Codificación</span>
+                </button>
             </div>
 
             <div className="bento-card table-container overflow-x-auto min-h-[400px]">
@@ -230,7 +243,7 @@ const ConfiguracionPage: React.FC<ConfiguracionPageProps> = ({ embedded = false 
                 {activeTab === 'productos' && (
                     <ProductosTab hook={hook} setDetailItem={setDetailItem} />
                 )}
-                {activeTab === 'dominios' && (
+                {FEATURES.SHOW_ACADEMIC_DOMAINS && activeTab === 'dominios' && (
                     <DominiosTab hook={hook} setDetailItem={setDetailItem} />
                 )}
                 {activeTab === 'indicadores' && (
@@ -238,6 +251,9 @@ const ConfiguracionPage: React.FC<ConfiguracionPageProps> = ({ embedded = false 
                 )}
                 {activeTab === 'calendario' && (
                     <CalendarioTab hook={hook} setDetailItem={setDetailItem} />
+                )}
+                {activeTab === 'codificacion' && (
+                    <CodificacionTab />
                 )}
             </div>
 

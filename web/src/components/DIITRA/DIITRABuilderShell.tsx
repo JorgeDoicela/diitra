@@ -11,6 +11,7 @@ import { OutputSection } from './shell/components/OutputSection';
 import { useAuth } from '../../api/AuthContext';
 import { BlockClipboardWrapper, getSectionClipboardMeta } from '../../core/clipboard';
 import { isSectionTemplateLocked, getSectionTemplateLockReason } from '../../core/documents/templateLockPolicy';
+import { resolveCollaborationChatVisibility } from '../../core/cowork';
 
 export type { BuilderSection };
 
@@ -75,6 +76,18 @@ const DIITRABuilderShell: React.FC<DIITRABuilderShellProps> = (props) => {
         return templateCode !== 'OFICIO_APROBACION';
     }, [templateCode]);
 
+    const chatVisibility = useMemo(
+        () =>
+            resolveCollaborationChatVisibility({
+                isAdmin,
+                formData,
+                hasExistingChatMessages: layout.hasCollaborationComments,
+            }),
+        [isAdmin, formData, layout.hasCollaborationComments]
+    );
+
+    const isDirectAdminChannel = isAdmin && !chatVisibility.isCollaborative;
+
     const activeSectionObj = useMemo(() => sections.find(s => s.id === layout.activeTab), [sections, layout.activeTab]);
     const isActiveSectionTemplateLocked = useMemo(
         () => isSectionTemplateLocked(activeSectionObj?.config, isAdmin),
@@ -93,13 +106,11 @@ const DIITRABuilderShell: React.FC<DIITRABuilderShellProps> = (props) => {
         if (isAdmin) return true;
         // 3. El Director del Proyecto tiene control si el proyecto cuenta con equipo o es grupal
         if (layout.isDirectorOrAdmin) {
-            const hasMultipleResearchers = Array.isArray(formData?.Investigadores) && formData.Investigadores.length > 1;
-            const hasResearchGroup = formData?.GrupoInvestigacionTipo === 'SI' || formData?.TieneGrupoInvestigacion;
-            return hasMultipleResearchers || hasResearchGroup;
+            return chatVisibility.isCollaborative;
         }
         // 4. Miembros regulares no ven el control si la sección está abierta
         return false;
-    }, [isAdmin, layout.isDirectorOrAdmin, layout.isSectionBlocked, formData?.Investigadores, formData?.GrupoInvestigacionTipo, formData?.TieneGrupoInvestigacion]);
+    }, [isActiveSectionTemplateLocked, isAdmin, layout.isDirectorOrAdmin, layout.isSectionBlocked, chatVisibility.isCollaborative]);
 
     useEffect(() => {
         if (hasTemplateUpdate) {
@@ -392,6 +403,9 @@ const DIITRABuilderShell: React.FC<DIITRABuilderShellProps> = (props) => {
                                                 onClose={handleCloseSidebar}
                                                 sectionStatuses={layout.sectionStatuses}
                                                 onSectionStatusChange={layout.setSectionStatus}
+                                                onSelectSection={layout.setActiveTab}
+                                                showChatTab={chatVisibility.visible}
+                                                isDirectAdminChannel={isDirectAdminChannel}
                                             />
                                         </div>
                                     </div>

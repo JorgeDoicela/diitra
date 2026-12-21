@@ -2,6 +2,7 @@ import React from 'react';
 import { BookOpen, Calendar, Users, Target, Plus, Trash2, CheckCircle2 } from 'lucide-react';
 import type { CoWorkHandle } from '../../../core/cowork/types';
 import { fetchCatalogCached } from '../../../core/catalogs';
+import { FEATURES } from '../../../core/config/features';
 
 const DEFAULT_TIPOS_INVESTIGACION = [
     { idTipo: 1, nombre: 'BÁSICA PURA' },
@@ -139,17 +140,19 @@ export const FinalReportHeaderSection: React.FC<FinalReportHeaderSectionProps> =
                     </div>
 
                     {/* DOMINIO ACADÉMICO */}
-                    <div className="space-y-1.5">
-                        <label className="text-xs font-semibold text-text-dim">DOMINIO INSTITUCIONAL:</label>
-                        <input
-                            type="text"
-                            value={formData.Dominio || formData.dominio || ''}
-                            onChange={(e) => onUpdate('Dominio', e.target.value)}
-                            disabled={isReadOnly}
-                            placeholder="Dominio de investigación..."
-                            className="w-full text-xs p-3 bg-bg-main border border-border-thin rounded-xl text-text-main focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
-                        />
-                    </div>
+                    {FEATURES.SHOW_ACADEMIC_DOMAINS && (
+                        <div className="space-y-1.5">
+                            <label className="text-xs font-semibold text-text-dim">DOMINIO INSTITUCIONAL:</label>
+                            <input
+                                type="text"
+                                value={formData.Dominio || formData.dominio || ''}
+                                onChange={(e) => onUpdate('Dominio', e.target.value)}
+                                disabled={isReadOnly}
+                                placeholder="Dominio de investigación..."
+                                className="w-full text-xs p-3 bg-bg-main border border-border-thin rounded-xl text-text-main focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
+                            />
+                        </div>
+                    )}
 
                     {/* LÍNEA DE INVESTIGACIÓN */}
                     <div className="space-y-1.5">

@@ -9,6 +9,7 @@ import { CoordinatorSection } from '../../GroupFormDrawer/components/Coordinator
 import { GeistDatePicker } from '../../../../../components/Common/GeistDatePicker';
 import { DraftBanner } from '../../../../../core/drafts';
 import { toDisplayDate, toISODate } from '../../../../../utils/dateFormat';
+import { FEATURES } from '../../../../../core/config/features';
 
 export interface Domain {
     id_dominio: number;
@@ -114,23 +115,25 @@ export const GroupInfoEditView: React.FC<GroupInfoEditViewProps> = ({
                     </select>
                 </div>
 
-                <div className="space-y-2">
-                    <div className="flex items-center justify-between">
-                        <label className="text-[10px] font-black text-text-dim uppercase tracking-widest">Dominio Académico</label>
-                        {renderFieldFeedbackButton('idDominio', 'Dominio Académico')}
+                {FEATURES.SHOW_ACADEMIC_DOMAINS && (
+                    <div className="space-y-2">
+                        <div className="flex items-center justify-between">
+                            <label className="text-[10px] font-black text-text-dim uppercase tracking-widest">Dominio Académico</label>
+                            {renderFieldFeedbackButton('idDominio', 'Dominio Académico')}
+                        </div>
+                        <select
+                            required
+                            value={editFormData.id_dominio}
+                            onChange={(e) => setEditFormData({ ...editFormData, id_dominio: e.target.value })}
+                            className="w-full bg-bg-deep border border-border-thin rounded-lg p-3 text-sm text-text-main focus:outline-none transition-all font-medium"
+                        >
+                            <option value="">Seleccione Dominio...</option>
+                            {dominios.map(d => (
+                                <option key={d.id_dominio} value={d.id_dominio}>{d.nombre}</option>
+                            ))}
+                        </select>
                     </div>
-                    <select
-                        required
-                        value={editFormData.id_dominio}
-                        onChange={(e) => setEditFormData({ ...editFormData, id_dominio: e.target.value })}
-                        className="w-full bg-bg-deep border border-border-thin rounded-lg p-3 text-sm text-text-main focus:outline-none transition-all font-medium"
-                    >
-                        <option value="">Seleccione Dominio...</option>
-                        {dominios.map(d => (
-                            <option key={d.id_dominio} value={d.id_dominio}>{d.nombre}</option>
-                        ))}
-                    </select>
-                </div>
+                )}
 
                 <div className="space-y-2">
                     <label className="text-[10px] font-black text-text-dim uppercase tracking-widest">Etapa del grupo</label>

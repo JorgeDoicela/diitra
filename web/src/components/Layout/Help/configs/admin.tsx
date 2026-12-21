@@ -8,6 +8,7 @@ import {
     HardDrive
 } from 'lucide-react';
 import type { HelpConfig, MockupProps } from '../types';
+import { FEATURES } from '../../../../core/config/features';
 import {
     WfZone,
     WfSearchBar,
@@ -116,12 +117,16 @@ export const AUDITORIA_CONFIG: HelpConfig = {
 export const CONFIGURACION_CONFIG: HelpConfig = {
     icon: <Settings2 size={20} className="text-[#0070f3]" />,
     title: 'Parámetros Normativos y Catálogos',
-    summary: 'Administración de líneas de investigación, periodos, rúbricas, dominios y métricas CACES.',
+    summary: FEATURES.SHOW_ACADEMIC_DOMAINS
+        ? 'Administración de líneas de investigación, periodos, rúbricas, dominios y métricas CACES.'
+        : 'Administración de líneas de investigación, periodos, rúbricas y métricas CACES.',
     description: 'Consola de parametrización institucional donde se definen las líneas y sublíneas de investigación, periodos lectivos, tipos de producto y criterios de evaluación.',
     steps: [
         {
             title: 'Gestión de catálogos académicos',
-            description: 'Navega por las pestañas para configurar periodos, líneas de investigación, tipos de producto, dominios e indicadores CACES.',
+            description: FEATURES.SHOW_ACADEMIC_DOMAINS
+                ? 'Navega por las pestañas para configurar periodos, líneas de investigación, tipos de producto, dominios e indicadores CACES.'
+                : 'Navega por las pestañas para configurar periodos, líneas de investigación, tipos de producto e indicadores CACES.',
             highlight: 'content-top'
         },
         {

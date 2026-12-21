@@ -300,6 +300,7 @@ builder.Services.AddScoped<IGroupsService, GroupsService>();
 builder.Services.AddScoped<diitra_application.Research.IGroupDocumentOrchestrator, diitra_infrastructure.Research.GroupDocumentOrchestrator>();
 builder.Services.AddScoped<ICalendarioService, diitra_infrastructure.Research.CalendarioService>();
 builder.Services.AddScoped<IAIAssistantService, AIAssistantService>();
+builder.Services.AddScoped<diitra_application.Research.IInstitutionalCodeService, diitra_infrastructure.Research.InstitutionalCodeService>();
 builder.Services.AddScoped<Diitra.Application.Research.IWorkflowEngineService, Diitra.Infrastructure.Research.WorkflowEngineService>();
 builder.Services.AddScoped<diitra_application.Security.IAuditService, diitra_infrastructure.Security.AuditService>();
 builder.Services.AddScoped<diitra_application.Security.ILopdpService, diitra_infrastructure.Security.LopdpService>();
@@ -386,6 +387,8 @@ using (var scope = app.Services.CreateScope())
         var resolvedId = await dbContext.ResolveSystemIdFromDatabaseAsync();
         logger.LogInformation("DIITRA MultiSystem: id_sistema resuelto desde rbac_sistema = {IdSistema}", resolvedId);
         await diitra_infrastructure.Research.ConvocatoriaTiposInitializer.EnsureTableAndBackfillAsync(dbContext, logger);
+        await diitra_infrastructure.Research.ResearchProgramsSeeder.SyncOfficialProgramsAsync(dbContext, logger);
+        await diitra_infrastructure.Research.InstitutionalCodeService.EnsureSchemaAndDefaultsAsync(dbContext, logger);
         await DocumentTemplateSeeder.SeedTemplatesAsync(dbContext, env, logger);
     }
     catch (Exception ex)

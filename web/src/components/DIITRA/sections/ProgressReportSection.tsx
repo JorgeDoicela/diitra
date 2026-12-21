@@ -18,6 +18,7 @@ import { generatePresupuestoEjecutadoList } from '../../../modules/budget/utils/
 import { generateActividadesEjecutadasList } from '../../../modules/schedule/utils/scheduleReportFormatter';
 import { CoWorkEditor } from '../../../core/cowork/components/CoWorkEditor';
 import type { ToolbarMode } from '../../../core/cowork/types';
+import { FEATURES } from '../../../core/config/features';
 import { GeistDatePicker } from '../../Common/GeistDatePicker';
 import { fetchCatalogCached } from '../../../core/catalogs';
 import { toDisplayDate, toISODate } from '../../../utils/dateFormat';
@@ -242,17 +243,19 @@ export const ProgressReportSection: React.FC<ProgressReportSectionProps> = ({
                             />
                         </div>
 
-                        <div className="p-4 border border-border-thin rounded-2xl bg-surface-hover/10 space-y-1 md:col-span-2">
-                            <label className="text-[9px] font-black uppercase tracking-wider text-text-dim block">Dominio</label>
-                            <input
-                                type="text"
-                                disabled={isReadOnly}
-                                value={formData.Dominio ?? formData.dominio ?? config?.schema?.Dominio ?? ''}
-                                onChange={(e) => onUpdate('Dominio', e.target.value)}
-                                placeholder="Escribir o corregir dominio de investigación..."
-                                className="w-full bg-surface-hover/30 border border-border-thin rounded-xl p-2.5 text-xs font-medium text-text-main focus:outline-none focus:ring-1 focus:ring-amber-500"
-                            />
-                        </div>
+                        {FEATURES.SHOW_ACADEMIC_DOMAINS && (
+                            <div className="p-4 border border-border-thin rounded-2xl bg-surface-hover/10 space-y-1 md:col-span-2">
+                                <label className="text-[9px] font-black uppercase tracking-wider text-text-dim block">Dominio</label>
+                                <input
+                                    type="text"
+                                    disabled={isReadOnly}
+                                    value={formData.Dominio ?? formData.dominio ?? config?.schema?.Dominio ?? ''}
+                                    onChange={(e) => onUpdate('Dominio', e.target.value)}
+                                    placeholder="Escribir o corregir dominio de investigación..."
+                                    className="w-full bg-surface-hover/30 border border-border-thin rounded-xl p-2.5 text-xs font-medium text-text-main focus:outline-none focus:ring-1 focus:ring-amber-500"
+                                />
+                            </div>
+                        )}
 
                         <div className="p-4 border border-border-thin rounded-2xl bg-surface-hover/10 space-y-1">
                             <label className="text-[9px] font-black uppercase tracking-wider text-text-dim block">Línea de Investigación</label>

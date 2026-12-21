@@ -5,6 +5,7 @@ import type { IdentificationField } from '../../../pages/Admin/Templates/types';
 import { GeistSelect } from '../../Common/GeistSelect';
 import { fetchCatalogCached } from '../../../core/catalogs';
 import { parseLocalDate } from '../../../utils/dateFormat';
+import { FEATURES } from '../../../core/config/features';
 import {
     isFieldTemplateLocked,
     getFieldTemplateLockReason,
@@ -640,38 +641,40 @@ export const GeneralSection: React.FC<GeneralSectionProps> = ({
                     !selectedLine && !formData.LineaInvestigacion && !formData.SublineaInvestigacion
                 );
                 return showLinea ? (
-                    <div key="showLinea" className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 animate-fade-in">
-                        <div>
-                            {formData.GrupoInvestigacionTipo === 'SI' ? (
-                                <CoWorkField 
-                                    name="Dominio" 
-                                    cowork={cowork} 
-                                    label="Dominio Académico" 
-                                    readOnly={true}
-                                    lockTooltip={getLockTip('Dominio', 'showLinea')}
-                                    className="w-full bg-bg-deep/50 border border-border-thin/80 rounded-lg sm:rounded-xl px-3.5 py-3 sm:px-5 sm:py-4 text-xs sm:text-sm font-bold text-text-dim cursor-not-allowed outline-none" 
-                                />
-                            ) : (
-                                <CoWorkField 
-                                    name="Dominio" 
-                                    cowork={cowork} 
-                                    type="select"
-                                    label="Dominio Académico"
-                                    readOnly={isDominioLocked}
-                                    lockTooltip={getLockTip('Dominio', 'showLinea')}
-                                    onValueChange={(v, meta) => onUpdate('Dominio', v, meta)}
-                                    className="w-full bg-bg-deep border border-border-thin rounded-lg sm:rounded-xl px-3.5 py-3 sm:px-5 sm:py-4 text-xs sm:text-sm font-bold text-text-main placeholder:text-text-dim/30 focus:border-text-main outline-none transition-all" 
-                                >
-                                    <option value="">Seleccione Dominio...</option>
-                                    {dominios.map((d: any) => (
-                                        <option key={d.id_dominio ?? d.idDominio} value={d.nombre}>{d.nombre}</option>
-                                    ))}
-                                    {formData.Dominio && !dominios.some((d: any) => d.nombre === formData.Dominio) && (
-                                        <option value={formData.Dominio}>{formData.Dominio}</option>
-                                    )}
-                                </CoWorkField>
-                            )}
-                        </div>
+                    <div key="showLinea" className={`grid grid-cols-1 ${FEATURES.SHOW_ACADEMIC_DOMAINS ? 'md:grid-cols-3' : 'md:grid-cols-2'} gap-4 sm:gap-6 animate-fade-in`}>
+                        {FEATURES.SHOW_ACADEMIC_DOMAINS && (
+                            <div>
+                                {formData.GrupoInvestigacionTipo === 'SI' ? (
+                                    <CoWorkField 
+                                        name="Dominio" 
+                                        cowork={cowork} 
+                                        label="Dominio Académico" 
+                                        readOnly={true}
+                                        lockTooltip={getLockTip('Dominio', 'showLinea')}
+                                        className="w-full bg-bg-deep/50 border border-border-thin/80 rounded-lg sm:rounded-xl px-3.5 py-3 sm:px-5 sm:py-4 text-xs sm:text-sm font-bold text-text-dim cursor-not-allowed outline-none" 
+                                    />
+                                ) : (
+                                    <CoWorkField 
+                                        name="Dominio" 
+                                        cowork={cowork} 
+                                        type="select"
+                                        label="Dominio Académico"
+                                        readOnly={isDominioLocked}
+                                        lockTooltip={getLockTip('Dominio', 'showLinea')}
+                                        onValueChange={(v, meta) => onUpdate('Dominio', v, meta)}
+                                        className="w-full bg-bg-deep border border-border-thin rounded-lg sm:rounded-xl px-3.5 py-3 sm:px-5 sm:py-4 text-xs sm:text-sm font-bold text-text-main placeholder:text-text-dim/30 focus:border-text-main outline-none transition-all" 
+                                    >
+                                        <option value="">Seleccione Dominio...</option>
+                                        {dominios.map((d: any) => (
+                                            <option key={d.id_dominio ?? d.idDominio} value={d.nombre}>{d.nombre}</option>
+                                        ))}
+                                        {formData.Dominio && !dominios.some((d: any) => d.nombre === formData.Dominio) && (
+                                            <option value={formData.Dominio}>{formData.Dominio}</option>
+                                        )}
+                                    </CoWorkField>
+                                )}
+                            </div>
+                        )}
                         <div>
                             <CoWorkField 
                                 name="LineaInvestigacion" 

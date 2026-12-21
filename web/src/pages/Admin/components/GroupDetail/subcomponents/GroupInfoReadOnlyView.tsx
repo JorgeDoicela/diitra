@@ -5,6 +5,7 @@ import {
 import type { useGroupDetail } from '../useGroupDetail';
 import type { Domain, Career, ResearchLine } from './GroupInfoEditView';
 import { formatNombre, formatWhatsappLink } from '../utils/groupInfoHelpers';
+import { FEATURES } from '../../../../../core/config/features';
 
 export interface GroupInfoReadOnlyViewProps {
     hook: ReturnType<typeof useGroupDetail>;
@@ -124,7 +125,7 @@ export const GroupInfoReadOnlyView: React.FC<GroupInfoReadOnlyViewProps> = ({
             </div>
 
             {/* Domain */}
-            {detailGroup.id_dominio && (
+            {FEATURES.SHOW_ACADEMIC_DOMAINS && detailGroup.id_dominio && (
                 <div className="bento-card static p-4 space-y-2">
                     <label className="section-label text-text-dim">Dominio Académico</label>
                     <p className="text-xs font-semibold text-text-main">

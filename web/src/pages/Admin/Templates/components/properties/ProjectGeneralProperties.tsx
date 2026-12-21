@@ -8,6 +8,7 @@ import {
     isFieldConfiguredLocked,
     setFieldsLockState,
 } from '../../../../../core/documents/templateLockPolicy';
+import { FEATURES } from '../../../../../core/config/features';
 
 interface ProjectGeneralPropertiesProps {
     block: DocumentBlock;
@@ -240,7 +241,7 @@ export const ProjectGeneralProperties: React.FC<ProjectGeneralPropertiesProps> =
         { key: 'showCodigo', labelKey: 'customLabel_showCodigo', scribanKey: 'customScriban_showCodigo', variantKey: 'variant_showCodigo', reqKey: 'req_showCodigo', defaultLabel: 'Código del Proyecto', defaultScriban: 'codigo_proyecto', desc: 'Identificador institucional del proyecto (ej: INV-PROY-26.27-01).' },
         { key: 'showPrograma', labelKey: 'customLabel_showPrograma', scribanKey: 'customScriban_showPrograma', variantKey: 'variant_showPrograma', reqKey: 'req_showPrograma', defaultLabel: 'Programa de Investigación', defaultScriban: 'programa', desc: 'Campo de texto/catálogo para clasificar el programa.' },
         { key: 'showGrupo', labelKey: 'customLabel_showGrupo', scribanKey: 'customScriban_showGrupo', variantKey: 'variant_showGrupo', reqKey: 'req_showGrupo', defaultLabel: 'Grupo de Investigación al que pertenece el Proyecto', defaultScriban: 'grupo_investigacion', desc: 'Sub-grilla SI/NO con nombre del grupo aprobado.' },
-        { key: 'showLinea', labelKey: 'customLabel_showLinea', scribanKey: 'customScriban_showLinea', variantKey: 'variant_showLinea', reqKey: 'req_showLinea', defaultLabel: 'Línea de Investigación', defaultScriban: 'linea_investigacion', desc: 'Dominio, línea y sublínea de investigación institucional.' },
+        { key: 'showLinea', labelKey: 'customLabel_showLinea', scribanKey: 'customScriban_showLinea', variantKey: 'variant_showLinea', reqKey: 'req_showLinea', defaultLabel: 'Línea de Investigación', defaultScriban: 'linea_investigacion', desc: FEATURES.SHOW_ACADEMIC_DOMAINS ? 'Dominio, línea y sublínea de investigación institucional.' : 'Línea y sublínea de investigación institucional.' },
         { key: 'showTipo', labelKey: 'customLabel_showTipo', scribanKey: 'customScriban_showTipo', variantKey: 'variant_showTipo', reqKey: 'req_showTipo', defaultLabel: 'Tipo de Investigación (X)', defaultScriban: 'tipo_investigacion', desc: 'Grilla CACES: Básica Pura, Básica Orientada, Aplicada o Experimental.' },
         { key: 'showCaces', labelKey: 'customLabel_showCaces', scribanKey: 'customScriban_showCaces', variantKey: 'variant_showCaces', reqKey: 'req_showCaces', defaultLabel: 'Clasificación UNESCO / CACES', defaultScriban: 'campo_detallado', desc: 'Clasificación de campo amplio, específico y detallado.' },
         { key: 'showVinculacion', labelKey: 'customLabel_showVinculacion', scribanKey: 'customScriban_showVinculacion', variantKey: 'variant_showVinculacion', reqKey: 'req_showVinculacion', defaultLabel: 'Vinculación con la Sociedad', defaultScriban: 'vinculacion_sociedad', desc: 'Nombre del proyecto de vinculación al que está ligado.' },
@@ -358,7 +359,9 @@ export const ProjectGeneralProperties: React.FC<ProjectGeneralPropertiesProps> =
                                 const customReq = (config as any)[item.reqKey] || '';
                                 const isEditingThis = editingCoreKey === item.key;
                                 const lockState = getGroupLockState(config, item.key);
-                                const subfields = GENERAL_FIELD_GROUPS[item.key] || [];
+                                const subfields = (GENERAL_FIELD_GROUPS[item.key] || []).filter(
+                                    sf => FEATURES.SHOW_ACADEMIC_DOMAINS || sf.fieldKey !== 'Dominio'
+                                );
 
                                 return (
                                     <div
