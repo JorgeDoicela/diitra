@@ -3,6 +3,7 @@ import { Lock, Unlock } from 'lucide-react';
 import { SectionGuardContext, SectionLockContext } from '../../core/documents/context/DocumentDataContext';
 import { useAuth } from '../../api/AuthContext';
 import { BlockClipboardWrapper } from '../../core/clipboard/components/BlockClipboardWrapper';
+import { resolveProjectCollaborationProfile } from '../../core/cowork';
 
 interface SectionBlockGuardProps {
     id: string;
@@ -49,9 +50,7 @@ export const SectionBlockGuard: React.FC<SectionBlockGuardProps> = ({
         if (isBlocked) return true;
         if (isAdmin) return true;
         if (isDirectorOrAdmin) {
-            const hasMultipleResearchers = Array.isArray(fd?.Investigadores) && fd.Investigadores.length > 1;
-            const hasResearchGroup = fd?.GrupoInvestigacionTipo === 'SI' || fd?.TieneGrupoInvestigacion;
-            return hasMultipleResearchers || hasResearchGroup;
+            return resolveProjectCollaborationProfile(fd).isCollaborative;
         }
         return false;
     }, [lockContext, id, isAdmin]);

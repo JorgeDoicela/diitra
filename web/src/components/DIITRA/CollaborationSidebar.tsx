@@ -56,6 +56,12 @@ interface CollaborationSidebarProps {
     onClose: () => void;
     sectionStatuses?: Record<string, string>;
     onSectionStatusChange?: (sectionName: string, status: string) => void;
+    /** Permite navegar directamente a una sección al hacer clic en el desglose de Estado. */
+    onSelectSection?: (sectionId: string) => void;
+    /** Controla si la pestaña de Chat se muestra (false cuando el autor trabaja solo sin mensajes). */
+    showChatTab?: boolean;
+    /** True cuando el administrador abre el canal directo en un proyecto individual. */
+    isDirectAdminChannel?: boolean;
 }
 
 const CollaborationSidebar: React.FC<CollaborationSidebarProps> = ({
@@ -69,7 +75,10 @@ const CollaborationSidebar: React.FC<CollaborationSidebarProps> = ({
     templateCode,
     onClose,
     sectionStatuses: sectionStatusesProp,
-    onSectionStatusChange
+    onSectionStatusChange,
+    onSelectSection,
+    showChatTab = true,
+    isDirectAdminChannel = false
 }) => {
     const { user } = useAuth();
     const confirm = useConfirm();
@@ -111,8 +120,9 @@ const CollaborationSidebar: React.FC<CollaborationSidebarProps> = ({
     const [activeTab, setActiveTabState] = useState<'comments' | 'status' | 'activity' | 'correcciones'>(() => {
         if (isProtocolDocument && projectStatus === 'En Corrección') return 'correcciones';
         const saved = localStorage.getItem('document_sidebar_tab');
-        if (saved === 'correcciones' && !isProtocolDocument) return 'comments';
-        return (saved === 'comments' || saved === 'status' || saved === 'activity' || saved === 'correcciones') ? saved : 'comments';
+        if (saved === 'correcciones' && !isProtocolDocument) return showChatTab ? 'comments' : 'status';
+        if (!showChatTab && (saved === 'comments' || !saved)) return 'status';
+        return (saved === 'comments' || saved === 'status' || saved === 'activity' || saved === 'correcciones') ? saved : (showChatTab ? 'comments' : 'status');
     });
 
     const setActiveTab = useCallback((tab: 'comments' | 'status' | 'activity' | 'correcciones') => {
@@ -121,6 +131,18 @@ const CollaborationSidebar: React.FC<CollaborationSidebarProps> = ({
     }, []);
     const [comment, setComment] = useState('');
     const [comments, setComments] = useState<any[]>([]);
+
+    const hasLocalChatMessages = useMemo(
+        () => comments.some(c => parseAuditComment(c.contenido) === null),
+        [comments]
+    );
+    const effectiveShowChatTab = showChatTab || hasLocalChatMessages;
+
+    useEffect(() => {
+        if (!effectiveShowChatTab && activeTab === 'comments') {
+            setActiveTabState(isProtocolDocument && projectStatus === 'En Corrección' ? 'correcciones' : 'status');
+        }
+    }, [effectiveShowChatTab, activeTab, isProtocolDocument, projectStatus]);
     const [activities, setActivities] = useState<any[]>([]);
     const [localSectionStatuses, setLocalSectionStatuses] = useState<Record<string, string>>({});
     // Single Source of Truth: si el shell provee sectionStatuses, actúa como controlado
@@ -596,14 +618,16 @@ const CollaborationSidebar: React.FC<CollaborationSidebarProps> = ({
                         <span>Correcciones</span>
                     </button>
                 )}
-                <button
-                    onClick={() => setActiveTab('comments')}
-                    className={`flex-1 py-3 text-[9px] font-black uppercase tracking-widest transition-all border-b-2 flex flex-col items-center gap-1 ${activeTab === 'comments' ? 'border-text-main text-text-main bg-text-main/5' : 'border-transparent text-text-dim hover:text-text-main'
-                        }`}
-                >
-                    <MessageSquare size={14} />
-                    <span>Chat</span>
-                </button>
+                {effectiveShowChatTab && (
+                    <button
+                        onClick={() => setActiveTab('comments')}
+                        className={`flex-1 py-3 text-[9px] font-black uppercase tracking-widest transition-all border-b-2 flex flex-col items-center gap-1 ${activeTab === 'comments' ? 'border-text-main text-text-main bg-text-main/5' : 'border-transparent text-text-dim hover:text-text-main'
+                            }`}
+                    >
+                        <MessageSquare size={14} />
+                        <span>Chat</span>
+                    </button>
+                )}
                 <button
                     onClick={() => setActiveTab('status')}
                     className={`flex-1 py-3 text-[9px] font-black uppercase tracking-widest transition-all border-b-2 flex flex-col items-center gap-1 ${activeTab === 'status' ? 'border-text-main text-text-main bg-text-main/5' : 'border-transparent text-text-dim hover:text-text-main'
@@ -639,7 +663,7 @@ const CollaborationSidebar: React.FC<CollaborationSidebarProps> = ({
                     </div>
                 ) : (
                     <>
-                        {activeTab === 'comments' && (
+                        {effectiveShowChatTab && activeTab === 'comments' && (
                             <div className="flex flex-col h-full flex-1 overflow-hidden">
                                 <div className="flex-1 overflow-y-auto space-y-3 mb-2 px-1 pt-3.5 pb-1 custom-scrollbar">
                                     {(() => {
@@ -651,7 +675,11 @@ const CollaborationSidebar: React.FC<CollaborationSidebarProps> = ({
                                                         <MessageSquare size={20} className="text-text-dim" />
                                                     </div>
                                                     <p className="text-[9px] font-black text-text-dim uppercase tracking-wider">Sin comentarios aún</p>
-                                                    <p className="text-[8px] text-text-dim mt-1 max-w-[150px] leading-relaxed">Escribe un mensaje para coordinar la redacción.</p>
+                                                    <p className="text-[8px] text-text-dim mt-1 max-w-[160px] leading-relaxed">
+                                                        {isDirectAdminChannel
+                                                            ? 'Escribe un mensaje directo al investigador.'
+                                                            : 'Escribe un mensaje para coordinar la redacción.'}
+                                                    </p>
                                                 </div>
                                             );
                                         }
@@ -1000,7 +1028,13 @@ const CollaborationSidebar: React.FC<CollaborationSidebarProps> = ({
                                                     handlePostComment();
                                                 }
                                             }}
-                                            placeholder={replyingToComment ? `Respondiendo a ${replyingToComment.nombreUsuario}...` : "Escribe un mensaje al equipo..."}
+                                            placeholder={
+                                                replyingToComment
+                                                    ? `Respondiendo a ${replyingToComment.nombreUsuario}...`
+                                                    : isDirectAdminChannel
+                                                        ? 'Escribe un mensaje directo al investigador...'
+                                                        : 'Escribe un mensaje al equipo...'
+                                            }
                                             className="w-full bg-surface border border-border-thin/40 rounded-xl p-3 pr-20 text-xs focus:!border-border-thin focus:!ring-1 focus:!ring-border-thin/40 focus:!shadow-none outline-none resize-none h-20 transition-all custom-scrollbar placeholder:text-text-dim/50 shadow-2xs"
                                         />
                                         <div className="absolute bottom-3 right-3 flex items-center gap-1.5">
@@ -1156,9 +1190,13 @@ const CollaborationSidebar: React.FC<CollaborationSidebarProps> = ({
                                                             const formattedLabel = toSentenceCase(rawLabel, idx);
 
                                                             return (
-                                                                <div
+                                                                <button
                                                                     key={secKey}
-                                                                    className={`flex items-center justify-between py-2 px-2.5 rounded-lg transition-colors ${isCurrent ? 'bg-surface border border-border-thin/60 font-bold text-text-main shadow-xs' : 'text-text-dim hover:text-text-main hover:bg-surface-hover/40'
+                                                                    type="button"
+                                                                    onClick={() => onSelectSection?.(secKey)}
+                                                                    aria-current={isCurrent ? 'page' : undefined}
+                                                                    title={`Ir a ${formattedLabel}`}
+                                                                    className={`w-full text-left flex items-center justify-between py-2 px-2.5 rounded-lg transition-colors cursor-pointer ${isCurrent ? 'bg-surface border border-border-thin/60 font-bold text-text-main shadow-xs' : 'text-text-dim hover:text-text-main hover:bg-surface-hover/40'
                                                                         }`}
                                                                 >
                                                                     <span className={`text-[11px] truncate tracking-tight pr-2 ${isCurrent ? 'font-bold text-text-main' : 'text-text-dim'
@@ -1174,7 +1212,7 @@ const CollaborationSidebar: React.FC<CollaborationSidebarProps> = ({
                                                                         }`}>
                                                                         {st}
                                                                     </span>
-                                                                </div>
+                                                                </button>
                                                             );
                                                         })}
                                                     </div>

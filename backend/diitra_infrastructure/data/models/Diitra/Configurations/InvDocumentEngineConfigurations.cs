@@ -55,6 +55,7 @@ public class DocumentTemplateConfiguration : IEntityTypeConfiguration<Diitra.Dom
         entity.HasIndex(e => new { e.IdSistema, e.Code }).IsUnique().HasDatabaseName("uq_doc_tpl_sistema_code");
         entity.Property(e => e.RegulatoryCode).HasColumnName("regulatory_code").HasMaxLength(100);
         entity.HasIndex(e => e.RegulatoryCode);
+        entity.Property(e => e.CodePrefix).HasColumnName("code_prefix").HasMaxLength(20);
         entity.Property(e => e.Name).HasColumnName("name").HasMaxLength(255).IsRequired();
         entity.Property(e => e.Description).HasColumnName("description");
         entity.Property(e => e.HtmlContent).HasColumnName("html_content").HasColumnType("longtext").IsRequired();

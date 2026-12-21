@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../api/AuthContext';
 import api from '../../api/axios_config';
 import { buildWorkspacePath } from '../../core/documents/templateUrl';
+import { FEATURES } from '../../core/config/features';
 import {
     Search,
     PlusCircle,
@@ -248,7 +249,7 @@ function buildStaticItems(navigate: ReturnType<typeof useNavigate>, isAdmin: boo
         { id: 'config-lineas', label: 'Líneas de Investigación', description: 'Administrar líneas y áreas del conocimiento', category: 'Parámetros Normativos', icon: BookOpen, path: '/parametros-normativos?tab=lineas', roles: ['diitra_admin'], keywords: ['lineas', 'areas', 'conocimiento', 'tematica'], boost: 3 },
         { id: 'config-periodos', label: 'Períodos Académicos', description: 'Gestionar ciclos y períodos vigentes', category: 'Parámetros Normativos', icon: Calendar, path: '/parametros-normativos?tab=periodos', roles: ['diitra_admin'], keywords: ['periodos', 'ciclos', 'semestre', 'calendario'], boost: 3 },
         { id: 'config-productos', label: 'Tipos de Producto', description: 'Categorías de productos de investigación', category: 'Parámetros Normativos', icon: Tag, path: '/parametros-normativos?tab=productos', roles: ['diitra_admin'], keywords: ['productos', 'tipos', 'articulos', 'patentes', 'publicaciones'], boost: 3 },
-        { id: 'config-dominios', label: 'Dominios Académicos', description: 'Áreas del conocimiento y dominios científicos', category: 'Parámetros Normativos', icon: Globe, path: '/parametros-normativos?tab=dominios', roles: ['diitra_admin'], keywords: ['dominios', 'disciplinas', 'ciencias'], boost: 3 },
+        ...(FEATURES.SHOW_ACADEMIC_DOMAINS ? [{ id: 'config-dominios', label: 'Dominios Académicos', description: 'Áreas del conocimiento y dominios científicos', category: 'Parámetros Normativos', icon: Globe, path: '/parametros-normativos?tab=dominios', roles: ['diitra_admin'], keywords: ['dominios', 'disciplinas', 'ciencias'], boost: 3 }] : []),
         { id: 'config-indicadores', label: 'Indicadores CACES', description: 'Configurar métricas de acreditación institucional', category: 'Parámetros Normativos', icon: Activity, path: '/parametros-normativos?tab=indicadores', roles: ['diitra_admin'], keywords: ['indicadores', 'caces', 'acreditacion', 'metricas'], boost: 3 },
         { id: 'settings', label: 'Configuración', description: 'Preferencias de cuenta y ajustes personales', category: 'Configuración', icon: Settings, path: '/configuracion', roles: ['ANY'], keywords: ['perfil', 'cuenta', 'preferencias', 'personal', 'configuracion', 'settings'], boost: 4 },
         // ── Acciones Rápidas ──────────────────────────────────────────

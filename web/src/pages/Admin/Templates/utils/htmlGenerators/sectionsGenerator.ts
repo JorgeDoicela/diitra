@@ -2,6 +2,7 @@ import type { DocumentBlock, ImpactCategory } from '../../types';
 import { DEFAULT_IMPACT_CATEGORIES, DEFAULT_TECHNICAL_SUBSECTIONS } from '../../types';
 
 import { resolveHeaderColor, getContrastFg } from '../../components/properties/SharedColorPicker';
+import { FEATURES } from '../../../../../core/config/features';
 
 export const generateProjectGeneralHtml = (block: DocumentBlock): string => {
     const c: any = block.config || {};
@@ -118,7 +119,7 @@ export const generateProjectGeneralHtml = (block: DocumentBlock): string => {
         const reqSublinea = c.req_showSublinea || 'Especifica el enfoque particular dentro de la línea; deben escribir la sublínea que se relacione directamente con el tema.';
         
         let dominioHtml = '';
-        if (c.showDominio === true) {
+        if (FEATURES.SHOW_ACADEMIC_DOMAINS && c.showDominio === true) {
             dominioHtml = `
       <tr style="page-break-inside: avoid;">
         <td style="background-color: ${bg} !important; color: ${fg} !important; padding: 5px 8px; font-weight: bold; font-size: 8pt; text-transform: uppercase; ${cellBorder} vertical-align: middle;">DOMINIO:</td>

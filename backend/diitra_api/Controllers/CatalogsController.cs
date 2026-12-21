@@ -2,7 +2,9 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using diitra_application.Common.Academic;
+using diitra_application.Research;
 using diitra_infrastructure.data.models;
+using diitra_infrastructure.Research;
 using diitra_domain.Identity.Entities;
 using System.Security.Claims;
 
@@ -14,11 +16,16 @@ namespace diitra_api.Controllers
     {
         private readonly DiitraContext _context;
         private readonly IAcademicPeriodService _academicPeriodService;
+        private readonly IInstitutionalCodeService _institutionalCodeService;
 
-        public CatalogsController(DiitraContext context, IAcademicPeriodService academicPeriodService)
+        public CatalogsController(
+            DiitraContext context,
+            IAcademicPeriodService academicPeriodService,
+            IInstitutionalCodeService? institutionalCodeService = null)
         {
             _context = context;
             _academicPeriodService = academicPeriodService;
+            _institutionalCodeService = institutionalCodeService ?? new InstitutionalCodeService(context, academicPeriodService);
         }
 
         [HttpGet("tipo-producto")]
@@ -522,6 +529,27 @@ namespace diitra_api.Controllers
                 .ToListAsync();
 
             return Ok(roles);
+        }
+
+        // --- Codificación Institucional (Patrón, Ejes, Documentos y Períodos) ---
+        [HttpGet("codificacion")]
+        [Authorize]
+        public async Task<IActionResult> GetCodificacionConfig(CancellationToken ct = default)
+        {
+            var config = await _institutionalCodeService.GetConfigurationAsync(ct);
+            return Ok(config);
+        }
+
+        [HttpPut("codificacion")]
+        [Authorize]
+        public async Task<IActionResult> SaveCodificacionConfig(
+            [FromBody] UpdateInstitutionalCodeConfigRequest request,
+            CancellationToken ct = default)
+        {
+            if (request == null) return BadRequest(new { message = "Configuración inválida." });
+            var actor = User.Identity?.Name ?? User.FindFirst("email")?.Value ?? "Administrador";
+            var updated = await _institutionalCodeService.SaveConfigurationAsync(request, actor, ct);
+            return Ok(updated);
         }
     }
 

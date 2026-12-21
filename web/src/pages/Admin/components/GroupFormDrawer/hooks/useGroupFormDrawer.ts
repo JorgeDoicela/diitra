@@ -5,6 +5,7 @@ import type { GroupFormData, GroupFormDrawerProps } from '../types';
 import { useGroupFormDraft } from './useGroupFormDraft';
 import { useGroupMembers } from './useGroupMembers';
 import { formatNombre } from '../../../../../utils/textFormat';
+import { FEATURES } from '../../../../../core/config/features';
 
 export { formatNombre };
 
@@ -82,7 +83,7 @@ export function useGroupFormDrawer({
             addToast('Validación', 'El acrónimo o siglas del grupo es obligatorio.', 'warning');
             return;
         }
-        if (!formData.id_dominio) {
+        if (FEATURES.SHOW_ACADEMIC_DOMAINS && !formData.id_dominio) {
             addToast('Validación', 'Debe seleccionar un dominio académico para la propuesta.', 'warning');
             return;
         }

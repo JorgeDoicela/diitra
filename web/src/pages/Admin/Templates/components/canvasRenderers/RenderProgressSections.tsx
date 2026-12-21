@@ -10,6 +10,7 @@ import {
     DEFAULT_ACTIVITY_COLUMNS
 } from '../../types';
 import { getHeaderStylePair } from './RenderCover';
+import { FEATURES } from '../../../../../core/config/features';
 
 export const RenderProgressHeaderSection: React.FC<{
     config: any;
@@ -28,7 +29,9 @@ export const RenderProgressHeaderSection: React.FC<{
     const borderCss = borderStyleMode === 'none' ? 'border-0' : 'border border-slate-300';
     const cellBorderCss = borderStyleMode === 'none' ? 'border-b border-slate-100' : 'border border-slate-300';
 
-    const activeFields = fields.filter(f => f.enabled);
+    const activeFields = fields.filter(
+        f => f.enabled && (FEATURES.SHOW_ACADEMIC_DOMAINS || (f.id !== 'ph_dominio' && f.fieldKey !== 'Dominio'))
+    );
 
     const [editingFieldId, setEditingFieldId] = useState<string | null>(null);
     const [editingLabelText, setEditingLabelText] = useState<string>('');
@@ -796,10 +799,12 @@ export const RenderFinalReportHeaderSection: React.FC<{
                             <td className="p-1.5 border border-black font-bold uppercase text-black">GRUPO DE INVESTIGACIÓN:</td>
                             <td className="p-1.5 border border-black text-slate-700 italic" colSpan={5}>[GRUPO DE INVESTIGACIÓN]</td>
                         </tr>
-                        <tr>
-                            <td className="p-1.5 border border-black font-bold uppercase text-black">DOMINIO:</td>
-                            <td className="p-1.5 border border-black text-slate-700 italic" colSpan={5}>[DOMINIO INSTITUCIONAL]</td>
-                        </tr>
+                        {FEATURES.SHOW_ACADEMIC_DOMAINS && (
+                            <tr>
+                                <td className="p-1.5 border border-black font-bold uppercase text-black">DOMINIO:</td>
+                                <td className="p-1.5 border border-black text-slate-700 italic" colSpan={5}>[DOMINIO INSTITUCIONAL]</td>
+                            </tr>
+                        )}
                         <tr>
                             <td className="p-1.5 border border-black font-bold uppercase text-black">LÍNEA DE INVESTIGACIÓN:</td>
                             <td className="p-1.5 border border-black text-slate-700 italic" colSpan={5}>[LÍNEA PRINCIPAL]</td>

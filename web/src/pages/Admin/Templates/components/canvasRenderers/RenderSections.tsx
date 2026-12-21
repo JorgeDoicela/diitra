@@ -10,6 +10,7 @@ import {
 } from '../../../../../core/documents/templateLockPolicy';
 
 import { resolveHeaderColor, getContrastFg } from '../properties/SharedColorPicker';
+import { FEATURES } from '../../../../../core/config/features';
 
 export const RenderProjectGeneralSection: React.FC<{
     config?: any;
@@ -474,7 +475,7 @@ export const RenderProjectGeneralSection: React.FC<{
             variant,
             render: (isFirst, isLast, allKeys) => (
                 <React.Fragment key="showLinea">
-                    {c.showDominio === true && (
+                    {FEATURES.SHOW_ACADEMIC_DOMAINS && c.showDominio === true && (
                         <tr className={`${rowBorderCss} group/row relative`}>
                             <td
                                 className={`p-2 font-bold text-[8.5px] uppercase ${cellBorderCss} align-middle relative`}

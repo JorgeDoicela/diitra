@@ -3,6 +3,7 @@ import { Plus, Trash2, ArrowUp, ArrowDown, Pencil, Check, X, RotateCcw, Lock, Un
 import type { DocumentBlock, ProgressHeaderField } from '../../types';
 import { DEFAULT_PROGRESS_HEADER_FIELDS } from '../../types';
 import { ColorPickerField } from './SharedColorPicker';
+import { FEATURES } from '../../../../../core/config/features';
 
 interface ProgressHeaderPropertiesProps {
     block: DocumentBlock;
@@ -82,7 +83,9 @@ export const ProgressHeaderProperties: React.FC<ProgressHeaderPropertiesProps> =
                 </div>
 
                 <div className="space-y-2 max-h-[380px] overflow-y-auto pr-1">
-                    {fields.map((field, idx) => (
+                    {fields
+                        .filter(f => FEATURES.SHOW_ACADEMIC_DOMAINS || (f.id !== 'ph_dominio' && f.fieldKey !== 'Dominio'))
+                        .map((field, idx) => (
                         <div
                             key={field.id}
                             className={`p-2.5 rounded border transition-all flex items-center justify-between gap-2 ${

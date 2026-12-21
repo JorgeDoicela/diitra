@@ -27,6 +27,11 @@ namespace Diitra.Domain.Common.Documents
         /// </summary>
         public string? RegulatoryCode { get; private set; }
 
+        /// <summary>
+        /// Sigla configurable usada al generar el código institucional del documento/proyecto (ej: "PROY", "INF-AV", "INF-FIN", "APE").
+        /// </summary>
+        public string? CodePrefix { get; private set; }
+
         /// <summary>Nombre legible para el administrador del instituto.</summary>
         public string Name { get; private set; } = string.Empty;
 
@@ -190,6 +195,18 @@ namespace Diitra.Domain.Common.Documents
         {
             RegulatoryCode = regulatoryCode;
             Version++;
+            UpdatedAt = DateTime.UtcNow;
+            UpdatedBy = updatedBy;
+        }
+
+        /// <summary>
+        /// Actualiza la sigla institucional del tipo de documento (ej: PROY, INF-AV, INF-FIN, APE).
+        /// </summary>
+        public void UpdateCodePrefix(string? codePrefix, string updatedBy)
+        {
+            CodePrefix = string.IsNullOrWhiteSpace(codePrefix)
+                ? null
+                : codePrefix.Trim().ToUpperInvariant();
             UpdatedAt = DateTime.UtcNow;
             UpdatedBy = updatedBy;
         }

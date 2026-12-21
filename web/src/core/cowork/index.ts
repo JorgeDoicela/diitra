@@ -41,3 +41,17 @@ export { getUserColor, getUserInitials, COWORK_CONFIG } from './config';
 
 // ── Null Object Pattern: CoWork desactivado para documentos sin colaboración ──
 export { createNoOpCoWork } from './noOpCoWork';
+
+// ── Política de colaboración y visibilidad (SSOT) ──
+export {
+    resolveProjectCollaborationProfile,
+    resolveCollaborationChatVisibility,
+    hasConversationalChatMessages,
+    isAuditCommentContent,
+} from './collaborationPolicy';
+export type {
+    ProjectCollaborationProfile,
+    CollaborationChatVisibilityReason,
+    CollaborationChatVisibilityContext,
+    CollaborationChatVisibilityResult,
+} from './collaborationPolicy';

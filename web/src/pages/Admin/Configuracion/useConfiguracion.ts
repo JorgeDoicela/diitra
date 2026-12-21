@@ -5,6 +5,7 @@ import { useConfirm } from '../../../api/ConfirmContext';
 import { fetchAcademicPeriods } from '../../../core/periods';
 import { invalidateCatalog } from '../../../core/catalogs';
 import { useFormDraft } from '../../../core/drafts';
+import { FEATURES } from '../../../core/config/features';
 
 export interface LineaInvestigacion {
     idLinea?: number;
@@ -76,9 +77,17 @@ export interface EventoNormativo {
 export const useConfiguracion = () => {
     const [searchParams, setSearchParams] = useSearchParams();
     const tabParam = searchParams.get('tab');
-    const activeTab = (tabParam === 'lineas' || tabParam === 'periodos' || tabParam === 'productos' || tabParam === 'dominios' || tabParam === 'indicadores' || tabParam === 'calendario') ? tabParam : 'lineas';
+    const activeTab = (
+        tabParam === 'lineas' ||
+        tabParam === 'periodos' ||
+        tabParam === 'productos' ||
+        (FEATURES.SHOW_ACADEMIC_DOMAINS && tabParam === 'dominios') ||
+        tabParam === 'indicadores' ||
+        tabParam === 'calendario' ||
+        tabParam === 'codificacion'
+    ) ? tabParam : 'lineas';
     
-    const setActiveTab = (tab: 'lineas' | 'periodos' | 'productos' | 'dominios' | 'indicadores' | 'calendario') => {
+    const setActiveTab = (tab: 'lineas' | 'periodos' | 'productos' | 'dominios' | 'indicadores' | 'calendario' | 'codificacion') => {
         setSearchParams(prev => {
             const next = new URLSearchParams(prev);
             next.set('tab', tab);
