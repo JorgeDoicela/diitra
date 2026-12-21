@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using diitra_domain.Signatures;
 
 namespace diitra_application.Signatures;
@@ -7,16 +8,32 @@ namespace diitra_application.Signatures;
 // ══════════════════════════════════════════════════════════════
 
 /// <summary>
-/// Perfil de firma del usuario: imagen dibujada, cargo y datos institucionales.
+/// Perfil de firma del usuario: imagen dibujada, cargo, departamento y estilo de sello institucional.
 /// </summary>
 public class UserSignatureProfileDto
 {
+    [JsonPropertyName("id_usuario")]
     public int      IdUsuario       { get; init; }
+
+    [JsonPropertyName("es_configurado")]
     public bool     EsConfigurado   { get; init; }
+
+    [JsonPropertyName("firma_imagen_b64")]
     public string?  FirmaImagenB64  { get; init; }   // PNG en Base64
+
+    [JsonPropertyName("iniciales")]
     public string?  Iniciales       { get; init; }
+
+    [JsonPropertyName("cargo")]
     public string?  Cargo           { get; init; }
+
+    [JsonPropertyName("departamento")]
     public string?  Departamento    { get; init; }
+
+    [JsonPropertyName("tipo_sello")]
+    public string   TipoSello       { get; init; } = "completo"; // 'solo_firma' | 'solo_sello' | 'sello_y_firma' | 'sello_institucional' | 'completo'
+
+    [JsonPropertyName("actualizado_en")]
     public DateTime ActualizadoEn   { get; init; }
 }
 
@@ -26,12 +43,22 @@ public class UserSignatureProfileDto
 public class UpdateSignatureProfileDto
 {
     /// <summary>PNG en Base64 de la firma dibujada por el usuario en el canvas.</summary>
+    [JsonPropertyName("firma_imagen_b64")]
     public string? FirmaImagenB64 { get; init; }
+
+    [JsonPropertyName("iniciales")]
     public string? Iniciales      { get; init; }
 
     /// <summary>Cargo institucional que aparecerá en el bloque visual del PDF.</summary>
+    [JsonPropertyName("cargo")]
     public string? Cargo          { get; init; }
+
+    [JsonPropertyName("departamento")]
     public string? Departamento   { get; init; }
+
+    /// <summary>Estilo de presentación del sello: 'solo_firma', 'solo_sello', 'sello_y_firma' (o 'sello_institucional') o 'completo' (sello con QR).</summary>
+    [JsonPropertyName("tipo_sello")]
+    public string? TipoSello      { get; init; }
 }
 
 // ══════════════════════════════════════════════════════════════

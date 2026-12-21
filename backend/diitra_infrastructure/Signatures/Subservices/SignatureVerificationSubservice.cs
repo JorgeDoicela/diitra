@@ -25,13 +25,21 @@ public class SignatureVerificationSubservice : ISignatureVerificationSubservice
 
     public async Task<IEnumerable<SignatureRecordDto>> GetByDocumentAsync(string documentoUuid)
     {
-        var matchingDocUuids = new List<string> { documentoUuid };
+        var matchingDocUuids = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { documentoUuid };
         var entityInstances = await _context.DocumentInstances
             .AsNoTracking()
             .Where(d => d.EntityUuid == documentoUuid || d.Uuid == documentoUuid)
-            .Select(d => d.Uuid)
+            .Select(d => new { d.Uuid, d.EntityUuid })
             .ToListAsync();
-        matchingDocUuids.AddRange(entityInstances);
+
+        foreach (var inst in entityInstances)
+        {
+            matchingDocUuids.Add(inst.Uuid);
+            if (!string.IsNullOrEmpty(inst.EntityUuid))
+            {
+                matchingDocUuids.Add(inst.EntityUuid);
+            }
+        }
 
         var firmas = await _context.InvDocumentoFirmas
             .AsNoTracking()
@@ -39,7 +47,12 @@ public class SignatureVerificationSubservice : ISignatureVerificationSubservice
             .OrderByDescending(f => f.FechaFirma)
             .ToListAsync();
 
-        return firmas.Select(MapToRecordDto);
+        var deduplicated = firmas
+            .GroupBy(f => (f.FirmanteRol ?? "Firmante").Trim(), StringComparer.OrdinalIgnoreCase)
+            .Select(g => g.First())
+            .OrderByDescending(f => f.FechaFirma);
+
+        return deduplicated.Select(MapToRecordDto);
     }
 
     public async Task<SignatureVerificationDto> VerifyAsync(string firmaCode)
@@ -144,7 +157,7 @@ public class SignatureVerificationSubservice : ISignatureVerificationSubservice
                 DocumentoUuid = firma.DocumentoUuid,
                 FechaFirma = firma.FechaFirma,
                 DocHash = firma.DocHash ?? string.Empty,
-                MensajeEstado = "Firma no verificable: la integridad criptográfica del registro ha sido compromised.",
+                MensajeEstado = "Firma no verificable: la integridad criptográfica del registro ha sido comprometida.",
             };
         }
 

@@ -88,8 +88,108 @@ namespace diitra_api.Controllers
                 };
 
                 var result = await _documentEngine.GenerateAsync(request);
+                var currentBytes = result.PdfBytes;
 
-                return File(result.PdfBytes, "application/pdf", result.FileName);
+                if (!isDraft)
+                {
+                    string? docUuid = null;
+                    if ((rawData.TryGetProperty("uuid", out var u) || rawData.TryGetProperty("Uuid", out u)) && u.ValueKind == JsonValueKind.String)
+                        docUuid = u.GetString();
+                    if (string.IsNullOrEmpty(docUuid) && (rawData.TryGetProperty("entityUuid", out var eu) || rawData.TryGetProperty("EntityUuid", out eu) || rawData.TryGetProperty("entity_uuid", out eu)) && eu.ValueKind == JsonValueKind.String)
+                        docUuid = eu.GetString();
+
+                    if (!string.IsNullOrEmpty(docUuid))
+                    {
+                        var signatureService = HttpContext.RequestServices.GetService<diitra_application.Signatures.IDiitraSignatureService>();
+                        var stamper = HttpContext.RequestServices.GetService<diitra_infrastructure.Signatures.SignatureStamper>();
+                        var appUrlService = HttpContext.RequestServices.GetService<diitra_application.Common.IAppUrlService>();
+
+                        if (signatureService != null && stamper != null && appUrlService != null)
+                        {
+                            var firmas = await signatureService.GetByDocumentAsync(docUuid);
+                            var firmasValidas = firmas
+                                .Where(f => f.Estado == diitra_domain.Signatures.SignatureState.Valid)
+                                .OrderBy(f => f.FechaFirma)
+                                .ToList();
+
+                            var sigProfileSub = HttpContext.RequestServices.GetService<diitra_infrastructure.Signatures.Subservices.ISignatureProfileSubservice>();
+                            var dbCtx = HttpContext.RequestServices.GetService<diitra_infrastructure.data.models.DiitraContext>();
+
+                            foreach (var firma in firmasValidas)
+                            {
+                                string estiloSello = "completo";
+                                bool hasTipoSelloInMetadata = false;
+                                string? firmaImagenB64 = null;
+                                string? cargoFirmante = null;
+                                string? deptoFirmante = null;
+
+                                var dbFirma = dbCtx != null
+                                    ? await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.FirstOrDefaultAsync(
+                                        Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.AsNoTracking(dbCtx.InvDocumentoFirmas),
+                                        df => df.FirmaCode == firma.FirmaCode)
+                                    : null;
+
+                                if (dbFirma != null && !string.IsNullOrEmpty(dbFirma.FirmaMetadata))
+                                {
+                                    try
+                                    {
+                                        using var mDoc = JsonDocument.Parse(dbFirma.FirmaMetadata);
+                                        if (mDoc.RootElement.TryGetProperty("tipo_sello", out var ts) && !string.IsNullOrWhiteSpace(ts.GetString()))
+                                        {
+                                            estiloSello = ts.GetString()!;
+                                            hasTipoSelloInMetadata = true;
+                                        }
+                                        if (mDoc.RootElement.TryGetProperty("cargo", out var cg))
+                                            cargoFirmante = cg.GetString();
+                                        if (mDoc.RootElement.TryGetProperty("departamento", out var dp))
+                                            deptoFirmante = dp.GetString();
+                                    }
+                                    catch (JsonException)
+                                    {
+                                        // Metadatos legados no JSON: continuar con fallback de perfil
+                                    }
+                                }
+
+                                int uid = 0;
+                                if (dbFirma?.FirmanteId?.StartsWith("USR-") == true)
+                                    int.TryParse(dbFirma.FirmanteId[4..], out uid);
+                                else if (!string.IsNullOrEmpty(dbFirma?.FirmanteId))
+                                    int.TryParse(dbFirma.FirmanteId, out uid);
+
+                                if (uid > 0 && sigProfileSub != null)
+                                {
+                                    var pDto = await sigProfileSub.GetProfileAsync(uid);
+                                    if (pDto != null)
+                                    {
+                                        firmaImagenB64 = pDto.FirmaImagenB64;
+                                        if (!hasTipoSelloInMetadata || string.IsNullOrWhiteSpace(estiloSello))
+                                            estiloSello = pDto.TipoSello ?? estiloSello;
+                                        cargoFirmante ??= pDto.Cargo;
+                                        deptoFirmante ??= pDto.Departamento;
+                                    }
+                                }
+
+                                cargoFirmante ??= firma.FirmanteRol;
+                                var verificationUrl = appUrlService.BuildFrontendUrl($"/verificacion/{firma.FirmaCode}");
+
+                                currentBytes = stamper.StampSignatureBlock(
+                                    pdfBytes: currentBytes,
+                                    nombreFirmante: firma.FirmanteNombre,
+                                    cedula: null,
+                                    cargo: cargoFirmante,
+                                    departamento: deptoFirmante,
+                                    rolEnDocumento: firma.FirmanteRol,
+                                    firmaCode: firma.FirmaCode,
+                                    firmaImagenB64: firmaImagenB64,
+                                    verificationUrl: verificationUrl,
+                                    firmadoEn: firma.FechaFirma,
+                                    estiloSello: estiloSello);
+                            }
+                        }
+                    }
+                }
+
+                return File(currentBytes, "application/pdf", result.FileName);
             }
             catch (System.Exception ex)
             {
@@ -184,14 +284,24 @@ namespace diitra_api.Controllers
 
             // 3. Obtener todas las firmas asociadas a este documento ordenadas por fecha (cascada de firmas)
             var firmasDb = new System.Collections.Generic.List<diitra_infrastructure.data.models.InvDocumentoFirma>();
-            string docUuidToSearch = auditEntry?.EntityUuid ?? firmaBusqueda?.DocumentoUuid ?? "";
+            var docUuidsToSearch = new[]
+                {
+                    auditEntry?.EntityUuid,
+                    docInstance?.Uuid,
+                    docInstance?.EntityUuid,
+                    firmaBusqueda?.DocumentoUuid
+                }
+                .Where(u => !string.IsNullOrWhiteSpace(u))
+                .Select(u => u!.Trim())
+                .Distinct(System.StringComparer.OrdinalIgnoreCase)
+                .ToList();
 
-            if (!string.IsNullOrWhiteSpace(docUuidToSearch))
+            if (docUuidsToSearch.Count > 0)
             {
                 firmasDb = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(
                     Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.AsNoTracking(
                         System.Linq.Queryable.OrderBy(
-                            System.Linq.Queryable.Where(context.InvDocumentoFirmas, f => f.DocumentoUuid == docUuidToSearch),
+                            System.Linq.Queryable.Where(context.InvDocumentoFirmas, f => f.DocumentoUuid != null && docUuidsToSearch.Contains(f.DocumentoUuid)),
                             f => f.FechaFirma
                         )
                     ),
@@ -204,8 +314,11 @@ namespace diitra_api.Controllers
                 firmasDb.Add(firmaBusqueda);
             }
 
-            var firmasList = System.Linq.Enumerable.ToList(
-                System.Linq.Enumerable.Select(firmasDb, f => {
+            var firmasList = firmasDb
+                .GroupBy(f => f.FirmaCode ?? f.IdFirma.ToString(), System.StringComparer.OrdinalIgnoreCase)
+                .Select(g => g.First())
+                .Select(f =>
+                {
                     string firmanteNombre = f.FirmanteId;
                     try
                     {
@@ -214,9 +327,13 @@ namespace diitra_api.Controllers
                             ? n.GetString() ?? f.FirmanteId
                             : f.FirmanteId;
                     }
-                    catch { }
+                    catch (JsonException)
+                    {
+                        // Usar FirmanteId si el JSON de metadatos no es válido
+                    }
 
-                    return new {
+                    return new
+                    {
                         FirmaCode = f.FirmaCode,
                         FirmanteNombre = firmanteNombre,
                         FirmanteRol = f.FirmanteRol,
@@ -227,7 +344,7 @@ namespace diitra_api.Controllers
                         MotivoRevocacion = f.MotivoRevocacion
                     };
                 })
-            );
+                .ToList();
 
             string generatedBy = auditEntry?.GeneratedBy ?? docInstance?.CreatedBy ?? "Sistema DIITRA";
             if (auditEntry == null && docInstance != null && !string.IsNullOrEmpty(docInstance.DataSnapshotJson))
