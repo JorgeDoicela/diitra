@@ -145,12 +145,12 @@ public class SignatureStamper
                 ? imgData.GetWidth() / imgData.GetHeight()
                 : 2.0f;
 
-            if (layoutLocator.HasFourLevelMatrix)
+            if (layoutLocator.HasStructuredSignatureTable)
             {
-                StampFourLevelMatrix(
+                StampStructuredTable(
                     page, pdf, fonts, layoutLocator,
                     nombreFirmante, cargo, departamento, rolEnDocumento,
-                    firmaCode, firmaImagenB64, imgData, imgRatio,
+                    firmaCode, imgData, imgRatio,
                     verificationUrl, firmadoEn,
                     esSoloSello, esSelloInstitucional, esSoloFirma);
             }
@@ -159,7 +159,7 @@ public class SignatureStamper
                 StampGeneralLayout(
                     page, pdf, fonts, layoutLocator, esDirector,
                     nombreFirmante, cedula, cargo, departamento, rolEnDocumento,
-                    firmaCode, firmaImagenB64, imgData, imgRatio,
+                    firmaCode, imgData, imgRatio,
                     verificationUrl, firmadoEn,
                     esSoloSello, esSelloInstitucional, esSoloFirma);
             }
@@ -168,7 +168,7 @@ public class SignatureStamper
         return outputStream.ToArray();
     }
 
-    private static void StampFourLevelMatrix(
+    private static void StampStructuredTable(
         PdfPage page,
         PdfDocument pdf,
         FontSet fonts,
@@ -178,7 +178,6 @@ public class SignatureStamper
         string? departamento,
         string? rolEnDocumento,
         string firmaCode,
-        string? firmaImagenB64,
         ImageData? imgData,
         float imgRatio,
         string verificationUrl,
@@ -187,25 +186,41 @@ public class SignatureStamper
         bool esSelloInstitucional,
         bool esSoloFirma)
     {
+        // Calcular el ancho real de la columna a partir de los centros de encabezado detectados en el PDF
+        float detectedColWidth = layoutLocator.EstimateColumnWidth() ?? 126.0f;
+        float maxCellHeight = layoutLocator.EstimateFirmaRowHeight() ?? 38.0f;
+
         bool esSelloCuadrado = esSelloInstitucional || (esSoloFirma && imgRatio >= 0.70f && imgRatio <= 1.45f);
-        float stampWidth = esSelloCuadrado ? 88.0f : 94.0f;
-        float stampHeight = esSelloCuadrado ? 68.0f : 48.0f;
+        float stampHeight = Math.Clamp(maxCellHeight - 4.0f, 28.0f, esSelloCuadrado ? 64.0f : 44.0f);
+        float stampWidth = esSelloCuadrado
+            ? Math.Min(detectedColWidth - 8.0f, Math.Max(stampHeight + 4.0f, 52.0f))
+            : Math.Clamp(detectedColWidth - 10.0f, 82.0f, 128.0f);
 
-        int colIndex = ResolveMatrixColumnIndex(rolEnDocumento, cargo, layoutLocator.FirmanteX);
+        // Resolver centro X exacto de la columna correspondiente al rol
+        float? targetCenterX = layoutLocator.ResolveColumnCenterX(rolEnDocumento, cargo);
+        float canvasX;
+        if (targetCenterX.HasValue)
+        {
+            canvasX = targetCenterX.Value - (stampWidth / 2.0f);
+        }
+        else
+        {
+            int colIndex = ResolveMatrixColumnIndex(rolEnDocumento, cargo, layoutLocator.FirmanteCenterX);
+            float marginX = 51.02f;
+            float colWidth = 98.65f;
+            canvasX = marginX + colIndex * colWidth + (colWidth - stampWidth) / 2.0f;
+        }
 
-        float marginX = 51.02f;
-        float colWidth = 98.65f;
-        float colLeft = marginX + colIndex * colWidth;
-        float canvasX = colLeft + (colWidth - stampWidth) / 2.0f;
-
+        // Resolver centro Y exacto de la fila "Firma:" (baseline + 3pt para centrar verticalmente sobre texto de 8pt)
         float canvasY;
         if (layoutLocator.FirmaY.HasValue)
         {
-            canvasY = layoutLocator.FirmaY.Value - (stampHeight / 2.0f);
+            float firmaMidY = layoutLocator.FirmaY.Value + 3.0f;
+            canvasY = firmaMidY - (stampHeight / 2.0f);
         }
         else if (layoutLocator.NombreY.HasValue)
         {
-            canvasY = (layoutLocator.NombreY.Value + 36.0f) - (stampHeight / 2.0f);
+            canvasY = layoutLocator.NombreY.Value + 14.0f;
         }
         else if (layoutLocator.ResponsabilidadY.HasValue)
         {
@@ -216,13 +231,18 @@ public class SignatureStamper
             canvasY = 110.0f;
         }
 
+        // Clamping defensivo dentro de los límites de la página
+        var pageSize = page.GetPageSize();
+        canvasX = Math.Clamp(canvasX, 18.0f, Math.Max(18.0f, pageSize.GetWidth() - stampWidth - 18.0f));
+        canvasY = Math.Clamp(canvasY, 18.0f, Math.Max(18.0f, pageSize.GetHeight() - stampHeight - 18.0f));
+
         Table stampTable;
         if (esSelloInstitucional)
         {
             stampTable = BuildInstitutionalCircleTable(
                 pdf, fonts, rolEnDocumento, cargo, departamento,
                 esSoloSello ? null : imgData,
-                stampWidth, stampHeight, diameter: 68.0f);
+                stampWidth, stampHeight, diameter: Math.Min(stampWidth, stampHeight) - 2.0f);
         }
         else if (esSoloFirma)
         {
@@ -252,7 +272,6 @@ public class SignatureStamper
         string? departamento,
         string? rolEnDocumento,
         string firmaCode,
-        string? firmaImagenB64,
         ImageData? imgData,
         float imgRatio,
         string verificationUrl,
@@ -262,23 +281,20 @@ public class SignatureStamper
         bool esSoloFirma)
     {
         bool esSelloCuadrado = esSelloInstitucional || (esSoloFirma && imgRatio >= 0.70f && imgRatio <= 1.45f);
-        float canvasWidth = esSelloCuadrado ? 120.0f : 210.0f;
-        float canvasHeight = esSelloCuadrado ? 86.0f : 65.0f;
+        float canvasWidth = esSelloCuadrado ? 96.0f : 180.0f;
+        float canvasHeight = esSelloCuadrado ? 72.0f : 56.0f;
 
-        float? targetX = layoutLocator.RoleX ?? layoutLocator.FirmanteX;
+        float? targetCenterX = layoutLocator.RoleCenterX ?? layoutLocator.FirmanteCenterX;
         float? targetY = layoutLocator.RoleY ?? layoutLocator.FirmanteY;
 
-        float canvasY = targetY.HasValue ? targetY.Value + 12.0f : 160.0f;
-        float canvasX;
-        if (targetX.HasValue)
-        {
-            float offset = esSelloCuadrado ? 10.0f : 40.0f;
-            canvasX = Math.Max(20.0f, Math.Min(360.0f, targetX.Value - offset));
-        }
-        else
-        {
-            canvasX = esDirector ? 70.0f : 315.0f;
-        }
+        float canvasY = targetY.HasValue ? targetY.Value + 16.0f : 160.0f;
+        float canvasX = targetCenterX.HasValue
+            ? targetCenterX.Value - (canvasWidth / 2.0f)
+            : (esDirector ? 70.0f : 315.0f);
+
+        var pageSize = page.GetPageSize();
+        canvasX = Math.Clamp(canvasX, 20.0f, Math.Max(20.0f, pageSize.GetWidth() - canvasWidth - 20.0f));
+        canvasY = Math.Clamp(canvasY, 20.0f, Math.Max(20.0f, pageSize.GetHeight() - canvasHeight - 20.0f));
 
         var canvasArea = new iText.Kernel.Geom.Rectangle(canvasX, canvasY, canvasWidth, canvasHeight);
         using var canvas = new Canvas(page, canvasArea);
@@ -288,12 +304,12 @@ public class SignatureStamper
             var stampTable = BuildInstitutionalCircleTable(
                 pdf, fonts, rolEnDocumento, cargo, departamento,
                 esSoloSello ? null : imgData,
-                canvasWidth, canvasHeight, diameter: 82.0f);
+                canvasWidth, canvasHeight, diameter: 70.0f);
             canvas.Add(stampTable);
         }
         else if (esSoloFirma)
         {
-            var soloFirmaTable = BuildSoloFirmaTable(imgData, nombreFirmante, fonts, canvasWidth, canvasHeight, fontSizeFallback: 8.5f);
+            var soloFirmaTable = BuildSoloFirmaTable(imgData, nombreFirmante, fonts, canvasWidth, canvasHeight, fontSizeFallback: 8.0f);
             canvas.Add(soloFirmaTable);
         }
         else
@@ -890,22 +906,29 @@ public class SignatureStamper
 
 /// <summary>
 /// Analizador de coordenadas y estructura de la sección de firmas en la última página del PDF.
-/// Detecta tanto tablas de matriz multi-nivel (FILA FIRMA / NOMBRE / RESPONSABILIDAD)
-/// como bloques de dos firmas institucionales de DIITRA (Director del Proyecto / Coordinador / Aprobado por).
+/// Detecta tablas estructuradas de firmas de DIITRA (con fila "Firma:" / "FIRMA" y encabezados
+/// "Elaborado por:", "Revisado por:", "Aprobado por:", "Estudiante") midiendo el centro exacto
+/// de cada columna y la altura disponible de la fila de firma.
 /// </summary>
 public class DocumentSignatureLayoutLocator : iText.Kernel.Pdf.Canvas.Parser.Listener.IEventListener
 {
     private readonly string? _nombreFirmante;
     private readonly string[] _roleTargets;
 
-    public bool HasFourLevelMatrix { get; private set; }
+    public bool HasStructuredSignatureTable { get; private set; }
     public float? FirmaY { get; private set; }
+    public float? HeaderY { get; private set; }
     public float? NombreY { get; private set; }
     public float? ResponsabilidadY { get; private set; }
-    public float? FirmanteX { get; private set; }
+    public float? FirmanteCenterX { get; private set; }
     public float? FirmanteY { get; private set; }
-    public float? RoleX { get; private set; }
+    public float? RoleCenterX { get; private set; }
     public float? RoleY { get; private set; }
+
+    public float? ElaboradoCenterX { get; private set; }
+    public float? RevisadoCenterX { get; private set; }
+    public float? AprobadoCenterX { get; private set; }
+    public float? EstudianteCenterX { get; private set; }
 
     public DocumentSignatureLayoutLocator(string? nombreFirmante, bool esDirector)
     {
@@ -916,12 +939,72 @@ public class DocumentSignatureLayoutLocator : iText.Kernel.Pdf.Canvas.Parser.Lis
             {
                 "Coordinador de Investigación",
                 "Coordinación de Investigación",
+                "Unidad de Investigación",
                 "Coordinador de Carrera",
                 "Administrador DIITRA",
                 "Coordinador",
                 "Revisado por:",
-                "Aprobado por:"
+                "Aprobado por:",
+                "Vicerrectorado"
             };
+    }
+
+    public float? EstimateColumnWidth()
+    {
+        var centers = new[] { EstudianteCenterX, ElaboradoCenterX, RevisadoCenterX, AprobadoCenterX }
+            .Where(c => c.HasValue)
+            .Select(c => c!.Value)
+            .OrderBy(c => c)
+            .ToList();
+
+        if (centers.Count >= 2)
+        {
+            float minGap = float.MaxValue;
+            for (int i = 1; i < centers.Count; i++)
+            {
+                float gap = centers[i] - centers[i - 1];
+                if (gap > 40.0f && gap < minGap)
+                    minGap = gap;
+            }
+            if (minGap < float.MaxValue)
+                return minGap;
+        }
+        return null;
+    }
+
+    public float? EstimateFirmaRowHeight()
+    {
+        if (HeaderY.HasValue && NombreY.HasValue && HeaderY.Value > NombreY.Value)
+        {
+            // Distancia entre encabezado y "Apellidos y Nombres:", descontando el alto de los textos de borde (~24pt)
+            float available = (HeaderY.Value - NombreY.Value) - 24.0f;
+            if (available >= 26.0f && available <= 85.0f)
+                return available;
+        }
+        return null;
+    }
+
+    public float? ResolveColumnCenterX(string? rolEnDocumento, string? cargo)
+    {
+        string combined = $"{rolEnDocumento} {cargo}".ToLowerInvariant();
+
+        if (combined.Contains("estudiante") && EstudianteCenterX.HasValue)
+            return EstudianteCenterX;
+
+        if ((combined.Contains("vicerrector") || combined.Contains("vicerector") || combined.Contains("aprobado"))
+            && AprobadoCenterX.HasValue)
+            return AprobadoCenterX;
+
+        if ((combined.Contains("revisad") || combined.Contains("coordinador") || combined.Contains("investigación") || combined.Contains("investigacion") || combined.Contains("diitra_admin"))
+            && !combined.Contains("director")
+            && RevisadoCenterX.HasValue)
+            return RevisadoCenterX;
+
+        if ((combined.Contains("director") || combined.Contains("elaborad") || combined.Contains("docente") || combined.Contains("investigador"))
+            && ElaboradoCenterX.HasValue)
+            return ElaboradoCenterX;
+
+        return RoleCenterX ?? FirmanteCenterX ?? ElaboradoCenterX;
     }
 
     public void EventOccurred(iText.Kernel.Pdf.Canvas.Parser.Data.IEventData data, iText.Kernel.Pdf.Canvas.Parser.EventType type)
@@ -932,43 +1015,70 @@ public class DocumentSignatureLayoutLocator : iText.Kernel.Pdf.Canvas.Parser.Lis
         var text = tri.GetText();
         if (string.IsNullOrWhiteSpace(text)) return;
 
-        var startPt = tri.GetBaseline().GetStartPoint();
-        float x = startPt.Get(0);
+        var baseline = tri.GetBaseline();
+        var startPt = baseline.GetStartPoint();
+        var endPt = baseline.GetEndPoint();
+        float centerX = (startPt.Get(0) + endPt.Get(0)) / 2.0f;
         float y = startPt.Get(1);
+        string trimmed = text.Trim();
 
-        if (text.Contains("RESPONSABILIDAD", StringComparison.OrdinalIgnoreCase))
+        if (trimmed.Contains("RESPONSABILIDAD", StringComparison.OrdinalIgnoreCase))
         {
             ResponsabilidadY = y;
         }
 
-        if (text.Trim().Equals("FIRMA", StringComparison.OrdinalIgnoreCase))
+        // Encabezados de columna de la tabla de firmas DIITRA
+        if (trimmed.StartsWith("Elaborado", StringComparison.OrdinalIgnoreCase))
         {
-            FirmaY = y;
-            if (ResponsabilidadY.HasValue || NombreY.HasValue)
-                HasFourLevelMatrix = true;
+            ElaboradoCenterX = centerX;
+            HeaderY = y;
+        }
+        else if (trimmed.StartsWith("Revisado", StringComparison.OrdinalIgnoreCase))
+        {
+            RevisadoCenterX = centerX;
+            HeaderY = y;
+        }
+        else if (trimmed.StartsWith("Aprobado", StringComparison.OrdinalIgnoreCase))
+        {
+            AprobadoCenterX = centerX;
+            HeaderY = y;
+        }
+        else if (trimmed.Equals("Estudiante", StringComparison.OrdinalIgnoreCase) && HeaderY.HasValue && Math.Abs(y - HeaderY.Value) < 12.0f)
+        {
+            EstudianteCenterX = centerX;
         }
 
-        if (text.Trim().Equals("NOMBRE", StringComparison.OrdinalIgnoreCase))
+        // Fila "Firma:" o "FIRMA"
+        if (trimmed.Equals("Firma:", StringComparison.OrdinalIgnoreCase) ||
+            trimmed.Equals("FIRMA", StringComparison.OrdinalIgnoreCase))
+        {
+            FirmaY = y;
+            HasStructuredSignatureTable = true;
+        }
+
+        // Fila "Apellidos y Nombres:" o "NOMBRE"
+        if (trimmed.Contains("Apellidos y Nombres", StringComparison.OrdinalIgnoreCase) ||
+            trimmed.Equals("NOMBRE", StringComparison.OrdinalIgnoreCase))
         {
             NombreY = y;
             if (FirmaY.HasValue)
-                HasFourLevelMatrix = true;
+                HasStructuredSignatureTable = true;
         }
 
         foreach (var target in _roleTargets)
         {
-            if (text.Contains(target, StringComparison.OrdinalIgnoreCase))
+            if (trimmed.Contains(target, StringComparison.OrdinalIgnoreCase))
             {
-                RoleX = x;
+                RoleCenterX = centerX;
                 RoleY = y;
                 break;
             }
         }
 
         if (!string.IsNullOrWhiteSpace(_nombreFirmante) &&
-            text.Contains(_nombreFirmante, StringComparison.OrdinalIgnoreCase))
+            trimmed.Contains(_nombreFirmante, StringComparison.OrdinalIgnoreCase))
         {
-            FirmanteX = x;
+            FirmanteCenterX = centerX;
             FirmanteY = y;
         }
     }

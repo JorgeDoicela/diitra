@@ -215,18 +215,20 @@ public class SignatureEngineTests
     }
 
     [Fact]
-    public void DocumentSignatureLayoutLocator_NoActivaFalsoPositivoMatrizEnProtocoloDiitra()
+    public void DocumentSignatureLayoutLocator_DetectaTablaDiitraYCentrosDeColumna()
     {
-        var inputPdf = CreateMinimalPdf("FIRMAS DE RESPONSABILIDAD\nDirector del Proyecto\nCoordinador de Investigación");
+        var inputPdf = CreateMinimalPdf("FIRMAS DE RESPONSABILIDAD\nElaborado por:\nFirma:\nApellidos y Nombres:\nDirector del Proyecto");
         using var reader = new PdfReader(new MemoryStream(inputPdf));
         using var pdf = new PdfDocument(reader);
 
-        var locator = new DocumentSignatureLayoutLocator("Investigador Ejemplo", esDirector: false);
+        var locator = new DocumentSignatureLayoutLocator("Investigador Ejemplo", esDirector: true);
         var processor = new iText.Kernel.Pdf.Canvas.Parser.PdfCanvasProcessor(locator);
         processor.ProcessPageContent(pdf.GetPage(1));
 
-        Assert.False(locator.HasFourLevelMatrix);
-        Assert.NotNull(locator.RoleY);
+        Assert.True(locator.HasStructuredSignatureTable);
+        Assert.NotNull(locator.FirmaY);
+        Assert.NotNull(locator.ElaboradoCenterX);
+        Assert.Equal(locator.ElaboradoCenterX, locator.ResolveColumnCenterX("Director de Proyecto", "Director del Proyecto"));
     }
 
     [Fact]
