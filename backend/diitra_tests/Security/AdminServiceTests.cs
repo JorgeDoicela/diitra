@@ -159,4 +159,149 @@ public sealed class AdminServiceTests
             pageSize: 10);
         Assert.Equal(1, paged.TotalCount);
     }
+
+    [Fact]
+    public async Task GetUsersAsync_AdministrativosAndDocentes_FilterHoursCareersAndDepartments()
+    {
+        await using var ctx = CreateContext(nameof(GetUsersAsync_AdministrativosAndDocentes_FilterHoursCareersAndDepartments));
+
+        var sistema = new SystemEntity { IdSistema = 1, Codigo = RbacRoles.SystemCode, Detalle = "DIITRA" };
+        var modulo = new IdentityModule { IdModulos = 1, Nombre = "Proyectos", EsActivo = true, Sistema = sistema };
+        var modOp = new ModuleOperation { IdModulosOperaciones = 1, EsActivo = true, Module = modulo };
+        var roleDoc = new Role
+        {
+            IdRol = 1,
+            CodigoRol = RbacRoles.Docente,
+            Nombre = "Docente Investigador",
+            EsActivo = true,
+            RoleModuleOperations = new List<RoleModuleOperation> { new() { IdRol = 1, EsActivo = true, ModuleOperation = modOp } }
+        };
+        var userDoc = new User { IdUsuario = 10, IdSigafi = "1700000100", Nombre = "Docente Ejemplo", Activo = true, TablaSigafi = "profesor" };
+        var userAdm = new User { IdUsuario = 11, IdSigafi = "1700000101", Nombre = "Admin Ejemplo", Activo = true, TablaSigafi = "profesor" };
+        var carrera = new Carrera { IdCarrera = 5, Carrera1 = "Desarrollo de Software", AliasCarrera = "TDS", EsInstituto = 1 };
+
+        ctx.Roles.Add(roleDoc);
+        ctx.Users.AddRange(userDoc, userAdm);
+        ctx.UserRoles.AddRange(
+            new UserRole { IdUsuarioRol = 1, IdUsuario = 10, IdRol = 1, User = userDoc, Role = roleDoc, EsActivo = true },
+            new UserRole { IdUsuarioRol = 2, IdUsuario = 11, IdRol = 1, User = userAdm, Role = roleDoc, EsActivo = true });
+        ctx.InvUsuariosMetadata.Add(new InvUsuarioMetadata { IdUsuario = 10, Uuid = Guid.NewGuid(), OrcidId = "0000-0009", AceptoTerminosFirma = true, Version = 1 });
+        ctx.Carreras.Add(carrera);
+        ctx.ProfesoresCarrerasPeriodos.Add(new ProfesoresCarrerasPeriodo
+        {
+            IdProfesor = "1700000100",
+            IdCarrera = 5,
+            IdPeriodo = "2026-I",
+            EsActivo = 1,
+            IdCarreraNavigation = carrera
+        });
+        ctx.InvConfigWorkflows.Add(new InvConfigWorkflow { IdWorkflow = 1, Activo = true, ContabilizaCargaHoraria = true, EstadoDestino = "En Ejecución", EstadoOrigen = "Aprobado" });
+        var proj = new InvProyecto { IdProyecto = 1, Uuid = "p-1", Titulo = "Proj", Estado = "En Ejecución" };
+        ctx.InvProyectos.Add(proj);
+        ctx.InvProyectoParticipantes.Add(new InvProyectoParticipante
+        {
+            IdProyecto = 1,
+            IdUsuario = 10,
+            TipoParticipante = "Docente",
+            HorasSemanales = 6,
+            Activo = true,
+            IdProyectoNavigation = proj
+        });
+        await ctx.SaveChangesAsync();
+
+        var dirMock = new Mock<ISigafiDirectoryService>();
+        dirMock.Setup(d => d.GetInstitutionalDirectoryAsync(SigafiDirectoryScope.Administrativos, "2026-I", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<SigafiDirectoryPersonDto>
+            {
+                new() { IdUsuario = 11, IdProfesor = "1700000101", NombreCompleto = "Admin Ejemplo", Email = "adm@istpet.edu.ec", Departamento = "Investigación", CargoInstituto = "Coordinador" },
+                new() { IdProfesor = "1700000102", NombreCompleto = "Sin Depto", Email = "sd@istpet.edu.ec", Departamento = null }
+            });
+        dirMock.Setup(d => d.GetInstitutionalDirectoryAsync(SigafiDirectoryScope.Docentes, "2026-I", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<SigafiDirectoryPersonDto>
+            {
+                new() { IdUsuario = 10, IdProfesor = "1700000100", NombreCompleto = "Docente Ejemplo", Email = "doc@istpet.edu.ec", HorasInvestigacion = 10, Departamento = "TI", CargoInstituto = "Docente" }
+            });
+        dirMock.Setup(d => d.GetInstitutionalDirectoryAsync(SigafiDirectoryScope.DocentesConHorasInvestigacion, "2026-I", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<SigafiDirectoryPersonDto>
+            {
+                new() { IdUsuario = 10, IdProfesor = "1700000100", NombreCompleto = "Docente Ejemplo", Email = "doc@istpet.edu.ec", HorasInvestigacion = 10 }
+            });
+
+        var svc = CreateService(ctx, dirMock: dirMock);
+
+        var adminsDept = await svc.GetUsersAsync("coord", type: "ADMINISTRATIVO", page: 0, pageSize: 0, departamento: "Investigación");
+        Assert.Equal(1, adminsDept.TotalCount);
+        Assert.Equal("Investigación", adminsDept.Items[0].Departamento);
+
+        var adminsNoDept = await svc.GetUsersAsync("", type: "ADMINISTRATIVO", departamento: "Sin departamento asignado");
+        Assert.Equal(1, adminsNoDept.TotalCount);
+
+        var docentes = await svc.GetUsersAsync("docente", type: "DOCENTE", carrera: "Software", soloConHoras: false);
+        Assert.Equal(1, docentes.TotalCount);
+        Assert.Equal(6, docentes.Items[0].HorasAsignadas);
+        Assert.Contains("Desarrollo de Software", docentes.Items[0].Carrera);
+
+        var docentesHoras = await svc.GetUsersAsync("", type: "DOCENTE", soloConHoras: true);
+        Assert.Equal(1, docentesHoras.TotalCount);
+
+        var roles = await svc.GetAvailableRolesAsync();
+        Assert.Single(roles);
+        Assert.Equal(RbacRoles.Docente, roles[0].CodigoRol);
+    }
+
+    [Fact]
+    public async Task AssignRevokeAndExternalValidations_CoverProvisioningAndEdgeCases()
+    {
+        await using var ctx = CreateContext(nameof(AssignRevokeAndExternalValidations_CoverProvisioningAndEdgeCases));
+
+        ctx.Profesores.Add(new Profesore { IdProfesor = "1700000200", PrimerNombre = "Pedro", PrimerApellido = "Doc", EmailInstitucional = "pedro@istpet.edu.ec" });
+        ctx.Alumnos.Add(new Alumno { IdAlumno = "1700000201", PrimerNombre = "Maria", ApellidoPaterno = "Est", EmailInstitucional = "maria@istpet.edu.ec" });
+        ctx.Roles.Add(new Role { IdRol = 99, CodigoRol = "inactivo_rol", Nombre = "Inactivo", EsActivo = false });
+        var existingExt = new User { IdUsuario = 30, IdSigafi = "otro@ext.org", Nombre = "Otro Ext", TablaSigafi = "otros", Activo = true, EmailInstitucional = "otro@ext.org" };
+        var dupEmailUser = new User { IdUsuario = 31, IdSigafi = "dup@ext.org", Nombre = "Dup", TablaSigafi = "otros", Activo = true, EmailInstitucional = "dup@ext.org" };
+        var extUuid = Guid.NewGuid();
+        ctx.Users.AddRange(existingExt, dupEmailUser);
+        ctx.InvUsuariosMetadata.Add(new InvUsuarioMetadata { IdUsuario = 30, Uuid = extUuid, Version = 1 });
+        await ctx.SaveChangesAsync();
+
+        var svc = CreateService(ctx);
+
+        // Metadata inexistente
+        Assert.Null(await svc.GetUserMetadataAsync(Guid.NewGuid().ToString()));
+        Assert.False(await svc.UpdateUserMetadataAsync(Guid.NewGuid().ToString(), new UserMetadataDto()));
+
+        // Email duplicado al actualizar metadata externo
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            svc.UpdateUserMetadataAsync(extUuid.ToString(), new UserMetadataDto { Email = "dup@ext.org" }));
+
+        // Rol inactivo retorna false
+        Assert.False(await svc.AssignRoleAsync("1700000200", "inactivo_rol", "DOCENTE"));
+
+        // Usuario inexistente en tablas base retorna false
+        Assert.False(await svc.AssignRoleAsync("9999999999", RbacRoles.Docente, "DOCENTE"));
+        Assert.False(await svc.AssignRoleAsync("9999999998", RbacRoles.Estudiante, "ESTUDIANTE"));
+
+        // Auto-provisión de profesor y estudiante + re-asignación (deduplicación)
+        Assert.True(await svc.AssignRoleAsync("1700000200", RbacRoles.Docente, "DOCENTE"));
+        Assert.True(await svc.AssignRoleAsync("1700000200", RbacRoles.Docente, "DOCENTE"));
+        Assert.True(await svc.AssignRoleAsync("1700000201", RbacRoles.Estudiante, "ESTUDIANTE"));
+
+        // Revoke rol inexistente retorna false
+        Assert.False(await svc.RevokeRoleAsync("1700000200", "rol_inexistente"));
+
+        // RegisterExternalUser validaciones contra profesor y alumno
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            svc.RegisterExternalUserAsync(new ExternalUserDto { Cedula = "1700000200", Email = "nuevo1@ext.org" }));
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            svc.RegisterExternalUserAsync(new ExternalUserDto { Cedula = "1700000201", Email = "nuevo2@ext.org" }));
+
+        // RegisterExternalUser con FullName y DefaultRole personalizado
+        Assert.True(await svc.RegisterExternalUserAsync(new ExternalUserDto
+        {
+            Cedula = "1700000299",
+            FullName = "Dra. Evaluadora Completa",
+            Email = "evaluadora@ext.org",
+            DefaultRole = RbacRoles.RevisorExterno
+        }));
+    }
 }
