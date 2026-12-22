@@ -71,7 +71,7 @@ public sealed class HelpVideosController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize]
+    [Authorize(Roles = RbacRoles.AdminRoles)]
     [RequestSizeLimit(85 * 1024 * 1024)]
     [RequestFormLimits(MultipartBodyLengthLimit = 85 * 1024 * 1024)]
     public async Task<IActionResult> Create([FromForm] CreateHelpVideoFormRequest form, CancellationToken ct)
