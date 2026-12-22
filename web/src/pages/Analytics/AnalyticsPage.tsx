@@ -1,5 +1,6 @@
 import React from 'react';
 import { FolderOpen } from 'lucide-react';
+import { PageContainer } from '../../components/Common/PageContainer';
 
 // Re-export contracts for 100% backwards compatibility
 export type {
@@ -21,6 +22,8 @@ import { AnalyticsTabs } from './components/AnalyticsTabs';
 import { AnalyticsOverviewTab } from './components/AnalyticsOverviewTab';
 import { AnalyticsCacesTab } from './components/AnalyticsCacesTab';
 import { AnalyticsProductsTab } from './components/AnalyticsProductsTab';
+import { AnalyticsGlobalBudgetTab } from './components/AnalyticsGlobalBudgetTab';
+import { AnalyticsGlobalScheduleTab } from './components/AnalyticsGlobalScheduleTab';
 import { CacesPlannerView } from './planner/CacesPlannerView';
 
 const AnalyticsPage: React.FC = () => {
@@ -54,9 +57,9 @@ const AnalyticsPage: React.FC = () => {
 
     if (loading) {
         return (
-            <main className="flex-1 bg-bg-deep p-4 md:p-10 overflow-y-auto relative overflow-hidden space-y-6 pb-12 select-none">
+            <PageContainer spacing="md" className="relative pb-12 select-none">
                 <SkeletonDashboard />
-            </main>
+            </PageContainer>
         );
     }
 
@@ -72,7 +75,7 @@ const AnalyticsPage: React.FC = () => {
     } = processed;
 
     return (
-        <main className="flex-1 bg-bg-deep p-4 md:p-10 overflow-y-auto relative overflow-hidden space-y-6 pb-12 select-none">
+        <PageContainer spacing="md" className="relative pb-12 select-none">
             {/* Cabecera Principal */}
             <AnalyticsHeader
                 refreshing={refreshing}
@@ -158,9 +161,23 @@ const AnalyticsPage: React.FC = () => {
                             setActiveProjectUuid={setActiveProjectUuid}
                         />
                     )}
+
+                    {activeTab === 'presupuesto' && (
+                        <AnalyticsGlobalBudgetTab
+                            period={period}
+                            carrera={carrera}
+                        />
+                    )}
+
+                    {activeTab === 'cronograma' && (
+                        <AnalyticsGlobalScheduleTab
+                            period={period}
+                            carrera={carrera}
+                        />
+                    )}
                 </>
             )}
-        </main>
+        </PageContainer>
     );
 };
 

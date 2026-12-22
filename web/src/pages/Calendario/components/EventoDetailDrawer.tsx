@@ -30,7 +30,8 @@ export const EventoDetailDrawer: React.FC<EventoDetailDrawerProps> = ({
     handleDevolverAInbox,
     onGoToKanban,
 }) => {
-    const { isAdmin } = useAuth();
+    const { isAdminView } = useAuth();
+    const isAdmin = isAdminView;
     if (!selectedEvent) return null;
     const hasAction = !!resolveEventUrl(selectedEvent, isAdmin);
     const isPersonalTask = 
@@ -63,13 +64,13 @@ export const EventoDetailDrawer: React.FC<EventoDetailDrawerProps> = ({
                             </div>
                         )}
                         {selectedEvent.es_privado && (
-                            <span className="px-2 py-0.5 bg-bg-deep text-text-dim border border-border-thin text-[9px] font-bold uppercase rounded">
+                            <span className="text-[10px] font-mono font-semibold text-text-dim uppercase tracking-wider">
                                 Privado
                             </span>
                         )}
                         {selectedEvent.recurrencia_anual && (
-                            <span className="px-2 py-0.5 bg-brand-subtle text-brand border border-brand/20 text-[9px] font-bold uppercase rounded flex items-center gap-1">
-                                <RotateCcw size={8} /> Anual
+                            <span className="text-[10px] font-mono font-semibold text-brand uppercase tracking-wider flex items-center gap-1">
+                                <RotateCcw size={10} /> Anual
                             </span>
                         )}
                     </div>

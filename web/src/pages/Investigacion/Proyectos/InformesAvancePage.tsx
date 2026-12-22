@@ -1,8 +1,10 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate, useLocation, Link } from 'react-router-dom';
 import { PageHeader } from '../../../components/Common/PageHeader';
+import { PageContainer } from '../../../components/Common/PageContainer';
+import { PageBreadcrumb } from '../../../components/Common/PageBreadcrumb';
 import {
-    ArrowLeft, Plus, CheckCircle, AlertCircle, FileText,
+    Plus, CheckCircle, AlertCircle, FileText,
     RefreshCw, ChevronDown, ChevronUp, X, FileSignature, Activity,
     Upload, Shield, ExternalLink, MessageSquarePlus, Calendar
 } from 'lucide-react';
@@ -10,6 +12,7 @@ import api from '../../../api/axios_config';
 import { useAuth } from '../../../api/AuthContext';
 import { useNotifications } from '../../../api/NotificationsContext';
 import { useConfirm } from '../../../api/ConfirmContext';
+import { useFormDraft, DraftBanner } from '../../../core/drafts';
 import type {
     InformeAvanceDto,
     CreateInformeAvanceDto,
@@ -31,7 +34,8 @@ import { toDisplayDate, toISODate, parseLocalDate } from '../../../utils/dateFor
 const InformesAvancePage: React.FC = () => {
     const { projectId } = useParams<{ projectId: string }>();
     const navigate = useNavigate();
-    const { isAdmin } = useAuth();
+    const { isAdminView } = useAuth();
+    const isAdmin = isAdminView;
     const { addToast } = useNotifications();
     const confirm = useConfirm();
     const canReview = isAdmin;
@@ -69,6 +73,58 @@ const InformesAvancePage: React.FC = () => {
     // Modal: observar
     const [observarTarget, setObservarTarget] = useState<InformeAvanceDto | null>(null);
     const [observacion, setObservacion] = useState('');
+
+    const createDraftData = useMemo(
+        () => ({ fecha_reporte: formData.fecha_reporte, resumen_actividades: formData.resumen_actividades }),
+        [formData.fecha_reporte, formData.resumen_actividades]
+    );
+    const createDraftBaseline = useMemo(
+        () => ({ fecha_reporte: new Date().toISOString().slice(0, 10), resumen_actividades: '' }),
+        []
+    );
+    const createInformeDraft = useFormDraft({
+        draftId: projectId ? `informe-avance:new:${projectId}` : null,
+        data: createDraftData,
+        baseline: createDraftBaseline,
+        enabled: showCreate && Boolean(projectId),
+        mode: 'prompt',
+        actionType: 'new',
+        entityId: projectId,
+        isDirty: d => d.resumen_actividades.trim() !== '',
+        getLabel: () => 'Nuevo informe de avance',
+        onRestore: useCallback((restored: typeof createDraftData) => {
+            setFormData(f => ({
+                ...f,
+                fecha_reporte: restored.fecha_reporte || f.fecha_reporte,
+                resumen_actividades: restored.resumen_actividades || '',
+            }));
+        }, []),
+        onReset: useCallback(() => {
+            setFormData(f => ({
+                ...f,
+                resumen_actividades: '',
+                fecha_reporte: new Date().toISOString().slice(0, 10),
+            }));
+        }, []),
+    });
+
+    const observarDraftData = useMemo(() => ({ observacion }), [observacion]);
+    const observarDraftBaseline = useMemo(() => ({ observacion: '' }), []);
+    const observarInformeDraft = useFormDraft({
+        draftId: observarTarget ? `informe-avance:observar:${observarTarget.id_informe}` : null,
+        data: observarDraftData,
+        baseline: observarDraftBaseline,
+        enabled: Boolean(observarTarget),
+        mode: 'prompt',
+        actionType: 'edit',
+        entityId: observarTarget ? String(observarTarget.id_informe) : undefined,
+        isDirty: d => d.observacion.trim() !== '',
+        getLabel: () => `Observación Informe #${observarTarget?.numero_informe ?? ''}`,
+        onRestore: useCallback((restored: { observacion: string }) => {
+            setObservacion(restored.observacion || '');
+        }, []),
+        onReset: useCallback(() => setObservacion(''), []),
+    });
     const [actioning, setActioning] = useState<number | null>(null);
     const [firmarTarget, setFirmarTarget] = useState<InformeAvanceDto | null>(null);
     const [certFile, setCertFile] = useState<File | null>(null);
@@ -145,6 +201,7 @@ const InformesAvancePage: React.FC = () => {
         setCreateError('');
         try {
             const nuevoInforme: InformeAvanceDto = await createInforme(formData);
+            createInformeDraft.clear();
             setShowCreate(false);
             setFormData(f => ({ ...f, resumen_actividades: '', fecha_reporte: new Date().toISOString().slice(0, 10) }));
             await load();
@@ -215,6 +272,7 @@ const InformesAvancePage: React.FC = () => {
         setActioning(observarTarget.id_informe);
         try {
             await observarInforme(observarTarget.id_informe, observacion);
+            observarInformeDraft.clear();
             setObservarTarget(null);
             setObservacion('');
             await load();
@@ -253,16 +311,20 @@ const InformesAvancePage: React.FC = () => {
     //  Render: lista de informes
     // ─────────────────────────────────────────────────────────────────
     return (
-        <main className="flex-1 bg-bg-deep p-8 lg:p-10 overflow-y-auto">
-
-            {/* Header */}
-            <button
-                onClick={() => navigate(-1)}
-                className="flex items-center gap-1.5 text-text-dim hover:text-text-main text-xs font-bold uppercase tracking-widest mb-4 transition-colors"
-            >
-                <ArrowLeft size={13} />
-                Volver al proyecto
-            </button>
+        <PageContainer
+            breadcrumb={
+                <PageBreadcrumb
+                    onBack={() => navigate(-1)}
+                    backTitle="Volver al proyecto"
+                    className="animate-fade-in"
+                    items={[
+                        { label: isResearcherRoute || !isAdmin ? 'Mis Proyectos' : 'Investigación', to: urlPrefix },
+                        { label: 'Proyecto', onClick: () => navigate(-1) },
+                        { label: 'Informes de Avance' },
+                    ]}
+                />
+            }
+        >
             <PageHeader
                     kicker="Informes de Avance · DIITRA CACES"
                     icon={FileText}
@@ -587,6 +649,12 @@ const InformesAvancePage: React.FC = () => {
                                 </p>
                             </div>
 
+                            <DraftBanner
+                                draft={createInformeDraft}
+                                variant="inline"
+                                contextText="del informe de avance"
+                            />
+
                             <div className="space-y-4">
                                 <div className="space-y-1.5">
                                     <label className="section-label text-text-dim block">
@@ -775,6 +843,11 @@ const InformesAvancePage: React.FC = () => {
 
                         {/* Body */}
                         <div className="flex-1 p-5 sm:p-6 overflow-y-auto custom-scrollbar space-y-5">
+                            <DraftBanner
+                                draft={observarInformeDraft}
+                                variant="inline"
+                                contextText="de la observación"
+                            />
                             <div className="space-y-1.5">
                                 <label className="section-label text-text-dim block">
                                     Motivo / Correcciones Solicitadas
@@ -813,7 +886,7 @@ const InformesAvancePage: React.FC = () => {
                     </div>
                 </div>
             )}
-        </main>
+        </PageContainer>
     );
 };
 

@@ -81,31 +81,15 @@ public class ConvocatoriaService : IConvocatoriaService
         var hoy = DateOnly.FromDateTime(DateTime.Today);
         await SyncExpiredConvocatoriasAsync(hoy);
 
-        return await _context.InvConvocatorias
+        var convocatorias = await _context.InvConvocatorias
             .AsNoTracking()
             .Include(c => c.IdPeriodoNavigation)
+            .Include(c => c.TiposConvocatoria)
+            .Include(c => c.Proyectos)
             .OrderByDescending(c => c.Anio)
-            .Select(c => new ConvocatoriaDto
-            {
-                IdConvocatoria = c.IdConvocatoria,
-                Uuid = c.Uuid,
-                CodigoConvocatoria = c.CodigoConvocatoria,
-                Titulo = c.Titulo,
-                IdPeriodo = c.IdPeriodo,
-                PeriodoNombre = c.IdPeriodoNavigation.Detalle,
-                Anio = c.Anio,
-                IdTipoConvocatoria = c.IdTipoConvocatoria,
-                FechaApertura = c.FechaApertura,
-                FechaCierre = c.FechaCierre,
-                Estado = (c.Estado == "Abierta" && hoy > c.FechaCierre) ? "Cerrada" : c.Estado,
-                Proyectos = c.Proyectos.Select(p => new ConvocatoriaProyectoDto {
-                    Uuid = p.Uuid,
-                    Titulo = p.Titulo,
-                    CodigoInstitucional = p.CodigoInstitucional,
-                    Estado = p.Estado
-                }).ToList()
-            })
             .ToListAsync();
+
+        return convocatorias.Select(c => MapToDto(c, hoy)).ToList();
     }
 
     public async Task<ConvocatoriaDto?> GetByUuidAsync(string uuid)
@@ -113,31 +97,85 @@ public class ConvocatoriaService : IConvocatoriaService
         var hoy = DateOnly.FromDateTime(DateTime.Today);
         await SyncExpiredConvocatoriasAsync(hoy);
 
-        return await _context.InvConvocatorias
+        var convocatoria = await _context.InvConvocatorias
             .AsNoTracking()
             .Include(c => c.IdPeriodoNavigation)
-            .Where(c => c.Uuid == uuid)
-            .Select(c => new ConvocatoriaDto
+            .Include(c => c.TiposConvocatoria)
+            .Include(c => c.Proyectos)
+            .FirstOrDefaultAsync(c => c.Uuid == uuid);
+
+        return convocatoria == null ? null : MapToDto(convocatoria, hoy);
+    }
+
+    private static ConvocatoriaDto MapToDto(InvConvocatoria c, DateOnly hoy)
+    {
+        var tiposOrdenados = c.TiposConvocatoria
+            .OrderBy(t => t.IdTipoConvocatoria)
+            .ToList();
+
+        var tiposIds = tiposOrdenados.Select(t => t.IdTipoConvocatoria).ToList();
+        if (tiposIds.Count == 0 && c.IdTipoConvocatoria.HasValue && c.IdTipoConvocatoria.Value > 0)
+        {
+            tiposIds.Add(c.IdTipoConvocatoria.Value);
+        }
+
+        return new ConvocatoriaDto
+        {
+            IdConvocatoria = c.IdConvocatoria,
+            Uuid = c.Uuid,
+            CodigoConvocatoria = c.CodigoConvocatoria,
+            Titulo = c.Titulo,
+            IdPeriodo = c.IdPeriodo,
+            PeriodoNombre = c.IdPeriodoNavigation?.Detalle,
+            Anio = c.Anio,
+            IdTipoConvocatoria = tiposIds.Count > 0 ? tiposIds[0] : c.IdTipoConvocatoria,
+            TiposConvocatoriaIds = tiposIds,
+            TiposConvocatoria = tiposOrdenados.Select(t => new TipoConvocatoriaDto
             {
-                IdConvocatoria = c.IdConvocatoria,
-                Uuid = c.Uuid,
-                CodigoConvocatoria = c.CodigoConvocatoria,
-                Titulo = c.Titulo,
-                IdPeriodo = c.IdPeriodo,
-                PeriodoNombre = c.IdPeriodoNavigation.Detalle,
-                Anio = c.Anio,
-                IdTipoConvocatoria = c.IdTipoConvocatoria,
-                FechaApertura = c.FechaApertura,
-                FechaCierre = c.FechaCierre,
-                Estado = (c.Estado == "Abierta" && hoy > c.FechaCierre) ? "Cerrada" : c.Estado,
-                Proyectos = c.Proyectos.Select(p => new ConvocatoriaProyectoDto {
-                    Uuid = p.Uuid,
-                    Titulo = p.Titulo,
-                    CodigoInstitucional = p.CodigoInstitucional,
-                    Estado = p.Estado
-                }).ToList()
-            })
-            .FirstOrDefaultAsync();
+                Id = t.IdTipoConvocatoria,
+                Nombre = t.Nombre,
+                Descripcion = t.Descripcion
+            }).ToList(),
+            FechaApertura = c.FechaApertura,
+            FechaCierre = c.FechaCierre,
+            Estado = (c.Estado == "Abierta" && hoy > c.FechaCierre) ? "Cerrada" : c.Estado,
+            Proyectos = c.Proyectos.Select(p => new ConvocatoriaProyectoDto
+            {
+                Uuid = p.Uuid,
+                Titulo = p.Titulo,
+                CodigoInstitucional = p.CodigoInstitucional,
+                Estado = p.Estado
+            }).ToList()
+        };
+    }
+
+    private static List<int> ResolveTiposConvocatoriaIds(CreateConvocatoriaDto dto)
+    {
+        var ids = (dto.TiposConvocatoriaIds ?? new List<int>())
+            .Where(id => id > 0)
+            .Distinct()
+            .ToList();
+
+        if (ids.Count == 0 && dto.IdTipoConvocatoria.HasValue && dto.IdTipoConvocatoria.Value > 0)
+        {
+            ids.Add(dto.IdTipoConvocatoria.Value);
+        }
+
+        return ids;
+    }
+
+    private async Task<List<InvTipoConvocatoria>> LoadAndValidateTiposAsync(List<int> tipoIds)
+    {
+        var tipos = await _context.InvTiposConvocatoria
+            .Where(t => tipoIds.Contains(t.IdTipoConvocatoria))
+            .ToListAsync();
+
+        if (tipos.Count != tipoIds.Count)
+            throw new InvalidOperationException("Uno o más tipos de convocatoria seleccionados no existen.");
+
+        return tipoIds
+            .Select(id => tipos.First(t => t.IdTipoConvocatoria == id))
+            .ToList();
     }
 
     private async Task EnsureCodigoConvocatoriaUniqueAsync(string codigo, string? excludeUuid = null)
@@ -153,7 +191,7 @@ public class ConvocatoriaService : IConvocatoriaService
             throw new InvalidOperationException($"Ya existe una convocatoria con el código \"{normalized}\". Usa un código diferente.");
     }
 
-    private void ValidateConvocatoria(CreateConvocatoriaDto dto)
+    private static List<int> ValidateConvocatoria(CreateConvocatoriaDto dto)
     {
         if (string.IsNullOrWhiteSpace(dto.Titulo))
             throw new InvalidOperationException("El título de la convocatoria es obligatorio.");
@@ -161,21 +199,25 @@ public class ConvocatoriaService : IConvocatoriaService
         if (string.IsNullOrWhiteSpace(dto.Anio))
             throw new InvalidOperationException("El año calendario es obligatorio.");
 
-        var anioRegex = new System.Text.RegularExpressions.Regex(@"^(?:19|20|21)\d{2}(?:\s*[-\/]\s*(?:19|20|21)\d{2})?$");
+        var anioRegex = new System.Text.RegularExpressions.Regex(@"^(?:19|20|21)\d{2}(?:\s*[-\/]\s*(?:19|20|21)\d{2})?$", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(2));
         if (!anioRegex.IsMatch(dto.Anio.Trim()))
             throw new InvalidOperationException("El año calendario debe ser un año de 4 dígitos (ej: 2026) o un rango de años válido (ej: 2026 - 2027).");
 
-        if (dto.IdTipoConvocatoria == null || dto.IdTipoConvocatoria <= 0)
-            throw new InvalidOperationException("El tipo de convocatoria es obligatorio.");
+        var tipoIds = ResolveTiposConvocatoriaIds(dto);
+        if (tipoIds.Count == 0)
+            throw new InvalidOperationException("Selecciona al menos un tipo de convocatoria.");
 
         if (dto.FechaApertura > dto.FechaCierre)
             throw new InvalidOperationException("La fecha de apertura debe ser anterior o igual a la fecha de cierre.");
+
+        return tipoIds;
     }
 
     public async Task<string> CreateAsync(CreateConvocatoriaDto dto)
     {
-        ValidateConvocatoria(dto);
+        var tipoIds = ValidateConvocatoria(dto);
         await EnsureCodigoConvocatoriaUniqueAsync(dto.CodigoConvocatoria);
+        var tipos = await LoadAndValidateTiposAsync(tipoIds);
 
         var convocatoria = new InvConvocatoria
         {
@@ -184,7 +226,8 @@ public class ConvocatoriaService : IConvocatoriaService
             Titulo = dto.Titulo.Trim(),
             IdPeriodo = dto.IdPeriodo,
             Anio = dto.Anio.Trim(),
-            IdTipoConvocatoria = dto.IdTipoConvocatoria,
+            IdTipoConvocatoria = tipoIds[0],
+            TiposConvocatoria = tipos,
             FechaApertura = dto.FechaApertura,
             FechaCierre = dto.FechaCierre,
             Estado = "Borrador"
@@ -199,6 +242,8 @@ public class ConvocatoriaService : IConvocatoriaService
             convocatoria.CodigoConvocatoria,
             convocatoria.Titulo,
             convocatoria.Anio,
+            convocatoria.IdTipoConvocatoria,
+            TiposConvocatoriaIds = tipoIds,
             convocatoria.FechaApertura,
             convocatoria.FechaCierre,
             convocatoria.Estado
@@ -212,12 +257,20 @@ public class ConvocatoriaService : IConvocatoriaService
 
     public async Task<bool> UpdateAsync(string uuid, CreateConvocatoriaDto dto)
     {
-        ValidateConvocatoria(dto);
+        var tipoIds = ValidateConvocatoria(dto);
         var conv = await _context.InvConvocatorias
+            .Include(c => c.TiposConvocatoria)
             .FirstOrDefaultAsync(c => c.Uuid == uuid);
         if (conv == null) return false;
 
         await EnsureCodigoConvocatoriaUniqueAsync(dto.CodigoConvocatoria, uuid);
+        var tipos = await LoadAndValidateTiposAsync(tipoIds);
+
+        var beforeTiposIds = conv.TiposConvocatoria.Select(t => t.IdTipoConvocatoria).ToList();
+        if (beforeTiposIds.Count == 0 && conv.IdTipoConvocatoria.HasValue)
+        {
+            beforeTiposIds.Add(conv.IdTipoConvocatoria.Value);
+        }
 
         var beforeState = new
         {
@@ -225,6 +278,7 @@ public class ConvocatoriaService : IConvocatoriaService
             conv.Titulo,
             conv.Anio,
             conv.IdTipoConvocatoria,
+            TiposConvocatoriaIds = beforeTiposIds,
             conv.FechaApertura,
             conv.FechaCierre,
             conv.Estado
@@ -235,7 +289,12 @@ public class ConvocatoriaService : IConvocatoriaService
         conv.Titulo = dto.Titulo.Trim();
         conv.IdPeriodo = dto.IdPeriodo;
         conv.Anio = dto.Anio.Trim();
-        conv.IdTipoConvocatoria = dto.IdTipoConvocatoria;
+        conv.IdTipoConvocatoria = tipoIds[0];
+        conv.TiposConvocatoria.Clear();
+        foreach (var tipo in tipos)
+        {
+            conv.TiposConvocatoria.Add(tipo);
+        }
         conv.FechaApertura = dto.FechaApertura;
         conv.FechaCierre = dto.FechaCierre;
 
@@ -254,6 +313,7 @@ public class ConvocatoriaService : IConvocatoriaService
             conv.Titulo,
             conv.Anio,
             conv.IdTipoConvocatoria,
+            TiposConvocatoriaIds = tipoIds,
             conv.FechaApertura,
             conv.FechaCierre,
             conv.Estado
@@ -267,8 +327,39 @@ public class ConvocatoriaService : IConvocatoriaService
 
     public async Task<bool> PublishWithAudienceAsync(string uuid, PublishConvocatoriaRequest request)
     {
-        var conv = await _context.InvConvocatorias.FirstOrDefaultAsync(c => c.Uuid == uuid);
+        var conv = await _context.InvConvocatorias
+            .Include(c => c.TiposConvocatoria)
+            .FirstOrDefaultAsync(c => c.Uuid == uuid);
         if (conv == null) return false;
+
+        var tiposNombres = conv.TiposConvocatoria
+            .OrderBy(t => t.IdTipoConvocatoria)
+            .Select(t => t.Nombre)
+            .Where(n => !string.IsNullOrWhiteSpace(n))
+            .ToList();
+
+        if (tiposNombres.Count == 0 && conv.IdTipoConvocatoria.HasValue)
+        {
+            var fallbackTipo = await _context.InvTiposConvocatoria
+                .AsNoTracking()
+                .Where(t => t.IdTipoConvocatoria == conv.IdTipoConvocatoria.Value)
+                .Select(t => t.Nombre)
+                .FirstOrDefaultAsync();
+            if (!string.IsNullOrWhiteSpace(fallbackTipo))
+            {
+                tiposNombres.Add(fallbackTipo);
+            }
+        }
+
+        var tiposTexto = string.Join(" · ", tiposNombres);
+        var tiposIds = conv.TiposConvocatoria
+            .OrderBy(t => t.IdTipoConvocatoria)
+            .Select(t => t.IdTipoConvocatoria)
+            .ToList();
+        if (tiposIds.Count == 0 && conv.IdTipoConvocatoria.HasValue)
+        {
+            tiposIds.Add(conv.IdTipoConvocatoria.Value);
+        }
 
         var oldState = conv.Estado;
         conv.Estado = "Abierta";
@@ -278,6 +369,7 @@ public class ConvocatoriaService : IConvocatoriaService
         {
             conv.Titulo,
             conv.CodigoConvocatoria,
+            TiposConvocatoriaIds = tiposIds,
             EstadoNuevo = conv.Estado,
             AudienceRequest = request
         };
@@ -342,121 +434,53 @@ public class ConvocatoriaService : IConvocatoriaService
                     request.IncluirAutoridadesYDepartamentos = true;
                 }
 
-                // 3. Docentes con horas de investigación
+                var directoryService = sp.GetRequiredService<ISigafiDirectoryService>();
+
+                // 3. Docentes con horas de investigación (SSOT: ISigafiDirectoryService + ISigafiAcademicService)
                 if (request.IncluirDocentesConHoras)
                 {
-                    var sigafiService = sp.GetRequiredService<ISigafiAcademicService>();
-                    var researchSubcatId = await sigafiService.GetResearchSubcategoryIdAsync();
+                    var teachersWithHours = await directoryService.GetInstitutionalDirectoryAsync(
+                        SigafiDirectoryScope.DocentesConHorasInvestigacion,
+                        periodoId);
 
-                    var profsWithHours = await db.Profesores.AsNoTracking().Where(p => p.Activo == 1 &&
-                        db.ProfesoresActividades.Any(pa =>
-                            pa.IdProfesor == p.IdProfesor &&
-                            pa.IdSubcategoria == researchSubcatId &&
-                            (string.IsNullOrEmpty(periodoId) || pa.IdPeriodo == periodoId)))
-                        .ToListAsync();
-
-                    // Fallback resiliente: Si no hay actividades cargadas aún en ese periodo específico, obtener docentes activos
-                    if (profsWithHours.Count == 0)
+                    // Fallback resiliente: Si no hay actividades cargadas aún en ese periodo específico, obtener docentes activos ISTPET
+                    if (teachersWithHours.Count == 0)
                     {
-                        _logger.LogInformation("No se encontraron actividades de investigación específicas para el periodo {Periodo}. Aplicando fallback a docentes activos.", periodoId);
-                        profsWithHours = await db.Profesores.AsNoTracking().Where(p => p.Activo == 1).ToListAsync();
+                        _logger.LogInformation("No se encontraron actividades de investigación específicas para el periodo {Periodo}. Aplicando fallback a docentes activos ISTPET.", periodoId);
+                        teachersWithHours = await directoryService.GetInstitutionalDirectoryAsync(SigafiDirectoryScope.Docentes, periodoId);
                     }
 
-                    var profIds = profsWithHours.Select(p => p.IdProfesor.Trim()).ToList();
-                    var linkedUsers = await db.Users.AsNoTracking().Where(u => profIds.Contains(u.IdSigafi.Trim())).ToListAsync();
-
-                    foreach (var p in profsWithHours)
+                    foreach (var p in teachersWithHours)
                     {
-                        var linked = linkedUsers.FirstOrDefault(u => u.IdSigafi.Trim() == p.IdProfesor.Trim());
-                        var email = (!string.IsNullOrWhiteSpace(linked?.EmailInstitucional) ? linked.EmailInstitucional :
-                                    !string.IsNullOrWhiteSpace(p.EmailInstitucional) ? p.EmailInstitucional : p.Email)?.Trim();
-                        var name = $"{p.PrimerNombre} {p.PrimerApellido}".Trim();
-                        if (!string.IsNullOrEmpty(email) && email.Contains('@'))
+                        if (!string.IsNullOrEmpty(p.Email) && p.Email.Contains('@'))
                         {
-                            recipientList.Add((email, linked?.IdUsuario, string.IsNullOrWhiteSpace(name) ? "Docente Investigador" : name));
+                            recipientList.Add((p.Email, p.IdUsuario, string.IsNullOrWhiteSpace(p.NombreCompleto) ? "Docente Investigador" : p.NombreCompleto));
                         }
                     }
                 }
 
-                // 4. Todos los docentes
+                // 4. Todos los docentes activos del ISTPET (excluyendo Escuela de Conducción)
                 if (request.IncluirTodosDocentes)
                 {
-                    var allProfs = await db.Profesores.AsNoTracking().Where(p => p.Activo == 1).ToListAsync();
-                    var profIds = allProfs.Select(p => p.IdProfesor.Trim()).ToList();
-                    var linkedUsers = await db.Users.AsNoTracking().Where(u => profIds.Contains(u.IdSigafi.Trim())).ToListAsync();
-
-                    foreach (var p in allProfs)
+                    var allTeachers = await directoryService.GetInstitutionalDirectoryAsync(SigafiDirectoryScope.Docentes, periodoId);
+                    foreach (var p in allTeachers)
                     {
-                        var linked = linkedUsers.FirstOrDefault(u => u.IdSigafi.Trim() == p.IdProfesor.Trim());
-                        var email = (!string.IsNullOrWhiteSpace(linked?.EmailInstitucional) ? linked.EmailInstitucional :
-                                    !string.IsNullOrWhiteSpace(p.EmailInstitucional) ? p.EmailInstitucional : p.Email)?.Trim();
-                        var name = $"{p.PrimerNombre} {p.PrimerApellido}".Trim();
-                        if (!string.IsNullOrEmpty(email) && email.Contains('@'))
+                        if (!string.IsNullOrEmpty(p.Email) && p.Email.Contains('@'))
                         {
-                            recipientList.Add((email, linked?.IdUsuario, string.IsNullOrWhiteSpace(name) ? "Docente" : name));
-                        }
-                    }
-
-                    // Fallback directo desde tabla Users
-                    var usersDocentes = await db.Users.AsNoTracking()
-                        .Where(u => (u.TablaSigafi == "profesores" || u.TablaSigafi == "profesor") && u.Activo)
-                        .ToListAsync();
-                    foreach (var u in usersDocentes)
-                    {
-                        var email = u.EmailInstitucional?.Trim();
-                        if (!string.IsNullOrEmpty(email) && email.Contains('@'))
-                        {
-                            recipientList.Add((email, u.IdUsuario, u.Nombre?.Trim() ?? "Docente"));
+                            recipientList.Add((p.Email, p.IdUsuario, string.IsNullOrWhiteSpace(p.NombreCompleto) ? "Docente" : p.NombreCompleto));
                         }
                     }
                 }
 
-                // 5. Autoridades y Departamentos (Rectorado, Vicerrectorado, Comunicación, etc.)
+                // 5. Autoridades y Departamentos (Rectorado, Vicerrectorado, Comunicación, Calidad, Directores/Coordinadores)
                 if (request.IncluirAutoridadesYDepartamentos)
                 {
-                    var adminProfs = await db.Profesores.AsNoTracking().Where(p => p.Activo == 1 &&
-                        db.Contratos.Any(c => c.IdProfesor == p.IdProfesor && (c.EsActivo == 1 || c.EsActivo == null) &&
-                            ((c.DepartamentoNavigation != null && c.DepartamentoNavigation.NombreDepartamento != null && (
-                                c.DepartamentoNavigation.NombreDepartamento.ToLower().Contains("rector") ||
-                                c.DepartamentoNavigation.NombreDepartamento.ToLower().Contains("vicerrector") ||
-                                c.DepartamentoNavigation.NombreDepartamento.ToLower().Contains("comunicaci") ||
-                                c.DepartamentoNavigation.NombreDepartamento.ToLower().Contains("investiga") ||
-                                c.DepartamentoNavigation.NombreDepartamento.ToLower().Contains("academ")
-                            )) ||
-                            (c.CargoInstitutoNavigation != null && c.CargoInstitutoNavigation.Nombre != null && (
-                                c.CargoInstitutoNavigation.Nombre.ToLower().Contains("rector") ||
-                                c.CargoInstitutoNavigation.Nombre.ToLower().Contains("vicerrector") ||
-                                c.CargoInstitutoNavigation.Nombre.ToLower().Contains("comunicaci") ||
-                                c.CargoInstitutoNavigation.Nombre.ToLower().Contains("director") ||
-                                c.CargoInstitutoNavigation.Nombre.ToLower().Contains("coordinador")
-                            )))))
-                        .ToListAsync();
-
-                    var adminIds = adminProfs.Select(p => p.IdProfesor.Trim()).ToList();
-                    var linkedUsers = await db.Users.AsNoTracking().Where(u => adminIds.Contains(u.IdSigafi.Trim())).ToListAsync();
-
-                    foreach (var p in adminProfs)
+                    var authorities = await directoryService.GetInstitutionalDirectoryAsync(SigafiDirectoryScope.AutoridadesYDepartamentos, periodoId);
+                    foreach (var p in authorities)
                     {
-                        var linked = linkedUsers.FirstOrDefault(u => u.IdSigafi.Trim() == p.IdProfesor.Trim());
-                        var email = (!string.IsNullOrWhiteSpace(linked?.EmailInstitucional) ? linked.EmailInstitucional :
-                                    !string.IsNullOrWhiteSpace(p.EmailInstitucional) ? p.EmailInstitucional : p.Email)?.Trim();
-                        var name = $"{p.PrimerNombre} {p.PrimerApellido}".Trim();
-                        if (!string.IsNullOrEmpty(email) && email.Contains('@'))
+                        if (!string.IsNullOrEmpty(p.Email) && p.Email.Contains('@'))
                         {
-                            recipientList.Add((email, linked?.IdUsuario, string.IsNullOrWhiteSpace(name) ? "Autoridad Institucional" : name));
-                        }
-                    }
-
-                    // Fallback directo para usuarios con roles administrativos clave en Users
-                    var adminUsers = await db.Users.AsNoTracking()
-                        .Where(u => (u.TablaSigafi == "administrativos" || u.TablaSigafi == "administrativo" || u.Administrador) && u.Activo)
-                        .ToListAsync();
-                    foreach (var u in adminUsers)
-                    {
-                        var email = u.EmailInstitucional?.Trim();
-                        if (!string.IsNullOrEmpty(email) && email.Contains('@'))
-                        {
-                            recipientList.Add((email, u.IdUsuario, u.Nombre?.Trim() ?? "Autoridad"));
+                            recipientList.Add((p.Email, p.IdUsuario, string.IsNullOrWhiteSpace(p.NombreCompleto) ? "Autoridad Institucional" : p.NombreCompleto));
                         }
                     }
                 }
@@ -478,6 +502,10 @@ public class ConvocatoriaService : IConvocatoriaService
                     { "Fecha Apertura", fechaAperturaStr },
                     { "Fecha Cierre", fechaCierreStr }
                 };
+                if (!string.IsNullOrWhiteSpace(tiposTexto))
+                {
+                    extraData[tiposNombres.Count > 1 ? "Tipos de Convocatoria" : "Tipo de Convocatoria"] = tiposTexto;
+                }
 
                 var title = $"Apertura Oficial: Convocatoria {codigo} - {titulo}";
                 var body = $"Estimado(a) colega, se ha publicado oficialmente la convocatoria {codigo}: \"{titulo}\". Las postulaciones para proyectos de investigación e innovación se encuentran formalmente habilitadas desde el {fechaAperturaStr} hasta el {fechaCierreStr}.";
@@ -825,7 +853,9 @@ public class ConvocatoriaService : IConvocatoriaService
 
         var inUse = await _context.InvConvocatorias
             .AsNoTracking()
-            .AnyAsync(c => c.IdTipoConvocatoria == id);
+            .AnyAsync(c =>
+                c.IdTipoConvocatoria == id ||
+                c.TiposConvocatoria.Any(t => t.IdTipoConvocatoria == id));
 
         if (inUse)
             throw new InvalidOperationException("No se puede eliminar este tipo porque está asignado a una o más convocatorias.");

@@ -7,6 +7,7 @@ import { AudioBubblePlayer } from '../AudioBubblePlayer';
 import { formatNombre } from './utils';
 import type { useGroupsReview } from './hooks/useGroupsReview';
 import api from '../../../../api/axios_config';
+import { DraftBanner } from '../../../../core/drafts';
 
 interface GroupReviewModalProps {
     review: ReturnType<typeof useGroupsReview>;
@@ -27,7 +28,8 @@ export const GroupReviewModal: React.FC<GroupReviewModalProps> = ({ review }) =>
         handleCloseReviewModal,
         handleApprove,
         handleRejectReview,
-        voiceRecorder
+        voiceRecorder,
+        reviewDraft,
     } = review;
 
     if (!isReviewModalOpen || !reviewingGroup) return null;
@@ -106,6 +108,11 @@ export const GroupReviewModal: React.FC<GroupReviewModalProps> = ({ review }) =>
                 </div>
 
                 <div className="flex-1 overflow-y-auto p-6 space-y-6">
+                    <DraftBanner
+                        draft={reviewDraft}
+                        variant="inline"
+                        contextText="de esta evaluación"
+                    />
                     <div className="bg-bg-deep/30 border border-border-thin rounded-2xl p-4 space-y-2.5">
                         <div className="flex items-center justify-between">
                             <span className="text-[8px] font-black uppercase text-text-dim tracking-widest block">Propuesta Bajo Revisión</span>

@@ -17,6 +17,8 @@ namespace diitra_api.Controllers
     {
         private readonly IDocumentEngine _documentEngine;
         private readonly IProjectOrchestrator _projectOrchestrator;
+        private readonly IProjectExpensesService _projectExpensesService;
+        private readonly IProjectScheduleService _projectScheduleService;
         private readonly IGroupsService _groupsService;
         private readonly DiitraContext _context;
         private readonly ILogger<ReportsController> _logger;
@@ -24,12 +26,16 @@ namespace diitra_api.Controllers
         public ReportsController(
             IDocumentEngine documentEngine,
             IProjectOrchestrator projectOrchestrator,
+            IProjectExpensesService projectExpensesService,
+            IProjectScheduleService projectScheduleService,
             IGroupsService groupsService,
             DiitraContext context,
             ILogger<ReportsController> logger)
         {
             _documentEngine = documentEngine;
             _projectOrchestrator = projectOrchestrator;
+            _projectExpensesService = projectExpensesService;
+            _projectScheduleService = projectScheduleService;
             _groupsService = groupsService;
             _context = context;
             _logger = logger;
@@ -284,6 +290,38 @@ namespace diitra_api.Controllers
                 _logger.LogError(ex, "[DIITRA Reports] Error crítico al generar el reporte de analíticas");
                 return BadRequest(new { error = "Error al generar el reporte: " + ex.Message });
             }
+        }
+
+        [HttpGet("presupuesto-global")]
+        [Authorize(Roles = diitra_domain.Identity.Enums.RbacRoles.AdminRoles)]
+        public async Task<IActionResult> GetPresupuestoGlobal(
+            [FromQuery] string? period = null,
+            [FromQuery] string? carrera = null,
+            [FromQuery] string? modalidad = null,
+            [FromQuery] string? estado = null)
+        {
+            var result = await _projectExpensesService.ObtenerPresupuestoGlobalAsync(period, carrera, modalidad, estado, User);
+            if (!result.Success)
+            {
+                return StatusCode(result.StatusCode, new { message = result.Message });
+            }
+            return Ok(result.Data);
+        }
+
+        [HttpGet("cronograma-global")]
+        [Authorize(Roles = diitra_domain.Identity.Enums.RbacRoles.AdminRoles)]
+        public async Task<IActionResult> GetCronogramaGlobal(
+            [FromQuery] string? period = null,
+            [FromQuery] string? carrera = null,
+            [FromQuery] string? modalidad = null,
+            [FromQuery] string? estado = null)
+        {
+            var result = await _projectScheduleService.ObtenerCronogramaGlobalAsync(period, carrera, modalidad, estado, User);
+            if (!result.Success)
+            {
+                return StatusCode(result.StatusCode, new { message = result.Message });
+            }
+            return Ok(result.Data);
         }
     }
 }

@@ -5,6 +5,12 @@ import type { IdentificationField } from '../../../pages/Admin/Templates/types';
 import { GeistSelect } from '../../Common/GeistSelect';
 import { fetchCatalogCached } from '../../../core/catalogs';
 import { parseLocalDate } from '../../../utils/dateFormat';
+import { FEATURES } from '../../../core/config/features';
+import {
+    isFieldTemplateLocked,
+    getFieldTemplateLockReason,
+    isItemTemplateLocked,
+} from '../../../core/documents/templateLockPolicy';
 
 const DEFAULT_TIPOS_INVESTIGACION = [
     { idTipo: 1, nombre: 'BÁSICA PURA' },
@@ -28,6 +34,7 @@ interface GeneralSectionProps {
     customCatalogs?: Record<string, any[]>;
     onUpdate: (field: string, value: any, meta?: { source?: 'local' | 'remote' | 'system' }) => void;
     isAdmin?: boolean;
+    readOnly?: boolean;
     config?: any;
 }
 
@@ -59,8 +66,22 @@ export const GeneralSection: React.FC<GeneralSectionProps> = ({
     customCatalogs = {},
     onUpdate,
     isAdmin = false,
+    readOnly = false,
     config
 }) => {
+    const isFieldLocked = React.useCallback(
+        (fieldKey: string, groupKey?: string, extraCondition: boolean = false): boolean =>
+            readOnly || extraCondition || isFieldTemplateLocked(config, fieldKey, isAdmin, groupKey),
+        [readOnly, config, isAdmin]
+    );
+
+    const getLockTip = React.useCallback(
+        (fieldKey: string, groupKey?: string): string | undefined =>
+            isFieldTemplateLocked(config, fieldKey, isAdmin, groupKey)
+                ? getFieldTemplateLockReason(config, fieldKey, groupKey)
+                : undefined,
+        [config, isAdmin]
+    );
     const [misCarreras, setMisCarreras] = React.useState<any[]>(initialMisCarreras);
     const [programas, setProgramas] = React.useState<any[]>(initialProgramas);
     const [tiposInvestigacion, setTiposInvestigacion] = React.useState<any[]>(
@@ -516,7 +537,9 @@ export const GeneralSection: React.FC<GeneralSectionProps> = ({
                         <CoWorkField 
                             name="Titulo" 
                             cowork={cowork} 
-                            label={labelTitulo} 
+                            label={labelTitulo}
+                            readOnly={isFieldLocked('Titulo', 'showTitulo')}
+                            lockTooltip={getLockTip('Titulo', 'showTitulo')}
                             onValueChange={(v, meta) => onUpdate('Titulo', v, meta)}
                             className="w-full bg-bg-deep border border-border-thin rounded-xl sm:rounded-2xl px-4 py-3 sm:px-6 sm:py-5 text-sm sm:text-lg font-black text-text-main placeholder:text-text-dim/30 focus:border-text-main outline-none transition-all uppercase" 
                             uppercase={true}
@@ -531,7 +554,9 @@ export const GeneralSection: React.FC<GeneralSectionProps> = ({
                         <CoWorkField 
                             name="CodigoProyecto" 
                             cowork={cowork} 
-                            label={labelCodigo} 
+                            label={labelCodigo}
+                            readOnly={isFieldLocked('CodigoProyecto', 'showCodigo')}
+                            lockTooltip={getLockTip('CodigoProyecto', 'showCodigo')}
                             onValueChange={(v, meta) => onUpdate('CodigoProyecto', v, meta)}
                             placeholder="INV-PROY-26.27-01"
                             className="w-full bg-bg-deep border border-border-thin rounded-lg sm:rounded-xl px-3.5 py-2.5 sm:px-5 sm:py-3.5 text-xs sm:text-sm font-mono font-bold text-text-main placeholder:text-text-dim/30 focus:border-text-main outline-none transition-all uppercase" 
@@ -548,7 +573,9 @@ export const GeneralSection: React.FC<GeneralSectionProps> = ({
                             name="Programa" 
                             cowork={cowork} 
                             type="select"
-                            label={labelPrograma} 
+                            label={labelPrograma}
+                            readOnly={isFieldLocked('Programa', 'showPrograma')}
+                            lockTooltip={getLockTip('Programa', 'showPrograma')}
                             onValueChange={(v, meta) => onUpdate('Programa', v, meta)}
                             className="w-full bg-bg-deep border border-border-thin rounded-lg sm:rounded-xl px-3.5 py-3 sm:px-5 sm:py-4 text-xs sm:text-sm font-bold text-text-main placeholder:text-text-dim/30 focus:border-text-main outline-none transition-all" 
                         >
@@ -606,43 +633,56 @@ export const GeneralSection: React.FC<GeneralSectionProps> = ({
 
             case 'showLinea':
                 renderedCoreKeys.add('showLinea');
-                const isSublineaDisabled = !selectedLine && !formData.LineaInvestigacion && !formData.SublineaInvestigacion;
+                const isDominioLocked = isFieldLocked('Dominio', 'showLinea');
+                const isLineaLocked = isFieldLocked('LineaInvestigacion', 'showLinea');
+                const isSublineaDisabled = isFieldLocked(
+                    'SublineaInvestigacion',
+                    'showLinea',
+                    !selectedLine && !formData.LineaInvestigacion && !formData.SublineaInvestigacion
+                );
                 return showLinea ? (
-                    <div key="showLinea" className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 animate-fade-in">
-                        <div>
-                            {formData.GrupoInvestigacionTipo === 'SI' ? (
-                                <CoWorkField 
-                                    name="Dominio" 
-                                    cowork={cowork} 
-                                    label="Dominio Académico" 
-                                    readOnly={true}
-                                    className="w-full bg-bg-deep/50 border border-border-thin/80 rounded-lg sm:rounded-xl px-3.5 py-3 sm:px-5 sm:py-4 text-xs sm:text-sm font-bold text-text-dim cursor-not-allowed outline-none" 
-                                />
-                            ) : (
-                                <CoWorkField 
-                                    name="Dominio" 
-                                    cowork={cowork} 
-                                    type="select"
-                                    label="Dominio Académico" 
-                                    onValueChange={(v, meta) => onUpdate('Dominio', v, meta)}
-                                    className="w-full bg-bg-deep border border-border-thin rounded-lg sm:rounded-xl px-3.5 py-3 sm:px-5 sm:py-4 text-xs sm:text-sm font-bold text-text-main placeholder:text-text-dim/30 focus:border-text-main outline-none transition-all" 
-                                >
-                                    <option value="">Seleccione Dominio...</option>
-                                    {dominios.map((d: any) => (
-                                        <option key={d.id_dominio ?? d.idDominio} value={d.nombre}>{d.nombre}</option>
-                                    ))}
-                                    {formData.Dominio && !dominios.some((d: any) => d.nombre === formData.Dominio) && (
-                                        <option value={formData.Dominio}>{formData.Dominio}</option>
-                                    )}
-                                </CoWorkField>
-                            )}
-                        </div>
+                    <div key="showLinea" className={`grid grid-cols-1 ${FEATURES.SHOW_ACADEMIC_DOMAINS ? 'md:grid-cols-3' : 'md:grid-cols-2'} gap-4 sm:gap-6 animate-fade-in`}>
+                        {FEATURES.SHOW_ACADEMIC_DOMAINS && (
+                            <div>
+                                {formData.GrupoInvestigacionTipo === 'SI' ? (
+                                    <CoWorkField 
+                                        name="Dominio" 
+                                        cowork={cowork} 
+                                        label="Dominio Académico" 
+                                        readOnly={true}
+                                        lockTooltip={getLockTip('Dominio', 'showLinea')}
+                                        className="w-full bg-bg-deep/50 border border-border-thin/80 rounded-lg sm:rounded-xl px-3.5 py-3 sm:px-5 sm:py-4 text-xs sm:text-sm font-bold text-text-dim cursor-not-allowed outline-none" 
+                                    />
+                                ) : (
+                                    <CoWorkField 
+                                        name="Dominio" 
+                                        cowork={cowork} 
+                                        type="select"
+                                        label="Dominio Académico"
+                                        readOnly={isDominioLocked}
+                                        lockTooltip={getLockTip('Dominio', 'showLinea')}
+                                        onValueChange={(v, meta) => onUpdate('Dominio', v, meta)}
+                                        className="w-full bg-bg-deep border border-border-thin rounded-lg sm:rounded-xl px-3.5 py-3 sm:px-5 sm:py-4 text-xs sm:text-sm font-bold text-text-main placeholder:text-text-dim/30 focus:border-text-main outline-none transition-all" 
+                                    >
+                                        <option value="">Seleccione Dominio...</option>
+                                        {dominios.map((d: any) => (
+                                            <option key={d.id_dominio ?? d.idDominio} value={d.nombre}>{d.nombre}</option>
+                                        ))}
+                                        {formData.Dominio && !dominios.some((d: any) => d.nombre === formData.Dominio) && (
+                                            <option value={formData.Dominio}>{formData.Dominio}</option>
+                                        )}
+                                    </CoWorkField>
+                                )}
+                            </div>
+                        )}
                         <div>
                             <CoWorkField 
                                 name="LineaInvestigacion" 
                                 cowork={cowork} 
                                 type="select"
-                                label="Línea de Investigación" 
+                                label="Línea de Investigación"
+                                readOnly={isLineaLocked}
+                                lockTooltip={getLockTip('LineaInvestigacion', 'showLinea')}
                                 onValueChange={handleLineChange}
                                 className="w-full bg-bg-deep border border-border-thin rounded-lg sm:rounded-xl px-3.5 py-3 sm:px-5 sm:py-4 text-xs sm:text-sm font-bold text-text-main placeholder:text-text-dim/30 focus:border-text-main outline-none transition-all" 
                             >
@@ -667,6 +707,7 @@ export const GeneralSection: React.FC<GeneralSectionProps> = ({
                                 type="select"
                                 label="Sublínea de Investigación" 
                                 readOnly={isSublineaDisabled}
+                                lockTooltip={getLockTip('SublineaInvestigacion', 'showLinea')}
                                 onValueChange={(v, meta) => onUpdate('SublineaInvestigacion', v, meta)}
                                 className={`w-full border rounded-lg sm:rounded-xl px-3.5 py-3 sm:px-5 sm:py-4 text-xs sm:text-sm font-bold outline-none transition-all ${
                                     isSublineaDisabled 
@@ -708,6 +749,8 @@ export const GeneralSection: React.FC<GeneralSectionProps> = ({
                                 type="select"
                                 cowork={cowork}
                                 label={labelTipo}
+                                readOnly={isFieldLocked('TipoInvestigacion', 'showTipo')}
+                                lockTooltip={getLockTip('TipoInvestigacion', 'showTipo')}
                                 onValueChange={(val) => onUpdate('TipoInvestigacion', val)}
                                 className="w-full bg-bg-deep border border-border-thin rounded-lg sm:rounded-xl px-3.5 py-3 sm:px-5 sm:py-4 text-xs sm:text-sm text-text-main font-bold"
                             >
@@ -735,21 +778,27 @@ export const GeneralSection: React.FC<GeneralSectionProps> = ({
                         <CoWorkField 
                             name="CampoAmplio" 
                             cowork={cowork} 
-                            label="Campo Amplio" 
+                            label="Campo Amplio"
+                            readOnly={isFieldLocked('CampoAmplio', 'showCaces')}
+                            lockTooltip={getLockTip('CampoAmplio', 'showCaces')}
                             onValueChange={(v, meta) => onUpdate('CampoAmplio', v, meta)}
                             className="w-full bg-bg-deep border border-border-thin rounded-lg sm:rounded-xl px-3.5 py-3 sm:px-5 sm:py-4 text-xs sm:text-sm font-bold text-text-main placeholder:text-text-dim/30 focus:border-text-main outline-none transition-all" 
                         />
                         <CoWorkField 
                             name="CampoEspecifico" 
                             cowork={cowork} 
-                            label="Campo Específico" 
+                            label="Campo Específico"
+                            readOnly={isFieldLocked('CampoEspecifico', 'showCaces')}
+                            lockTooltip={getLockTip('CampoEspecifico', 'showCaces')}
                             onValueChange={(v, meta) => onUpdate('CampoEspecifico', v, meta)}
                             className="w-full bg-bg-deep border border-border-thin rounded-lg sm:rounded-xl px-3.5 py-3 sm:px-5 sm:py-4 text-xs sm:text-sm font-bold text-text-main placeholder:text-text-dim/30 focus:border-text-main outline-none transition-all" 
                         />
                         <CoWorkField 
                             name="CampoDetallado" 
                             cowork={cowork} 
-                            label="Campo Detallado" 
+                            label="Campo Detallado"
+                            readOnly={isFieldLocked('CampoDetallado', 'showCaces')}
+                            lockTooltip={getLockTip('CampoDetallado', 'showCaces')}
                             onValueChange={(v, meta) => onUpdate('CampoDetallado', v, meta)}
                             className="w-full bg-bg-deep border border-border-thin rounded-lg sm:rounded-xl px-3.5 py-3 sm:px-5 sm:py-4 text-xs sm:text-sm font-bold text-text-main placeholder:text-text-dim/30 focus:border-text-main outline-none transition-all" 
                         />
@@ -765,6 +814,8 @@ export const GeneralSection: React.FC<GeneralSectionProps> = ({
                             cowork={cowork}
                             label="Vinculación con la Sociedad / Comunidad (Nombre del proyecto de vinculación, si aplica)"
                             placeholder="[Escriba el nombre del proyecto de vinculación al que está ligado]"
+                            readOnly={isFieldLocked('VinculacionSociedad', 'showVinculacion')}
+                            lockTooltip={getLockTip('VinculacionSociedad', 'showVinculacion')}
                             onValueChange={(v, meta) => onUpdate('VinculacionSociedad', v, meta)}
                             className="w-full bg-bg-deep border border-border-thin rounded-lg sm:rounded-xl px-3.5 py-3 sm:px-5 sm:py-4 text-xs sm:text-sm font-bold text-text-main placeholder:text-text-dim/30 focus:border-text-main outline-none transition-all"
                         />
@@ -776,6 +827,8 @@ export const GeneralSection: React.FC<GeneralSectionProps> = ({
                 renderedCoreKeys.add('showCarrera');
                 renderedCoreKeys.add('showConvocatoria');
                 const canShowConvocatoriaField = isAdmin && showConvocatoria;
+                const isCarreraLocked = isFieldLocked('IdCarrera', 'showCarrera', !isAdmin && filteredCarreras.length <= 1);
+                const isConvocatoriaLocked = isFieldLocked('IdConvocatoria', 'showConvocatoria');
                 return (showCarrera || canShowConvocatoriaField) ? (
                     <div key="showCarrera" className={`grid grid-cols-1 ${canShowConvocatoriaField ? 'md:grid-cols-2' : ''} gap-4 sm:gap-6`}>
                         {showCarrera && (
@@ -785,7 +838,8 @@ export const GeneralSection: React.FC<GeneralSectionProps> = ({
                                     type="select"
                                     cowork={cowork}
                                     label={labelCarrera}
-                                    readOnly={!isAdmin && filteredCarreras.length <= 1}
+                                    readOnly={isCarreraLocked}
+                                    lockTooltip={getLockTip('IdCarrera', 'showCarrera')}
                                     onValueChange={(val) => {
                                         const numVal = Number(val);
                                         onUpdate('IdCarrera', numVal);
@@ -808,23 +862,19 @@ export const GeneralSection: React.FC<GeneralSectionProps> = ({
                                         );
                                     })}
                                 </CoWorkField>
-                                {!isAdmin && misCarreras.length > 1 && (
+                                {!isAdmin && !isCarreraLocked && misCarreras.length > 1 && (
                                     <div className="mt-2.5 ml-2 text-[10px] text-warning font-semibold animate-fade-in">
                                         <span>Selecciona una carrera para esta propuesta.</span>
                                     </div>
                                 )}
                                 {formData.GrupoInvestigacionTipo === 'SI' && coejecutoras.length > 0 && (
                                     <div className="mt-2.5 ml-2 animate-fade-in">
-                                        <span className="text-[9px] font-black text-warning uppercase tracking-widest block mb-1.5">
+                                        <span className="text-[9px] font-black text-warning uppercase tracking-widest block mb-1">
                                             Carreras Co-ejecutoras (Asociativas)
                                         </span>
-                                        <div className="flex flex-wrap gap-1.5">
-                                            {coejecutoras.map((name, i) => (
-                                                <span key={i} className="px-2.5 py-1 text-[9px] font-extrabold bg-warning/10 border border-warning/20 text-warning uppercase rounded-md tracking-wider">
-                                                    {name}
-                                                </span>
-                                            ))}
-                                        </div>
+                                        <p className="text-xs font-medium text-text-main leading-relaxed">
+                                            {coejecutoras.join(' · ')}
+                                        </p>
                                     </div>
                                 )}
                             </div>
@@ -836,6 +886,8 @@ export const GeneralSection: React.FC<GeneralSectionProps> = ({
                                 <div className="relative">
                                     <GeistSelect<number> 
                                         value={formData.IdConvocatoria ? Number(formData.IdConvocatoria) : 0}
+                                        disabled={isConvocatoriaLocked}
+                                        readOnly={isConvocatoriaLocked}
                                         onChange={(val) => onUpdate('IdConvocatoria', Number(val) || 0)}
                                         placeholder="Seleccione una convocatoria..."
                                         className="!py-3 sm:!py-4 !px-3.5 sm:!px-5 !rounded-lg sm:!rounded-xl !text-xs sm:!text-sm !font-bold"
@@ -868,7 +920,8 @@ export const GeneralSection: React.FC<GeneralSectionProps> = ({
                             name="DirectorProyecto" 
                             cowork={cowork} 
                             label={labelDirector} 
-                            readOnly={!isAdmin}
+                            readOnly={isFieldLocked('DirectorProyecto', 'showDirector', !isAdmin)}
+                            lockTooltip={getLockTip('DirectorProyecto', 'showDirector')}
                             onValueChange={(v, meta) => onUpdate('DirectorProyecto', v, meta)}
                             className="w-full bg-bg-deep border border-border-thin rounded-lg sm:rounded-xl px-3.5 py-3 sm:px-5 sm:py-4 text-xs sm:text-sm font-bold text-text-main placeholder:text-text-dim/30 focus:border-text-main outline-none transition-all" 
                         />
@@ -877,6 +930,11 @@ export const GeneralSection: React.FC<GeneralSectionProps> = ({
 
             case 'showFechas':
                 renderedCoreKeys.add('showFechas');
+                const isPeriodoLocked = isFieldLocked('Periodo', 'showFechas', !!selectedConvocatoria);
+                const isFechaPresLocked = isFieldLocked('FechaPresentacion', 'showFechas');
+                const isFechaInicioLocked = isFieldLocked('FechaInicio', 'showFechas');
+                const isFechaFinLocked = isFieldLocked('FechaFin', 'showFechas');
+                const isTiempoLocked = isFieldLocked('TiempoEjecucion', 'showFechas');
                 return showFechas ? (
                     <React.Fragment key="showFechas">
                         {/* 1. Periodo Académico de la Convocatoria */}
@@ -885,7 +943,8 @@ export const GeneralSection: React.FC<GeneralSectionProps> = ({
                                 name="Periodo" 
                                 cowork={cowork} 
                                 label="Periodo Académico de Convocatoria" 
-                                readOnly={!!selectedConvocatoria}
+                                readOnly={isPeriodoLocked}
+                                lockTooltip={getLockTip('Periodo', 'showFechas')}
                                 placeholder={convPeriodo || "Periodo Académico de Convocatoria"}
                                 onValueChange={(v, meta) => onUpdate('Periodo', v, meta)}
                                 className="w-full bg-bg-deep border border-border-thin rounded-lg sm:rounded-xl px-3.5 py-3 sm:px-5 sm:py-4 text-xs sm:text-sm font-bold text-text-main" 
@@ -898,7 +957,9 @@ export const GeneralSection: React.FC<GeneralSectionProps> = ({
                                 <CoWorkField 
                                     name="FechaPresentacion" 
                                     cowork={cowork} 
-                                    label={labelFechas} 
+                                    label={labelFechas}
+                                    readOnly={isFechaPresLocked}
+                                    lockTooltip={getLockTip('FechaPresentacion', 'showFechas')}
                                     onValueChange={(v, meta) => onUpdate('FechaPresentacion', v, meta)}
                                     className={`w-full bg-bg-deep border rounded-lg sm:rounded-xl px-3.5 py-3 sm:px-5 sm:py-4 text-xs sm:text-sm font-bold text-text-main ${
                                         dateErrors.FechaPresentacion 
@@ -920,7 +981,9 @@ export const GeneralSection: React.FC<GeneralSectionProps> = ({
                                 <CoWorkField 
                                     name="FechaInicio" 
                                     cowork={cowork} 
-                                    label="Fecha Prevista de Inicio del Proyecto" 
+                                    label="Fecha Prevista de Inicio del Proyecto"
+                                    readOnly={isFechaInicioLocked}
+                                    lockTooltip={getLockTip('FechaInicio', 'showFechas')}
                                     onValueChange={(v, meta) => onUpdate('FechaInicio', v, meta)}
                                     className={`w-full bg-bg-deep border rounded-lg sm:rounded-xl px-3.5 py-3 sm:px-5 sm:py-4 text-xs sm:text-sm font-bold text-text-main ${
                                         dateErrors.FechaInicio 
@@ -942,7 +1005,9 @@ export const GeneralSection: React.FC<GeneralSectionProps> = ({
                                 <CoWorkField 
                                     name="FechaFin" 
                                     cowork={cowork} 
-                                    label="Fecha Prevista de Finalización del Proyecto" 
+                                    label="Fecha Prevista de Finalización del Proyecto"
+                                    readOnly={isFechaFinLocked}
+                                    lockTooltip={getLockTip('FechaFin', 'showFechas')}
                                     onValueChange={(v, meta) => onUpdate('FechaFin', v, meta)}
                                     className={`w-full bg-bg-deep border rounded-lg sm:rounded-xl px-3.5 py-3 sm:px-5 sm:py-4 text-xs sm:text-sm font-bold text-text-main ${
                                         dateErrors.FechaFin 
@@ -968,12 +1033,14 @@ export const GeneralSection: React.FC<GeneralSectionProps> = ({
                                 cowork={cowork} 
                                 label="Tiempo Estimado de Ejecución" 
                                 placeholder="Ej: 6 meses"
+                                readOnly={isTiempoLocked}
+                                lockTooltip={getLockTip('TiempoEjecucion', 'showFechas')}
                                 onValueChange={(v, meta) => onUpdate('TiempoEjecucion', v, meta)}
                                 className="w-full bg-bg-deep border border-border-thin rounded-lg sm:rounded-xl px-3.5 py-3 sm:px-5 sm:py-4 text-xs sm:text-sm font-bold text-text-main" 
                             />
 
                             {/* Sugerencia reactiva según FechaInicio y FechaFin justo debajo del campo */}
-                            {suggestedExecutionTime && (formData.TiempoEjecucion || '').trim().toLowerCase() !== suggestedExecutionTime.toLowerCase() && (
+                            {!isTiempoLocked && suggestedExecutionTime && (formData.TiempoEjecucion || '').trim().toLowerCase() !== suggestedExecutionTime.toLowerCase() && (
                                 <div className="mt-2 px-2 flex items-center justify-between gap-2 text-[10px] sm:text-[11px] text-text-dim animate-fade-in">
                                     <span className="truncate">Sugerido por fechas: <strong className="text-text-main font-semibold">{suggestedExecutionTime}</strong></span>
                                     <button
@@ -1039,6 +1106,14 @@ export const GeneralSection: React.FC<GeneralSectionProps> = ({
                                 <p className="text-[10px] text-text-dim italic mt-1">{field.requirementText}</p>
                             ) : null;
 
+                            const isCustomLocked =
+                                readOnly ||
+                                isItemTemplateLocked(field, config, isAdmin) ||
+                                isFieldTemplateLocked(config, field.fieldKey, isAdmin);
+                            const customLockTip = isCustomLocked
+                                ? getFieldTemplateLockReason(config, field.fieldKey)
+                                : undefined;
+
                             if (field.fieldType === 'select_inline' || field.fieldType === 'select_catalog') {
                                 return (
                                     <div key={field.fieldKey} className={`grid ${colSpanClass} gap-4 sm:gap-6`}>
@@ -1048,6 +1123,8 @@ export const GeneralSection: React.FC<GeneralSectionProps> = ({
                                                 cowork={cowork}
                                                 type="select"
                                                 label={field.label}
+                                                readOnly={isCustomLocked}
+                                                lockTooltip={customLockTip}
                                                 onValueChange={(v, meta) => onUpdate(field.fieldKey, v, meta)}
                                                 className="w-full bg-bg-deep border border-border-thin rounded-lg sm:rounded-xl px-3.5 py-3 sm:px-5 sm:py-4 text-xs sm:text-sm font-bold text-text-main placeholder:text-text-dim/30 focus:border-text-main outline-none transition-all"
                                             >
@@ -1078,6 +1155,8 @@ export const GeneralSection: React.FC<GeneralSectionProps> = ({
                                                 type="textarea"
                                                 label={field.label}
                                                 placeholder={field.placeholder}
+                                                readOnly={isCustomLocked}
+                                                lockTooltip={customLockTip}
                                                 onValueChange={(v, meta) => onUpdate(field.fieldKey, v, meta)}
                                                 className="w-full bg-bg-deep border border-border-thin rounded-lg sm:rounded-xl px-3.5 py-3 sm:px-5 sm:py-4 text-xs sm:text-sm font-bold text-text-main placeholder:text-text-dim/30 focus:border-text-main outline-none transition-all"
                                             />
@@ -1097,6 +1176,8 @@ export const GeneralSection: React.FC<GeneralSectionProps> = ({
                                             placeholder={field.placeholder}
                                             uppercase={field.uppercase}
                                             mask={field.fieldType === 'date' ? 'date' : undefined}
+                                            readOnly={isCustomLocked}
+                                            lockTooltip={customLockTip}
                                             onValueChange={(v, meta) => onUpdate(field.fieldKey, v, meta)}
                                             className="w-full bg-bg-deep border border-border-thin rounded-lg sm:rounded-xl px-3.5 py-3 sm:px-5 sm:py-4 text-xs sm:text-sm font-bold text-text-main placeholder:text-text-dim/30 focus:border-text-main outline-none transition-all"
                                         />

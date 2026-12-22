@@ -184,8 +184,6 @@ namespace diitra_infrastructure.Research.Subservices
             var currentPeriod = await _academicPeriodService.GetActivePeriodAsync();
             var periodId = currentPeriod?.IdPeriodo;
 
-            var researchSubcatId = await GetResearchSubcatIdAsync();
-
             var profCedulas = p.InvProyectoParticipantes
                 .Where(pp => pp.TipoParticipante == "Docente" && pp.IdUsuarioNavigation != null)
                 .Select(pp => pp.IdUsuarioNavigation!.IdSigafi.Trim())
@@ -250,13 +248,11 @@ namespace diitra_infrastructure.Research.Subservices
 
             var allCarrerasList = await _context.Carreras.ToListAsync();
 
-            var researchHours = new List<ProfesoresActividade>();
+            IReadOnlyDictionary<string, decimal> researchHoursByCedula = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
             var otherAssignedHours = new List<InvProyectoParticipante>();
             if (profCedulas.Any() && !string.IsNullOrEmpty(periodId))
             {
-                researchHours = await _context.ProfesoresActividades
-                    .Where(pa => profCedulas.Contains(pa.IdProfesor) && pa.IdSubcategoria == researchSubcatId && pa.IdPeriodo == periodId)
-                    .ToListAsync();
+                researchHoursByCedula = await _sigafiAcademicService.GetTeacherResearchHoursAsync(profCedulas, periodId);
 
                 var profUserIds = p.InvProyectoParticipantes.Where(pp => pp.TipoParticipante == "Docente").Select(pp => pp.IdUsuario).Distinct().ToList();
                 var estadosConCarga = await GetEstadosConCargaHorariaAsync();
@@ -347,7 +343,7 @@ namespace diitra_infrastructure.Research.Subservices
                     }
                 }
 
-                var availableHours = researchHours.Where(pa => pa.IdProfesor.Trim() == cedula).Sum(pa => pa.HorasSemana ?? 0);
+                var availableHours = researchHoursByCedula.GetValueOrDefault(cedula, 0m);
                 var assignedHours = otherAssignedHours.Where(o => o.IdUsuario == pp.IdUsuario).Sum(o => o.HorasSemanales ?? 0);
 
                 userMetasDict.TryGetValue(pp.IdUsuario, out var meta);
@@ -525,21 +521,32 @@ namespace diitra_infrastructure.Research.Subservices
                 dto.GrupoInvestigacionTipo = dto.GrupoInvestigacionTipo ?? "NO";
             }
 
-            if (string.IsNullOrWhiteSpace(dto.ModalidadProyecto))
+            var resolvedModalidadEquipo = !string.IsNullOrWhiteSpace(p.ModalidadEquipo)
+                ? p.ModalidadEquipo.Trim().ToUpperInvariant()
+                : (!string.IsNullOrWhiteSpace(dto.ModalidadEquipo)
+                    ? dto.ModalidadEquipo.Trim().ToUpperInvariant()
+                    : (!string.IsNullOrWhiteSpace(dto.ModalidadProyecto)
+                        ? dto.ModalidadProyecto.Trim().ToUpperInvariant()
+                        : null));
+
+            if (string.IsNullOrWhiteSpace(resolvedModalidadEquipo))
             {
                 if (p.TieneGrupo == true || p.IdGrupo.HasValue || dto.TieneGrupoInvestigacion == true)
                 {
-                    dto.ModalidadProyecto = "GRUPO";
+                    resolvedModalidadEquipo = "GRUPO";
                 }
                 else if (investigadoresList.Count > 1)
                 {
-                    dto.ModalidadProyecto = "EQUIPO";
+                    resolvedModalidadEquipo = "EQUIPO";
                 }
                 else
                 {
-                    dto.ModalidadProyecto = "INDIVIDUAL";
+                    resolvedModalidadEquipo = "INDIVIDUAL";
                 }
             }
+
+            dto.ModalidadEquipo = resolvedModalidadEquipo;
+            dto.ModalidadProyecto = resolvedModalidadEquipo;
 
             dto.Modalidad = p.Modalidad ?? "INVESTIGACION";
             dto.CostoTotal = p.InvPresupuestoItems.Any()
@@ -573,6 +580,7 @@ namespace diitra_infrastructure.Research.Subservices
                 Descripcion = i.Detalle,
                 Cantidad = i.Cantidad.ToString(),
                 CostoUnitario = i.ValorUnitario,
+                CostoTotal = i.ValorTotal,
                 IdPartida = i.IdPartida,
                 EsGastoCapital = i.EsGastoCapital
             }).ToList();
@@ -580,6 +588,21 @@ namespace diitra_infrastructure.Research.Subservices
             dto.RecursosDisponibles = !string.IsNullOrWhiteSpace(p.RecursosDisponiblesJson)
                 ? System.Text.Json.JsonSerializer.Deserialize<List<RecursoDisponibleDto>>(p.RecursosDisponiblesJson, jsonOpts) ?? new List<RecursoDisponibleDto>()
                 : new List<RecursoDisponibleDto>();
+            if (string.IsNullOrWhiteSpace(dto.FuenteFinanciamiento) && !string.IsNullOrWhiteSpace(p.FinanciamientosJson))
+            {
+                try
+                {
+                    var fins = System.Text.Json.JsonSerializer.Deserialize<List<FinanciamientoItemDto>>(p.FinanciamientosJson, jsonOpts);
+                    if (fins != null && fins.Count > 0)
+                    {
+                        var labels = fins.Select(f =>
+                            f.EsIstpet == true ? "ISTPET" : (!string.IsNullOrWhiteSpace(f.NombreEmpresa) ? f.NombreEmpresa.Trim() : "Otras Fuentes")
+                        ).Distinct();
+                        dto.FuenteFinanciamiento = string.Join(", ", labels);
+                    }
+                }
+                catch { }
+            }
             dto.ProductosEsperados = p.InvProductos.Select(pr => new ProductoEsperadoDto
             {
                 Tipo = pr.IdTipoProductoNavigation != null ? pr.IdTipoProductoNavigation.Nombre : pr.Titulo,
@@ -642,8 +665,5 @@ namespace diitra_infrastructure.Research.Subservices
             }
             return list;
         }
-
-        private Task<int> GetResearchSubcatIdAsync() =>
-            _sigafiAcademicService.GetResearchSubcategoryIdAsync();
     }
 }

@@ -25,9 +25,9 @@ namespace Diitra.Application.Research.Dtos
 
         // --- Núcleo de Innovación y Vinculación 2026 ---
         public int? IdEntidadAliada { get; set; }
-        public int? TrlInicial { get; set; } = 1;
-        public int? TrlActual { get; set; } = 1;
-        public int? TrlMeta { get; set; } = 1;
+        public int? TrlInicial { get; set; }
+        public int? TrlActual { get; set; }
+        public int? TrlMeta { get; set; }
 
         // ─────────────────────────────────────────────────────────────────────────
         // SECCIÓN 1: IDENTIFICACIÓN DEL PROYECTO (Formato oficial SENESCYT/ISTPET)
@@ -37,7 +37,8 @@ namespace Diitra.Application.Research.Dtos
         public string? GrupoInvestigacion { get; set; }
         public string? GrupoInvestigacionUuid { get; set; }
         public bool? TieneGrupoInvestigacion { get; set; } // Opcional para pruebas
-        public string? ModalidadProyecto { get; set; } // "INDIVIDUAL" | "EQUIPO" | "GRUPO"
+        public string? ModalidadEquipo { get; set; } // SSOT: "INDIVIDUAL" | "EQUIPO" | "GRUPO"
+        public string? ModalidadProyecto { get; set; } // Compatibilidad legacy: "INDIVIDUAL" | "EQUIPO" | "GRUPO"
         public string? GrupoInvestigacionTipo { get; set; }
         public string? GrupoInvestigacionNombre { get; set; }
         public string? Dominio { get; set; }
@@ -232,6 +233,7 @@ namespace Diitra.Application.Research.Dtos
         public bool PuedeEditar { get; set; } = true;
         public bool PuedeSolicitarCambioEquipo { get; set; } = false;
         public bool PuedeFirmar { get; set; } = false;
+        public bool? CreadoComoInvestigador { get; set; }
         public decimal? PuntajeEvaluacion { get; set; }
 
         // --- Compliance ---

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { PageHeader } from '../../../components/Common/PageHeader';
+import { PageContainer } from '../../../components/Common/PageContainer';
 import {
     ClipboardList, Plus, ArrowRight, Calendar, AlertCircle,
     Loader2, Search, Zap, Target, Trash2, User, PenTool, FileText, Pin
@@ -281,7 +282,7 @@ const MyProjectsPage: React.FC = () => {
     );
 
     return (
-        <main className="flex-1 bg-bg-deep p-4 md:p-10 overflow-y-auto">
+        <PageContainer>
             <PageHeader
                 kicker="Mis Investigaciones"
                 icon={ClipboardList}
@@ -572,7 +573,7 @@ const MyProjectsPage: React.FC = () => {
                     restoreDraftOnOpen={restoreDraftOnOpen}
                 />
             )}
-        </main>
+        </PageContainer>
     );
 };
 

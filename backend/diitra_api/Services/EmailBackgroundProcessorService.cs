@@ -169,7 +169,7 @@ namespace diitra_api.Services
 
                 try
                 {
-                    await client.SendMailAsync(mailMessage);
+                    await client.SendMailAsync(mailMessage, stoppingToken);
                     _logger.LogInformation("Correo ID {Id} enviado exitosamente.", email.IdEmailHistorial);
                     email.Estado = "Enviado";
                 }
@@ -177,7 +177,7 @@ namespace diitra_api.Services
                 {
                     _logger.LogError(ex, "Fallo al enviar correo ID {Id} por SMTP hacia {To}.", email.IdEmailHistorial, email.Destinatario);
                     email.Estado = "Fallido";
-                    
+
                     var cleanReason = ex switch
                     {
                         SmtpFailedRecipientException fre => $"Dirección rechazada ({fre.FailedRecipient}): {fre.Message}",
@@ -218,7 +218,10 @@ namespace diitra_api.Services
                     // Liberar recursos de adjuntos para evitar memory leak o bloqueos de archivo
                     foreach (var att in mailAttachments)
                     {
-                        att.ContentStream?.Dispose();
+                        if (att.ContentStream != null)
+                        {
+                            await att.ContentStream.DisposeAsync();
+                        }
                     }
                 }
 

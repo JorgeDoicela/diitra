@@ -616,7 +616,7 @@ export const MemberSearchSelector: React.FC<MemberSearchSelectorProps> = ({
                                                         <span>{formatNombre(candidate.nombre_completo || candidate.nombre)}</span>
                                                         {candidate.horas_investigacion !== undefined && candidate.horas_investigacion > 0 && (
                                                             <span className="badge-vercel badge-vercel-success text-[9px] px-1.5 py-0.5">
-                                                                {candidate.horas_investigacion}h SIGAFI
+                                                                {candidate.horas_investigacion}h asignadas
                                                             </span>
                                                         )}
                                                     </p>

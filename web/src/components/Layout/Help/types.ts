@@ -23,6 +23,17 @@ export interface MockupProps {
     highlightBottomClass: string;
 }
 
+export interface HelpVideoItem {
+    id: string;
+    title: string;
+    description?: string;
+    duration?: string;
+    url: string;
+    poster?: string;
+    /** Roles que pueden ver este video específico (por defecto: todos los del módulo) */
+    roles?: DiitraRole[];
+}
+
 export interface HelpConfig {
     icon: React.ReactNode;
     title: string;
@@ -31,9 +42,15 @@ export interface HelpConfig {
     steps: HelpStep[];
     compliance: string;
     tips: (string | HelpTipItem)[];
+    videos?: HelpVideoItem[];
     Mockup?: React.ComponentType<MockupProps>;
     /** Roles autorizados para consultar esta guía */
     roles?: DiitraRole[];
     /** Sobrescrituras opcionales según el rol del usuario conectado */
-    roleOverrides?: Partial<Record<DiitraRole, Partial<Pick<HelpConfig, 'title' | 'summary' | 'description' | 'compliance'>>>>;
+    roleOverrides?: Partial<
+        Record<
+            DiitraRole,
+            Partial<Pick<HelpConfig, 'title' | 'summary' | 'description' | 'compliance' | 'videos'>>
+        >
+    >;
 }

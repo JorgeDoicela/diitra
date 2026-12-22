@@ -1,5 +1,6 @@
 import { FileText, Users, Activity, DollarSign, Target, BookOpen } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { FEATURES } from '../../../../core/config/features';
 
 export interface ProjectDetail {
     uuid: string;
@@ -33,7 +34,7 @@ export const FIELD_LABELS: Record<string, string> = {
     titulo: 'Tema / Nombre del Proyecto',
     programa: 'Programa del Proyecto',
     grupo: 'Grupo de Investigación',
-    dominio_linea: 'Dominio y Líneas de Investigación',
+    dominio_linea: FEATURES.SHOW_ACADEMIC_DOMAINS ? 'Dominio y Líneas de Investigación' : 'Líneas de Investigación',
     carrera: 'Carrera y Convocatoria',
     campos: 'Campos Detallados (CACES)',
     equipo: 'Equipo Humano de Investigación',

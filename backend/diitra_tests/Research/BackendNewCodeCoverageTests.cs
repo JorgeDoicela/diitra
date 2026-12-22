@@ -233,14 +233,16 @@ public class BackendNewCodeCoverageTests
         Assert.NotNull(new AdminService(context, audit, rbac));
         Assert.NotNull(new AdminService(context, audit, rbac, periodSvc, sigafiSvc));
 
+        var careerResolver = new GroupCareerResolverService(context, periodSvc, sigafiSvc);
+
         Assert.NotNull(new GroupsWorkflowService(context, audit, auth, scopeFactory, NullLogger<GroupsWorkflowService>.Instance, mediator));
-        Assert.NotNull(new GroupsWorkflowService(context, audit, auth, scopeFactory, NullLogger<GroupsWorkflowService>.Instance, mediator, periodSvc, sigafiSvc));
+        Assert.NotNull(new GroupsWorkflowService(context, audit, auth, scopeFactory, NullLogger<GroupsWorkflowService>.Instance, mediator, careerResolver));
 
         Assert.NotNull(new PeerReviewerManagementSubservice(context, audit));
         Assert.NotNull(new PeerReviewerManagementSubservice(context, audit, periodSvc, sigafiSvc));
 
         Assert.NotNull(new CreateGroupCommandHandler(context, audit, auth, scopeFactory, NullLogger<CreateGroupCommandHandler>.Instance));
-        Assert.NotNull(new CreateGroupCommandHandler(context, audit, auth, scopeFactory, NullLogger<CreateGroupCommandHandler>.Instance, periodSvc, sigafiSvc));
+        Assert.NotNull(new CreateGroupCommandHandler(context, audit, auth, scopeFactory, NullLogger<CreateGroupCommandHandler>.Instance, careerResolver));
 
         Assert.NotNull(new ProjectDashboardSubservice(context));
         Assert.NotNull(new ProjectDashboardSubservice(context, periodSvc, sigafiSvc));

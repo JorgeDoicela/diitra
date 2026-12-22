@@ -1,12 +1,26 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { X, FileText } from 'lucide-react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import DOMPurify from 'dompurify';
 import type { UseEmailHistoryResult } from '../hooks/useEmailHistory';
 
-const sanitize = (html: string): string =>
-    DOMPurify.sanitize(html, { USE_PROFILES: { html: true } });
+const resolveInlineCidImages = (html: string): string => {
+    const baseUrl = import.meta.env.BASE_URL;
+    const origin = typeof window !== 'undefined' ? window.location.origin : '';
+    const istpetUrl = origin ? new URL(`${baseUrl}logo_istpet_negro.png`, origin).href : `${baseUrl}logo_istpet_negro.png`;
+    const diitraUrl = origin ? new URL(`${baseUrl}logo_negro.webp`, origin).href : `${baseUrl}logo_negro.webp`;
+
+    return html
+        .replace(/(['"])cid:logo_istpet\1/gi, `$1${istpetUrl}$1`)
+        .replace(/(['"])cid:logo_diitra\1/gi, `$1${diitraUrl}$1`);
+};
+
+const sanitizeEmailDocument = (html: string): string =>
+    DOMPurify.sanitize(resolveInlineCidImages(html), {
+        WHOLE_DOCUMENT: false,
+        USE_PROFILES: { html: true }
+    });
 
 export interface EmailHistoryDrawerProps {
     historyHook: UseEmailHistoryResult;
@@ -20,6 +34,12 @@ export const EmailHistoryDrawer: React.FC<EmailHistoryDrawerProps> = ({ historyH
         getStatusBadge,
         getStatusDot
     } = historyHook;
+
+    const emailBody = selectedHistoryLog?.cuerpo ?? '';
+    const sanitizedEmailHtml = useMemo(
+        () => (emailBody ? sanitizeEmailDocument(emailBody) : ''),
+        [emailBody]
+    );
 
     if (!isHistoryDrawerOpen || !selectedHistoryLog) return null;
 
@@ -91,7 +111,7 @@ export const EmailHistoryDrawer: React.FC<EmailHistoryDrawerProps> = ({ historyH
                                     try {
                                         const parsed = JSON.parse(selectedHistoryLog.adjuntosJson);
                                         if (Array.isArray(parsed) && parsed.length > 0) {
-                                            return parsed.map((att: any, index: number) => (
+                                            return parsed.map((att: { nombre?: string; ruta?: string }, index: number) => (
                                                 <div key={index} className="flex items-center gap-2 p-2 text-xs">
                                                     <FileText size={14} className="text-text-dim shrink-0" />
                                                     <span className="font-mono text-xs truncate text-text-main">{att.nombre}</span>
@@ -99,7 +119,9 @@ export const EmailHistoryDrawer: React.FC<EmailHistoryDrawerProps> = ({ historyH
                                                 </div>
                                             ));
                                         }
-                                    } catch { }
+                                    } catch {
+                                        return <span className="text-[10px] text-text-dim italic p-2 block">Ninguno</span>;
+                                    }
                                     return <span className="text-[10px] text-text-dim italic p-2 block">Ninguno</span>;
                                 })()}
                             </div>
@@ -119,10 +141,12 @@ export const EmailHistoryDrawer: React.FC<EmailHistoryDrawerProps> = ({ historyH
                     {/* Sent content HTML preview */}
                     <div className="space-y-2">
                         <label className="section-label text-text-dim">Contenido HTML Enviado</label>
-                        <div className="bento-card static p-4 bg-white text-black rounded-xl max-h-96 overflow-y-auto border border-border-thin">
-                            <div
-                                dangerouslySetInnerHTML={{ __html: sanitize(selectedHistoryLog.cuerpo) }}
-                                className="prose prose-sm text-black max-w-none font-sans"
+                        <div className="bento-card static p-0 bg-white rounded-xl overflow-hidden border border-border-thin">
+                            <iframe
+                                title="Contenido HTML enviado"
+                                srcDoc={sanitizedEmailHtml}
+                                sandbox=""
+                                className="w-full h-[460px] border-0 block bg-white"
                             />
                         </div>
                     </div>

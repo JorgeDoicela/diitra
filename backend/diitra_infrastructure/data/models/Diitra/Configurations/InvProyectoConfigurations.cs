@@ -21,6 +21,7 @@ public class InvProyectoConfiguration : IEntityTypeConfiguration<InvProyecto>
         entity.Property(e => e.IdPrograma).HasColumnName("idPrograma");
         entity.Property(e => e.IdGrupo).HasColumnName("idGrupo");
         entity.Property(e => e.TieneGrupo).HasColumnName("tieneGrupo").HasColumnType("tinyint(1)").HasDefaultValueSql("'0'").HasSentinel(false);
+        entity.Property(e => e.ModalidadEquipo).HasColumnName("modalidadEquipo").HasMaxLength(20).HasDefaultValue("EQUIPO");
         entity.Property(e => e.IdTipo).HasColumnName("idTipo");
         entity.Property(e => e.FechaPresentacion).HasColumnName("fechaPresentacion");
         entity.Property(e => e.FechaInicio).HasColumnName("fechaInicio");
@@ -64,6 +65,41 @@ public class InvProyectoConfiguration : IEntityTypeConfiguration<InvProyecto>
         entity.HasOne(d => d.IdGrupoNavigation).WithMany(p => p.InvProyectos).HasForeignKey(d => d.IdGrupo).OnDelete(DeleteBehavior.SetNull).HasConstraintName("fk_proy_grupo");
         entity.HasOne(d => d.IdTipoNavigation).WithMany(p => p.InvProyectos).HasForeignKey(d => d.IdTipo).OnDelete(DeleteBehavior.SetNull).HasConstraintName("fk_proy_tipo");
         entity.HasOne(d => d.IdEntidadAliadaNavigation).WithMany(p => p.InvProyectos).HasForeignKey(d => d.IdEntidadAliada).OnDelete(DeleteBehavior.SetNull).HasConstraintName("fk_proy_entidad_aliada");
+    }
+}
+
+public class InvProyectoCambioEquipoConfiguration : IEntityTypeConfiguration<InvProyectoCambioEquipo>
+{
+    public void Configure(EntityTypeBuilder<InvProyectoCambioEquipo> entity)
+    {
+        entity.HasKey(e => e.IdCambioEquipo).HasName("PRIMARY");
+        entity.ToTable("inv_proyecto_cambios_equipo");
+        entity.Property(e => e.IdCambioEquipo).HasColumnName("idCambioEquipo");
+        entity.Property(e => e.Uuid).HasColumnName("uuid").HasMaxLength(36).IsRequired();
+        entity.HasIndex(e => e.Uuid).IsUnique().HasDatabaseName("uq_cambio_equipo_uuid");
+        entity.Property(e => e.IdProyecto).HasColumnName("idProyecto");
+        entity.HasIndex(e => e.IdProyecto).HasDatabaseName("idx_cambio_equipo_proyecto");
+        entity.Property(e => e.Tipo).HasColumnName("tipo").HasMaxLength(30).IsRequired();
+        entity.Property(e => e.Estado).HasColumnName("estado").HasMaxLength(20).IsRequired().HasDefaultValue("PENDIENTE");
+        entity.Property(e => e.CedulaObjetivo).HasColumnName("cedulaObjetivo").HasMaxLength(64);
+        entity.Property(e => e.RolPropuesto).HasColumnName("rolPropuesto").HasMaxLength(100);
+        entity.Property(e => e.Motivo).HasColumnName("motivo").HasColumnType("text").IsRequired();
+        entity.Property(e => e.ResolucionReferencia).HasColumnName("resolucionReferencia").HasMaxLength(150);
+        entity.Property(e => e.ResolucionAprobacion).HasColumnName("resolucionAprobacion").HasMaxLength(150);
+        entity.Property(e => e.Observacion).HasColumnName("observacion").HasColumnType("text");
+        entity.Property(e => e.ObservacionRevision).HasColumnName("observacionRevision").HasColumnType("text");
+        entity.Property(e => e.IdSolicitante).HasColumnName("idSolicitante");
+        entity.Property(e => e.IdRevisor).HasColumnName("idRevisor");
+        entity.Property(e => e.FechaSolicitud).HasColumnName("fechaSolicitud").HasDefaultValueSql("CURRENT_TIMESTAMP");
+        entity.Property(e => e.FechaRevision).HasColumnName("fechaRevision");
+        entity.Property(e => e.FechaEfectiva).HasColumnName("fechaEfectiva");
+
+        entity.HasOne(d => d.IdProyectoNavigation).WithMany()
+            .HasForeignKey(d => d.IdProyecto).OnDelete(DeleteBehavior.Cascade).HasConstraintName("fk_cambio_equipo_proyecto");
+        entity.HasOne(d => d.IdSolicitanteNavigation).WithMany()
+            .HasForeignKey(d => d.IdSolicitante).OnDelete(DeleteBehavior.Restrict).HasConstraintName("fk_cambio_equipo_solicitante");
+        entity.HasOne(d => d.IdRevisorNavigation).WithMany()
+            .HasForeignKey(d => d.IdRevisor).OnDelete(DeleteBehavior.SetNull).HasConstraintName("fk_cambio_equipo_revisor");
     }
 }
 
@@ -138,8 +174,6 @@ public class InvProyectoParticipanteConfiguration : IEntityTypeConfiguration<Inv
         entity.Property(e => e.Activo).HasColumnName("activo").HasColumnType("tinyint(1)").HasDefaultValueSql("'1'").HasSentinel(false);
         entity.Property(e => e.FechaInicio).HasColumnName("fecha_inicio").HasColumnType("datetime");
         entity.Property(e => e.FechaFin).HasColumnType("datetime").HasColumnName("fecha_fin");
-        entity.Property(e => e.MotivoCambio).HasColumnName("motivo_change").HasMaxLength(150); // wait: let's verify if it's "motivo_cambio" or "motivo_change" from original code:
-        // Line 337: entity.Property(e => e.MotivoCambio).HasColumnName("motivo_cambio").HasMaxLength(150);
         entity.Property(e => e.MotivoCambio).HasColumnName("motivo_cambio").HasMaxLength(150);
 
         entity.HasOne(d => d.IdProyectoNavigation).WithMany(p => p.InvProyectoParticipantes).HasForeignKey(d => d.IdProyecto).OnDelete(DeleteBehavior.Cascade).HasConstraintName("fk_part_proyecto");

@@ -1,8 +1,9 @@
 import React from 'react';
+import { PageContainer } from '../../components/Common/PageContainer';
 import UserProfileModal from './components/UserProfileModal';
 import { useUsersPage } from './hooks/useUsersPage';
 import { UsersHeader } from './components/UsersPage/UsersHeader';
-import { DraftBanners } from './components/UsersPage/DraftBanners';
+import { DraftBanner } from '../../core/drafts';
 import { UsersTable } from './components/UsersPage/UsersTable';
 import { UserDetailPanel } from './components/UsersPage/UserDetailPanel';
 import { ExternalEvaluatorModal } from './components/UsersPage/ExternalEvaluatorModal';
@@ -43,7 +44,10 @@ const UsersPage = () => {
         error,
         setError,
         pendingUserDraft,
+        restoreUserDraftOnOpen,
+        setRestoreUserDraftOnOpen,
         isExternalDraftRestored,
+        externalDraft,
         pendingExternalDraft,
         confirmDialog,
         setConfirmDialog,
@@ -65,7 +69,7 @@ const UsersPage = () => {
     const openedAtRef = React.useRef<number>(0);
 
     return (
-        <main className="flex-1 bg-bg-deep p-4 md:p-10 overflow-y-auto transition-colors duration-300">
+        <PageContainer spacing="md" className="transition-colors duration-300">
             <style>{`
                 .row-last-active {
                     background-color: rgba(0, 112, 243, 0.08) !important;
@@ -73,8 +77,7 @@ const UsersPage = () => {
                 }
             `}</style>
             
-            <div className="space-y-6">
-                <UsersHeader
+            <UsersHeader
                     userType={userType}
                     setUserType={setUserType}
                     soloConHoras={soloConHoras}
@@ -94,14 +97,34 @@ const UsersPage = () => {
                     setShowExternalForm={setShowExternalForm}
                 />
 
-                <DraftBanners
-                    pendingUserDraft={pendingUserDraft}
-                    handleRestoreUserDraft={handleRestoreUserDraft}
-                    handleDiscardUserDraft={handleDiscardUserDraft}
-                    pendingExternalDraft={pendingExternalDraft}
-                    handleRestoreExternalDraft={handleRestoreExternalDraft}
-                    handleDiscardExternalDraft={handleDiscardExternalDraft}
-                />
+                {(pendingUserDraft || pendingExternalDraft) && (
+                    <div className="space-y-4 mb-8">
+                        {pendingUserDraft && (
+                            <DraftBanner
+                                status="detected"
+                                variant="page"
+                                actionType="edit"
+                                contextText="en el perfil de"
+                                label={pendingUserDraft.userName}
+                                timestamp={pendingUserDraft.timestamp}
+                                onRestore={handleRestoreUserDraft}
+                                onDiscard={handleDiscardUserDraft}
+                            />
+                        )}
+                        {pendingExternalDraft && (
+                            <DraftBanner
+                                status="detected"
+                                variant="page"
+                                actionType="new"
+                                contextText="de nuevo evaluador externo"
+                                label={pendingExternalDraft.name}
+                                timestamp={pendingExternalDraft.timestamp}
+                                onRestore={handleRestoreExternalDraft}
+                                onDiscard={handleDiscardExternalDraft}
+                            />
+                        )}
+                    </div>
+                )}
 
                 <UsersTable
                     users={users}
@@ -123,13 +146,13 @@ const UsersPage = () => {
                     handleRoleToggle={handleRoleToggle}
                     openedAtRef={openedAtRef}
                 />
-            </div>
 
             <ExternalEvaluatorModal
                 showExternalForm={showExternalForm}
                 handleCloseExternalModal={handleCloseExternalModal}
                 error={error}
                 isExternalDraftRestored={isExternalDraftRestored}
+                externalDraft={externalDraft}
                 externalForm={externalForm}
                 setExternalForm={setExternalForm}
                 onDiscardExternalDraft={handleDiscardExternalDraft}
@@ -139,7 +162,12 @@ const UsersPage = () => {
             {selectedUser && (
                 <UserProfileModal
                     user={selectedUser}
-                    onClose={() => { setSelectedUser(null); fetchUsers(); }}
+                    restoreDraftOnOpen={restoreUserDraftOnOpen}
+                    onClose={() => {
+                        setSelectedUser(null);
+                        setRestoreUserDraftOnOpen(false);
+                        void fetchUsers();
+                    }}
                 />
             )}
 
@@ -154,7 +182,7 @@ const UsersPage = () => {
                 confirmDialog={confirmDialog}
                 setConfirmDialog={setConfirmDialog}
             />
-        </main>
+        </PageContainer>
     );
 };
 

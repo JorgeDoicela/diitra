@@ -22,8 +22,8 @@
 }
 
 .input-vercel:focus {
-    border-color: var(--fg);
-    box-shadow: 0 0 0 1px var(--fg);
+    border-color: var(--focus-ring-color, var(--fg));
+    box-shadow: 0 0 0 1px var(--focus-ring-color, var(--fg));
 }
 
 .input-vercel-no-highlight:focus {
@@ -56,9 +56,9 @@ input:-webkit-autofill:hover {
 }
 
 input:-webkit-autofill:focus {
-    -webkit-box-shadow: 0 0 0 1000px var(--bg) inset, 0 0 0 1px var(--fg) !important;
-    box-shadow: 0 0 0 1000px var(--bg) inset, 0 0 0 1px var(--fg) !important;
-    border-color: var(--fg) !important;
+    -webkit-box-shadow: 0 0 0 1000px var(--bg) inset, 0 0 0 1px var(--focus-ring-color, var(--fg)) !important;
+    box-shadow: 0 0 0 1000px var(--bg) inset, 0 0 0 1px var(--focus-ring-color, var(--fg)) !important;
+    border-color: var(--focus-ring-color, var(--fg)) !important;
 }
 
 input:-webkit-autofill::first-line {
@@ -83,8 +83,8 @@ input:autofill:hover {
 }
 
 input:autofill:focus {
-    box-shadow: 0 0 0 1000px var(--bg) inset, 0 0 0 1px var(--fg) !important;
-    border-color: var(--fg) !important;
+    box-shadow: 0 0 0 1000px var(--bg) inset, 0 0 0 1px var(--focus-ring-color, var(--fg)) !important;
+    border-color: var(--focus-ring-color, var(--fg)) !important;
 }
 
 input:autofill::first-line {

@@ -14,7 +14,8 @@ import { FIELD_LABELS } from './types/revisionTecnicaTypes';
 export const RevisionInformeFinalPage: React.FC = () => {
     const { projectUuid } = useParams<{ projectUuid: string }>();
     const navigate = useNavigate();
-    const { isAdmin } = useAuth();
+    const { isAdminView } = useAuth();
+    const isAdmin = isAdminView;
     const { addToast } = useNotifications();
 
     const [project, setProject] = useState<any>(null);
@@ -394,6 +395,7 @@ export const RevisionInformeFinalPage: React.FC = () => {
 
             {/* Modal de Finalización */}
             <FinalizeFinalReportModal
+                projectUuid={projectUuid}
                 isOpen={isFinalizeModalOpen}
                 onClose={() => setIsFinalizeModalOpen(false)}
                 generalFeedback={generalFeedback}

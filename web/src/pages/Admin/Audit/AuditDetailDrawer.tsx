@@ -46,13 +46,9 @@ const renderValue = (value: unknown) => {
     if (Array.isArray(value)) {
         if (value.length === 0) return <span className="text-text-dim/40 italic">vacío</span>;
         return (
-            <div className="flex flex-wrap gap-1">
-                {value.map((item, idx) => (
-                    <span key={idx} className="badge-vercel badge-vercel-neutral py-0 px-1.5 text-[9px] font-mono">
-                        {String(item)}
-                    </span>
-                ))}
-            </div>
+            <span className="text-[10px] font-mono text-text-main leading-relaxed">
+                {value.map(item => String(item)).join(' · ')}
+            </span>
         );
     }
 

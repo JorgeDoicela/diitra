@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Mail, Send, History, Layers, Loader2 } from 'lucide-react';
 import { PageHeader } from '../../../components/Common/PageHeader';
+import { PageContainer } from '../../../components/Common/PageContainer';
 import { useEmailEngineData } from './hooks/useEmailEngineData';
 import { useEmailComposer } from './hooks/useEmailComposer';
 import { useEmailTemplates } from './hooks/useEmailTemplates';
@@ -13,6 +14,7 @@ import EmailTemplatesSection from './components/EmailTemplatesSection';
 import EmailTemplateModal from './components/EmailTemplateModal';
 import EmailHistorySection from './components/EmailHistorySection';
 import EmailHistoryDrawer from './components/EmailHistoryDrawer';
+import { useExternalDraft, DraftBanner, type DraftMeta } from '../../../core/drafts';
 
 const EmailEnginePage: React.FC = () => {
     const [searchParams, setSearchParams] = useSearchParams();
@@ -70,6 +72,24 @@ const EmailEnginePage: React.FC = () => {
     const historyHook = useEmailHistory();
     const { fetchHistory } = historyHook;
 
+    const {
+        drafts: templateDrafts,
+        discardDraft: discardTemplateDraft,
+        discardAll: discardAllTemplateDrafts,
+    } = useExternalDraft('email-template:');
+
+    const handleRestoreTemplateDraftExternal = (draft: DraftMeta) => {
+        handleTabChange('templates');
+        if (draft.actionType === 'edit' && draft.entityId) {
+            const target = templates.find(t => String(t.idEmailTemplate) === draft.entityId);
+            if (target) {
+                templatesHook.openEditTemplateModal(target);
+                return;
+            }
+        }
+        templatesHook.openCreateTemplateModal();
+    };
+
     // Load history when tab changes to 'history' and maintain a gentle background heartbeat failsafe
     useEffect(() => {
         if (activeTab === 'history') {
@@ -82,8 +102,7 @@ const EmailEnginePage: React.FC = () => {
     }, [activeTab, fetchHistory]);
 
     return (
-        <main className="flex-1 bg-bg-deep p-4 md:p-10 overflow-y-auto">
-            <div className="max-w-[1600px] mx-auto">
+        <PageContainer>
                 {/* Brand Header */}
                 <PageHeader
                     kicker="Comunicaciones de Investigación"
@@ -125,6 +144,16 @@ const EmailEnginePage: React.FC = () => {
                         </button>
                     </div>
                 </PageHeader>
+
+                <DraftBanner
+                    items={templateDrafts}
+                    variant="page"
+                    contextText="de una plantilla de correo"
+                    onRestoreItem={handleRestoreTemplateDraftExternal}
+                    onDiscardItem={discardTemplateDraft}
+                    onDiscardAll={discardAllTemplateDrafts}
+                    className="mb-6"
+                />
 
                 {/* Loading state indicator */}
                 {loading && (
@@ -175,14 +204,13 @@ const EmailEnginePage: React.FC = () => {
                         )}
                     </div>
                 )}
-            </div>
 
             {/* MODAL: CREAR/EDITAR PLANTILLA */}
             <EmailTemplateModal templatesHook={templatesHook} />
 
             {/* DRAWER: DETALLE INSPECCIÓN DE ENVÍO */}
             <EmailHistoryDrawer historyHook={historyHook} />
-        </main>
+        </PageContainer>
     );
 };
 

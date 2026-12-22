@@ -13,13 +13,16 @@ namespace diitra_infrastructure.Research.Subservices
     {
         private readonly DiitraContext _context;
         private readonly IProjectTeamService _teamService;
+        private readonly IProjectTeamValidator? _teamValidator;
 
         public ProjectWizardClassificationSubservice(
             DiitraContext context,
-            IProjectTeamService teamService)
+            IProjectTeamService teamService,
+            IProjectTeamValidator? teamValidator = null)
         {
             _context = context;
             _teamService = teamService;
+            _teamValidator = teamValidator;
         }
 
         public async Task<SyncResult?> SyncResearchGroupAndAssociativeAsync(InvProyecto project, ProyectoDto dto)
@@ -52,11 +55,14 @@ namespace diitra_infrastructure.Research.Subservices
 
                 project.TieneGrupo = true;
                 project.IdGrupo = approvedGroup.IdGrupo;
+                project.ModalidadEquipo = "GRUPO";
                 dto.GrupoInvestigacion = approvedGroup.Nombre;
                 dto.GrupoInvestigacionUuid = approvedGroup.Uuid;
                 dto.TieneGrupoInvestigacion = true;
                 dto.GrupoInvestigacionTipo = "SI";
                 dto.GrupoInvestigacionNombre = approvedGroup.Nombre;
+                dto.ModalidadEquipo = "GRUPO";
+                dto.ModalidadProyecto = "GRUPO";
 
                 dto.Investigadores = await _teamService.BuildProjectInvestigadoresFromGroupAsync(approvedGroup.IdGrupo, project.IdProyecto, dto.Investigadores);
             }
@@ -69,6 +75,27 @@ namespace diitra_infrastructure.Research.Subservices
                 dto.TieneGrupoInvestigacion = false;
                 dto.GrupoInvestigacionTipo = "NO";
                 dto.GrupoInvestigacionNombre = null;
+                var activeCount = (dto.Investigadores ?? new List<InvestigadorDto>())
+                    .Count(i => i.Activo != false && !string.IsNullOrWhiteSpace(i.Cedula));
+                var requestedMod = !string.IsNullOrWhiteSpace(dto.ModalidadEquipo) ? dto.ModalidadEquipo : dto.ModalidadProyecto;
+                var resolvedMod = (string.IsNullOrWhiteSpace(requestedMod) || requestedMod.Equals("GRUPO", StringComparison.OrdinalIgnoreCase))
+                    ? (activeCount > 1 ? "EQUIPO" : "INDIVIDUAL")
+                    : requestedMod.Trim().ToUpperInvariant();
+                project.ModalidadEquipo = resolvedMod;
+                dto.ModalidadEquipo = resolvedMod;
+                dto.ModalidadProyecto = resolvedMod;
+            }
+
+            if (_teamValidator != null && dto.Investigadores != null && dto.Investigadores.Any(i => i.Activo != false && !string.IsNullOrWhiteSpace(i.Cedula)))
+            {
+                var validationError = await _teamValidator.ValidateTeamAsync(
+                    project.IdProyecto,
+                    dto.ModalidadProyecto ?? (project.TieneGrupo == true ? "GRUPO" : "EQUIPO"),
+                    dto.Investigadores);
+                if (validationError != null)
+                {
+                    return validationError;
+                }
             }
 
             return null;
@@ -176,9 +203,9 @@ namespace diitra_infrastructure.Research.Subservices
 
             // Entidad Aliada & TRL
             project.IdEntidadAliada = (dto.IdEntidadAliada.HasValue && dto.IdEntidadAliada.Value > 0) ? dto.IdEntidadAliada.Value : null;
-            project.TrlInicial = (sbyte?)(dto.TrlInicial ?? 1);
-            project.TrlActual = (sbyte?)(dto.TrlActual ?? 1);
-            project.TrlMeta = (sbyte?)(dto.TrlMeta ?? 1);
+            project.TrlInicial = (sbyte?)dto.TrlInicial;
+            project.TrlActual = (sbyte?)dto.TrlActual;
+            project.TrlMeta = (sbyte?)dto.TrlMeta;
 
             project.MetadataCacesJson = System.Text.Json.JsonSerializer.Serialize(dto);
             project.FechaModificacion = DateTime.Now;
@@ -209,57 +236,24 @@ namespace diitra_infrastructure.Research.Subservices
 
         public async Task SyncGroupMembersAndCreatorAsync(InvProyecto project, ProyectoDto dto, string? creatorUserIdRef, bool isOversightUser)
         {
-            // Sincronización automática de miembros de grupo
-            if (project.TieneGrupo == true && project.IdGrupo.HasValue)
-            {
-                var groupMembers = await _context.InvGruposMiembros
-                    .Include(m => m.IdUsuarioNavigation)
-                    .Where(m => m.IdGrupo == project.IdGrupo.Value && m.Activo != false)
-                    .ToListAsync();
-
-                if (dto.Investigadores == null)
-                {
-                    dto.Investigadores = new List<InvestigadorDto>();
-                }
-
-                foreach (var member in groupMembers)
-                {
-                    var user = member.IdUsuarioNavigation;
-                    if (user == null) continue;
-
-                    var alreadyAdded = dto.Investigadores.Any(i => !string.IsNullOrEmpty(i.Cedula) && i.Cedula.Trim() == user.IdSigafi.Trim());
-                    if (!alreadyAdded)
-                    {
-                        var phone = await ProjectHelper.GetUserPhoneFromCatalogAsync(_context, user.IdSigafi, user.TablaSigafi);
-                        dto.Investigadores.Add(new InvestigadorDto
-                        {
-                            Nombre = user.Nombre,
-                            Cedula = user.IdSigafi,
-                            Email = user.EmailInstitucional ?? user.IdSigafi ?? "",
-                            Rol = member.Rol ?? "Co-Investigador",
-                            NivelAcademico = user.TablaSigafi == "alumno" ? "Pregrado" : "Tercer Nivel",
-                            Telefono = phone,
-                            Activo = true,
-                            FechaInicio = DateTime.Now,
-                            EsDirector = member.Rol?.Contains("Director", StringComparison.OrdinalIgnoreCase) == true
-                        });
-                    }
-                }
-
-                project.MetadataCacesJson = System.Text.Json.JsonSerializer.Serialize(dto);
-            }
-
-            // Sincronización de Equipo
+            // Sincronización de Equipo (los miembros de grupo formal ya fueron resueltos y mapeados en SyncResearchGroupAndAssociativeAsync)
             if (dto.Investigadores != null && dto.Investigadores.Count > 0)
             {
                 await _teamService.SyncInvestigadoresAsync(project.IdProyecto, dto.Investigadores, isFromWizard: true);
             }
 
-            // Auto-vincular al creador como Director
+            // Auto-vincular al creador como Director:
+            // - Siempre para investigadores regulares (!isOversightUser).
+            // - También para Admin/SuperAdmin cuando crea su propio proyecto (CreadoComoInvestigador == true o proyecto recién creado sin participantes),
+            //   evitando agregarlo accidentalmente al editar proyectos de terceros en modo gestión.
             if (!string.IsNullOrEmpty(creatorUserIdRef))
             {
                 var internalUser = await _context.Users.FirstOrDefaultAsync(u => u.IdSigafi == creatorUserIdRef);
-                if (internalUser != null && !isOversightUser)
+                var hasAnyParticipants = await _context.InvProyectoParticipantes
+                    .AnyAsync(pp => pp.IdProyecto == project.IdProyecto && pp.Activo != false);
+                var shouldAutoLinkCreator = internalUser != null && (!isOversightUser || dto.CreadoComoInvestigador == true || !hasAnyParticipants);
+
+                if (shouldAutoLinkCreator && internalUser != null)
                 {
                     var isLinked = await _context.InvProyectoParticipantes.AnyAsync(pp => pp.IdProyecto == project.IdProyecto && pp.IdUsuario == internalUser.IdUsuario);
 
@@ -283,15 +277,19 @@ namespace diitra_infrastructure.Research.Subservices
                         }
                         else
                         {
+                            var alreadyHasDirector = await _context.InvProyectoParticipantes
+                                .AnyAsync(pp => pp.IdProyecto == project.IdProyecto && pp.EsDirector == true && pp.Activo != false)
+                                || _context.InvProyectoParticipantes.Local.Any(pp => pp.IdProyecto == project.IdProyecto && pp.EsDirector == true && pp.Activo != false);
+
                             _context.InvProyectoParticipantes.Add(new InvProyectoParticipante
                             {
                                 IdProyecto = project.IdProyecto,
                                 IdUsuario = internalUser.IdUsuario,
                                 TipoParticipante = "Docente",
-                                Rol = "Director de Proyecto",
+                                Rol = alreadyHasDirector ? "Co-Investigador" : "Director de Proyecto",
                                 NivelAcademico = "Tercer Nivel",
                                 Telefono = phone,
-                                EsDirector = true,
+                                EsDirector = !alreadyHasDirector,
                                 Activo = true,
                                 FechaInicio = DateTime.Now
                             });

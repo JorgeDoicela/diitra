@@ -1,6 +1,7 @@
-using System.Text.Json;
+using diitra_application.Common.Academic;
 using diitra_application.Signatures;
-using diitra_domain.Signatures;
+using diitra_domain.Identity.Enums;
+using diitra_infrastructure.Common.Academic;
 using diitra_infrastructure.data.models;
 using Diitra.Infrastructure.Common.Storage;
 using Microsoft.EntityFrameworkCore;
@@ -10,18 +11,32 @@ namespace diitra_infrastructure.Signatures.Subservices;
 
 public class SignatureProfileSubservice : ISignatureProfileSubservice
 {
+    private static readonly string[] OfficialStampRoleCodes =
+    {
+        RbacRoles.Admin,
+        "dosier_admin",
+        "dosier_vicerrector",
+        "dosier_coord_acad",
+        "dosier_coord_carrera",
+        "admin",
+        "administrador"
+    };
+
     private readonly DiitraContext _context;
     private readonly IFileStorageService _storageService;
     private readonly ILogger<SignatureProfileSubservice> _logger;
+    private readonly ISigafiDirectoryService _sigafiDirectoryService;
 
     public SignatureProfileSubservice(
         DiitraContext context,
         IFileStorageService storageService,
-        ILogger<SignatureProfileSubservice> logger)
+        ILogger<SignatureProfileSubservice> logger,
+        ISigafiDirectoryService? sigafiDirectoryService = null)
     {
         _context = context;
         _storageService = storageService;
         _logger = logger;
+        _sigafiDirectoryService = sigafiDirectoryService ?? new SigafiDirectoryService(context);
     }
 
     public async Task<UserSignatureProfileDto?> GetProfileAsync(int idUsuario)
@@ -31,9 +46,11 @@ public class SignatureProfileSubservice : ISignatureProfileSubservice
             .FirstOrDefaultAsync(p => p.IdUsuario == idUsuario);
 
         UserSignatureProfileDto? dto = null;
+        bool canUseOfficialStamp = await UserCanUseOfficialStampAsync(idUsuario);
+
         if (perfil != null && (perfil.EsConfigurado || !string.IsNullOrWhiteSpace(perfil.FirmaImagenB64) || !string.IsNullOrWhiteSpace(perfil.Cargo)))
         {
-            dto = await MapToProfileDtoAsync(perfil);
+            dto = await MapToProfileDtoAsync(perfil, canUseOfficialStamp);
             if (!string.IsNullOrWhiteSpace(dto.Cargo) && !string.IsNullOrWhiteSpace(dto.Departamento))
             {
                 return dto;
@@ -53,19 +70,14 @@ public class SignatureProfileSubservice : ISignatureProfileSubservice
         {
             if (string.IsNullOrWhiteSpace(cargoAuto) || string.IsNullOrWhiteSpace(deptoAuto))
             {
-                var contrato = await _context.Contratos
-                    .Include(c => c.DepartamentoNavigation)
-                    .Include(c => c.CargoInstitutoNavigation)
-                    .AsNoTracking()
-                    .FirstOrDefaultAsync(c => c.IdProfesor == user.IdSigafi && c.EsActivo == 1);
-
-                if (contrato != null)
+                var primaryContracts = await _sigafiDirectoryService.GetPrimaryContractsAsync(new[] { user.IdSigafi });
+                if (primaryContracts.TryGetValue(user.IdSigafi.Trim(), out var contrato))
                 {
                     if (string.IsNullOrWhiteSpace(cargoAuto))
-                        cargoAuto = contrato.CargoInstitutoNavigation?.Nombre;
+                        cargoAuto = contrato.CargoInstituto;
 
                     if (string.IsNullOrWhiteSpace(deptoAuto))
-                        deptoAuto = contrato.DepartamentoNavigation?.NombreDepartamento;
+                        deptoAuto = contrato.Departamento;
                 }
             }
         }
@@ -106,6 +118,10 @@ public class SignatureProfileSubservice : ISignatureProfileSubservice
             Iniciales = iniciales,
             Cargo = cargoAuto,
             Departamento = deptoAuto,
+            TipoSello = NormalizeTipoSelloForEligibility(
+                dto?.TipoSello,
+                canUseOfficialStamp,
+                !string.IsNullOrWhiteSpace(dto?.FirmaImagenB64)),
             ActualizadoEn = dto?.ActualizadoEn ?? DateTime.UtcNow
         };
     }
@@ -135,6 +151,28 @@ public class SignatureProfileSubservice : ISignatureProfileSubservice
             {
                 _logger.LogError(ex, "[DIITRA Firma] Base64 inválido en firma de usuario {IdUsuario}", idUsuario);
                 throw new ArgumentException("La imagen de firma no tiene un formato Base64 válido.");
+            }
+        }
+
+        bool canUseOfficialStamp = await UserCanUseOfficialStampAsync(idUsuario);
+        bool hasDocenteRole = await UserHasDocenteRoleAsync(idUsuario);
+
+        string? requestedTipoSello = null;
+        if (!string.IsNullOrWhiteSpace(dto.TipoSello))
+        {
+            var cleanTipo = dto.TipoSello.Trim().ToLowerInvariant();
+            requestedTipoSello = cleanTipo switch
+            {
+                "solo_sello" or "sello_sin_firma" => "solo_sello",
+                "sello_y_firma" or "sello_institucional" or "sello_vectorial" or "sello_oficial" => "sello_y_firma",
+                "solo_firma" or "firma" or "trazo" => "solo_firma",
+                _ => "completo"
+            };
+
+            if (!canUseOfficialStamp && SignatureStamper.IsOfficialStampStyle(requestedTipoSello))
+            {
+                throw new ArgumentException(
+                    "El sello oficial institucional está habilitado únicamente para Administración DIITRA y autoridades institucionales.");
             }
         }
 
@@ -173,9 +211,26 @@ public class SignatureProfileSubservice : ISignatureProfileSubservice
         perfil.Iniciales = dto.Iniciales?.Trim().ToUpper();
         perfil.Cargo = dto.Cargo?.Trim();
         perfil.Departamento = dto.Departamento?.Trim();
+
+        if (requestedTipoSello != null)
+        {
+            perfil.TipoSello = requestedTipoSello;
+        }
+        else if (!canUseOfficialStamp && SignatureStamper.IsOfficialStampStyle(perfil.TipoSello))
+        {
+            perfil.TipoSello = "solo_firma";
+        }
+
+        if (perfil.TipoSello == "solo_sello" && hasDocenteRole && string.IsNullOrWhiteSpace(finalFirmaValue))
+        {
+            throw new ArgumentException(
+                "Como también posee rol Docente Investigador, debe registrar su firma personal para poder firmar sus propios proyectos.");
+        }
+
+        bool firmaRequerida = perfil.TipoSello != "solo_sello" || hasDocenteRole;
         perfil.EsConfigurado = !string.IsNullOrWhiteSpace(dto.Cargo)
                               && !string.IsNullOrWhiteSpace(dto.Departamento)
-                              && !string.IsNullOrWhiteSpace(finalFirmaValue);
+                              && (!firmaRequerida || !string.IsNullOrWhiteSpace(finalFirmaValue));
         perfil.ActualizadoEn = DateTime.UtcNow;
 
         var audit = new InvLopdpAuditoriaDatos
@@ -193,20 +248,59 @@ public class SignatureProfileSubservice : ISignatureProfileSubservice
 
         await _context.SaveChangesAsync();
 
-        _logger.LogInformation("[DIITRA Firma] Perfil de firma actualizado para usuario {Id}", idUsuario);
-        return await MapToProfileDtoAsync(perfil);
+        _logger.LogInformation("[DIITRA Firma] Perfil de firma actualizado para usuario {Id} (tipo_sello={TipoSello})", idUsuario, perfil.TipoSello);
+        return await MapToProfileDtoAsync(perfil, canUseOfficialStamp);
     }
 
-    private async Task<UserSignatureProfileDto> MapToProfileDtoAsync(DocUserSignaturePerfil p) => new()
+    private async Task<bool> UserCanUseOfficialStampAsync(int idUsuario)
     {
-        IdUsuario = p.IdUsuario,
-        EsConfigurado = p.EsConfigurado,
-        FirmaImagenB64 = await GetFirmaBase64Async(p.FirmaImagenB64),
-        Iniciales = p.Iniciales,
-        Cargo = p.Cargo,
-        Departamento = p.Departamento,
-        ActualizadoEn = p.ActualizadoEn,
-    };
+        return await _context.Users
+            .AsNoTracking()
+            .Where(u => u.IdUsuario == idUsuario)
+            .AnyAsync(u =>
+                u.Administrador ||
+                u.UserRoles.Any(ur =>
+                    (ur.EsActivo ?? true) &&
+                    ur.Role != null &&
+                    OfficialStampRoleCodes.Contains(ur.Role.CodigoRol.ToLower())));
+    }
+
+    private async Task<bool> UserHasDocenteRoleAsync(int idUsuario)
+    {
+        return await _context.Users
+            .AsNoTracking()
+            .Where(u => u.IdUsuario == idUsuario)
+            .AnyAsync(u => u.UserRoles.Any(ur =>
+                (ur.EsActivo ?? true) &&
+                ur.Role != null &&
+                string.Equals(ur.Role.CodigoRol, RbacRoles.Docente, StringComparison.OrdinalIgnoreCase)));
+    }
+
+    private static string NormalizeTipoSelloForEligibility(string? rawTipo, bool canUseOfficialStamp, bool hasFirma)
+    {
+        var tipo = string.IsNullOrWhiteSpace(rawTipo) ? "completo" : rawTipo.Trim();
+        if (!canUseOfficialStamp && SignatureStamper.IsOfficialStampStyle(tipo))
+        {
+            return hasFirma ? "solo_firma" : "completo";
+        }
+        return tipo;
+    }
+
+    private async Task<UserSignatureProfileDto> MapToProfileDtoAsync(DocUserSignaturePerfil p, bool canUseOfficialStamp)
+    {
+        var firmaB64 = await GetFirmaBase64Async(p.FirmaImagenB64);
+        return new UserSignatureProfileDto
+        {
+            IdUsuario = p.IdUsuario,
+            EsConfigurado = p.EsConfigurado,
+            FirmaImagenB64 = firmaB64,
+            Iniciales = p.Iniciales,
+            Cargo = p.Cargo,
+            Departamento = p.Departamento,
+            TipoSello = NormalizeTipoSelloForEligibility(p.TipoSello, canUseOfficialStamp, !string.IsNullOrWhiteSpace(firmaB64)),
+            ActualizadoEn = p.ActualizadoEn,
+        };
+    }
 
     private async Task<string?> GetFirmaBase64Async(string? path)
     {

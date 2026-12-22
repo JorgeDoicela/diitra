@@ -6,6 +6,7 @@ import { CommandPalette } from '../Common/CommandPalette';
 import { Menu, HelpCircle, MessageSquarePlus } from 'lucide-react';
 import NotificationBell from '../Notifications/NotificationBell';
 import { HelpModal } from './Help/HelpModal';
+import { HELP_OPEN_EVENT, type HelpModalMode, type OpenHelpDetail } from './Help/helpEvents';
 import { WelcomeModal } from './WelcomeModal/WelcomeModal';
 import { FeedbackModal } from '../Feedback/FeedbackModal';
 import api from '../../api/axios_config';
@@ -36,6 +37,10 @@ const getPageTitle = (pathname: string): string => {
     if (pathname.includes('/mis-proyectos/workspace/')) return 'Mis Proyectos';
     if (pathname.includes('/investigacion/workspace/')) return 'Proyectos de investigación';
     if (pathname.includes('/innovacion/workspace/')) return 'Innovación';
+    if (pathname.includes('/innovacion/presupuesto/')) return 'Innovación';
+    if (pathname.includes('/innovacion/cronograma/')) return 'Innovación';
+    if (pathname.includes('/revisiones/presupuesto/')) return 'Revisiones por Pares';
+    if (pathname.includes('/revisiones/cronograma/')) return 'Revisiones por Pares';
     if (pathname.includes('/mis-proyectos/presupuesto/')) return 'Mis Proyectos';
     if (pathname.includes('/mis-proyectos/cronograma/')) return 'Mis Proyectos';
     if (pathname.includes('/mis-proyectos/equipo/')) return 'Mis Proyectos';
@@ -62,6 +67,8 @@ const DashboardLayout: React.FC<LayoutProps> = ({ children, theme, toggleTheme }
     const isWorkspace = location.pathname.includes('/workspace/') && isEditingDocument;
     const isFullHeightPage = isWorkspace || location.pathname === '/plantillas' || location.pathname === '/admin/plantillas';
     const [isHelpOpen, setIsHelpOpen] = useState(false);
+    const [helpInitialMode, setHelpInitialMode] = useState<HelpModalMode>('guide');
+    const [helpContextKey, setHelpContextKey] = useState<string | undefined>(undefined);
     const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
     const [isWelcomeOpen, setIsWelcomeOpen] = useState(false);
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -126,6 +133,17 @@ const DashboardLayout: React.FC<LayoutProps> = ({ children, theme, toggleTheme }
         window.addEventListener('diitra:note-created', handleNoteCreated);
         return () => window.removeEventListener('diitra:note-created', handleNoteCreated);
     }, [fetchPendingCount]);
+
+    useEffect(() => {
+        const handleOpenHelp = (event: Event) => {
+            const detail = (event as CustomEvent<OpenHelpDetail>).detail;
+            setHelpInitialMode(detail?.mode || 'guide');
+            setHelpContextKey(detail?.contextKey);
+            setIsHelpOpen(true);
+        };
+        window.addEventListener(HELP_OPEN_EVENT, handleOpenHelp);
+        return () => window.removeEventListener(HELP_OPEN_EVENT, handleOpenHelp);
+    }, []);
 
     useEffect(() => {
         if (!isAuthenticated || isLoading || !user) return;
@@ -372,7 +390,7 @@ const DashboardLayout: React.FC<LayoutProps> = ({ children, theme, toggleTheme }
                         </button>
                         <Link to="/dashboard" className="flex items-center justify-center cursor-pointer">
                             <img
-                                src={theme === 'dark' ? `${import.meta.env.BASE_URL}logo_blanco.png` : `${import.meta.env.BASE_URL}logo_negro.png`}
+                                src={theme === 'dark' ? `${import.meta.env.BASE_URL}logo_blanco.webp` : `${import.meta.env.BASE_URL}logo_negro.webp`}
                                 alt="DIITRA"
                                 className="h-7 w-auto object-contain"
                             />
@@ -416,8 +434,15 @@ const DashboardLayout: React.FC<LayoutProps> = ({ children, theme, toggleTheme }
 
             <HelpModal
                 isOpen={isHelpOpen}
-                onClose={() => setIsHelpOpen(false)}
+                onClose={() => {
+                    setIsHelpOpen(false);
+                    setHelpContextKey(undefined);
+                    setHelpInitialMode('guide');
+                }}
                 pathname={location.pathname}
+                search={location.search}
+                contextKey={helpContextKey}
+                initialMode={helpInitialMode}
             />
 
             <WelcomeModal

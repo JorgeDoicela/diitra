@@ -1,12 +1,14 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { PageHeader } from '../../../components/Common/PageHeader';
+import { PageContainer } from '../../../components/Common/PageContainer';
+import { PageBreadcrumb } from '../../../components/Common/PageBreadcrumb';
 import api from '../../../api/axios_config';
 import { useAuth } from '../../../api/AuthContext';
+import { useFormDraft, DraftBanner } from '../../../core/drafts';
 import {
     ClipboardList, Search, ArrowRight, Loader2, BookOpen, User, 
-    CheckCircle2, AlertTriangle, ShieldCheck, ChevronRight, X, Check, Info, Award,
-    ArrowLeft
+    CheckCircle2, AlertTriangle, ShieldCheck, ChevronRight, X, Check, Info, Award
 } from 'lucide-react';
 import { FullscreenLoader } from '../../../components/Common/FullscreenLoader';
 
@@ -38,7 +40,8 @@ interface GeneralProject {
 
 const ProjectAdoptionPage: React.FC = () => {
     const navigate = useNavigate();
-    const { isAdmin, isDocente } = useAuth();
+    const { isAdminView, isDocente } = useAuth();
+    const isAdmin = isAdminView;
 
     // Available projects for adoption (Teachers/Admins)
     const [unfinishedProjects, setUnfinishedProjects] = useState<UnfinishedProject[]>([]);
@@ -62,6 +65,25 @@ const ProjectAdoptionPage: React.FC = () => {
     const [declareReason, setDeclareReason] = useState('');
     const [declareError, setDeclareError] = useState<string | null>(null);
     const [declareSuccess, setDeclareSuccess] = useState<string | null>(null);
+
+    const declareDraftData = useMemo(() => ({ reason: declareReason }), [declareReason]);
+    const declareDraftBaseline = useMemo(() => ({ reason: '' }), []);
+    const handleRestoreDeclareDraft = useCallback((restored: { reason: string }) => {
+        setDeclareReason(restored.reason || '');
+    }, []);
+    const declareDraft = useFormDraft({
+        draftId: declaringProject ? `project:declare-incomplete:${declaringProject.idProyecto}` : null,
+        data: declareDraftData,
+        baseline: declareDraftBaseline,
+        enabled: Boolean(declaringProject) && !declareSuccess,
+        mode: 'prompt',
+        actionType: 'new',
+        entityId: declaringProject ? String(declaringProject.idProyecto) : undefined,
+        isDirty: d => d.reason.trim() !== '',
+        getLabel: () => declaringProject?.titulo || 'Declaratoria de proyecto inconcluso',
+        onRestore: handleRestoreDeclareDraft,
+        onReset: () => setDeclareReason(''),
+    });
 
     // Detail modal
     const [detailProject, setDetailProject] = useState<UnfinishedProject | null>(null);
@@ -146,6 +168,7 @@ const ProjectAdoptionPage: React.FC = () => {
             const res = await api.post(`/Admin/email-engine/projects/${declaringProject.idProyecto}/mark-unfinished`, {
                 reason: declareReason
             });
+            declareDraft.clear();
             setDeclareSuccess(res.data.message || 'Proyecto marcado como inconcluso con éxito.');
             setDeclareReason('');
             
@@ -194,27 +217,18 @@ const ProjectAdoptionPage: React.FC = () => {
     }
 
     return (
-        <main className="flex-1 bg-bg-deep p-4 md:p-10 overflow-y-auto">
-            <div className="max-w-[1400px] mx-auto">
-
-                {/* Breadcrumb / Back Button */}
-                <nav aria-label="Breadcrumb" className="flex items-center gap-2 mb-6 animate-fade-up text-xs select-none text-text-dim">
-                    <Link
-                        to="/solicitudes"
-                        className="p-1 -ml-1 rounded-md hover:bg-surface-hover text-text-dim hover:text-text-main transition-colors inline-flex items-center justify-center no-underline"
-                        title="Volver a Solicitudes"
-                    >
-                        <ArrowLeft size={14} />
-                    </Link>
-                    <Link
-                        to="/solicitudes"
-                        className="hover:text-text-main cursor-pointer transition-colors font-medium no-underline text-inherit"
-                    >
-                        Solicitudes
-                    </Link>
-                    <ChevronRight size={12} className="opacity-50 shrink-0" />
-                    <span className="text-text-main font-semibold">Adopción de Proyectos</span>
-                </nav>
+        <PageContainer
+            breadcrumb={
+                <PageBreadcrumb
+                    className="animate-fade-up"
+                    items={[
+                        { label: 'Solicitudes', to: '/solicitudes' },
+                        { label: 'Adopción de Proyectos' },
+                    ]}
+                />
+            }
+        >
+            <div>
 
                 <PageHeader
                     kicker="Centro de Adopciones DIITRA"
@@ -519,6 +533,11 @@ const ProjectAdoptionPage: React.FC = () => {
 
                         <form onSubmit={handleConfirmDeclare}>
                             <div className="modal-body space-y-4">
+                                <DraftBanner
+                                    draft={declareDraft}
+                                    variant="inline"
+                                    contextText="de la justificación"
+                                />
                                 <p className="text-xs text-text-dim leading-relaxed">
                                     Está declarando el proyecto <strong className="text-text-main">"{declaringProject.titulo}"</strong> de forma oficial como **Inconcluso**. Esto liberará la plaza de director, notificará automáticamente a todos los docentes del departamento e incluirá la propuesta en la bandeja de reasignaciones.
                                 </p>
@@ -689,7 +708,7 @@ const ProjectAdoptionPage: React.FC = () => {
                     </div>
                 </div>
             )}
-        </main>
+        </PageContainer>
     );
 };
 

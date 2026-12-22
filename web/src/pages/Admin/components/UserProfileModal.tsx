@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Award, Link, BookOpen, Fingerprint, Save, RefreshCw, ChevronRight, GraduationCap } from 'lucide-react';
 import api from '../../../api/axios_config';
 import { useConfirm } from '../../../api/ConfirmContext';
-import { useFormDraft, DraftBanner, stableEqual } from '../../../core/drafts';
+import { useFormDraft, DraftBanner } from '../../../core/drafts';
 import { formatNombre } from '../../../utils/textFormat';
 
 interface UserProfileModalProps {
@@ -19,9 +19,10 @@ interface UserProfileModalProps {
     };
     onClose: () => void;
     onDraftCleared?: () => void;
+    restoreDraftOnOpen?: boolean;
 }
 
-const UserProfileModal = ({ user, onClose, onDraftCleared }: UserProfileModalProps) => {
+const UserProfileModal = ({ user, onClose, onDraftCleared, restoreDraftOnOpen = false }: UserProfileModalProps) => {
     const confirm = useConfirm();
     const [loading, setLoading] = useState(false);
     const [saving, setSaving] = useState(false);
@@ -81,22 +82,20 @@ const UserProfileModal = ({ user, onClose, onDraftCleared }: UserProfileModalPro
         [normalizeMetadata]
     );
 
-    const {
-        isRestored: isDraftRestored,
-        clear: clearStoredDraft,
-        discard: discardStoredDraft,
-    } = useFormDraft({
+    const profileDraft = useFormDraft({
         draftId: user.user_uuid ? `user-profile:edit:${user.user_uuid}` : null,
         data: metadata,
         baseline,
         enabled: user.type !== 'ESTUDIANTE' && !loading && officialMetadata !== null,
-        mode: 'auto',
+        mode: 'prompt',
+        restoreOnOpen: restoreDraftOnOpen,
         actionType: 'edit',
         entityId: user.user_uuid,
         getLabel: () => user.nombre_completo,
         onRestore: handleRestoreProfile,
         onReset: () => setMetadata(baseline),
     });
+    const { clear: clearStoredDraft, discard: discardStoredDraft } = profileDraft;
 
     const clearDraft = () => {
         clearStoredDraft();
@@ -106,8 +105,7 @@ const UserProfileModal = ({ user, onClose, onDraftCleared }: UserProfileModalPro
     };
 
     const handleCloseModal = async () => {
-        const hasChanges = officialMetadata !== null && !stableEqual(metadata, officialMetadata);
-        if (hasChanges) {
+        if (profileDraft.isDirty) {
             if (await confirm({
                 title: "Salir del Formulario",
                 message: "Tienes cambios sin guardar. Si sales y descartas, se perderán las modificaciones locales.",
@@ -163,23 +161,22 @@ const UserProfileModal = ({ user, onClose, onDraftCleared }: UserProfileModalPro
                 </div>
 
                 <div className="flex-1 overflow-y-auto p-6 space-y-6">
-                    {isDraftRestored && (
-                        <DraftBanner
-                            status="restored"
-                            variant="inline"
-                            onDiscard={() => {
-                                discardStoredDraft();
-                                onDraftCleared?.();
-                            }}
-                            className="mb-6"
-                        />
-                    )}
+                    <DraftBanner
+                        draft={profileDraft}
+                        variant="inline"
+                        contextText="en este perfil"
+                        onDiscard={() => {
+                            discardStoredDraft();
+                            onDraftCleared?.();
+                        }}
+                        className="mb-6"
+                    />
 
                     {user.type === 'ESTUDIANTE' ? (
                         <div className="space-y-6 animate-fade-in">
                             <div className="bento-card static p-4 space-y-3">
                                 <label className="section-label text-text-main flex items-center gap-1.5">
-                                    <GraduationCap size={14} className="text-brand" /> Registro Académico Oficial (SIGAFI)
+                                    <GraduationCap size={14} className="text-brand" /> Registro Académico Oficial
                                 </label>
                                 <div className="divider-vercel !my-0" />
                                 <div className="grid grid-cols-2 gap-4">
@@ -231,7 +228,7 @@ const UserProfileModal = ({ user, onClose, onDraftCleared }: UserProfileModalPro
                                     Criterio Normativo CACES / SENESCYT
                                 </h4>
                                 <p className="text-xs text-text-dim leading-relaxed">
-                                    De acuerdo con la normativa técnica del Consejo de Aseguramiento de la Calidad de la Educación Superior (CACES) y SENESCYT, la producción científica indexada (ORCID, Scopus, Google Scholar, ResearchGate) y grados de cuarto nivel aplican a la evaluación y categorización de la planta docente e investigadora. La información del estudiante se gestiona y sincroniza de forma centralizada con el sistema académico institucional (SIGAFI).
+                                    De acuerdo con la normativa técnica del Consejo de Aseguramiento de la Calidad de la Educación Superior (CACES) y SENESCYT, la producción científica indexada (ORCID, Scopus, Google Scholar, ResearchGate) y grados de cuarto nivel aplican a la evaluación y categorización de la planta docente e investigadora. La información del estudiante se gestiona y sincroniza de forma centralizada con el sistema académico institucional.
                                 </p>
                             </div>
                         </div>

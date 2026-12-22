@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback, useLayoutEffect } from 'react';
+import React, { useEffect, useState, useCallback, useLayoutEffect, useRef } from 'react';
 
 interface ObservationConnectorsProps {
     containerRef: React.RefObject<HTMLDivElement | null>;
@@ -20,12 +20,35 @@ interface ConnectorLine {
     y2: number;
 }
 
-export const ObservationConnectors: React.FC<ObservationConnectorsProps> = ({
+const areLinesEqual = (a: ConnectorLine[], b: ConnectorLine[]): boolean => {
+    if (a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) {
+        if (
+            a[i].key !== b[i].key ||
+            Math.abs(a[i].x1 - b[i].x1) > 0.5 ||
+            Math.abs(a[i].y1 - b[i].y1) > 0.5 ||
+            Math.abs(a[i].x2 - b[i].x2) > 0.5 ||
+            Math.abs(a[i].y2 - b[i].y2) > 0.5
+        ) {
+            return false;
+        }
+    }
+    return true;
+};
+
+export const ObservationConnectors: React.FC<ObservationConnectorsProps> = React.memo(({
     containerRef,
     observations,
     hoveredField
 }) => {
     const [lines, setLines] = useState<ConnectorLine[]>([]);
+    const rafIdRef = useRef<number | null>(null);
+
+    const obsGeneral = observations.general?.trim() || '';
+    const obsCarrera = observations.carrera?.trim() || '';
+    const obsTitulo = observations.titulo?.trim() || '';
+    const obsDescripcion = observations.descripcion?.trim() || '';
+    const obsPresupuesto = observations.presupuesto?.trim() || '';
 
     const updateLines = useCallback(() => {
         const container = containerRef.current;
@@ -33,16 +56,22 @@ export const ObservationConnectors: React.FC<ObservationConnectorsProps> = ({
 
         // Solo dibujar en pantallas grandes donde las columnas están una al lado de la otra
         if (window.innerWidth < 1024) {
-            setLines([]);
+            setLines(prev => (prev.length === 0 ? prev : []));
             return;
         }
 
         const containerRect = container.getBoundingClientRect();
-        const activeKeys = ['general', 'carrera', 'titulo', 'descripcion', 'presupuesto'] as const;
+        const activeEntries: Array<{ key: string; value: string }> = [
+            { key: 'general', value: obsGeneral },
+            { key: 'carrera', value: obsCarrera },
+            { key: 'titulo', value: obsTitulo },
+            { key: 'descripcion', value: obsDescripcion },
+            { key: 'presupuesto', value: obsPresupuesto },
+        ];
         const computedLines: ConnectorLine[] = [];
 
-        for (const key of activeKeys) {
-            if (!observations[key]?.trim()) continue;
+        for (const { key, value } of activeEntries) {
+            if (!value) continue;
 
             const sourceEl = container.querySelector(`[data-field-anchor="${key}"]`);
             const targetEl = container.querySelector(`[data-comment-anchor="${key}"]`);
@@ -50,6 +79,10 @@ export const ObservationConnectors: React.FC<ObservationConnectorsProps> = ({
             if (sourceEl && targetEl) {
                 const sRect = sourceEl.getBoundingClientRect();
                 const tRect = targetEl.getBoundingClientRect();
+
+                // Ignorar elementos ocultos (ej. lg:hidden)
+                if (sRect.width === 0 && sRect.height === 0) continue;
+                if (tRect.width === 0 && tRect.height === 0) continue;
 
                 // Punto de origen: borde derecho del campo observado (alineado al centro del label/insignia)
                 const x1 = sRect.right - containerRect.left;
@@ -66,36 +99,45 @@ export const ObservationConnectors: React.FC<ObservationConnectorsProps> = ({
             }
         }
 
-        setLines(computedLines);
-    }, [containerRef, observations]);
+        setLines(prev => (areLinesEqual(prev, computedLines) ? prev : computedLines));
+    }, [containerRef, obsGeneral, obsCarrera, obsTitulo, obsDescripcion, obsPresupuesto]);
+
+    const scheduleUpdate = useCallback(() => {
+        if (rafIdRef.current !== null) return;
+        rafIdRef.current = window.requestAnimationFrame(() => {
+            rafIdRef.current = null;
+            updateLines();
+        });
+    }, [updateLines]);
 
     useLayoutEffect(() => {
         updateLines();
     }, [updateLines]);
 
     useEffect(() => {
-        const handleResize = () => updateLines();
-        const handleScroll = () => updateLines();
-
-        window.addEventListener('resize', handleResize, { passive: true });
-        window.addEventListener('scroll', handleScroll, { passive: true });
+        window.addEventListener('resize', scheduleUpdate, { passive: true });
+        window.addEventListener('scroll', scheduleUpdate, { passive: true });
 
         // Observador de cambios de tamaño en el contenedor para recalcular ante apertura/cierre de paneles
         let resizeObserver: ResizeObserver | null = null;
         if (containerRef.current && typeof ResizeObserver !== 'undefined') {
-            resizeObserver = new ResizeObserver(() => updateLines());
+            resizeObserver = new ResizeObserver(scheduleUpdate);
             resizeObserver.observe(containerRef.current);
         }
 
         const timer = setTimeout(updateLines, 100);
 
         return () => {
-            window.removeEventListener('resize', handleResize);
-            window.removeEventListener('scroll', handleScroll);
+            window.removeEventListener('resize', scheduleUpdate);
+            window.removeEventListener('scroll', scheduleUpdate);
             if (resizeObserver) resizeObserver.disconnect();
             clearTimeout(timer);
+            if (rafIdRef.current !== null) {
+                window.cancelAnimationFrame(rafIdRef.current);
+                rafIdRef.current = null;
+            }
         };
-    }, [containerRef, updateLines]);
+    }, [containerRef, scheduleUpdate, updateLines]);
 
     if (lines.length === 0) return null;
 
@@ -110,7 +152,7 @@ export const ObservationConnectors: React.FC<ObservationConnectorsProps> = ({
                 const pathData = `M ${line.x1} ${line.y1} C ${line.x1 + dx} ${line.y1}, ${line.x2 - dx} ${line.y2}, ${line.x2} ${line.y2}`;
 
                 return (
-                    <g key={line.key} className="transition-all duration-200">
+                    <g key={line.key}>
                         {/* Línea conectora bezier */}
                         <path
                             d={pathData}
@@ -140,4 +182,6 @@ export const ObservationConnectors: React.FC<ObservationConnectorsProps> = ({
             })}
         </svg>
     );
-};
+});
+
+ObservationConnectors.displayName = 'ObservationConnectors';

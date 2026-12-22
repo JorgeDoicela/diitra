@@ -1,10 +1,10 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Save, FileText, Pencil, Plus, Trash2, Loader2, Check } from 'lucide-react';
+import { X, Save, FileText, Pencil, Plus, Trash2, Loader2, Check, ArrowRight } from 'lucide-react';
 import { GeistSelect } from '../../../../components/Common/GeistSelect';
 import { GeistDatePicker } from '../../../../components/Common/GeistDatePicker';
 import { useAuth } from '../../../../api/AuthContext';
-import { DraftBanner } from '../../../../core/drafts';
+import { DraftBanner, type UseFormDraftResult } from '../../../../core/drafts';
 import { toDisplayDate, toISODate } from '../../../../utils/dateFormat';
 import type { Periodo, Catalogo, Convocatoria } from '../types';
 
@@ -20,6 +20,7 @@ interface FormData {
     id_periodo: string;
     anio: string;
     id_tipo_convocatoria: number | undefined;
+    tipos_convocatoria_ids: number[];
     fecha_apertura: string;
     fecha_cierre: string;
 }
@@ -32,6 +33,8 @@ interface FormFieldErrors {
 interface ConvocatoriaFormModalProps {
     showModal: boolean;
     isEditing: boolean;
+    editingEstado?: Convocatoria['estado'];
+    returnToPublish?: boolean;
     formData: FormData;
     setFormData: React.Dispatch<React.SetStateAction<FormData>>;
     formFieldErrors: FormFieldErrors;
@@ -39,9 +42,10 @@ interface ConvocatoriaFormModalProps {
     periodos: Periodo[];
     tiposConv: Catalogo[];
     isDraftRestored: boolean;
+    convocatoriaDraft?: UseFormDraftResult;
     onDiscardDraft: () => void;
     handleCloseModal: () => void;
-    handleSave: (e: React.FormEvent) => void;
+    handleSave: (e: React.FormEvent, options?: { openPublishAfterSave?: boolean }) => void;
     onCreateTipo?: (nombre: string) => Promise<Catalogo | null>;
     onUpdateTipo?: (id: number, nombre: string) => Promise<Catalogo | null>;
     onDeleteTipo?: (id: number) => Promise<boolean>;
@@ -50,6 +54,8 @@ interface ConvocatoriaFormModalProps {
 export const ConvocatoriaFormModal = ({
     showModal,
     isEditing,
+    editingEstado,
+    returnToPublish = false,
     formData,
     setFormData,
     formFieldErrors,
@@ -57,6 +63,7 @@ export const ConvocatoriaFormModal = ({
     periodos,
     tiposConv,
     isDraftRestored,
+    convocatoriaDraft,
     onDiscardDraft,
     handleCloseModal,
     handleSave,
@@ -70,6 +77,8 @@ export const ConvocatoriaFormModal = ({
     const [newTipoName, setNewTipoName] = useState('');
     const [isSavingTipo, setIsSavingTipo] = useState(false);
     const [editingTipoId, setEditingTipoId] = useState<number | null>(null);
+    const submitIntentRef = useRef<'save' | 'publish'>('publish');
+    const canOfferPublishOnSave = !isEditing || editingEstado === 'Borrador';
     const [editingTipoName, setEditingTipoName] = useState('');
     const [isUpdatingTipo, setIsUpdatingTipo] = useState(false);
     const [deletingTipoId, setDeletingTipoId] = useState<number | null>(null);
@@ -92,7 +101,7 @@ export const ConvocatoriaFormModal = ({
         const updatePosition = () => {
             if (!tiposContainerRef.current) return;
             const rect = tiposContainerRef.current.getBoundingClientRect();
-            const width = Math.min(Math.max(rect.width, 460), window.innerWidth - 24);
+            const width = Math.min(Math.max(rect.width, 624), window.innerWidth - 24);
             const left = Math.max(12, Math.min(rect.right - width, window.innerWidth - width - 12));
             const top = Math.max(12, Math.min(rect.bottom + 8, window.innerHeight - 460));
             setTiposPopoverPos({
@@ -108,7 +117,8 @@ export const ConvocatoriaFormModal = ({
                 !target ||
                 tiposContainerRef.current?.contains(target) ||
                 tiposPopoverRef.current?.contains(target) ||
-                target.closest('[data-toast-container="true"]')
+                target.closest('[data-toast-container="true"]') ||
+                target.closest('[data-confirm-modal="true"]')
             ) {
                 return;
             }
@@ -116,7 +126,7 @@ export const ConvocatoriaFormModal = ({
         };
 
         const handleEscape = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') {
+            if (event.key === 'Escape' && !document.querySelector('[data-confirm-modal="true"]')) {
                 closeTiposPopover();
             }
         };
@@ -212,27 +222,46 @@ export const ConvocatoriaFormModal = ({
                     </button>
                 </div>
 
-                <form onSubmit={handleSave} className="modal-body space-y-6">
-                    {isDraftRestored && (
+                <form
+                    onSubmit={(e) => {
+                        const openPublish = returnToPublish
+                            ? true
+                            : canOfferPublishOnSave
+                                ? submitIntentRef.current === 'publish'
+                                : false;
+                        submitIntentRef.current = !isEditing || returnToPublish ? 'publish' : 'save';
+                        handleSave(e, { openPublishAfterSave: openPublish });
+                    }}
+                    className="modal-body space-y-6"
+                >
+                    {convocatoriaDraft ? (
+                        <DraftBanner
+                            draft={convocatoriaDraft}
+                            variant="inline"
+                            contextText="de la convocatoria"
+                            className="mb-6"
+                        />
+                    ) : isDraftRestored ? (
                         <DraftBanner
                             status="restored"
                             variant="inline"
                             onDiscard={handleDiscardDraftAction}
                             className="mb-6"
                         />
-                    )}
+                    ) : null}
                     {/* Fila 1: Código Identificador */}
                     <div className="space-y-2">
                         <label className="text-[10px] font-bold text-text-dim uppercase tracking-widest ml-1">Código Identificador</label>
                         <input
                             required
-                            className={`input-vercel ${formFieldErrors.codigo_convocatoria ? 'border-error focus:border-error' : ''}`}
+                            className="input-vercel"
                             placeholder="EJ: CONV-2026-TEC"
                             value={formData.codigo_convocatoria}
                             onChange={e => {
                                 setFormFieldErrors(prev => ({ ...prev, codigo_convocatoria: undefined }));
                                 setFormData({ ...formData, codigo_convocatoria: e.target.value });
                             }}
+                            data-geist-state={formFieldErrors.codigo_convocatoria ? 'error' : undefined}
                             aria-invalid={!!formFieldErrors.codigo_convocatoria}
                         />
                         {formFieldErrors.codigo_convocatoria && (
@@ -252,11 +281,12 @@ export const ConvocatoriaFormModal = ({
                         />
                     </div>
 
-                    {/* Fila 3: Periodo SIGAFI y Tipo de Convocatoria */}
+                    {/* Fila 3: Periodo Académico y Tipo de Convocatoria */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div className="space-y-2">
-                            <label className="text-[10px] font-bold text-text-dim uppercase tracking-widest ml-1">Periodo SIGAFI (Inicio)</label>
+                            <span className="text-[10px] font-bold text-text-dim uppercase tracking-widest ml-1 block">Periodo Académico (Inicio)</span>
                             <GeistSelect
+                                required
                                 value={formData.id_periodo}
                                 options={periodos.map(p => ({
                                     value: p.id_periodo,
@@ -268,7 +298,14 @@ export const ConvocatoriaFormModal = ({
                         </div>
                         <div ref={tiposContainerRef} className="space-y-2 relative">
                             <div className="flex items-center justify-between">
-                                <label className="text-[10px] font-bold text-text-dim uppercase tracking-widest ml-1">Tipo de Convocatoria</label>
+                                <div className="flex items-center gap-1.5 ml-1">
+                                    <span className="text-[10px] font-bold text-text-dim uppercase tracking-widest">Tipo de Convocatoria</span>
+                                    {formData.tipos_convocatoria_ids.length > 1 && (
+                                        <span className="text-[10px] font-mono font-semibold text-text-dim">
+                                            ({formData.tipos_convocatoria_ids.length})
+                                        </span>
+                                    )}
+                                </div>
                                 {canManageTipos && (
                                     <button
                                         type="button"
@@ -279,28 +316,70 @@ export const ConvocatoriaFormModal = ({
                                                 setIsManagingTipos(true);
                                             }
                                         }}
-                                        className={`inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded transition-colors cursor-pointer ${
+                                        className={`inline-flex items-center justify-center p-1 rounded transition-colors cursor-pointer ${
                                             isManagingTipos
                                                 ? 'text-text-main bg-surface-hover'
                                                 : 'text-text-dim hover:text-text-main hover:bg-surface-hover'
                                         }`}
-                                        title="Añadir o quitar tipos de convocatoria"
+                                        title={isManagingTipos ? 'Cerrar gestión de tipos' : 'Añadir o quitar tipos de convocatoria'}
                                         aria-label="Gestionar tipos de convocatoria"
                                     >
-                                        <Pencil size={11} />
-                                        <span>{isManagingTipos ? 'Listo' : 'Editar'}</span>
+                                        <Pencil size={12} />
                                     </button>
                                 )}
                             </div>
                             <GeistSelect
-                                value={formData.id_tipo_convocatoria || ''}
+                                multiple
+                                required
+                                hideMultipleCount
+                                values={formData.tipos_convocatoria_ids}
                                 options={tiposConv.map(t => ({
                                     value: t.id,
                                     label: t.nombre
                                 }))}
-                                placeholder="Seleccionar Tipo de Convocatoria..."
-                                onChange={val => setFormData(prev => ({ ...prev, id_tipo_convocatoria: val ? Number(val) : undefined }))}
+                                placeholder="Seleccionar Tipo(s) de Convocatoria..."
+                                validationMessage="Selecciona al menos un tipo de convocatoria"
+                                onChangeValues={vals => {
+                                    const nextIds = vals.map(Number).filter(n => Number.isFinite(n) && n > 0);
+                                    setFormData(prev => ({
+                                        ...prev,
+                                        id_tipo_convocatoria: nextIds[0],
+                                        tipos_convocatoria_ids: nextIds
+                                    }));
+                                }}
                             />
+                            {formData.tipos_convocatoria_ids.length > 0 && (
+                                <div className="flex flex-wrap gap-1.5 pt-1">
+                                    {formData.tipos_convocatoria_ids.map(tipoId => {
+                                        const label = tiposConv.find(t => t.id === tipoId)?.nombre ?? `Tipo #${tipoId}`;
+                                        return (
+                                            <span
+                                                key={tipoId}
+                                                className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border border-border-thin bg-bg-deep text-[11px] font-medium text-text-main"
+                                            >
+                                                <span>{label}</span>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setFormData(prev => {
+                                                            const nextIds = prev.tipos_convocatoria_ids.filter(id => id !== tipoId);
+                                                            return {
+                                                                ...prev,
+                                                                id_tipo_convocatoria: nextIds[0],
+                                                                tipos_convocatoria_ids: nextIds
+                                                            };
+                                                        });
+                                                    }}
+                                                    className="text-text-dim hover:text-text-main transition-colors cursor-pointer"
+                                                    aria-label={`Quitar ${label}`}
+                                                >
+                                                    <X size={11} />
+                                                </button>
+                                            </span>
+                                        );
+                                    })}
+                                </div>
+                            )}
                             {canManageTipos && isManagingTipos && tiposPopoverPos && createPortal(
                                 <div
                                     ref={tiposPopoverRef}
@@ -447,6 +526,7 @@ export const ConvocatoriaFormModal = ({
                         <div className="space-y-2">
                             <label className="text-[10px] font-bold text-text-dim uppercase tracking-widest ml-1">Fecha Apertura</label>
                             <GeistDatePicker
+                                required
                                 value={toDisplayDate(formData.fecha_apertura)}
                                 placeholder="dd/mm/aaaa"
                                 onChange={newVal => {
@@ -461,7 +541,9 @@ export const ConvocatoriaFormModal = ({
                         <div className="space-y-2">
                             <label className="text-[10px] font-bold text-text-dim uppercase tracking-widest ml-1">Fecha Cierre</label>
                             <GeistDatePicker
+                                required
                                 value={toDisplayDate(formData.fecha_cierre)}
+                                minDate={toDisplayDate(formData.fecha_apertura) || undefined}
                                 placeholder="dd/mm/aaaa"
                                 onChange={newVal => {
                                     const isoVal = toISODate(newVal);
@@ -480,7 +562,7 @@ export const ConvocatoriaFormModal = ({
                         <input
                             type="text"
                             required
-                            className={`input-vercel ${formFieldErrors.anio ? 'border-error focus:border-error' : ''}`}
+                            className="input-vercel"
                             placeholder="EJ: 2026 o 2026 - 2027"
                             value={formData.anio}
                             onChange={e => {
@@ -500,6 +582,7 @@ export const ConvocatoriaFormModal = ({
                                     }));
                                 }
                             }}
+                            data-geist-state={formFieldErrors.anio ? 'error' : undefined}
                             aria-invalid={!!formFieldErrors.anio}
                         />
                         {formFieldErrors.anio && (
@@ -507,20 +590,49 @@ export const ConvocatoriaFormModal = ({
                         )}
                     </div>
 
-                    <div className="modal-footer">
+                    <div className="modal-footer flex-wrap gap-2">
                         <button
                             type="button"
                             onClick={handleCloseModal}
                             className="btn-vercel-secondary"
                         >
-                            Cancelar
+                            {returnToPublish ? 'Volver a difusión' : 'Cancelar'}
                         </button>
+
+                        {!returnToPublish && canOfferPublishOnSave && (
+                            <button
+                                type="submit"
+                                onClick={() => { submitIntentRef.current = 'save'; }}
+                                className="btn-vercel-secondary"
+                            >
+                                <Save size={14} />
+                                {isEditing ? 'Guardar cambios' : 'Guardar borrador'}
+                            </button>
+                        )}
+
                         <button
                             type="submit"
+                            onClick={() => {
+                                submitIntentRef.current = (returnToPublish || canOfferPublishOnSave) ? 'publish' : 'save';
+                            }}
                             className="btn-vercel-primary"
                         >
-                            <Save size={14} />
-                            {isEditing ? 'Actualizar Convocatoria' : 'Guardar Convocatoria'}
+                            {returnToPublish ? (
+                                <>
+                                    <Save size={14} />
+                                    Guardar y volver a difusión
+                                </>
+                            ) : canOfferPublishOnSave ? (
+                                <>
+                                    <span>Guardar y difundir</span>
+                                    <ArrowRight size={14} />
+                                </>
+                            ) : (
+                                <>
+                                    <Save size={14} />
+                                    Actualizar Convocatoria
+                                </>
+                            )}
                         </button>
                     </div>
                 </form>

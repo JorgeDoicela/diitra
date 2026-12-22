@@ -210,7 +210,7 @@ const Login = ({ currentTheme = 'dark', toggleTheme }: LoginProps) => {
                 <div className="flex flex-col items-center space-y-3 sm:space-y-6">
                     <Link to="/" className="cursor-pointer transition-transform hover:scale-105 duration-300">
                         <img
-                            src={currentTheme === 'dark' ? `${import.meta.env.BASE_URL}logo_blanco.png` : `${import.meta.env.BASE_URL}logo_negro.png`}
+                            src={currentTheme === 'dark' ? `${import.meta.env.BASE_URL}logo_blanco.webp` : `${import.meta.env.BASE_URL}logo_negro.webp`}
                             alt="DIITRA Logo"
                             className="h-12 sm:h-16 w-auto object-contain"
                         />
@@ -229,7 +229,10 @@ const Login = ({ currentTheme = 'dark', toggleTheme }: LoginProps) => {
                                 Usuario
                             </label>
                             <input
+                                id="username"
                                 {...register('username')}
+                                data-geist-state={errors.username ? 'error' : undefined}
+                                aria-invalid={!!errors.username}
                                 className="input-vercel h-10 sm:h-11 text-xs sm:text-sm"
                                 placeholder="Cédula de identidad o Correo"
                                 autoComplete="username"
@@ -251,10 +254,13 @@ const Login = ({ currentTheme = 'dark', toggleTheme }: LoginProps) => {
                                 </button>
                             </div>
                             <input
+                                id="password"
                                 type={showPassword ? 'text' : 'password'}
                                 {...register('password')}
+                                data-geist-state={errors.password ? 'error' : undefined}
+                                aria-invalid={!!errors.password}
                                 className="input-vercel h-10 sm:h-11 text-xs sm:text-sm"
-                                placeholder="Contraseña de SIGAFI"
+                                placeholder="Contraseña institucional"
                                 autoComplete="current-password"
                             />
                             <div className="flex justify-end px-1">

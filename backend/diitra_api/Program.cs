@@ -224,6 +224,8 @@ foreach (var type in providerTypes)
 builder.Services.AddScoped<IDocumentTemplateRepository, DocumentTemplateRepository>();
 builder.Services.AddScoped<IDocumentAuditRepository, DocumentAuditRepository>();
 builder.Services.AddScoped<Diitra.Application.Common.Documents.IDocumentInstanceService, Diitra.Infrastructure.Common.Documents.DocumentInstanceService>();
+builder.Services.AddScoped<Diitra.Application.Common.Documents.IDocumentWorkflowService, Diitra.Infrastructure.Common.Documents.DocumentWorkflowService>();
+builder.Services.AddScoped<Diitra.Application.Common.Documents.IDocumentPortfolioService, Diitra.Infrastructure.Common.Documents.DocumentPortfolioService>();
 builder.Services.AddScoped<IDocumentDataOrchestrator, DocumentDataOrchestrator>();
 builder.Services.AddScoped<IDocumentDataProvider, ProjectDocumentDataProvider>();
 builder.Services.AddScoped<IDocumentDataProvider, FinalReportDataProvider>();
@@ -251,6 +253,8 @@ builder.Services.AddScoped<Diitra.Application.Research.IProjectSecurityService, 
 builder.Services.AddScoped<Diitra.Application.Research.IProjectWizardService, ProjectWizardService>();
 builder.Services.AddScoped<Diitra.Application.Research.IProjectTeamChangeService, diitra_infrastructure.Research.ProjectTeamChangeService>();
 builder.Services.AddScoped<Diitra.Application.Research.IProjectTeamSyncService, diitra_infrastructure.Research.ProjectTeamSyncService>();
+builder.Services.AddScoped<Diitra.Application.Research.IProjectTeamValidator, diitra_infrastructure.Research.ProjectTeamValidator>();
+builder.Services.AddScoped<diitra_application.Research.IGroupCareerResolverService, diitra_infrastructure.Research.GroupCareerResolverService>();
 builder.Services.AddScoped<Diitra.Application.Research.IProjectTeamService, ProjectTeamService>();
 builder.Services.AddScoped<diitra_infrastructure.Research.Subservices.IProjectWizardCoreSubservice, diitra_infrastructure.Research.Subservices.ProjectWizardCoreSubservice>();
 builder.Services.AddScoped<diitra_infrastructure.Research.Subservices.IProjectWizardClassificationSubservice, diitra_infrastructure.Research.Subservices.ProjectWizardClassificationSubservice>();
@@ -288,6 +292,7 @@ builder.Services.AddScoped<diitra_application.Research.IInformeAvanceService, di
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<diitra_application.Common.Academic.IAcademicPeriodService, diitra_infrastructure.Common.Academic.AcademicPeriodService>();
 builder.Services.AddScoped<diitra_application.Common.Academic.ISigafiAcademicService, diitra_infrastructure.Common.Academic.SigafiAcademicService>();
+builder.Services.AddScoped<diitra_application.Common.Academic.ISigafiDirectoryService, diitra_infrastructure.Common.Academic.SigafiDirectoryService>();
 builder.Services.AddScoped<IConvocatoriaService, ConvocatoriaService>();
 builder.Services.AddScoped<diitra_application.Research.IGroupsQueryService, GroupsQueryService>();
 builder.Services.AddScoped<diitra_application.Research.IGroupsWorkflowService, GroupsWorkflowService>();
@@ -295,9 +300,11 @@ builder.Services.AddScoped<IGroupsService, GroupsService>();
 builder.Services.AddScoped<diitra_application.Research.IGroupDocumentOrchestrator, diitra_infrastructure.Research.GroupDocumentOrchestrator>();
 builder.Services.AddScoped<ICalendarioService, diitra_infrastructure.Research.CalendarioService>();
 builder.Services.AddScoped<IAIAssistantService, AIAssistantService>();
+builder.Services.AddScoped<diitra_application.Research.IInstitutionalCodeService, diitra_infrastructure.Research.InstitutionalCodeService>();
 builder.Services.AddScoped<Diitra.Application.Research.IWorkflowEngineService, Diitra.Infrastructure.Research.WorkflowEngineService>();
 builder.Services.AddScoped<diitra_application.Security.IAuditService, diitra_infrastructure.Security.AuditService>();
 builder.Services.AddScoped<diitra_application.Security.ILopdpService, diitra_infrastructure.Security.LopdpService>();
+builder.Services.AddScoped<diitra_application.Help.IHelpVideosService, diitra_infrastructure.Help.HelpVideosService>();
 builder.Services.AddSingleton<diitra_api.Services.BackupBackgroundService>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<diitra_api.Services.BackupBackgroundService>());
 builder.Services.AddSingleton<diitra_api.Services.CalendarioAlertasJob>();
@@ -379,6 +386,9 @@ using (var scope = app.Services.CreateScope())
 
         var resolvedId = await dbContext.ResolveSystemIdFromDatabaseAsync();
         logger.LogInformation("DIITRA MultiSystem: id_sistema resuelto desde rbac_sistema = {IdSistema}", resolvedId);
+        await diitra_infrastructure.Research.ConvocatoriaTiposInitializer.EnsureTableAndBackfillAsync(dbContext, logger);
+        await diitra_infrastructure.Research.ResearchProgramsSeeder.SyncOfficialProgramsAsync(dbContext, logger);
+        await diitra_infrastructure.Research.InstitutionalCodeService.EnsureSchemaAndDefaultsAsync(dbContext, logger);
         await DocumentTemplateSeeder.SeedTemplatesAsync(dbContext, env, logger);
     }
     catch (Exception ex)

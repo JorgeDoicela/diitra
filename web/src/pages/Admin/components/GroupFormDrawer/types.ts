@@ -70,6 +70,7 @@ export interface GroupFormDrawerProps {
     formatUserDetails: (u: any) => string;
     formatCareerName: (name: string) => string;
     onDraftCleared?: () => void;
+    restoreDraftOnOpen?: boolean;
 }
 
 export interface GroupFormData {

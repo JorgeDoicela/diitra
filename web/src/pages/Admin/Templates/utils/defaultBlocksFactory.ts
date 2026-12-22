@@ -12,6 +12,7 @@
 
 import type { DocumentTemplateDto, DocumentBlock, BlockType, TechnicalSubsection } from '../types';
 import { DEFAULT_TECHNICAL_SUBSECTIONS, DEFAULT_IMPACT_CATEGORIES } from '../types';
+import { FEATURES } from '../../../../core/config/features';
 
 /**
  * Genera la portada base institucional con diseño de rombos geométricos del ISTPET.
@@ -695,7 +696,7 @@ export function generateDefaultBlocksForTemplate(
                         { cells: ['Siglas / Acrónimo', '{{siglas}}'] },
                         { cells: ['Tipo de Grupo', '{{tipo_grupo}}'] },
                         { cells: ['Docente Coordinador / Líder', '{{coordinador_nombre}} (C.I. {{coordinador_cedula}} | Email: {{coordinador_email}} | Tel: {{coordinador_telefono}})'] },
-                        { cells: ['Dominio Académico Vinculado', '{{dominio_nombre}}'] },
+                        ...(FEATURES.SHOW_ACADEMIC_DOMAINS ? [{ cells: ['Dominio Académico Vinculado', '{{dominio_nombre}}'] }] : []),
                         { cells: ['Líneas de Investigación', '{{lineas_investigacion}}'] },
                         { cells: ['Carreras Vinculadas', '{{carreras_vinculadas}}'] },
                         { cells: ['Categoría de Consolidación', '{{categoria_consolidacion}}'] },

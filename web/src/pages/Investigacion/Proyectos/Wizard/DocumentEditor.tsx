@@ -17,8 +17,10 @@ import { FullscreenLoader } from '../../../../components/Common/FullscreenLoader
 import { useDIITRADocument } from '../../../../core/documents/hooks/useDIITRADocument';
 import { DocumentTemplateRegistry } from '../../../../core/documents/registry/DocumentTemplateRegistry';
 import { getDocumentSection, COMPONENT_MAP } from '../../../../core/documents/registry/DocumentComponentRegistry';
+import { isSectionTemplateLocked } from '../../../../core/documents/templateLockPolicy';
 
 import DIITRABuilderShell from '../../../../components/DIITRA/DIITRABuilderShell';
+import { KeepAlivePanel } from '../../../../components/DIITRA/shell/components/KeepAlivePanel';
 import { buildWorkspacePath, templateCodeToEditParam } from '../../../../core/documents/templateUrl';
 import { formatDynamicSectionLabel } from '../../../../utils/sectionNumbering';
 import { PROJECT_ROLES, isProjectDirector } from '../../../../utils/roleCatalog';
@@ -103,7 +105,8 @@ interface DocumentEditorProps {
 }
 
 const DocumentEditor: React.FC<DocumentEditorProps> = ({ templateCode, initialData, entityUuid, onClose, readOnly = false, readOnlyReason, projectStatus, canSign = true }) => {
-    const { isAdmin } = useAuth();
+    const { isAdminView } = useAuth();
+    const isAdmin = isAdminView;
     const [isLoading, setIsLoading] = useState(true);
     const [templateConfig, setTemplateConfig] = useState<any>(null);
     const [docInstanceData, setDocInstanceData] = useState<any>(null);
@@ -441,7 +444,8 @@ const DocumentEditorCore: React.FC<DocumentEditorCoreProps> = ({
     canSign = true
 }) => {
     const navigate = useNavigate();
-    const { user, isAdmin } = useAuth();
+    const { user, isAdminView } = useAuth();
+    const isAdmin = isAdminView;
     const { addToast } = useNotifications();
     const [isUpgrading, setIsUpgrading] = useState(false);
     const [showUpgradeBanner, setShowUpgradeBanner] = useState(false);
@@ -537,6 +541,10 @@ const DocumentEditorCore: React.FC<DocumentEditorCoreProps> = ({
             ['Antecedentes', 'DescripcionProyecto', 'Justificacion', 'ObjetivoGeneral', 'ObjetivosEspecificos', 'MarcoTeorico', 'Metodologia', 'Evaluacion', 'Bibliografia'].forEach(k => {
                 if (!list.includes(k)) list.push(k);
             });
+        } else if (templateCode === 'PROTOCOLO_INNOVACION') {
+            ['ResumenProyecto', 'ObjetivoGeneral', 'ObjetivosEspecificos', 'Antecedentes', 'JustificacionInnovacion', 'DescripcionInnovacion', 'VinculacionSociedad', 'ConvenioAsociado', 'EstadoArteConceptual', 'MetodologiaAplicacion', 'MetodologiaEvaluacion', 'Beneficiarios', 'Viabilidad', 'TransferenciaConocimiento', 'Bibliografia'].forEach(k => {
+                if (!list.includes(k)) list.push(k);
+            });
         } else if (templateCode === 'INFORME_FINAL_INVESTIGACION') {
             ['Indice', 'Resumen', 'Introduccion', 'Objetivos', 'Fundamentos', 'Metodos', 'Resultados', 'Productos', 'Impactos', 'Transferencia', 'InformeFinanciero', 'Conclusiones', 'Recomendaciones', 'Bibliografia', 'Anexos'].forEach(k => {
                 if (!list.includes(k)) list.push(k);
@@ -563,7 +571,7 @@ const DocumentEditorCore: React.FC<DocumentEditorCoreProps> = ({
             list.push('Bibliografia');
         }
 
-        ['Antecedentes', 'DescripcionProyecto', 'Justificacion', 'ObjetivoGeneral', 'ObjetivosEspecificos', 'MarcoTeorico', 'Metodologia', 'Evaluacion', 'Indice', 'sec_indice', 'Resumen', 'sec_resumen', 'resumen_ejecutivo', 'Introduccion', 'sec_introduccion', 'Objetivos', 'sec_objetivos', 'cumplimiento_objetivos', 'Fundamentos', 'sec_fundamentos', 'Metodos', 'sec_metodos', 'Resultados', 'sec_resultados', 'Productos', 'sec_productos', 'Impactos', 'sec_impactos', 'impacto_final', 'Transferencia', 'sec_transferencia', 'transferencia_conocimiento', 'InformeFinanciero', 'sec_informe_financiero', 'Conclusiones', 'sec_conclusiones', 'Recomendaciones', 'sec_recomendaciones', 'Bibliografia', 'sec_bibliografia', 'bibliografia_final', 'Anexos', 'sec_anexos'].forEach(k => {
+        ['Antecedentes', 'DescripcionProyecto', 'Justificacion', 'ObjetivoGeneral', 'ObjetivosEspecificos', 'MarcoTeorico', 'Metodologia', 'Evaluacion', 'ResumenProyecto', 'JustificacionInnovacion', 'DescripcionInnovacion', 'VinculacionSociedad', 'ConvenioAsociado', 'EstadoArteConceptual', 'MetodologiaAplicacion', 'MetodologiaEvaluacion', 'Beneficiarios', 'Viabilidad', 'TransferenciaConocimiento', 'Indice', 'sec_indice', 'Resumen', 'sec_resumen', 'resumen_ejecutivo', 'Introduccion', 'sec_introduccion', 'Objetivos', 'sec_objetivos', 'cumplimiento_objetivos', 'Fundamentos', 'sec_fundamentos', 'Metodos', 'sec_metodos', 'Resultados', 'sec_resultados', 'Productos', 'sec_productos', 'Impactos', 'sec_impactos', 'impacto_final', 'Transferencia', 'sec_transferencia', 'transferencia_conocimiento', 'InformeFinanciero', 'sec_informe_financiero', 'Conclusiones', 'sec_conclusiones', 'Recomendaciones', 'sec_recomendaciones', 'Bibliografia', 'sec_bibliografia', 'bibliografia_final', 'Anexos', 'sec_anexos'].forEach(k => {
             if (!list.includes(k)) list.push(k);
         });
 
@@ -724,8 +732,17 @@ const DocumentEditorCore: React.FC<DocumentEditorCoreProps> = ({
             // Ícono: puede ser componente directo (legacy) o nombre string (nuevo)
             const iconName = sec.icon_name || sec.iconName;
             const IconComponent = sec.icon || (iconName ? ICON_MAP[iconName] : null) || FileText;
-            // Config de campos: normalizado en una sola forma
-            const normalizedConfig = sec.config || (sec.fields ? { fields: sec.fields } : undefined);
+            // Config de campos: normalizado en una sola forma (incluyendo política de bloqueo de plantilla)
+            const baseConfig = sec.config || (sec.fields ? { fields: sec.fields } : {});
+            const templateLocked = sec.template_locked ?? sec.templateLocked ?? baseConfig.lockedInWorkspace ?? baseConfig.locked_in_workspace;
+            const templateLockMode = sec.template_lock_mode ?? sec.templateLockMode ?? baseConfig.lockMode ?? baseConfig.lock_mode;
+            const templateLockReason = sec.template_lock_reason ?? sec.templateLockReason ?? baseConfig.lockReason ?? baseConfig.lock_reason;
+            const normalizedConfig = {
+                ...baseConfig,
+                ...(templateLocked !== undefined ? { lockedInWorkspace: Boolean(templateLocked) } : {}),
+                ...(templateLockMode ? { lockMode: templateLockMode } : {}),
+                ...(templateLockReason ? { lockReason: templateLockReason } : {}),
+            };
             // Componente de sección: resuelto dinámicamente por nombre o ID (soporta snake_case y camelCase)
             const componentName = sec.component_name || sec.componentName || sec.component;
             const SectionComponent = (componentName ? COMPONENT_MAP[componentName] : null) || getDocumentSection(sec.id, sec.component);
@@ -818,8 +835,8 @@ const DocumentEditorCore: React.FC<DocumentEditorCoreProps> = ({
                                 };
                             } else if (sec.id === 'cronograma') {
                                 const getProjectWeeksCount = () => {
-                                    const startStr = formData.FechaInicio || formData.FechaInicioEstimada;
-                                    const endStr = formData.FechaFin || formData.FechaFinEstimada;
+                                    const startStr = formData.FechaInicio || formData.FechaInicioEstimada || formData.FechaInicioPrevista;
+                                    const endStr = formData.FechaFin || formData.FechaFinEstimada || formData.FechaFinPrevista;
                                     if (startStr && endStr) {
                                         try {
                                             const start = new Date(startStr);
@@ -860,15 +877,12 @@ const DocumentEditorCore: React.FC<DocumentEditorCoreProps> = ({
                             }
 
                             const isSectionBlocked = formData?.BlockedSections?.[sec.id] === true;
+                            const isTemplateLocked = isSectionTemplateLocked(sec.config, isAdmin);
                             const isDirectorOrAdmin = canSign || isAdmin;
-                            const sectionReadOnly = readOnly || (isSectionBlocked && !isDirectorOrAdmin);
+                            const sectionReadOnly = readOnly || isTemplateLocked || (isSectionBlocked && !isDirectorOrAdmin);
 
                             return (
-                                <div
-                                    key={sec.id}
-                                    className={isSectionActive ? 'block min-w-0' : 'hidden'}
-                                    style={{ display: isSectionActive ? undefined : 'none' }}
-                                >
+                                <KeepAlivePanel key={sec.id} isActive={isSectionActive}>
                                     <SectionComponent
                                         readOnly={sectionReadOnly}
                                         formData={formData}
@@ -919,7 +933,7 @@ const DocumentEditorCore: React.FC<DocumentEditorCoreProps> = ({
 
                                         {...listProps}
                                     />
-                                </div>
+                                </KeepAlivePanel>
                             );
                         })}
                     </div>

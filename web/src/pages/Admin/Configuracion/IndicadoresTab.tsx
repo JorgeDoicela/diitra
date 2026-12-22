@@ -2,6 +2,7 @@ import React from 'react';
 import { BarChart2, CheckCircle, XCircle, Edit2, Trash2, ChevronRight } from 'lucide-react';
 import { useConfiguracion } from './useConfiguracion';
 import type { ConfigIndicador } from './useConfiguracion';
+import { DraftBanner } from '../../../core/drafts';
 
 interface IndicadoresTabProps {
     hook: ReturnType<typeof useConfiguracion>;
@@ -18,7 +19,8 @@ export const IndicadoresTab: React.FC<IndicadoresTabProps> = ({ hook, setDetailI
         setIndicadorForm,
         handleOpenIndicadorModal,
         handleSaveIndicador,
-        handleToggleIndicador
+        handleToggleIndicador,
+        indicadorDraft,
     } = hook;
 
     return (
@@ -119,6 +121,11 @@ export const IndicadoresTab: React.FC<IndicadoresTabProps> = ({ hook, setDetailI
 
                         <form onSubmit={handleSaveIndicador} className="flex-1 flex flex-col overflow-hidden">
                             <div className="modal-body space-y-6">
+                                <DraftBanner
+                                    draft={indicadorDraft}
+                                    variant="inline"
+                                    contextText="del indicador"
+                                />
                                 <div className="grid grid-cols-2 gap-4">
                                     <div className="space-y-2">
                                         <label className="section-label text-text-dim">

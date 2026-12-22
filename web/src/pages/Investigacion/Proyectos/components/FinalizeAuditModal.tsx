@@ -1,134 +1,25 @@
-import React, { useState } from 'react';
-import { Scale, X, Loader2, CheckCircle, RotateCcw, Calendar as CalendarIcon, Clock } from 'lucide-react';
-import { GeistDatePicker } from '../../../../components/Common/GeistDatePicker';
-import { toDisplayDate, toISODate } from '../../../../utils/dateFormat';
+import React from 'react';
+import { Scale, CheckCircle } from 'lucide-react';
+import {
+    FinalizeDictamenModalBase,
+    type FinalizeDictamenSharedProps
+} from './FinalizeDictamenModalBase';
 
-interface FinalizeAuditModalProps {
-    isOpen: boolean;
-    onClose: () => void;
-    generalFeedback: string;
-    setGeneralFeedback: (val: string) => void;
-    submitting: boolean;
-    onAprobar: () => Promise<boolean>;
-    onDevolver: (fechaLimite?: string) => Promise<boolean>;
-}
-
-export const FinalizeAuditModal: React.FC<FinalizeAuditModalProps> = ({
-    isOpen,
-    onClose,
-    generalFeedback,
-    setGeneralFeedback,
-    submitting,
-    onAprobar,
-    onDevolver
-}) => {
-    // Calculador de fecha límite por defecto (+10 días)
-    const getFutureDate = (days: number) => {
-        const d = new Date();
-        d.setDate(d.getDate() + days);
-        return d.toISOString().split('T')[0];
-    };
-
-    const [fechaLimite, setFechaLimite] = useState<string>(getFutureDate(10));
-    const [selectedDays, setSelectedDays] = useState<number>(10);
-
-    if (!isOpen) return null;
-
-    const handlePresetClick = (days: number) => {
-        setSelectedDays(days);
-        setFechaLimite(getFutureDate(days));
-    };
-
-    return (
-        <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/65 backdrop-blur-sm animate-fade-in font-sans">
-            <div className="w-[520px] max-w-[92%] bg-surface border border-border-thin rounded-2xl shadow-[0_24px_64px_rgba(0,0,0,0.35)] p-5 space-y-4 animate-scale-up">
-                <div className="flex items-center justify-between border-b border-border-thin/50 pb-3.5">
-                    <div className="flex items-center gap-2">
-                        <Scale size={16} className="text-brand" />
-                        <span className="text-[11px] font-black text-text-main uppercase tracking-widest font-mono">Dictamen de Revisión Técnica</span>
-                    </div>
-                    <button
-                        onClick={onClose}
-                        className="p-1.5 hover:bg-surface-hover border border-border-thin rounded-lg text-text-dim hover:text-text-main transition-all cursor-pointer"
-                        title="Cerrar modal"
-                    >
-                        <X size={12} />
-                    </button>
-                </div>
-
-                <div className="space-y-2">
-                    <label className="text-[9px] font-black text-text-dim uppercase tracking-widest block font-mono ml-0.5">Observaciones Generales de la Auditoría</label>
-                    <textarea
-                        value={generalFeedback}
-                        onChange={(e) => setGeneralFeedback(e.target.value)}
-                        placeholder="Escriba la síntesis del informe o instrucciones generales de corrección para el docente..."
-                        className="w-full h-28 bg-bg-deep border border-border-thin rounded-xl p-3 text-xs text-text-main placeholder:text-text-dim/60 outline-none focus:border-brand/45 transition-all resize-none leading-relaxed custom-scrollbar"
-                        disabled={submitting}
-                    />
-                </div>
-
-                {/* Selector de Plazo Límite para Devolución */}
-                <div className="p-3.5 bg-bg-deep border border-border-thin/80 rounded-xl space-y-2.5">
-                    <div className="flex items-center justify-between">
-                        <label className="text-[9px] font-black text-text-dim uppercase tracking-widest flex items-center gap-1 font-mono">
-                            <Clock size={12} className="text-amber-500" /> Plazo Límite de Subsanación (Docente)
-                        </label>
-                        <span className="text-[10px] text-text-dim font-medium">Definido por Coordinación</span>
-                    </div>
-                    
-                    <div className="flex items-center gap-2">
-                        {[5, 10, 15].map((days) => (
-                            <button
-                                key={days}
-                                type="button"
-                                onClick={() => handlePresetClick(days)}
-                                className={`px-2.5 py-1 text-[11px] font-bold rounded-lg border transition-all cursor-pointer ${selectedDays === days
-                                    ? 'bg-amber-500/10 border-amber-500/30 text-amber-500'
-                                    : 'border-border-thin text-text-dim hover:text-text-main hover:bg-surface'
-                                    }`}
-                            >
-                                +{days} días
-                            </button>
-                        ))}
-                        <div className="flex-1">
-                            <GeistDatePicker
-                                value={toDisplayDate(fechaLimite)}
-                                onChange={(val) => {
-                                    setFechaLimite(toISODate(val));
-                                    setSelectedDays(0);
-                                }}
-                                placeholder="dd/mm/aaaa"
-                            />
-                        </div>
-                    </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3 border-t border-border-thin/50 pt-4">
-                    <button
-                        onClick={async () => {
-                            const success = await onAprobar();
-                            if (success) onClose();
-                        }}
-                        disabled={submitting}
-                        className="flex items-center justify-center gap-1.5 btn-vercel-primary py-2.5 text-xs font-bold uppercase tracking-wider disabled:opacity-40 cursor-pointer active:scale-95 transition-all"
-                    >
-                        {submitting ? <Loader2 size={13} className="animate-spin" /> : <CheckCircle size={13} />}
-                        Aprobar Requisitos
-                    </button>
-
-                    <button
-                        onClick={async () => {
-                            const success = await onDevolver(fechaLimite);
-                            if (success) onClose();
-                        }}
-                        disabled={submitting}
-                        className="flex items-center justify-center gap-1.5 bg-transparent hover:bg-error/10 text-error border border-error/20 hover:border-error/40 rounded-xl py-2.5 text-xs font-bold uppercase tracking-wider transition-all disabled:opacity-40 cursor-pointer active:scale-95"
-                    >
-                        {submitting ? <Loader2 size={13} className="animate-spin" /> : <RotateCcw size={13} />}
-                        Devolver con Plazo
-                    </button>
-                </div>
-            </div>
-        </div>
-    );
-};
+export const FinalizeAuditModal: React.FC<FinalizeDictamenSharedProps> = (props) => (
+    <FinalizeDictamenModalBase
+        {...props}
+        draftKeyPrefix="audit:finalize"
+        draftLabel="Dictamen de revisión técnica"
+        modalTitle="Dictamen de Revisión Técnica"
+        titleIcon={Scale}
+        titleIconSize={16}
+        titleIconClassName="text-brand"
+        textareaId="finalize-audit-feedback"
+        textareaLabel="Observaciones Generales de la Auditoría"
+        textareaPlaceholder="Escriba la síntesis del informe o instrucciones generales de corrección para el docente..."
+        textareaHeightClass="h-28"
+        deadlineLabel="Plazo Límite de Subsanación (Docente)"
+        approveLabel="Aprobar Requisitos"
+        approveIcon={CheckCircle}
+    />
+);

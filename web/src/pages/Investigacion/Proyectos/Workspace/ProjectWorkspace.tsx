@@ -24,9 +24,9 @@ import { useProjectPreferences } from '../hooks/useProjectPreferences';
 
 // Subcomponentes Desacoplados
 import WorkspaceHeader from './components/WorkspaceHeader';
+import { PageContainer } from '../../../../components/Common/PageContainer';
 import WorkspaceTitle from './components/WorkspaceTitle';
-import CacesWorkflow from './components/CacesWorkflow';
-import InnovationWorkflow from './components/InnovationWorkflow';
+import ProjectWorkflow from './components/workflow/ProjectWorkflow';
 import WorkspaceSidebar from './components/WorkspaceSidebar';
 import { PreproposalAdminView } from './components/PreproposalAdminView';
 import { PreproposalAuthorView } from './components/PreproposalAuthorView';
@@ -59,7 +59,6 @@ export const ProjectWorkspace: React.FC = () => {
         setIsPublishingDSpace,
         isPreproposalState,
         fetchProject,
-        resolveDocumentInstance,
         handleIniciarEjecucion
     } = core;
 
@@ -249,7 +248,7 @@ export const ProjectWorkspace: React.FC = () => {
         let isReadOnly = false;
         let readOnlyReason: 'state' | 'membership' | 'review' = 'state';
 
-        if (activeDocument === 'PROTOCOLO_INVESTIGACION' || activeDocument === 'PROTOCOLO_PEER_REVIEW') {
+        if (activeDocument === 'PROTOCOLO_INVESTIGACION' || activeDocument === 'PROTOCOLO_INNOVACION' || activeDocument === 'PROTOCOLO_PEER_REVIEW') {
             isReadOnly = !currentProject.puedeEditar;
             readOnlyReason = (currentProject.status !== 'Borrador' && currentProject.status !== 'En Corrección') ? 'state' : 'membership';
         } else if (activeDocument === 'PLAN_APRENDIZAJE') {
@@ -265,7 +264,7 @@ export const ProjectWorkspace: React.FC = () => {
         } else if (activeDocument === 'INFORME_AVANCE') {
             isReadOnly = currentProject.status === 'Finalizado';
             readOnlyReason = 'state';
-        } else if (activeDocument === 'INFORME_FINAL_INVESTIGACION') {
+        } else if (activeDocument === 'INFORME_FINAL_INVESTIGACION' || activeDocument === 'INFORME_FINAL_INNOVACION') {
             isReadOnly = currentProject.status !== 'En Ejecución' && currentProject.status !== 'Aprobado';
             readOnlyReason = 'state';
         } else if (activeDocument === 'OFICIO_APROBACION') {
@@ -301,6 +300,7 @@ export const ProjectWorkspace: React.FC = () => {
                     currentProject={currentProject}
                     isSidebarCollapsed={isSidebarCollapsed}
                     urlPrefix={urlPrefix}
+                    templateCode={templateCode}
                     feedbackMode={preproposal.feedbackMode}
                     setFeedbackMode={preproposal.setFeedbackMode}
                     activeSectionTab={preproposal.activeSectionTab}
@@ -314,6 +314,7 @@ export const ProjectWorkspace: React.FC = () => {
                     handleAdminDevolverPrepropuesta={preproposal.handleAdminDevolverPrepropuesta}
                     trazabilidad={preproposal.trazabilidad}
                     isLoadingTrazabilidad={preproposal.isLoadingTrazabilidad}
+                    adminReviewDraft={preproposal.adminReviewDraft}
                 />
             );
         }
@@ -323,6 +324,7 @@ export const ProjectWorkspace: React.FC = () => {
                 currentProject={currentProject}
                 isSidebarCollapsed={isSidebarCollapsed}
                 urlPrefix={urlPrefix}
+                templateCode={templateCode}
                 editTitulo={preproposal.editTitulo}
                 setEditTitulo={preproposal.setEditTitulo}
                 editDescripcion={preproposal.editDescripcion}
@@ -336,13 +338,17 @@ export const ProjectWorkspace: React.FC = () => {
                 handleGuardarYReenviar={preproposal.handleGuardarYReenviar}
                 trazabilidad={preproposal.trazabilidad}
                 isLoadingTrazabilidad={preproposal.isLoadingTrazabilidad}
+                authorEditDraft={preproposal.authorEditDraft}
             />
         );
     }
 
     return (
-        <div className="w-full bg-bg-deep selection:bg-text-main selection:text-bg-deep transition-colors duration-300">
-            <main className="max-w-[1600px] mx-auto p-4 md:p-10 animate-fade-up space-y-4">
+        <PageContainer
+            spacing="sm"
+            className="w-full transition-colors duration-300"
+            innerClassName="animate-fade-up"
+        >
                 <WorkspaceHeader
                     currentProject={currentProject}
                     isSidebarCollapsed={isSidebarCollapsed}
@@ -389,38 +395,19 @@ export const ProjectWorkspace: React.FC = () => {
 
                     <div className="flex flex-col lg:grid lg:grid-cols-[1fr_300px] gap-4 lg:items-start">
                         <div className="flex flex-col gap-3">
-                            {currentProject?.modalidad === 'INNOVACION' ? (
-                                <InnovationWorkflow
-                                    currentProject={currentProject}
-                                    projectDocuments={projectDocuments}
-                                    templateCode={templateCode}
-                                    isAdmin={isAdmin}
-                                    resolvingDocument={resolvingDocument}
-                                    urlPrefix={urlPrefix}
-                                    resolvedProjectUuid={resolvedProjectUuid || ''}
-                                    setActiveDocument={setActiveDocument}
-                                    resolveDocumentInstance={resolveDocumentInstance}
-                                    handleIniciarEjecucion={handleIniciarEjecucion}
-                                    navigate={navigate}
-                                />
-                            ) : (
-                                <CacesWorkflow
-                                    currentProject={currentProject}
-                                    projectDocuments={projectDocuments}
-                                    templateCode={templateCode}
-                                    assignedRevisionUuid={assignedRevisionUuid}
-                                    assignedRevisionStatus={assignedRevisionStatus}
-                                    isAdmin={isAdmin}
-                                    iniciandoEjecucion={iniciandoEjecucion}
-                                    resolvingDocument={resolvingDocument}
-                                    urlPrefix={urlPrefix}
-                                    resolvedProjectUuid={resolvedProjectUuid}
-                                    setActiveDocument={setActiveDocument}
-                                    resolveDocumentInstance={resolveDocumentInstance}
-                                    handleIniciarEjecucion={handleIniciarEjecucion}
-                                    navigate={navigate}
-                                />
-                            )}
+                            <ProjectWorkflow
+                                currentProject={currentProject}
+                                projectDocuments={projectDocuments}
+                                templateCode={templateCode}
+                                assignedRevisionUuid={assignedRevisionUuid}
+                                assignedRevisionStatus={assignedRevisionStatus}
+                                isAdmin={isAdmin}
+                                iniciandoEjecucion={iniciandoEjecucion}
+                                resolvingDocument={resolvingDocument}
+                                urlPrefix={urlPrefix}
+                                resolvedProjectUuid={resolvedProjectUuid || ''}
+                                handleIniciarEjecucion={handleIniciarEjecucion}
+                            />
                         </div>
 
                         <div className="lg:sticky lg:top-0 flex flex-col gap-3">
@@ -433,8 +420,7 @@ export const ProjectWorkspace: React.FC = () => {
                             />
                         </div>
                     </div>
-                </main>
-            </div>
+        </PageContainer>
         );
 };
 

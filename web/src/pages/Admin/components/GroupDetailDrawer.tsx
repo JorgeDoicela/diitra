@@ -29,6 +29,7 @@ interface GroupDetailDrawerProps {
     handleOpenReview: (group: Group) => void;
     fetchData?: () => void;
     isEditingInitial?: boolean;
+    restoreDraftOnOpen?: boolean;
 }
 
 export const GroupDetailDrawer: React.FC<GroupDetailDrawerProps> = ({
@@ -44,7 +45,8 @@ export const GroupDetailDrawer: React.FC<GroupDetailDrawerProps> = ({
     formatCareerName,
     handleOpenReview,
     fetchData,
-    isEditingInitial
+    isEditingInitial,
+    restoreDraftOnOpen = false,
 }) => {
     const hook = useGroupDetail({
         isOpen,
@@ -55,6 +57,7 @@ export const GroupDetailDrawer: React.FC<GroupDetailDrawerProps> = ({
         carreras,
         lines,
         isEditingInitial,
+        restoreDraftOnOpen,
         fetchData,
         onClose
     });

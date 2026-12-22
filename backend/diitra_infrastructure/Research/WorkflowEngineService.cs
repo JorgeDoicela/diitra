@@ -9,7 +9,9 @@ using Diitra.Application.Common.Certificates;
 using diitra_application.Security;
 using diitra_application.Common.Academic;
 using diitra_application.Common.Notifications;
+using diitra_application.Research;
 using diitra_infrastructure.Common.Academic;
+using diitra_infrastructure.Research;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Diitra.Infrastructure.Research
@@ -22,6 +24,7 @@ namespace Diitra.Infrastructure.Research
         private readonly IServiceScopeFactory _scopeFactory;
         private readonly IAcademicPeriodService _academicPeriodService;
         private readonly ISigafiAcademicService _sigafiAcademicService;
+        private readonly IInstitutionalCodeService _institutionalCodeService;
 
         public WorkflowEngineService(
             DiitraContext context,
@@ -29,7 +32,8 @@ namespace Diitra.Infrastructure.Research
             INotificationService notificationService,
             IServiceScopeFactory scopeFactory,
             IAcademicPeriodService? academicPeriodService = null,
-            ISigafiAcademicService? sigafiAcademicService = null)
+            ISigafiAcademicService? sigafiAcademicService = null,
+            IInstitutionalCodeService? institutionalCodeService = null)
         {
             _context = context;
             _auditService = auditService;
@@ -37,6 +41,7 @@ namespace Diitra.Infrastructure.Research
             _scopeFactory = scopeFactory;
             _academicPeriodService = academicPeriodService ?? new AcademicPeriodService(context);
             _sigafiAcademicService = sigafiAcademicService ?? new SigafiAcademicService(context, _academicPeriodService);
+            _institutionalCodeService = institutionalCodeService ?? new InstitutionalCodeService(context, _academicPeriodService);
         }
 
         public async Task<bool> TransicionarEstadoAsync(string proyectoUuid, string nuevoEstado, int idUsuario, string observacion, DateOnly? fechaLimite = null)
@@ -177,15 +182,17 @@ namespace Diitra.Infrastructure.Research
                 }
             }
 
-            // 1.1.b Validación de Instrumentos Obligatorios (Protocolo y Plan de Aprendizaje firmados)
+            // 1.1.b Validación de Instrumentos Obligatorios (Protocolo; Plan de Aprendizaje solo aplica a Investigación)
             if (nuevoEstado == "Enviado")
             {
+                bool isInnovacion = string.Equals(proyecto.Modalidad, "INNOVACION", StringComparison.OrdinalIgnoreCase);
+
                 var hasSignedProtocol = await _context.DocumentInstances.AnyAsync(d =>
                     d.EntityUuid == proyecto.Uuid &&
                     (d.TemplateCode == "PROTOCOLO_INVESTIGACION" || d.TemplateCode == "PROTOCOLO_INNOVACION") &&
                     (d.State == DocumentState.Signed || !string.IsNullOrEmpty(d.FinalPdfPath)));
 
-                var hasSignedPlan = await _context.DocumentInstances.AnyAsync(d =>
+                var hasSignedPlan = isInnovacion || await _context.DocumentInstances.AnyAsync(d =>
                     d.EntityUuid == proyecto.Uuid &&
                     d.TemplateCode == "PLAN_APRENDIZAJE" &&
                     (d.State == DocumentState.Signed || !string.IsNullOrEmpty(d.FinalPdfPath)));
@@ -193,7 +200,7 @@ namespace Diitra.Infrastructure.Research
                 if (!hasSignedProtocol || !hasSignedPlan)
                 {
                     var pendientes = new List<string>();
-                    if (!hasSignedProtocol) pendientes.Add("Protocolo de Investigación");
+                    if (!hasSignedProtocol) pendientes.Add(isInnovacion ? "Protocolo de Innovación" : "Protocolo de Investigación");
                     if (!hasSignedPlan) pendientes.Add("Plan de Aprendizaje");
 
                     throw new InvalidOperationException($"No es posible habilitar la revisión del administrador. El director del proyecto debe firmar y enviar: {string.Join(" y ", pendientes)}.");
@@ -210,7 +217,7 @@ namespace Diitra.Infrastructure.Research
                     throw new InvalidOperationException("No se ha configurado un período académico activo en el sistema.");
                 }
 
-                var researchSubcatId = await _sigafiAcademicService.GetResearchSubcategoryIdAsync();
+                var researchHoursByCedula = await _sigafiAcademicService.GetTeachersWithResearchHoursAsync(currentPeriod.IdPeriodo);
 
                 // ⚙️ CACES-READY: Estados activos leídos desde BD, no hardcodeados
                 var estadosConCargaHoraria = await _context.InvConfigWorkflows
@@ -238,10 +245,7 @@ namespace Diitra.Infrastructure.Research
                     
                     // NOTA DE NOMENCLATURA & SISTEMA: Se normaliza con Trim() en memoria antes de la consulta SQL para evitar Table Scan en MariaDB.
                     var sigafiIdNormalizado = (persona.IdSigafi ?? "").Trim();
-                    var availableHours = await _context.ProfesoresActividades
-                        .Where(pa => pa.IdProfesor == sigafiIdNormalizado && pa.IdSubcategoria == researchSubcatId && pa.IdPeriodo == currentPeriod.IdPeriodo)
-                        .Select(pa => pa.HorasSemana)
-                        .FirstOrDefaultAsync() ?? 0;
+                    var availableHours = researchHoursByCedula.GetValueOrDefault(sigafiIdNormalizado, 0m);
  
                     var otherProjectsHours = await _context.InvProyectoParticipantes
                         .Where(pp => pp.TipoParticipante == "Docente" &&
@@ -298,8 +302,69 @@ namespace Diitra.Infrastructure.Research
             }
             else if (nuevoEstado == "Enviado" || nuevoEstado == "En Revisión" || nuevoEstado == "Aprobado")
             {
-                // Si el docente subsana y vuelve a enviar o se aprueba, se da por cumplida la subsanación
-                // pero se mantiene el registro en la trazabilidad
+                // Generación automática del Código Institucional al aprobar el proyecto (si aún no tiene uno manual/previo)
+                if (!isReversion && nuevoEstado == "Aprobado" && string.IsNullOrWhiteSpace(proyecto.CodigoInstitucional))
+                {
+                    string? idPeriodo = null;
+                    string? periodoDetalle = null;
+
+                    if (proyecto.IdConvocatoria.HasValue)
+                    {
+                        var convInfo = await _context.InvConvocatorias
+                            .AsNoTracking()
+                            .Include(c => c.IdPeriodoNavigation)
+                            .Where(c => c.IdConvocatoria == proyecto.IdConvocatoria.Value)
+                            .Select(c => new
+                            {
+                                c.IdPeriodo,
+                                Detalle = c.IdPeriodoNavigation != null ? c.IdPeriodoNavigation.Detalle : null
+                            })
+                            .FirstOrDefaultAsync();
+
+                        idPeriodo = convInfo?.IdPeriodo;
+                        periodoDetalle = convInfo?.Detalle;
+                    }
+
+                    if (string.IsNullOrWhiteSpace(idPeriodo))
+                    {
+                        var activePeriod = await _academicPeriodService.GetActivePeriodAsync();
+                        idPeriodo = activePeriod?.IdPeriodo;
+                        periodoDetalle = activePeriod?.Detalle;
+                    }
+
+                    bool isInnovacion = string.Equals(proyecto.Modalidad, "INNOVACION", StringComparison.OrdinalIgnoreCase);
+                    string tplCode = isInnovacion ? "PROTOCOLO_INNOVACION" : "PROTOCOLO_INVESTIGACION";
+
+                    proyecto.CodigoInstitucional = await _institutionalCodeService.GenerateNextProjectCodeAsync(
+                        proyecto.Modalidad,
+                        tplCode,
+                        idPeriodo,
+                        periodoDetalle);
+
+                    // Sincronizar también en el DataSnapshotJson de la instancia de protocolo si existe
+                    var protocolInstance = await _context.DocumentInstances
+                        .FirstOrDefaultAsync(d =>
+                            d.EntityUuid == proyecto.Uuid &&
+                            (d.TemplateCode == "PROTOCOLO_INVESTIGACION" || d.TemplateCode == "PROTOCOLO_INNOVACION"));
+
+                    if (protocolInstance != null && !string.IsNullOrWhiteSpace(protocolInstance.DataSnapshotJson))
+                    {
+                        try
+                        {
+                            var node = System.Text.Json.Nodes.JsonNode.Parse(protocolInstance.DataSnapshotJson) as System.Text.Json.Nodes.JsonObject;
+                            if (node != null)
+                            {
+                                node["CodigoInstitucional"] = proyecto.CodigoInstitucional;
+                                node["CodigoProyecto"] = proyecto.CodigoInstitucional;
+                                protocolInstance.UpdateDataSnapshot(node.ToJsonString());
+                            }
+                        }
+                        catch
+                        {
+                            // Si el snapshot no es un objeto JSON válido, no bloquear la aprobación
+                        }
+                    }
+                }
             }
 
             // 3. Registrar Trazabilidad Inmutable (Audit Trail para CACES)

@@ -34,14 +34,14 @@ namespace diitra_infrastructure.Research.Subservices
                 {
                     string cleaned = item.Replace("<ul>", "").Replace("</ul>", "").Replace("<ol>", "").Replace("</ol>", "");
 
-                    var matches = System.Text.RegularExpressions.Regex.Matches(cleaned, @"<(li|p)[^>]*>(.*?)<\/\1>", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                    var matches = System.Text.RegularExpressions.Regex.Matches(cleaned, @"<(li|p)[^>]*>(.*?)<\/\1>", System.Text.RegularExpressions.RegexOptions.IgnoreCase, TimeSpan.FromSeconds(2));
                     if (matches.Count > 0)
                     {
                         foreach (System.Text.RegularExpressions.Match match in matches)
                         {
-                            var text = System.Text.RegularExpressions.Regex.Replace(match.Groups[2].Value, @"<[^>]*>", "").Trim();
+                            var text = System.Text.RegularExpressions.Regex.Replace(match.Groups[2].Value, @"<[^>]*>", "", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(2)).Trim();
                             text = System.Net.WebUtility.HtmlDecode(text);
-                            text = System.Text.RegularExpressions.Regex.Replace(text, @"^[a-zA-Z0-9\-\.\)]+\s*[-–—]?\s*", "").Trim();
+                            text = System.Text.RegularExpressions.Regex.Replace(text, @"^[a-zA-Z0-9\-\.\)]+\s*[-–—]?\s*", "", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(2)).Trim();
 
                             if (!string.IsNullOrWhiteSpace(text))
                             {
@@ -51,9 +51,9 @@ namespace diitra_infrastructure.Research.Subservices
                     }
                     else
                     {
-                        var cleanText = System.Text.RegularExpressions.Regex.Replace(item, @"<[^>]*>", "").Trim();
+                        var cleanText = System.Text.RegularExpressions.Regex.Replace(item, @"<[^>]*>", "", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(2)).Trim();
                         cleanText = System.Net.WebUtility.HtmlDecode(cleanText);
-                        cleanText = System.Text.RegularExpressions.Regex.Replace(cleanText, @"^[a-zA-Z0-9\-\.\)]+\s*[-–—]?\s*", "").Trim();
+                        cleanText = System.Text.RegularExpressions.Regex.Replace(cleanText, @"^[a-zA-Z0-9\-\.\)]+\s*[-–—]?\s*", "", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(2)).Trim();
                         if (!string.IsNullOrWhiteSpace(cleanText))
                         {
                             result.Add(cleanText);
@@ -62,7 +62,7 @@ namespace diitra_infrastructure.Research.Subservices
                 }
                 else
                 {
-                    var text = System.Text.RegularExpressions.Regex.Replace(item, @"^[a-zA-Z0-9\-\.\)]+\s*[-–—]?\s*", "").Trim();
+                    var text = System.Text.RegularExpressions.Regex.Replace(item, @"^[a-zA-Z0-9\-\.\)]+\s*[-–—]?\s*", "", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(2)).Trim();
                     if (!string.IsNullOrWhiteSpace(text))
                     {
                         result.Add(text);
@@ -80,7 +80,7 @@ namespace diitra_infrastructure.Research.Subservices
             string descGeneral = !string.IsNullOrWhiteSpace(objetivoGeneral) ? objetivoGeneral : "Objetivo General por definir";
             if (descGeneral.Contains("<"))
             {
-                descGeneral = System.Text.RegularExpressions.Regex.Replace(descGeneral, @"<[^>]*>", "").Trim();
+                descGeneral = System.Text.RegularExpressions.Regex.Replace(descGeneral, @"<[^>]*>", "", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(2)).Trim();
                 descGeneral = System.Net.WebUtility.HtmlDecode(descGeneral);
             }
 
@@ -141,24 +141,58 @@ namespace diitra_infrastructure.Research.Subservices
             if (recursos == null) return;
 
             var existing = await _context.InvPresupuestoItems
+                .Include(p => p.InvGastos)
                 .Where(p => p.IdProyecto == projectId)
+                .OrderBy(p => p.IdItem)
                 .ToListAsync();
 
-            _context.InvPresupuestoItems.RemoveRange(existing);
-            await _context.SaveChangesAsync();
+            var matchedExistingIds = new HashSet<int>();
 
             foreach (var r in recursos)
             {
-                _context.InvPresupuestoItems.Add(new InvPresupuestoItem
+                if (string.IsNullOrWhiteSpace(r.Descripcion)) continue;
+
+                decimal cantidad = decimal.TryParse(r.Cantidad, out var c) && c > 0 ? c : 1;
+                decimal valorTotal = Math.Round(cantidad * r.CostoUnitario, 2);
+                string detalle = r.Descripcion.Trim();
+
+                var match = existing.FirstOrDefault(e =>
+                    !matchedExistingIds.Contains(e.IdItem) &&
+                    string.Equals(e.Detalle.Trim(), detalle, StringComparison.OrdinalIgnoreCase));
+
+                if (match != null)
                 {
-                    IdProyecto = projectId,
-                    Categoria = "Gasto",
-                    Detalle = r.Descripcion ?? "Sin detalle",
-                    Cantidad = decimal.TryParse(r.Cantidad, out var c) ? c : 1,
-                    ValorUnitario = r.CostoUnitario,
-                    EsGastoCapital = r.EsGastoCapital ?? false,
-                    IdPartida = r.IdPartida
-                });
+                    matchedExistingIds.Add(match.IdItem);
+                    decimal ejecutado = match.InvGastos.Sum(g => g.Monto);
+                    match.Detalle = detalle;
+                    match.Cantidad = cantidad;
+                    match.ValorUnitario = r.CostoUnitario;
+                    match.ValorTotal = Math.Max(valorTotal, ejecutado);
+                    if (r.EsGastoCapital.HasValue) match.EsGastoCapital = r.EsGastoCapital.Value;
+                    if (!string.IsNullOrWhiteSpace(r.IdPartida)) match.IdPartida = r.IdPartida.Trim();
+                }
+                else
+                {
+                    _context.InvPresupuestoItems.Add(new InvPresupuestoItem
+                    {
+                        IdProyecto = projectId,
+                        Categoria = "Otros Gastos Operativos",
+                        Detalle = detalle,
+                        Cantidad = cantidad,
+                        ValorUnitario = r.CostoUnitario,
+                        ValorTotal = valorTotal,
+                        EsGastoCapital = r.EsGastoCapital ?? false,
+                        IdPartida = string.IsNullOrWhiteSpace(r.IdPartida) ? null : r.IdPartida.Trim()
+                    });
+                }
+            }
+
+            foreach (var oldItem in existing)
+            {
+                if (!matchedExistingIds.Contains(oldItem.IdItem) && oldItem.InvGastos.Count == 0)
+                {
+                    _context.InvPresupuestoItems.Remove(oldItem);
+                }
             }
         }
 
@@ -166,7 +200,7 @@ namespace diitra_infrastructure.Research.Subservices
         {
             if (mml == null) return;
 
-            var project = await _context.InvProyectos.FirstOrDefaultAsync(p => p.IdProyecto == projectId);
+            var project = await _context.InvProyectos.FindAsync(projectId);
             if (project == null) return;
 
             var cleaned = mml
@@ -190,7 +224,7 @@ namespace diitra_infrastructure.Research.Subservices
         {
             if (impacto == null) return;
 
-            var project = await _context.InvProyectos.FirstOrDefaultAsync(p => p.IdProyecto == projectId);
+            var project = await _context.InvProyectos.FindAsync(projectId);
             if (project == null) return;
 
             bool hasAny = !string.IsNullOrWhiteSpace(impacto.Social)
@@ -231,6 +265,7 @@ namespace diitra_infrastructure.Research.Subservices
                 var cat = await _context.InvCatTipoProductos.FirstOrDefaultAsync(c => c.Nombre == p.Tipo);
                 _context.InvProductos.Add(new InvProducto
                 {
+                    Uuid = Guid.NewGuid().ToString(),
                     IdProyecto = projectId,
                     IdTipoProducto = cat?.IdTipoProducto ?? 1,
                     Titulo = p.Tipo,
@@ -245,10 +280,11 @@ namespace diitra_infrastructure.Research.Subservices
 
             var oldActivities = await _context.InvCronogramas
                 .Where(c => c.IdProyecto == projectId)
+                .OrderBy(c => c.NumeroActividad)
+                .ThenBy(c => c.IdActividad)
                 .ToListAsync();
 
-            _context.InvCronogramas.RemoveRange(oldActivities);
-
+            var matchedOldIds = new HashSet<int>();
             int defaultObjetivoId = objetivosCreadosIds.FirstOrDefault();
 
             foreach (var act in cronograma)
@@ -265,22 +301,52 @@ namespace diitra_infrastructure.Research.Subservices
                     }
                 }
 
-                var nuevaAct = new InvCronograma
-                {
-                    IdProyecto = projectId,
-                    IdObjetivo = dbObjetivoId,
-                    NumeroActividad = act.Numero,
-                    Descripcion = act.Actividad,
-                    RecursosNecesarios = act.RecursosNecesarios,
-                    Responsable = act.Responsable,
-                    Entregable = act.Entregable,
-                    Ponderacion = act.Ponderacion,
-                    EsEntregableCaces = act.EsEntregableCaces ?? false,
-                    FechaInicioPrevista = ProjectHelper.ParseDateOnly(act.FechaInicioPrevista),
-                    FechaFinPrevista = ProjectHelper.ParseDateOnly(act.FechaFinPrevista)
-                };
+                string descTrim = act.Actividad.Trim();
+                var match = oldActivities.FirstOrDefault(o =>
+                    !matchedOldIds.Contains(o.IdActividad) &&
+                    (string.Equals(o.Descripcion.Trim(), descTrim, StringComparison.OrdinalIgnoreCase) ||
+                     (act.Numero > 0 && o.NumeroActividad == act.Numero)));
 
-                _context.InvCronogramas.Add(nuevaAct);
+                if (match != null)
+                {
+                    matchedOldIds.Add(match.IdActividad);
+                    match.IdObjetivo = dbObjetivoId;
+                    match.NumeroActividad = act.Numero > 0 ? act.Numero : match.NumeroActividad;
+                    match.Descripcion = descTrim;
+                    match.RecursosNecesarios = act.RecursosNecesarios;
+                    match.Responsable = act.Responsable;
+                    match.Entregable = act.Entregable;
+                    match.Ponderacion = act.Ponderacion;
+                    match.EsEntregableCaces = act.EsEntregableCaces ?? false;
+                    match.FechaInicioPrevista = ProjectHelper.ParseDateOnly(act.FechaInicioPrevista);
+                    match.FechaFinPrevista = ProjectHelper.ParseDateOnly(act.FechaFinPrevista);
+                }
+                else
+                {
+                    var nuevaAct = new InvCronograma
+                    {
+                        IdProyecto = projectId,
+                        IdObjetivo = dbObjetivoId,
+                        NumeroActividad = act.Numero,
+                        Descripcion = descTrim,
+                        RecursosNecesarios = act.RecursosNecesarios,
+                        Responsable = act.Responsable,
+                        Entregable = act.Entregable,
+                        Ponderacion = act.Ponderacion,
+                        EsEntregableCaces = act.EsEntregableCaces ?? false,
+                        FechaInicioPrevista = ProjectHelper.ParseDateOnly(act.FechaInicioPrevista),
+                        FechaFinPrevista = ProjectHelper.ParseDateOnly(act.FechaFinPrevista)
+                    };
+                    _context.InvCronogramas.Add(nuevaAct);
+                }
+            }
+
+            foreach (var oldAct in oldActivities)
+            {
+                if (!matchedOldIds.Contains(oldAct.IdActividad) && oldAct.Progreso <= 0)
+                {
+                    _context.InvCronogramas.Remove(oldAct);
+                }
             }
         }
 
@@ -288,7 +354,7 @@ namespace diitra_infrastructure.Research.Subservices
         {
             if (biblio == null) return;
 
-            var project = await _context.InvProyectos.FirstOrDefaultAsync(p => p.IdProyecto == projectId);
+            var project = await _context.InvProyectos.FindAsync(projectId);
             if (project == null) return;
 
             var cleaned = biblio
@@ -306,7 +372,7 @@ namespace diitra_infrastructure.Research.Subservices
         {
             if (recursos == null) return;
 
-            var project = await _context.InvProyectos.FirstOrDefaultAsync(p => p.IdProyecto == projectId);
+            var project = await _context.InvProyectos.FindAsync(projectId);
             if (project == null) return;
 
             var cleaned = recursos

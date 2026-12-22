@@ -1,5 +1,5 @@
 import React from 'react';
-import { Settings, Palette, Plus, Trash2 } from 'lucide-react';
+import { Settings, Palette, Plus, Trash2, Lock, Unlock } from 'lucide-react';
 import { type DocumentBlock, type DocumentTemplateDto, BLOCK_METADATA } from '../types';
 import { ColorPickerField } from './properties/SharedColorPicker';
 import { BorderPickerField } from './properties/SharedBorderPicker';
@@ -158,6 +158,74 @@ export const BlockProperties: React.FC<BlockPropertiesProps> = ({
                                         onChange={e => onUpdateConfig(activeBlock.id, 'pageBreakBefore', e.target.checked)}
                                         className="w-4 h-4 rounded border-border-thin text-blue-600 focus:ring-0 cursor-pointer"
                                     />
+                                </div>
+                            )}
+
+                            {/* Control Universal de Protección / Bloqueo en Workspace */}
+                            {!['cover', 'page_break', 'regulatory_code', 'title', 'certificate_header', 'certificate_recipient_badge', 'certificate_body'].includes(activeBlock.type) && (
+                                <div className="p-2.5 bg-surface-hover/30 border border-border-thin rounded-md space-y-2.5 select-none">
+                                    <div className="flex items-center justify-between">
+                                        <div className="pr-2 flex items-start gap-2">
+                                            {activeBlock.config?.lockedInWorkspace ? (
+                                                <Lock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                                            ) : (
+                                                <Unlock className="w-3.5 h-3.5 text-text-dim shrink-0 mt-0.5" />
+                                            )}
+                                            <div>
+                                                <label htmlFor={`block-lock-toggle-${activeBlock.id}`} className="text-[11px] font-semibold text-text-main block">
+                                                    Bloquear sección en Workspace
+                                                </label>
+                                                <p className="text-[9.5px] text-text-dim leading-tight">
+                                                    Impide que los docentes modifiquen los campos de esta sección en el editor colaborativo.
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <input
+                                            id={`block-lock-toggle-${activeBlock.id}`}
+                                            type="checkbox"
+                                            checked={Boolean(activeBlock.config?.lockedInWorkspace)}
+                                            onChange={e => {
+                                                const checked = e.target.checked;
+                                                onUpdateConfig(activeBlock.id, 'lockedInWorkspace', checked);
+                                                if (checked && !activeBlock.config?.lockMode) {
+                                                    onUpdateConfig(activeBlock.id, 'lockMode', 'admin_only');
+                                                }
+                                            }}
+                                            className="w-4 h-4 rounded border-border-thin text-text-main accent-text-main focus:ring-0 cursor-pointer shrink-0"
+                                        />
+                                    </div>
+
+                                    {Boolean(activeBlock.config?.lockedInWorkspace) && (
+                                        <div className="pt-2 border-t border-border-thin/40 space-y-2 animate-fade-in">
+                                            <div>
+                                                <label htmlFor={`block-lock-mode-${activeBlock.id}`} className="text-[9.5px] font-semibold text-text-dim uppercase tracking-wider block mb-1">
+                                                    Nivel de restricción
+                                                </label>
+                                                <select
+                                                    id={`block-lock-mode-${activeBlock.id}`}
+                                                    className={selectCls}
+                                                    value={activeBlock.config?.lockMode || 'admin_only'}
+                                                    onChange={e => onUpdateConfig(activeBlock.id, 'lockMode', e.target.value)}
+                                                >
+                                                    <option value="admin_only">Solo Administradores pueden editar</option>
+                                                    <option value="nobody">Solo lectura total (Inmutable para todos)</option>
+                                                </select>
+                                            </div>
+                                            <div>
+                                                <label htmlFor={`block-lock-reason-${activeBlock.id}`} className="text-[9.5px] font-semibold text-text-dim uppercase tracking-wider block mb-1">
+                                                    Motivo visible para el usuario (opcional)
+                                                </label>
+                                                <input
+                                                    id={`block-lock-reason-${activeBlock.id}`}
+                                                    type="text"
+                                                    className={inputCls}
+                                                    value={activeBlock.config?.lockReason || ''}
+                                                    onChange={e => onUpdateConfig(activeBlock.id, 'lockReason', e.target.value)}
+                                                    placeholder="Ej: Datos definidos por Coordinación / SIGAFI"
+                                                />
+                                            </div>
+                                        </div>
+                                    )}
                                 </div>
                             )}
 

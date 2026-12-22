@@ -15,6 +15,7 @@ namespace Diitra.Infrastructure.Common.Documents
 {
     public class DocumentInstanceService : IDocumentInstanceService
     {
+        private static readonly JsonSerializerOptions CaseInsensitiveJsonOptions = new() { PropertyNameCaseInsensitive = true };
         private readonly DiitraContext _context;
         private readonly IFileStorageService _storageService;
         private readonly IServiceProvider _serviceProvider;
@@ -49,7 +50,7 @@ namespace Diitra.Infrastructure.Common.Documents
             string? blocksJson = null;
             if (!string.IsNullOrEmpty(template.HtmlContent))
             {
-                var match = System.Text.RegularExpressions.Regex.Match(template.HtmlContent, @"<!-- DIITRA_SECTIONS_JSON: (.*?) -->");
+                var match = System.Text.RegularExpressions.Regex.Match(template.HtmlContent, @"<!-- DIITRA_SECTIONS_JSON: (.*?) -->", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(2));
                 if (match.Success && match.Groups.Count > 1)
                 {
                     try
@@ -62,6 +63,16 @@ namespace Diitra.Infrastructure.Common.Documents
                 }
             }
 
+            int sequenceNumber = 1;
+            if (string.Equals(template.Cardinality, "MULTIPLE", StringComparison.OrdinalIgnoreCase))
+            {
+                var maxSeq = await _context.DocumentInstances
+                    .Where(i => i.EntityUuid == entityUuid && i.TemplateCode == templateCode)
+                    .Select(i => (int?)i.SequenceNumber)
+                    .MaxAsync(ct) ?? 0;
+                sequenceNumber = maxSeq + 1;
+            }
+
             var instance = DocumentInstance.Create(
                 templateCode, 
                 template.Version, 
@@ -70,10 +81,17 @@ namespace Diitra.Infrastructure.Common.Documents
                 title, 
                 entityType, 
                 templateConfigSnapshotJson: blocksJson,
-                regulatoryCode: template.RegulatoryCode);
+                regulatoryCode: template.RegulatoryCode,
+                scopeType: template.ScopeType,
+                sequenceNumber: sequenceNumber);
             
             _context.DocumentInstances.Add(instance);
             await _context.SaveChangesAsync(ct);
+
+            if (!string.IsNullOrWhiteSpace(template.InheritanceConfigJson))
+            {
+                await ApplyDeclarativeInheritanceAsync(instance, template, overwriteExisting: false, ct);
+            }
             
             return instance;
         }
@@ -501,7 +519,7 @@ namespace Diitra.Infrastructure.Common.Documents
 
                 if (template != null && !string.IsNullOrEmpty(template.HtmlContent))
                 {
-                    var match = System.Text.RegularExpressions.Regex.Match(template.HtmlContent, @"<!-- DIITRA_SECTIONS_JSON: (.*?) -->");
+                    var match = System.Text.RegularExpressions.Regex.Match(template.HtmlContent, @"<!-- DIITRA_SECTIONS_JSON: (.*?) -->", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(2));
                     if (match.Success && match.Groups.Count > 1)
                     {
                         try
@@ -531,7 +549,8 @@ namespace Diitra.Infrastructure.Common.Documents
                 json,
                 @"\""([Ii]mpacto|[Ff]irmasResponsabilidad)\""\s*:\s*\""\[object Object\]\""",
                 "\"$1\":null",
-                System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase,
+                TimeSpan.FromSeconds(2));
         }
 
         private string? MergeWithExistingSnapshot(DocumentInstance instance, string? incomingJson)
@@ -747,7 +766,7 @@ namespace Diitra.Infrastructure.Common.Documents
 
                         if (activeTemplate != null && !string.IsNullOrEmpty(activeTemplate.HtmlContent))
                         {
-                            var match = System.Text.RegularExpressions.Regex.Match(activeTemplate.HtmlContent, @"<!-- DIITRA_SECTIONS_JSON: (.*?) -->");
+                            var match = System.Text.RegularExpressions.Regex.Match(activeTemplate.HtmlContent, @"<!-- DIITRA_SECTIONS_JSON: (.*?) -->", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(2));
                             if (match.Success && match.Groups.Count > 1)
                             {
                                 try
@@ -875,7 +894,21 @@ namespace Diitra.Infrastructure.Common.Documents
                             MergeField(merged, "DirectorProyecto", projectDetail.DirectorProyecto);
                             MergeField(merged, "PeriodoAcademico", projectDetail.Periodo);
 
-                            // Si es Evaluación y no tiene aún los estudiantes evaluados, heredar del PLAN_APRENDIZAJE
+                            // Si el template declara herencia en BD, se delega al motor declarativo;
+                            // si aún no la tiene configurada en BD, se mantiene el fallback histórico para EVALUACION_PLAN_APRENDIZAJE.
+                            var currentTemplate = await _context.DocumentTemplates
+                                .AsNoTracking()
+                                .FirstOrDefaultAsync(t => t.Code == instance.TemplateCode && t.IsActive, ct);
+
+                            if (currentTemplate != null && !string.IsNullOrWhiteSpace(currentTemplate.InheritanceConfigJson))
+                            {
+                                var jsonPre = JsonSerializer.Serialize(merged);
+                                instance.UpdateDataSnapshot(jsonPre);
+                                await _context.SaveChangesAsync(ct);
+                                await ApplyDeclarativeInheritanceAsync(instance, currentTemplate, overwriteExisting: false, ct);
+                                return;
+                            }
+
                             if (instance.TemplateCode == "EVALUACION_PLAN_APRENDIZAJE")
                             {
                                 bool hasEstudiantes = merged.TryGetValue("EstudiantesEvaluaciones", out var val) 
@@ -943,7 +976,7 @@ namespace Diitra.Infrastructure.Common.Documents
             string? blocksJson = null;
             if (!string.IsNullOrEmpty(template.HtmlContent))
             {
-                var match = System.Text.RegularExpressions.Regex.Match(template.HtmlContent, @"<!-- DIITRA_SECTIONS_JSON: (.*?) -->");
+                var match = System.Text.RegularExpressions.Regex.Match(template.HtmlContent, @"<!-- DIITRA_SECTIONS_JSON: (.*?) -->", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(2));
                 if (match.Success && match.Groups.Count > 1)
                 {
                     try
@@ -959,6 +992,156 @@ namespace Diitra.Infrastructure.Common.Documents
             instance.UpgradeTemplate(blocksJson, template.Version);
             await _context.SaveChangesAsync(ct);
             return instance;
+        }
+
+        public async Task<SyncFromParentResult> SyncFromParentAsync(string uuid, bool overwriteExisting = false, CancellationToken ct = default)
+        {
+            var instance = await _context.DocumentInstances
+                .FirstOrDefaultAsync(i => i.Uuid == uuid, ct);
+
+            if (instance == null)
+                return new SyncFromParentResult(false, $"La instancia '{uuid}' no existe.");
+
+            if (IsImmutable(instance))
+                return new SyncFromParentResult(false, "No se puede sincronizar herencia sobre un documento sellado o archivado.");
+
+            var template = await _context.DocumentTemplates
+                .AsNoTracking()
+                .FirstOrDefaultAsync(t => t.Code == instance.TemplateCode && t.IsActive, ct);
+
+            if (template == null || string.IsNullOrWhiteSpace(template.InheritanceConfigJson))
+                return new SyncFromParentResult(false, $"La plantilla '{instance.TemplateCode}' no tiene reglas de herencia configuradas.");
+
+            return await ApplyDeclarativeInheritanceAsync(instance, template, overwriteExisting, ct);
+        }
+
+        private async Task<SyncFromParentResult> ApplyDeclarativeInheritanceAsync(
+            DocumentInstance childInstance,
+            DocumentTemplate childTemplate,
+            bool overwriteExisting,
+            CancellationToken ct)
+        {
+            InheritanceConfigModel? config;
+            try
+            {
+                config = JsonSerializer.Deserialize<InheritanceConfigModel>(
+                    childTemplate.InheritanceConfigJson!,
+                    CaseInsensitiveJsonOptions);
+            }
+            catch
+            {
+                return new SyncFromParentResult(false, "inheritance_config_json tiene un formato JSON inválido.");
+            }
+
+            if (config == null || string.IsNullOrWhiteSpace(config.SourceTemplateCode))
+                return new SyncFromParentResult(false, "No se especificó sourceTemplateCode en inheritance_config_json.");
+
+            var parentInstance = await _context.DocumentInstances
+                .AsNoTracking()
+                .Where(i => i.EntityUuid == childInstance.EntityUuid && i.TemplateCode == config.SourceTemplateCode)
+                .OrderByDescending(i => i.UpdatedAt)
+                .FirstOrDefaultAsync(ct);
+
+            if (parentInstance == null || string.IsNullOrWhiteSpace(parentInstance.DataSnapshotJson))
+                return new SyncFromParentResult(false, $"No existe una instancia padre '{config.SourceTemplateCode}' con datos para sincronizar.");
+
+            var jsonOpts = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+            var cleanedParent = Engine.HandlebarsTemplateEngine.CleanAndNormalizeJson(parentInstance.DataSnapshotJson);
+            var parentDict = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(cleanedParent, jsonOpts) ?? new();
+
+            Dictionary<string, object> childDict;
+            if (string.IsNullOrWhiteSpace(childInstance.DataSnapshotJson))
+            {
+                childDict = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
+            }
+            else
+            {
+                var cleanedChild = Engine.HandlebarsTemplateEngine.CleanAndNormalizeJson(childInstance.DataSnapshotJson);
+                var existingChild = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(cleanedChild, jsonOpts) ?? new();
+                childDict = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
+                foreach (var kv in existingChild)
+                {
+                    childDict[kv.Key] = kv.Value;
+                }
+            }
+
+            var parentLookup = new Dictionary<string, JsonElement>(StringComparer.OrdinalIgnoreCase);
+            foreach (var kv in parentDict)
+            {
+                parentLookup[kv.Key] = kv.Value;
+            }
+
+            bool shouldOverwrite = overwriteExisting || config.OverwriteExisting;
+            int fieldsUpdated = 0;
+
+            IEnumerable<KeyValuePair<string, string>> mappings = config.FieldMappings.Count > 0
+                ? config.FieldMappings
+                : parentLookup.Keys.Select(k => new KeyValuePair<string, string>(k, k));
+
+            foreach (var map in mappings)
+            {
+                if (!parentLookup.TryGetValue(map.Key, out var parentVal)) continue;
+                if (IsEmptyJsonElement(parentVal)) continue;
+
+                bool childHasValue = childDict.TryGetValue(map.Value, out var existingVal) && !IsEmptyValue(existingVal);
+                if (!childHasValue || shouldOverwrite)
+                {
+                    childDict[map.Value] = parentVal;
+                    fieldsUpdated++;
+                }
+            }
+
+            if (fieldsUpdated > 0)
+            {
+                childInstance.UpdateDataSnapshot(JsonSerializer.Serialize(childDict));
+            }
+
+            var relation = await _context.DocumentoRelaciones
+                .FirstOrDefaultAsync(r =>
+                    r.SourceInstanceUuid == parentInstance.Uuid &&
+                    r.TargetInstanceUuid == childInstance.Uuid &&
+                    r.RelationType == "DERIVED_FROM", ct);
+
+            if (relation == null)
+            {
+                _context.DocumentoRelaciones.Add(DocDocumentoRelacion.Create(
+                    parentInstance.Uuid,
+                    childInstance.Uuid,
+                    parentInstance.ContentVersion,
+                    "DERIVED_FROM"));
+            }
+            else
+            {
+                relation.MarkSynced(parentInstance.ContentVersion);
+            }
+
+            await _context.SaveChangesAsync(ct);
+
+            return new SyncFromParentResult(
+                Success: true,
+                FieldsUpdated: fieldsUpdated,
+                ParentInstanceUuid: parentInstance.Uuid,
+                SourceContentVersion: parentInstance.ContentVersion);
+        }
+
+        private static bool IsEmptyJsonElement(JsonElement el)
+        {
+            return el.ValueKind switch
+            {
+                JsonValueKind.Null or JsonValueKind.Undefined => true,
+                JsonValueKind.String => string.IsNullOrWhiteSpace(el.GetString()),
+                JsonValueKind.Array => el.GetArrayLength() == 0,
+                JsonValueKind.Object => !el.EnumerateObject().Any(),
+                _ => false
+            };
+        }
+
+        private static bool IsEmptyValue(object? val)
+        {
+            if (val == null) return true;
+            if (val is JsonElement je) return IsEmptyJsonElement(je);
+            if (val is string s) return string.IsNullOrWhiteSpace(s);
+            return false;
         }
     }
 }

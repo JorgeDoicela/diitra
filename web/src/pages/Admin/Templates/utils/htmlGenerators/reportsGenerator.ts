@@ -2,6 +2,7 @@ import type { DocumentBlock } from '../../types';
 import { DEFAULT_FINAL_REPORT_WRITING_SUBSECTIONS } from '../../types';
 import { COLORS, headerBg } from './generatorStyles';
 import { resolveHeaderColor, getContrastFg } from '../../components/properties/SharedColorPicker';
+import { FEATURES } from '../../../../../core/config/features';
 
 /**
  * Genera el HTML de Recursos y Presupuesto Detallado (Bloque: project_budget_section / resources)
@@ -591,10 +592,10 @@ export const generateProgressHeaderHtml = (block: DocumentBlock): string => {
           <td style="background-color: #1e293b; color: white; font-weight: bold; padding: 5px 8px; border: 1px solid #334155;">GRUPO DE INVESTIGACIÓN:</td>
           <td style="padding: 5px 8px; border: 1px solid #cbd5e1;" colspan="3">{{default GrupoInvestigacion GrupoInvestigacionNombre ""}}</td>
         </tr>
-        <tr>
+        ${FEATURES.SHOW_ACADEMIC_DOMAINS ? `<tr>
           <td style="background-color: #1e293b; color: white; font-weight: bold; padding: 5px 8px; border: 1px solid #334155;">DOMINIO:</td>
           <td style="padding: 5px 8px; border: 1px solid #cbd5e1;" colspan="3">{{default Dominio ""}}</td>
-        </tr>
+        </tr>` : ''}
         <tr>
           <td style="background-color: #1e293b; color: white; font-weight: bold; padding: 5px 8px; border: 1px solid #334155;">LÍNEA DE INVESTIGACIÓN:</td>
           <td style="padding: 5px 8px; border: 1px solid #cbd5e1;" colspan="3">{{default LineaInvestigacion ""}}</td>
@@ -732,10 +733,10 @@ export const generateFinalReportHeaderHtml = (block: DocumentBlock): string => {
           <td style="background-color: #ffffff; color: #000000; font-weight: bold; padding: 5px 8px; border: 1px solid #000000; text-transform: uppercase;">GRUPO DE INVESTIGACIÓN:</td>
           <td style="padding: 5px 8px; border: 1px solid #000000;" colspan="5">{{{default GrupoInvestigacionNombre grupo_investigacion GrupoInvestigacion ""}}}</td>
         </tr>
-        <tr>
+        ${FEATURES.SHOW_ACADEMIC_DOMAINS ? `<tr>
           <td style="background-color: #ffffff; color: #000000; font-weight: bold; padding: 5px 8px; border: 1px solid #000000; text-transform: uppercase;">DOMINIO:</td>
           <td style="padding: 5px 8px; border: 1px solid #000000;" colspan="5">{{{default Dominio dominio ""}}}</td>
-        </tr>
+        </tr>` : ''}
         <tr>
           <td style="background-color: #ffffff; color: #000000; font-weight: bold; padding: 5px 8px; border: 1px solid #000000; text-transform: uppercase;">LÍNEA DE INVESTIGACIÓN:</td>
           <td style="padding: 5px 8px; border: 1px solid #000000;" colspan="5">{{{default LineaInvestigacion linea_investigacion ""}}}</td>

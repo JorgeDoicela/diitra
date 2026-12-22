@@ -16,7 +16,9 @@ namespace Diitra.Infrastructure.Common.Storage
         Task<byte[]> GetFileAsync(string filePath);
         
         bool FileExists(string filePath);
-        
+
+        IEnumerable<string> ListFiles(string subFolder);
+
         Task DeleteFileAsync(string filePath);
     }
 
@@ -87,6 +89,14 @@ namespace Diitra.Infrastructure.Common.Storage
 
             var fullPath = Path.Combine(_basePath, cleanPath);
             return File.Exists(fullPath);
+        }
+
+        public IEnumerable<string> ListFiles(string subFolder)
+        {
+            var folderPath = Path.Combine(_basePath, subFolder);
+            if (!Directory.Exists(folderPath)) return Array.Empty<string>();
+            return Directory.GetFiles(folderPath)
+                .Select(f => Path.Combine(subFolder, Path.GetFileName(f)).Replace('\\', '/'));
         }
 
         public async Task DeleteFileAsync(string filePath)

@@ -39,6 +39,7 @@ export interface SectionSchema {
     config?: {
         referenceTemplateCode?: string;
         fields?: FieldConfig[];
+        technicalSections?: Array<Record<string, unknown>>;
     };
 }
 
@@ -210,6 +211,7 @@ export const DocumentTemplateRegistry: Record<string, DocumentSchema> = {
             MetodologiaEvaluacion: '',
             Beneficiarios: '',
             ResultadosEsperados: [],
+            ProductosEsperados: [],
             Viabilidad: '',
             TransferenciaConocimiento: '',
 
@@ -221,25 +223,57 @@ export const DocumentTemplateRegistry: Record<string, DocumentSchema> = {
             FinanciamientoOtrasFuentes: false,
             NombresOtrasFuentes: '',
 
-            // Sección 5: Impactos
-            Impacto: { social: '', cientifico: '', economico: '', ambiental: '', otro: '' },
+            // Sección 5: Impacto del Proyecto (6 impactos oficiales 2025)
+            Impacto: { social: '', cientifico: '', economico: '', politico: '', ambiental: '', otro: '' },
 
-            // Sección 6: Firmas de Responsabilidad
+            // Sección 6: Cronograma de Actividades (Horizontal / Gantt 12 meses)
+            Cronograma: [],
+
+            // Sección 7: Referencias Bibliográficas (mínimo 8, máximo 12)
+            Bibliografia: '',
+
+            // Sección 8: Firmas de Responsabilidad (Oficial 2025)
             FirmasResponsabilidad: {
                 DirectorNombre: '',
-                DirectorCargo: 'Director del Proyecto de Innovación',
+                DirectorCargo: 'Director del Proyecto',
                 CoordinadorNombre: '',
-                CoordinadorCargo: 'Coordinador de Innovación y Transferencia'
+                CoordinadorCargo: 'Coordinador de Carrera'
             }
         },
-        lists: ['Investigadores', 'RecursosDisponibles', 'RecursosNecesarios', 'ResultadosEsperados'],
+        lists: ['Investigadores', 'RecursosDisponibles', 'RecursosNecesarios', 'ResultadosEsperados', 'ProductosEsperados', 'Cronograma'],
         sections: [
-            { id: 'identificacion', label: 'Identificación', iconName: 'FileText', componentName: 'InnovationGeneralSection' },
-            { id: 'investigadores', label: 'Investigadores', iconName: 'Users', componentName: 'ResearchersSection' },
-            { id: 'descripcion', label: 'Descripción del Proyecto', iconName: 'Layers', componentName: 'InnovationDescriptionSection' },
-            { id: 'recursos', label: 'Recursos y Presupuesto', iconName: 'DollarSign', componentName: 'ProjectBudgetSection' },
-            { id: 'impactos', label: 'Impactos', iconName: 'TrendingUp', componentName: 'ImpactsSection' },
-            { id: 'firmas', label: 'Firmas de Responsabilidad', iconName: 'PenTool', componentName: 'SignaturesSection' }
+            { id: 'identificacion', label: '1. Identificación', iconName: 'FileText', componentName: 'GeneralSection' },
+            { id: 'equipo', label: '2. Investigadores', iconName: 'Users', componentName: 'TeamSection' },
+            {
+                id: 'tecnico',
+                label: '3. Descripción del Proyecto',
+                iconName: 'Layers',
+                componentName: 'TechnicalSection',
+                config: {
+                    technicalSections: [
+                        { id: 'sec_resumen', fieldKey: 'ResumenProyecto', numberPrefix: '3.1', title: 'RESUMEN DEL PROYECTO', placeholder: 'Síntesis general del proyecto (problema, objetivo general, metodología y resultados esperados)...', requirementText: 'EXTENSIÓN SUGERIDA: 150–200 PALABRAS', enabled: true, hasContent: true },
+                        { id: 'sec_banner_objetivos', fieldKey: 'BannerObjetivos', numberPrefix: '3.2', title: 'OBJETIVOS', placeholder: '', requirementText: '', enabled: true, hasContent: false, isGroupHeader: true },
+                        { id: 'sec_objetivo_general', fieldKey: 'ObjetivoGeneral', numberPrefix: '', title: 'GENERAL', placeholder: 'Propósito principal del proyecto...', requirementText: 'EXTENSIÓN SUGERIDA: 20–30 PALABRAS', enabled: true, hasContent: true, parentId: 'sec_banner_objetivos' },
+                        { id: 'sec_objetivos_especificos', fieldKey: 'ObjetivosEspecificos', numberPrefix: '', title: 'ESPECÍFICOS', placeholder: 'De 3 a 5 objetivos específicos, claros y medibles...', requirementText: '3 A 5 OBJETIVOS, 15–25 PALABRAS C/U', enabled: true, hasContent: true, parentId: 'sec_banner_objetivos' },
+                        { id: 'sec_antecedentes', fieldKey: 'Antecedentes', numberPrefix: '3.3', title: 'ANTECEDENTES', placeholder: 'Contexto previo del problema, estudios y experiencias institucionales...', requirementText: 'EXTENSIÓN SUGERIDA: 200–300 PALABRAS', enabled: true, hasContent: true },
+                        { id: 'sec_justificacion', fieldKey: 'JustificacionInnovacion', numberPrefix: '3.4', title: 'JUSTIFICACIÓN DE LA INNOVACIÓN', placeholder: 'Por qué es necesario desarrollarlo, qué aporta de nuevo y a quién beneficia...', requirementText: 'EXTENSIÓN SUGERIDA: 200–300 PALABRAS', enabled: true, hasContent: true },
+                        { id: 'sec_descripcion_innovacion', fieldKey: 'DescripcionInnovacion', numberPrefix: '3.5', title: 'DESCRIPCIÓN DE LA INNOVACIÓN', placeholder: 'Qué se va a mejorar o transformar (antes vs. después), tipo de innovación e implementación...', requirementText: 'EXTENSIÓN SUGERIDA: 200–300 PALABRAS', enabled: true, hasContent: true },
+                        { id: 'sec_vinculacion', fieldKey: 'VinculacionSociedad', numberPrefix: '3.6', title: 'VINCULACIÓN CON LA SOCIEDAD', placeholder: 'Cómo el proyecto aporta a la sociedad o a un sector específico...', requirementText: 'EXTENSIÓN SUGERIDA: 150–250 PALABRAS', enabled: true, hasContent: true },
+                        { id: 'sec_convenio', fieldKey: 'ConvenioAsociado', numberPrefix: '3.7', title: 'CONVENIO ASOCIADO', placeholder: 'Nombre del convenio o entidad externa asociada (o No aplica)...', requirementText: 'CONVENIO O ENTIDAD ASOCIADA', enabled: true, hasContent: true },
+                        { id: 'sec_estado_arte', fieldKey: 'EstadoArteConceptual', numberPrefix: '3.8', title: 'ESTADO DEL ARTE Y/O CONCEPTUAL', placeholder: 'Marco teórico, conceptos clave y antecedentes investigativos...', requirementText: 'EXTENSIÓN SUGERIDA: 3 PÁGINAS', enabled: true, hasContent: true },
+                        { id: 'sec_metodologia_aplicacion', fieldKey: 'MetodologiaAplicacion', numberPrefix: '3.9', title: 'METODOLOGÍA DE APLICACIÓN', placeholder: 'Fases, actividades, responsables, técnicas e instrumentos...', requirementText: 'EXTENSIÓN SUGERIDA: 200–300 PALABRAS', enabled: true, hasContent: true },
+                        { id: 'sec_metodologia_evaluacion', fieldKey: 'MetodologiaEvaluacion', numberPrefix: '3.10', title: 'METODOLOGÍA DE EVALUACIÓN DE RESULTADOS', placeholder: 'Criterios de evaluación, indicadores, instrumentos y momentos...', requirementText: 'EXTENSIÓN SUGERIDA: 150–250 PALABRAS', enabled: true, hasContent: true },
+                        { id: 'sec_beneficiarios', fieldKey: 'Beneficiarios', numberPrefix: '3.11', title: 'BENEFICIARIOS', placeholder: 'Beneficiarios directos e indirectos (área/carrera/rol y estimación)...', requirementText: 'DIRECTOS E INDIRECTOS', enabled: true, hasContent: true },
+                        { id: 'sec_viabilidad', fieldKey: 'Viabilidad', numberPrefix: '3.12', title: 'VIABILIDAD (TÉCNICA, OPERATIVA, ECONÓMICA, LEGAL/ÉTICA)', placeholder: 'Factibilidad técnica, operativa, económica, humana, legal y temporal...', requirementText: 'EXTENSIÓN SUGERIDA: 150–200 PALABRAS', enabled: true, hasContent: true },
+                        { id: 'sec_transferencia', fieldKey: 'TransferenciaConocimiento', numberPrefix: '3.13', title: 'TRANSFERENCIA DE CONOCIMIENTO', placeholder: 'Capacitaciones, talleres, publicaciones o socialización de resultados...', requirementText: 'EXTENSIÓN SUGERIDA: 150–200 PALABRAS', enabled: true, hasContent: true }
+                    ]
+                }
+            },
+            { id: 'productos_esperados', label: 'Resultados Esperados', iconName: 'Package', componentName: 'ExpectedProductsSection' },
+            { id: 'recursos', label: '4. Recursos y Financiamiento', iconName: 'DollarSign', componentName: 'BudgetSection' },
+            { id: 'impactos', label: '5. Impacto del Proyecto', iconName: 'TrendingUp', componentName: 'ImpactSection' },
+            { id: 'cronograma', label: '6. Cronograma (Gantt)', iconName: 'Calendar', componentName: 'TimelineSection' },
+            { id: 'bibliografia', label: '7. Referencias Bibliográficas', iconName: 'BookOpen', componentName: 'BibliographySection' }
         ]
     },
 

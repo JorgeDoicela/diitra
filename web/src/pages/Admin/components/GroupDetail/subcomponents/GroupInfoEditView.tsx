@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-    Users, Shield, Calendar, AlertTriangle, BookOpen, User, UserMinus, FileText
+    Users, Shield, Calendar, BookOpen, User, UserMinus, FileText
 } from 'lucide-react';
 import type { useGroupDetail } from '../useGroupDetail';
 import { formatNombre } from '../utils/groupInfoHelpers';
@@ -9,6 +9,7 @@ import { CoordinatorSection } from '../../GroupFormDrawer/components/Coordinator
 import { GeistDatePicker } from '../../../../../components/Common/GeistDatePicker';
 import { DraftBanner } from '../../../../../core/drafts';
 import { toDisplayDate, toISODate } from '../../../../../utils/dateFormat';
+import { FEATURES } from '../../../../../core/config/features';
 
 export interface Domain {
     id_dominio: number;
@@ -45,7 +46,7 @@ export const GroupInfoEditView: React.FC<GroupInfoEditViewProps> = ({
     const {
         detailGroup,
         detailMembers,
-        isDraftRestored,
+        editDraft,
         clearDraft,
         editFormData,
         setEditFormData,
@@ -60,13 +61,12 @@ export const GroupInfoEditView: React.FC<GroupInfoEditViewProps> = ({
 
     return (
         <div className="space-y-6">
-            {isDraftRestored && (
-                <DraftBanner
-                    status="restored"
-                    variant="inline"
-                    onDiscard={clearDraft}
-                />
-            )}
+            <DraftBanner
+                draft={editDraft}
+                variant="inline"
+                contextText="del grupo"
+                onDiscard={clearDraft}
+            />
             
             {/* Basic Settings */}
             <section className="grid grid-cols-1 md:grid-cols-2 gap-6 p-4 bg-bg-deep/20 rounded-2xl border border-border-thin">
@@ -115,23 +115,25 @@ export const GroupInfoEditView: React.FC<GroupInfoEditViewProps> = ({
                     </select>
                 </div>
 
-                <div className="space-y-2">
-                    <div className="flex items-center justify-between">
-                        <label className="text-[10px] font-black text-text-dim uppercase tracking-widest">Dominio Académico</label>
-                        {renderFieldFeedbackButton('idDominio', 'Dominio Académico')}
+                {FEATURES.SHOW_ACADEMIC_DOMAINS && (
+                    <div className="space-y-2">
+                        <div className="flex items-center justify-between">
+                            <label className="text-[10px] font-black text-text-dim uppercase tracking-widest">Dominio Académico</label>
+                            {renderFieldFeedbackButton('idDominio', 'Dominio Académico')}
+                        </div>
+                        <select
+                            required
+                            value={editFormData.id_dominio}
+                            onChange={(e) => setEditFormData({ ...editFormData, id_dominio: e.target.value })}
+                            className="w-full bg-bg-deep border border-border-thin rounded-lg p-3 text-sm text-text-main focus:outline-none transition-all font-medium"
+                        >
+                            <option value="">Seleccione Dominio...</option>
+                            {dominios.map(d => (
+                                <option key={d.id_dominio} value={d.id_dominio}>{d.nombre}</option>
+                            ))}
+                        </select>
                     </div>
-                    <select
-                        required
-                        value={editFormData.id_dominio}
-                        onChange={(e) => setEditFormData({ ...editFormData, id_dominio: e.target.value })}
-                        className="w-full bg-bg-deep border border-border-thin rounded-lg p-3 text-sm text-text-main focus:outline-none transition-all font-medium"
-                    >
-                        <option value="">Seleccione Dominio...</option>
-                        {dominios.map(d => (
-                            <option key={d.id_dominio} value={d.id_dominio}>{d.nombre}</option>
-                        ))}
-                    </select>
-                </div>
+                )}
 
                 <div className="space-y-2">
                     <label className="text-[10px] font-black text-text-dim uppercase tracking-widest">Etapa del grupo</label>
@@ -193,20 +195,14 @@ export const GroupInfoEditView: React.FC<GroupInfoEditViewProps> = ({
 
                     if (filtered.length === 0) {
                         return (
-                            <div className="p-3 text-center text-[10px] text-text-dim font-mono bg-bg-deep/30 rounded-xl border border-dashed border-border-thin">
-                                Sin carreras vinculadas.
-                            </div>
+                            <p className="text-xs text-text-dim">Sin carreras vinculadas.</p>
                         );
                     }
 
                     return (
-                        <div className="flex flex-wrap gap-2 p-4 bg-bg-deep/40 rounded-xl border border-border-thin">
-                            {filtered.map((cName, idx) => (
-                                <span key={idx} className="badge-vercel badge-vercel-info text-[9px] py-1 px-2.5 font-bold uppercase">
-                                    {formatCareerName(cName)}
-                                </span>
-                            ))}
-                        </div>
+                        <p className="text-xs font-medium text-text-main leading-relaxed">
+                            {filtered.map((c) => formatCareerName(c)).join(' · ')}
+                        </p>
                     );
                 })()}
             </section>

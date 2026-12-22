@@ -46,7 +46,7 @@ namespace diitra_api.Controllers
             var blocksJson = "";
             if (!string.IsNullOrEmpty(effectiveHtml))
             {
-                var match = System.Text.RegularExpressions.Regex.Match(effectiveHtml, @"<!-- DIITRA_SECTIONS_JSON: (.*?) -->");
+                var match = System.Text.RegularExpressions.Regex.Match(effectiveHtml, @"<!-- DIITRA_SECTIONS_JSON: (.*?) -->", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(2));
                 if (match.Success && match.Groups.Count > 1)
                 {
                     try
@@ -142,7 +142,7 @@ namespace diitra_api.Controllers
             var blocksJson = "";
             if (!string.IsNullOrEmpty(effectiveHtml))
             {
-                var match = System.Text.RegularExpressions.Regex.Match(effectiveHtml, @"<!-- DIITRA_SECTIONS_JSON: (.*?) -->");
+                var match = System.Text.RegularExpressions.Regex.Match(effectiveHtml, @"<!-- DIITRA_SECTIONS_JSON: (.*?) -->", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(2));
                 if (match.Success && match.Groups.Count > 1)
                 {
                     try
@@ -430,8 +430,43 @@ namespace diitra_api.Controllers
 
                         if (provider.Behavior == BlockBehavior.DataCapture || isEditableWorkspace)
                         {
+                            int prevSectionCount = sectionsList.Count;
                             provider.PopulateSchema(block, schemaDict, listsList, richTextFields, ref premiumFieldsCount, template.Code);
                             await provider.MapToUiSectionAsync(block, title, sectionsList, _context, template.Code, ct);
+
+                            // Propagar política de bloqueo de plantilla de forma universal a todas las secciones generadas por este bloque
+                            if (sectionsList.Count > prevSectionCount &&
+                                block.TryGetProperty("config", out var blockCfgProp) &&
+                                blockCfgProp.ValueKind == System.Text.Json.JsonValueKind.Object)
+                            {
+                                bool? tplLocked = null;
+                                string? tplLockMode = null;
+                                string? tplLockReason = null;
+
+                                if (blockCfgProp.TryGetProperty("lockedInWorkspace", out var lockedProp) &&
+                                    (lockedProp.ValueKind == System.Text.Json.JsonValueKind.True || lockedProp.ValueKind == System.Text.Json.JsonValueKind.False))
+                                {
+                                    tplLocked = lockedProp.GetBoolean();
+                                }
+                                if (blockCfgProp.TryGetProperty("lockMode", out var modeProp) && modeProp.ValueKind == System.Text.Json.JsonValueKind.String)
+                                {
+                                    tplLockMode = modeProp.GetString();
+                                }
+                                if (blockCfgProp.TryGetProperty("lockReason", out var reasonProp) && reasonProp.ValueKind == System.Text.Json.JsonValueKind.String)
+                                {
+                                    tplLockReason = reasonProp.GetString();
+                                }
+
+                                if (tplLocked == true)
+                                {
+                                    for (int sIdx = prevSectionCount; sIdx < sectionsList.Count; sIdx++)
+                                    {
+                                        sectionsList[sIdx].TemplateLocked = true;
+                                        sectionsList[sIdx].TemplateLockMode = string.IsNullOrWhiteSpace(tplLockMode) ? "admin_only" : tplLockMode;
+                                        sectionsList[sIdx].TemplateLockReason = tplLockReason;
+                                    }
+                                }
+                            }
                         }
                     }
                 }

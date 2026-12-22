@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { Pencil, X, Bug, HelpCircle, AlertTriangle, Loader2, Video } from 'lucide-react';
 import { getFeedbackMediaUrl, type FeedbackReporte } from '../../../services/feedbackService';
+import { useFormDraft, DraftBanner } from '../../../core/drafts';
 
 interface FeedbackEditDrawerProps {
     report: FeedbackReporte | null;
@@ -22,6 +23,47 @@ export const FeedbackEditDrawer: React.FC<FeedbackEditDrawerProps> = ({
     const [titulo, setTitulo] = useState<string>('');
     const [descripcion, setDescripcion] = useState<string>('');
     const [validationError, setValidationError] = useState<string | null>(null);
+
+    const reportId = report ? (report.id_feedback || report.idFeedback) : undefined;
+
+    const draftBaseline = useMemo(
+        () => ({
+            tipo: report?.tipo || 'ERROR',
+            titulo: report?.titulo || '',
+            descripcion: report?.descripcion || '',
+        }),
+        [report]
+    );
+
+    const draftData = useMemo(
+        () => ({ tipo, titulo, descripcion }),
+        [tipo, titulo, descripcion]
+    );
+
+    const handleRestoreDraft = useCallback((restored: typeof draftData) => {
+        if (restored.tipo) setTipo(restored.tipo);
+        setTitulo(restored.titulo || '');
+        setDescripcion(restored.descripcion || '');
+    }, []);
+
+    const handleResetDraft = useCallback(() => {
+        setTipo(draftBaseline.tipo);
+        setTitulo(draftBaseline.titulo);
+        setDescripcion(draftBaseline.descripcion);
+    }, [draftBaseline]);
+
+    const editDraft = useFormDraft({
+        draftId: reportId ? `feedback:edit:${reportId}` : null,
+        data: draftData,
+        baseline: draftBaseline,
+        enabled: Boolean(report && reportId),
+        mode: 'prompt',
+        actionType: 'edit',
+        entityId: reportId ? String(reportId) : undefined,
+        getLabel: d => d.titulo.trim() || 'Incidencia sin título',
+        onRestore: handleRestoreDraft,
+        onReset: handleResetDraft,
+    });
 
     useEffect(() => {
         if (report) {
@@ -54,8 +96,6 @@ export const FeedbackEditDrawer: React.FC<FeedbackEditDrawerProps> = ({
 
     if (!report) return null;
 
-    const reportId = report.id_feedback || report.idFeedback;
-
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!reportId) return;
@@ -71,6 +111,7 @@ export const FeedbackEditDrawer: React.FC<FeedbackEditDrawerProps> = ({
             titulo: titulo.trim(),
             descripcion: descripcion.trim()
         });
+        editDraft.clear();
     };
 
     return createPortal(
@@ -114,6 +155,11 @@ export const FeedbackEditDrawer: React.FC<FeedbackEditDrawerProps> = ({
                     onSubmit={handleSubmit}
                     className="flex-1 overflow-y-auto p-6 space-y-6 bg-surface custom-scrollbar"
                 >
+                    <DraftBanner
+                        draft={editDraft}
+                        variant="inline"
+                        contextText="de esta incidencia"
+                    />
                     {(error || validationError) && (
                         <div className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/20 text-red-500 text-xs flex items-center gap-2.5">
                             <AlertTriangle size={16} className="shrink-0" />

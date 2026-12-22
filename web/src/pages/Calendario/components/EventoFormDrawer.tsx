@@ -34,6 +34,7 @@ interface EventoFormDrawerProps {
     isOpen: boolean;
     onClose: () => void;
     isEditing: boolean;
+    restoreDraftOnOpen?: boolean;
     handleSaveEvent: (e: React.FormEvent) => Promise<boolean> | void;
     formTitulo: string;
     setFormTitulo: (v: string) => void;
@@ -67,6 +68,7 @@ export const EventoFormDrawer: React.FC<EventoFormDrawerProps> = ({
     isOpen,
     onClose,
     isEditing,
+    restoreDraftOnOpen = false,
     handleSaveEvent,
     formTitulo,
     setFormTitulo,
@@ -95,7 +97,8 @@ export const EventoFormDrawer: React.FC<EventoFormDrawerProps> = ({
     formRolesVisibles = '',
     setFormRolesVisibles,
 }) => {
-    const { isAdmin } = useAuth();
+    const { isAdminView } = useAuth();
+    const isAdmin = isAdminView;
 
     const eventDraftData = useMemo(
         () => ({
@@ -104,11 +107,30 @@ export const EventoFormDrawer: React.FC<EventoFormDrawerProps> = ({
             tipo: formTipo,
             fechaInicio: formFechaInicio,
             fechaFin: formFechaFin,
-            color: formColor,
+            color: formColorHex,
             prioridad: formPrioridad,
+            estado: formEstado,
+            alertaDias: formAlertaDias,
+            recurrenciaAnual: formRecurrenciaAnual,
             esPrivado: formEsPrivado,
+            esNormativo: formEsNormativo,
+            rolesVisibles: formRolesVisibles,
         }),
-        [formTitulo, formDescripcion, formTipo, formFechaInicio, formFechaFin, formColor, formPrioridad, formEsPrivado]
+        [
+            formTitulo,
+            formDescripcion,
+            formTipo,
+            formFechaInicio,
+            formFechaFin,
+            formColorHex,
+            formPrioridad,
+            formEstado,
+            formAlertaDias,
+            formRecurrenciaAnual,
+            formEsPrivado,
+            formEsNormativo,
+            formRolesVisibles,
+        ]
     );
 
     const eventDraftBaseline = useMemo(
@@ -120,7 +142,12 @@ export const EventoFormDrawer: React.FC<EventoFormDrawerProps> = ({
             fechaFin: '',
             color: COLORES_OPCIONES[0]?.hex || '#3B82F6',
             prioridad: 'Media',
+            estado: 'Por Hacer',
+            alertaDias: 1,
+            recurrenciaAnual: false,
             esPrivado: true,
+            esNormativo: false,
+            rolesVisibles: [] as string[],
         }),
         []
     );
@@ -132,37 +159,80 @@ export const EventoFormDrawer: React.FC<EventoFormDrawerProps> = ({
             if (restored.tipo) setFormTipo(restored.tipo);
             if (restored.fechaInicio !== undefined) setFormFechaInicio(restored.fechaInicio);
             if (restored.fechaFin !== undefined) setFormFechaFin(restored.fechaFin);
-            if (restored.color) setFormColor(restored.color);
+            if (restored.color) setFormColorHex(restored.color);
             if (restored.prioridad) setFormPrioridad(restored.prioridad);
+            if (restored.estado) setFormEstado(restored.estado);
+            if (typeof restored.alertaDias === 'number') setFormAlertaDias(restored.alertaDias);
+            if (typeof restored.recurrenciaAnual === 'boolean') setFormRecurrenciaAnual(restored.recurrenciaAnual);
             if (typeof restored.esPrivado === 'boolean') setFormEsPrivado(restored.esPrivado);
+            if (typeof restored.esNormativo === 'boolean' && setFormEsNormativo) {
+                setFormEsNormativo(restored.esNormativo);
+            }
+            if (Array.isArray(restored.rolesVisibles) && setFormRolesVisibles) {
+                setFormRolesVisibles(restored.rolesVisibles);
+            }
         },
-        [setFormTitulo, setFormDescripcion, setFormTipo, setFormFechaInicio, setFormFechaFin, setFormColor, setFormPrioridad, setFormEsPrivado]
+        [
+            setFormTitulo,
+            setFormDescripcion,
+            setFormTipo,
+            setFormFechaInicio,
+            setFormFechaFin,
+            setFormColorHex,
+            setFormPrioridad,
+            setFormEstado,
+            setFormAlertaDias,
+            setFormRecurrenciaAnual,
+            setFormEsPrivado,
+            setFormEsNormativo,
+            setFormRolesVisibles,
+        ]
     );
 
     const handleResetEventDraft = useCallback(() => {
         setFormTitulo('');
         setFormDescripcion('');
-    }, [setFormTitulo, setFormDescripcion]);
+        setFormTipo('Personal');
+        setFormFechaInicio('');
+        setFormFechaFin('');
+        setFormColorHex(COLORES_OPCIONES[0]?.hex || '#3B82F6');
+        setFormPrioridad('Media');
+        setFormEstado('Por Hacer');
+        setFormAlertaDias(1);
+        setFormRecurrenciaAnual(false);
+        setFormEsPrivado(true);
+        if (setFormEsNormativo) setFormEsNormativo(false);
+        if (setFormRolesVisibles) setFormRolesVisibles([]);
+    }, [
+        setFormTitulo,
+        setFormDescripcion,
+        setFormTipo,
+        setFormFechaInicio,
+        setFormFechaFin,
+        setFormColorHex,
+        setFormPrioridad,
+        setFormEstado,
+        setFormAlertaDias,
+        setFormRecurrenciaAnual,
+        setFormEsPrivado,
+        setFormEsNormativo,
+        setFormRolesVisibles,
+    ]);
 
-    const {
-        hasPendingDraft: hasEventDraft,
-        draftMeta: eventDraftMeta,
-        isRestored: isEventDraftRestored,
-        restore: restoreEventDraft,
-        discard: discardEventDraft,
-        clear: clearEventDraft,
-    } = useFormDraft({
+    const eventDraft = useFormDraft({
         draftId: !isEditing ? 'calendario:evento:new' : null,
         data: eventDraftData,
         baseline: eventDraftBaseline,
         enabled: isOpen && !isEditing,
         mode: 'prompt',
+        restoreOnOpen: restoreDraftOnOpen,
         actionType: 'new',
         getLabel: d => d.titulo.trim() || 'Evento sin título',
         isDirty: d => d.titulo.trim() !== '' || d.descripcion.trim() !== '',
         onRestore: handleRestoreEventDraft,
         onReset: handleResetEventDraft,
     });
+    const clearEventDraft = eventDraft.clear;
 
     const handleFormSubmit = async (e: React.FormEvent) => {
         const saved = await handleSaveEvent(e);
@@ -200,22 +270,11 @@ export const EventoFormDrawer: React.FC<EventoFormDrawerProps> = ({
                 </div>
 
                 <div className="flex-1 overflow-y-auto p-8 space-y-6 bg-surface">
-                    {!isEditing && hasEventDraft && (
+                    {!isEditing && (
                         <DraftBanner
-                            status="detected"
+                            draft={eventDraft}
                             variant="inline"
                             contextText="de un evento"
-                            label={eventDraftMeta?.label}
-                            timestamp={eventDraftMeta?.timestamp}
-                            onRestore={restoreEventDraft}
-                            onDiscard={discardEventDraft}
-                        />
-                    )}
-                    {!isEditing && isEventDraftRestored && (
-                        <DraftBanner
-                            status="restored"
-                            variant="inline"
-                            onDiscard={discardEventDraft}
                         />
                     )}
                     {/* Selector de Ámbito para Administradores */}
@@ -318,6 +377,7 @@ export const EventoFormDrawer: React.FC<EventoFormDrawerProps> = ({
                         <div className="space-y-1">
                             <label className="section-label mb-1.5 block">Fecha de Inicio *</label>
                             <GeistDatePicker
+                                required
                                 value={toDisplayDate(formFechaInicio)}
                                 placeholder="dd/mm/aaaa"
                                 onChange={(newVal) => setFormFechaInicio(toISODate(newVal))}

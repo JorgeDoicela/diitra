@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Trash2, RotateCcw, FileText, Calendar, Award, RefreshCw, Trash } from 'lucide-react';
 import { PageHeader } from '../../components/Common/PageHeader';
+import { PageContainer } from '../../components/Common/PageContainer';
 import api from '../../api/axios_config';
 import { useAuth } from '../../api/AuthContext';
 import { useConfirm } from '../../api/ConfirmContext';
@@ -19,7 +20,8 @@ interface DeletedItem {
 }
 
 const RecycleBinPage: React.FC = () => {
-    const { isAdmin } = useAuth();
+    const { isAdminView } = useAuth();
+    const isAdmin = isAdminView;
     const confirm = useConfirm();
     const { addToast } = useNotifications();
     const [activeTab, setActiveTab] = useState<'projects' | 'convocatorias' | 'groups'>('projects');
@@ -35,7 +37,8 @@ const RecycleBinPage: React.FC = () => {
 
         try {
             setLoading(true);
-            const response = await api.get(`/recyclebin/${activeTab}`);
+            const scopeQuery = !isAdmin && (activeTab === 'projects' || activeTab === 'groups') ? '?scope=my' : '';
+            const response = await api.get(`/recyclebin/${activeTab}${scopeQuery}`);
             setItems(response.data || []);
         } catch (error) {
             console.error(`Error fetching deleted ${activeTab}:`, error);
@@ -119,7 +122,7 @@ const RecycleBinPage: React.FC = () => {
     ].filter(tab => !tab.adminOnly || isAdmin);
 
     return (
-        <main className="flex-1 bg-bg-deep p-4 md:p-10 overflow-y-auto space-y-6">
+        <PageContainer spacing="md">
             <PageHeader
                 kicker="Mantenimiento del Sistema"
                 icon={Trash2}
@@ -231,7 +234,7 @@ const RecycleBinPage: React.FC = () => {
                     </div>
                 </div>
             )}
-        </main>
+        </PageContainer>
     );
 };
 

@@ -2,6 +2,8 @@ export type DraftRestoreMode = 'prompt' | 'auto';
 
 export type DraftActionType = 'new' | 'edit';
 
+export type DraftSaveStatus = 'idle' | 'saving' | 'saved' | 'error';
+
 export interface DraftEnvelope<T> {
     version: number;
     draftId: string;
@@ -64,10 +66,22 @@ export interface UseFormDraftResult {
     draftMeta: DraftMeta | null;
     /** Indica si el borrador fue restaurado en el formulario actual */
     isRestored: boolean;
+    /** Indica si el estado actual del formulario difiere del baseline */
+    isDirty: boolean;
+    /** Estado real del ciclo de autoguardado local */
+    saveStatus: DraftSaveStatus;
+    /** Timestamp (ms) del último autoguardado exitoso en esta sesión */
+    lastSavedAt: number | null;
+    /** Indica si el usuario ocultó visualmente el aviso de borrador restaurado */
+    noticeDismissed: boolean;
     /** Restaura el borrador guardado en el formulario */
     restore: () => void;
     /** Descarta el borrador y restablece el formulario al baseline */
     discard: () => void;
     /** Limpia el borrador del almacenamiento sin resetear el formulario (usar tras guardar en backend) */
     clear: () => void;
+    /** Fuerza la escritura inmediata de cualquier cambio pendiente en el debounce */
+    flush: () => void;
+    /** Oculta el aviso de borrador restaurado sin descartar los datos */
+    dismissNotice: () => void;
 }

@@ -5,11 +5,11 @@ import {
     Plus, 
     ArrowRight, 
     User, 
-    Sparkles, 
+    Calendar,
+    Zap,
+    FileText,
     CheckCircle2, 
     RotateCcw,
-    Layers,
-    DollarSign,
     Loader2,
     Target,
     Pin
@@ -21,6 +21,7 @@ import { useConfirm } from '../../../api/ConfirmContext';
 import { buildWorkspacePath } from '../../../core/documents/templateUrl';
 import { useWorkflowStates } from '../../../hooks/useWorkflowStates';
 import { useProjectPreferences } from '../../Investigacion/Proyectos/hooks/useProjectPreferences';
+import { formatNombre } from '../../../utils/textFormat';
 
 export interface ProyectoInnovacionResumen {
     id_proyecto: number;
@@ -52,7 +53,7 @@ interface Props {
 }
 
 export const InnovationProjectsTab: React.FC<Props> = ({ onCountChange }) => {
-    const { isAdmin, isEstudiante } = useAuth();
+    const { isAdminView, isEstudiante } = useAuth();
     const { addToast } = useNotifications();
     const confirm = useConfirm();
     const { getEstadoConfig } = useWorkflowStates();
@@ -70,7 +71,7 @@ export const InnovationProjectsTab: React.FC<Props> = ({ onCountChange }) => {
     const loadProjects = useCallback(async () => {
         try {
             setLoading(true);
-            const endpoint = isAdmin ? '/projects?modalidad=INNOVACION' : '/projects/my?modalidad=INNOVACION';
+            const endpoint = isAdminView ? '/projects?modalidad=INNOVACION' : '/projects/my?modalidad=INNOVACION';
             const res = await api.get(endpoint);
             const allProjects: any[] = res.data || [];
             
@@ -99,8 +100,8 @@ export const InnovationProjectsTab: React.FC<Props> = ({ onCountChange }) => {
                 total_productos: p.total_productos ?? p.totalProductos ?? 0,
                 total_informes: p.total_informes ?? p.totalInformes ?? 0,
                 informes_aprobados: p.informes_aprobados ?? p.informesAprobados ?? 0,
-                trl_actual: p.trl_actual ?? p.trlActual ?? 1,
-                trl_meta: p.trl_meta ?? p.trlMeta ?? 4,
+                trl_actual: p.trl_actual ?? p.trlActual ?? undefined,
+                trl_meta: p.trl_meta ?? p.trlMeta ?? undefined,
                 director_nombre: p.director_nombre ?? p.directorNombre,
                 template_code: p.template_code ?? p.templateCode ?? 'PROTOCOLO_INNOVACION'
             }));
@@ -114,7 +115,7 @@ export const InnovationProjectsTab: React.FC<Props> = ({ onCountChange }) => {
         } finally {
             setLoading(false);
         }
-    }, [isAdmin, onCountChange]);
+    }, [isAdminView, onCountChange]);
 
     useEffect(() => {
         loadProjects();
@@ -366,7 +367,7 @@ export const InnovationProjectsTab: React.FC<Props> = ({ onCountChange }) => {
                     )}
                 </div>
             ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-5">
                     {filteredProjects.map((p) => {
                         const isPrepropuesta = p.estado?.toLowerCase() === 'prepropuesta';
                         const cfg = getEstadoConfig(p.estado);
@@ -375,7 +376,7 @@ export const InnovationProjectsTab: React.FC<Props> = ({ onCountChange }) => {
                         return (
                             <div
                                 key={p.uuid}
-                                className="bento-card group relative p-6 flex flex-col justify-between overflow-hidden cursor-pointer"
+                                className="bento-card group relative p-6 overflow-hidden flex flex-col justify-between"
                             >
                                 {/* Enlace global de la tarjeta para acceso directo e inmediato */}
                                 <Link
@@ -384,20 +385,23 @@ export const InnovationProjectsTab: React.FC<Props> = ({ onCountChange }) => {
                                 />
                                 <div className="absolute top-0 right-0 w-24 h-24 bg-brand-subtle rounded-full blur-2xl -mr-8 -mt-8 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity" />
 
-                                <div className="space-y-4">
-                                    {/* Header de la tarjeta con flecha y estado */}
-                                    <div className="flex items-start justify-between gap-3">
-                                        <div className="space-y-1 min-w-0 flex-1">
-                                            {p.codigo_institucional && (
-                                                <span className="text-[10px] font-mono font-bold text-text-dim uppercase tracking-wider block truncate">
-                                                    {p.codigo_institucional}
-                                                </span>
-                                            )}
-                                            <h3 className="text-sm font-semibold text-text-main line-clamp-2 leading-snug group-hover:text-brand transition-colors">
+                                <div className="space-y-3.5">
+                                    <div className="flex items-start justify-between gap-2">
+                                        <div className="flex-1 min-w-0">
+                                            <h3 className="font-semibold text-text-main text-sm leading-snug line-clamp-2 group-hover:text-brand transition-colors">
                                                 {p.titulo?.trim() || '(Sin título)'}
                                             </h3>
+                                            {p.director_nombre && (
+                                                <p className="text-[11px] text-text-dim font-medium truncate mt-1.5 flex items-center gap-1">
+                                                    <User size={11} className="shrink-0 opacity-70" />
+                                                    <span>
+                                                        {isPrepropuesta || p.estado?.toLowerCase() === 'prepropuesta rechazada' ? 'Postulante:' : 'Director:'}{' '}
+                                                        <strong className="text-text-main font-semibold">{formatNombre(p.director_nombre)}</strong>
+                                                    </span>
+                                                </p>
+                                            )}
                                         </div>
-                                        <div className="flex items-center gap-1.5 shrink-0 relative z-20">
+                                        <div className="flex items-center gap-1 shrink-0 ml-1 mt-0.5 relative z-20">
                                             <button
                                                 type="button"
                                                 onClick={(e) => {
@@ -414,56 +418,27 @@ export const InnovationProjectsTab: React.FC<Props> = ({ onCountChange }) => {
                                             >
                                                 <Pin size={13} className={isPinned(p.uuid) ? 'fill-amber-400 text-amber-400' : ''} />
                                             </button>
-                                            <span className={`badge-vercel ${cfg.badge} text-[10px] !py-0.5 !px-2 font-medium`} style={cfg.style}>
-                                                <span className={`dot ${cfg.dot}`} style={cfg.dotStyle} />
-                                                {cfg.label}
-                                            </span>
-                                            <ArrowRight size={14} className="text-text-dim group-hover:text-brand group-hover:translate-x-1 transition-all" />
+                                            <ArrowRight
+                                                size={14}
+                                                className="text-text-dim group-hover:text-brand group-hover:translate-x-1 transition-all"
+                                            />
                                         </div>
                                     </div>
 
-                                    {/* Director y Carrera */}
-                                    <div className="space-y-1 pt-2 border-t border-border-thin/60">
-                                        {p.director_nombre && (
-                                             <div className="flex items-center gap-1.5 text-xs text-text-dim">
-                                                <User size={12} className="shrink-0 text-text-dim opacity-70" />
-                                                <span className="truncate">{p.estado?.toLowerCase() === 'prepropuesta' ? 'Postulante:' : 'Director:'} <strong className="text-text-main font-medium">{p.director_nombre}</strong></span>
-                                            </div>
-                                        )}
-                                        {p.carrera && (
-                                            <div className="flex items-center gap-1.5 text-[11px] text-text-dim font-mono">
-                                                <Layers size={11} className="shrink-0 text-text-dim opacity-70" />
-                                                <span className="truncate">{p.carrera}</span>
-                                            </div>
-                                        )}
-                                    </div>
-
-                                    {/* Métricas de Innovación (TRL y Presupuesto) */}
-                                    <div className="grid grid-cols-2 gap-2 pt-1">
-                                        <div className="p-2.5 rounded-xl bg-bg-deep border border-border-thin flex flex-col justify-center">
-                                            <span className="text-[9px] font-mono uppercase text-text-dim font-bold flex items-center gap-1">
-                                                <Sparkles size={10} className="text-brand" />
-                                                Madurez TRL
-                                            </span>
-                                            <span className="text-xs font-bold text-text-main mt-0.5">
-                                                TRL {p.trl_actual ?? 1} <span className="text-[10px] text-text-dim font-normal">/ {p.trl_meta ?? 4}</span>
-                                            </span>
-                                        </div>
-
-                                        <div className="p-2.5 rounded-xl bg-bg-deep border border-border-thin flex flex-col justify-center">
-                                            <span className="text-[9px] font-mono uppercase text-text-dim font-bold flex items-center gap-1">
-                                                <DollarSign size={10} className="text-emerald-500" />
-                                                Presupuesto
-                                            </span>
-                                            <span className="text-xs font-bold text-text-main mt-0.5">
-                                                ${(p.presupuesto_total ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
-                                            </span>
-                                        </div>
+                                    {/* Estado */}
+                                    <div className="flex items-center gap-1.5 pt-0.5">
+                                        <span className={`dot ${cfg.dot}`} style={cfg.dotStyle} />
+                                        <span
+                                            className={`${cfg.badge} !bg-transparent !border-0 !p-0 text-xs font-semibold`}
+                                            style={cfg.style ? { color: cfg.style.color } : undefined}
+                                        >
+                                            {cfg.label}
+                                        </span>
                                     </div>
 
                                     {/* Botones de Prepropuesta para Admin (con z-20 para no interferir con la tarjeta) */}
-                                    {isAdmin && isPrepropuesta && (
-                                        <div className="flex gap-2 pt-2 border-t border-border-thin relative z-20">
+                                    {isAdminView && isPrepropuesta && (
+                                        <div className="flex gap-2 pt-2 relative z-20">
                                             <button
                                                 type="button"
                                                 onClick={(e) => {
@@ -492,14 +467,29 @@ export const InnovationProjectsTab: React.FC<Props> = ({ onCountChange }) => {
                                     )}
                                 </div>
 
-                                {/* Footer de la tarjeta */}
-                                <div className="pt-3 mt-3 border-t border-border-thin/60 flex items-center justify-between">
-                                    <span className="text-[10px] font-mono text-text-dim">
-                                        {p.fecha_registro ? new Date(p.fecha_registro).toLocaleDateString() : ''}
-                                    </span>
-                                    <span className="text-[11px] font-semibold text-brand flex items-center gap-1 group-hover:underline">
-                                        Ingresar al Proyecto <ArrowRight size={12} className="group-hover:translate-x-0.5 transition-transform" />
-                                    </span>
+                                <div className="flex items-center justify-between mt-6 text-[10px] text-text-dim">
+                                    <div className="flex items-center gap-1">
+                                        <Calendar size={10} />
+                                        <span>
+                                            {p.fecha_modificacion
+                                                ? new Date(p.fecha_modificacion).toLocaleDateString('es-EC')
+                                                : p.fecha_registro
+                                                ? new Date(p.fecha_registro).toLocaleDateString('es-EC')
+                                                : '—'}
+                                        </span>
+                                    </div>
+                                    {(p.total_informes ?? 0) > 0 && (
+                                        <div className="flex items-center gap-1" title="Informes aprobados / total requeridos">
+                                            <FileText size={10} />
+                                            <span>{p.informes_aprobados}/{p.total_informes} inf.</span>
+                                        </div>
+                                    )}
+                                    {p.trl_actual != null && (
+                                        <div className="flex items-center gap-1">
+                                            <Zap size={10} className="text-warning" />
+                                            <span className="font-mono font-medium">TRL {p.trl_actual}/{p.trl_meta ?? '—'}</span>
+                                        </div>
+                                    )}
                                 </div>
                             </div>
                         );

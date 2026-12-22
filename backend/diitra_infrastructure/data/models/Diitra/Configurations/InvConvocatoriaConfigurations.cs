@@ -31,6 +31,17 @@ public class InvConvocatoriaConfiguration : IEntityTypeConfiguration<InvConvocat
 
         entity.HasOne(d => d.IdPeriodoNavigation).WithMany().HasForeignKey(d => d.IdPeriodo).OnDelete(DeleteBehavior.Restrict).HasConstraintName("fk_conv_periodo");
         entity.HasOne(d => d.IdRubricaNavigation).WithMany().HasForeignKey(d => d.IdRubrica).OnDelete(DeleteBehavior.SetNull).HasConstraintName("fk_conv_rubrica");
+
+        entity.HasMany(d => d.TiposConvocatoria).WithMany()
+            .UsingEntity<System.Collections.Generic.Dictionary<string, object>>(
+                "inv_convocatoria_tipos",
+                r => r.HasOne<InvTipoConvocatoria>().WithMany().HasForeignKey("idTipoConvocatoria").OnDelete(DeleteBehavior.Restrict),
+                l => l.HasOne<InvConvocatoria>().WithMany().HasForeignKey("idConvocatoria").OnDelete(DeleteBehavior.Cascade),
+                j =>
+                {
+                    j.HasKey("idConvocatoria", "idTipoConvocatoria");
+                    j.ToTable("inv_convocatoria_tipos");
+                });
     }
 }
 

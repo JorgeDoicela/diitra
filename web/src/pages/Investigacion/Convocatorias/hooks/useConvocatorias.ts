@@ -3,11 +3,18 @@ import { useSearchParams } from 'react-router-dom';
 import api from '../../../../api/axios_config';
 import { useNotifications } from '../../../../api/NotificationsContext';
 import { useConfirm } from '../../../../api/ConfirmContext';
-import { useFormDraft, useExternalDraft } from '../../../../core/drafts';
+import { useFormDraft, useExternalDraft, type DraftMeta } from '../../../../core/drafts';
 import { fetchAcademicPeriods } from '../../../../core/periods';
 import { invalidateCatalog } from '../../../../core/catalogs';
 import { toISODate, parseLocalDate } from '../../../../utils/dateFormat';
-import type { Convocatoria, Periodo, Catalogo } from '../types';
+import { type Convocatoria, type Periodo, type Catalogo, resolveConvocatoriaTipoIds } from '../types';
+
+const areSameTipoIds = (a: number[], b: number[]): boolean => {
+    if (a.length !== b.length) return false;
+    const sortedA = [...a].sort((x, y) => x - y);
+    const sortedB = [...b].sort((x, y) => x - y);
+    return sortedA.every((val, idx) => val === sortedB[idx]);
+};
 
 // Constants
 const DIAS_PROXIMO_CIERRE = 30;
@@ -103,6 +110,7 @@ export const useConvocatorias = () => {
 
     const [loading, setLoading] = useState(false);
     const [showModal, setShowModal] = useState(false);
+    const [restoreDraftOnOpen, setRestoreDraftOnOpen] = useState(false);
     const [isEditing, setIsEditing] = useState(false);
     const [selectedUuid, setSelectedUuid] = useState<string | null>(null);
     const [formFieldErrors, setFormFieldErrors] = useState<{ codigo_convocatoria?: string; anio?: string }>({});
@@ -110,6 +118,7 @@ export const useConvocatorias = () => {
     // Publish with audience drawer states
     const [publishDrawerTarget, setPublishDrawerTarget] = useState<Convocatoria | null>(null);
     const [isPublishDrawerOpen, setIsPublishDrawerOpen] = useState(false);
+    const [returnToPublishUuid, setReturnToPublishUuid] = useState<string | null>(null);
 
     const [formData, setFormData] = useState({
         codigo_convocatoria: '',
@@ -117,6 +126,7 @@ export const useConvocatorias = () => {
         id_periodo: '',
         anio: new Date().getFullYear().toString(),
         id_tipo_convocatoria: undefined as number | undefined,
+        tipos_convocatoria_ids: [] as number[],
         fecha_apertura: '',
         fecha_cierre: ''
     });
@@ -128,6 +138,7 @@ export const useConvocatorias = () => {
             id_periodo: '',
             anio: new Date().getFullYear().toString(),
             id_tipo_convocatoria: undefined as number | undefined,
+            tipos_convocatoria_ids: [] as number[],
             fecha_apertura: '',
             fecha_cierre: '',
         }),
@@ -138,36 +149,27 @@ export const useConvocatorias = () => {
         if (!isEditing || !selectedUuid) return emptyFormBaseline;
         const orig = convocatorias.find(c => c.uuid === selectedUuid);
         if (!orig) return emptyFormBaseline;
+        const tipoIds = resolveConvocatoriaTipoIds(orig);
         return {
             codigo_convocatoria: orig.codigo_convocatoria || '',
             titulo: orig.titulo || '',
             id_periodo: orig.id_periodo || '',
-            anio: orig.anio || new Date().getFullYear().toString(),
-            id_tipo_convocatoria: orig.id_tipo_convocatoria,
+            anio: String(orig.anio || new Date().getFullYear()),
+            id_tipo_convocatoria: tipoIds[0],
+            tipos_convocatoria_ids: tipoIds,
             fecha_apertura: orig.fecha_apertura || '',
             fecha_cierre: orig.fecha_cierre || '',
         };
     }, [isEditing, selectedUuid, convocatorias, emptyFormBaseline]);
 
     const {
-        latestDraft: rawConvDraft,
+        drafts: convocatoriaDrafts,
         discardDraft: discardExternalConvDraft,
+        discardAll: discardAllConvDrafts,
     } = useExternalDraft('convocatoria:');
 
-    const pendingDraft = useMemo(
-        () =>
-            rawConvDraft
-                ? {
-                      type: (rawConvDraft.actionType === 'edit' ? 'edit' : 'new') as 'new' | 'edit',
-                      uuid: rawConvDraft.entityId,
-                      groupName: rawConvDraft.label,
-                      timestamp: rawConvDraft.timestamp,
-                  }
-                : null,
-        [rawConvDraft]
-    );
-
     const handleRestoreConvDraft = useCallback((restored: typeof formData) => {
+        const tipoIds = resolveConvocatoriaTipoIds(restored);
         setFormData({
             codigo_convocatoria: restored.codigo_convocatoria || '',
             titulo: restored.titulo || '',
@@ -176,28 +178,57 @@ export const useConvocatorias = () => {
                 typeof restored.anio === 'number' || typeof restored.anio === 'string'
                     ? String(restored.anio)
                     : new Date().getFullYear().toString(),
-            id_tipo_convocatoria: restored.id_tipo_convocatoria,
+            id_tipo_convocatoria: tipoIds[0],
+            tipos_convocatoria_ids: tipoIds,
             fecha_apertura: restored.fecha_apertura || '',
             fecha_cierre: restored.fecha_cierre || '',
         });
     }, []);
 
-    const {
-        isRestored: isDraftRestored,
-        clear: clearDraft,
-        discard: discardActiveDraft,
-    } = useFormDraft({
+    const isConvFormDirty = useCallback(
+        (cur: typeof formData, base: typeof formData) => {
+            if (!isEditing) {
+                return (
+                    cur.codigo_convocatoria.trim() !== '' ||
+                    cur.titulo.trim() !== '' ||
+                    cur.fecha_apertura !== '' ||
+                    cur.fecha_cierre !== '' ||
+                    !areSameTipoIds(cur.tipos_convocatoria_ids, base.tipos_convocatoria_ids) ||
+                    String(cur.anio) !== String(base.anio)
+                );
+            }
+            return (
+                cur.codigo_convocatoria !== base.codigo_convocatoria ||
+                cur.titulo !== base.titulo ||
+                cur.id_periodo !== base.id_periodo ||
+                String(cur.anio) !== String(base.anio) ||
+                !areSameTipoIds(cur.tipos_convocatoria_ids, base.tipos_convocatoria_ids) ||
+                cur.fecha_apertura !== base.fecha_apertura ||
+                cur.fecha_cierre !== base.fecha_cierre
+            );
+        },
+        [isEditing]
+    );
+
+    const convocatoriaDraft = useFormDraft({
         draftId: isEditing && selectedUuid ? `convocatoria:edit:${selectedUuid}` : 'convocatoria:new',
         data: formData,
         baseline: editingBaseline,
         enabled: showModal,
-        mode: 'auto',
+        mode: 'prompt',
+        restoreOnOpen: restoreDraftOnOpen,
         actionType: isEditing ? 'edit' : 'new',
         entityId: isEditing ? selectedUuid || undefined : undefined,
+        isDirty: isConvFormDirty,
         getLabel: d => d.titulo.trim() || (isEditing ? 'Convocatoria sin título' : 'Nueva Convocatoria'),
         onRestore: handleRestoreConvDraft,
         onReset: () => setFormData(editingBaseline),
     });
+    const {
+        isRestored: isDraftRestored,
+        clear: clearDraft,
+        discard: discardActiveDraft,
+    } = convocatoriaDraft;
 
     const fetchConvocatorias = async () => {
         setLoading(true);
@@ -256,95 +287,104 @@ export const useConvocatorias = () => {
         fetchCatalogos();
     }, []);
 
-    const handleRestoreDraft = () => {
-        if (!pendingDraft) return;
-
-        if (pendingDraft.type === 'new') {
+    const handleRestoreDraft = (draft: DraftMeta) => {
+        if (draft.actionType !== 'edit') {
             setIsEditing(false);
             setSelectedUuid(null);
-            setFormData(emptyFormBaseline);
+            setFormData({
+                ...emptyFormBaseline,
+                id_periodo: periodos.length > 0 ? periodos[0].id_periodo : '',
+            });
+            setRestoreDraftOnOpen(true);
             setShowModal(true);
-        } else if (pendingDraft.type === 'edit' && pendingDraft.uuid) {
-            const item = convocatorias.find(c => c.uuid === pendingDraft.uuid);
-            if (item && !canEditConvocatoria(item.estado)) {
-                addToast('Edición no permitida', 'No se puede editar una convocatoria cerrada.', 'error');
-                discardExternalConvDraft();
-                return;
-            }
-            if (item) {
-                setIsEditing(true);
-                setSelectedUuid(item.uuid);
-                setFormData({
-                    codigo_convocatoria: item.codigo_convocatoria,
-                    titulo: item.titulo,
-                    id_periodo: item.id_periodo,
-                    anio: item.anio,
-                    id_tipo_convocatoria: item.id_tipo_convocatoria,
-                    fecha_apertura: item.fecha_apertura,
-                    fecha_cierre: item.fecha_cierre,
-                });
-                setShowModal(true);
-            } else {
-                addToast('Error', 'No se pudo encontrar el registro original de la convocatoria.', 'error');
-            }
+            return;
+        }
+
+        const targetUuid = draft.entityId || draft.draftId.replace('convocatoria:edit:', '');
+        const item = convocatorias.find(c => c.uuid === targetUuid);
+        if (item && !canEditConvocatoria(item.estado)) {
+            addToast('Edición no permitida', 'No se puede editar una convocatoria cerrada.', 'error');
+            discardExternalConvDraft(draft.draftId);
+            return;
+        }
+        if (item) {
+            const tipoIds = resolveConvocatoriaTipoIds(item);
+            setIsEditing(true);
+            setSelectedUuid(item.uuid);
+            setFormData({
+                codigo_convocatoria: item.codigo_convocatoria,
+                titulo: item.titulo,
+                id_periodo: item.id_periodo,
+                anio: String(item.anio),
+                id_tipo_convocatoria: tipoIds[0],
+                tipos_convocatoria_ids: tipoIds,
+                fecha_apertura: item.fecha_apertura,
+                fecha_cierre: item.fecha_cierre,
+            });
+            setRestoreDraftOnOpen(true);
+            setShowModal(true);
+        } else {
+            addToast('Error', 'No se pudo encontrar el registro original de la convocatoria.', 'error');
         }
     };
 
-    const handleDiscardDraft = () => {
-        if (showModal) {
+    const handleDiscardDraft = (draftId?: string) => {
+        if (showModal && !draftId) {
             discardActiveDraft();
         } else {
-            discardExternalConvDraft();
+            discardExternalConvDraft(draftId);
         }
+    };
+
+    const handleDiscardAllDrafts = () => {
+        discardAllConvDrafts();
     };
 
     const handleNewConvocatoria = () => {
+        setRestoreDraftOnOpen(false);
+        setReturnToPublishUuid(null);
         resetForm();
         setShowModal(true);
     };
 
     const handleCloseModal = async () => {
-        let hasChanges = false;
-        if (isEditing && selectedUuid) {
-            const conv = convocatorias.find(c => c.uuid === selectedUuid);
-            if (conv) {
-                hasChanges =
-                    formData.codigo_convocatoria !== conv.codigo_convocatoria ||
-                    formData.titulo !== conv.titulo ||
-                    formData.id_periodo !== conv.id_periodo ||
-                    formData.anio !== conv.anio ||
-                    formData.id_tipo_convocatoria !== conv.id_tipo_convocatoria ||
-                    formData.fecha_apertura !== conv.fecha_apertura ||
-                    formData.fecha_cierre !== conv.fecha_cierre;
-            }
-        } else {
-            hasChanges =
-                formData.codigo_convocatoria.trim() !== '' ||
-                formData.titulo.trim() !== '' ||
-                formData.fecha_apertura.trim() !== '' ||
-                formData.fecha_cierre.trim() !== '';
-        }
-
-        if (hasChanges) {
+        if (convocatoriaDraft.isDirty) {
             if (await confirm({
                 title: "Salir del Formulario",
-                message: "¿Está seguro de salir? Perderá todos los cambios no guardados en este formulario.",
+                message: "Sus cambios se conservarán automáticamente como borrador local para continuar más tarde.",
                 confirmText: "Salir",
-                cancelText: "Cancelar",
+                cancelText: "Continuar editando",
                 variant: "warning"
             })) {
-                clearDraft();
+                convocatoriaDraft.flush();
+                const targetUuid = returnToPublishUuid;
                 setShowModal(false);
+                setRestoreDraftOnOpen(false);
+                setReturnToPublishUuid(null);
                 resetForm();
+                if (targetUuid) {
+                    const targetConv = convocatorias.find(c => c.uuid === targetUuid) ?? publishDrawerTarget;
+                    if (targetConv) {
+                        handleOpenPublishDrawer(targetConv);
+                    }
+                }
             }
         } else {
-            clearDraft();
+            const targetUuid = returnToPublishUuid;
             setShowModal(false);
+            setRestoreDraftOnOpen(false);
+            setReturnToPublishUuid(null);
             resetForm();
+            if (targetUuid) {
+                const targetConv = convocatorias.find(c => c.uuid === targetUuid) ?? publishDrawerTarget;
+                if (targetConv) {
+                    handleOpenPublishDrawer(targetConv);
+                }
+            }
         }
     };
 
-    const handleSave = async (e: React.FormEvent) => {
+    const handleSave = async (e: React.FormEvent, options?: { openPublishAfterSave?: boolean }) => {
         e.preventDefault();
         if (isEditing && selectedUuid) {
             const conv = convocatorias.find(c => c.uuid === selectedUuid);
@@ -388,8 +428,9 @@ export const useConvocatorias = () => {
                 return;
             }
 
-            if (!formData.id_tipo_convocatoria) {
-                addToast('Tipo de Convocatoria requerido', 'Selecciona el tipo de convocatoria.', 'error');
+            const tipoIds = resolveConvocatoriaTipoIds(formData);
+            if (tipoIds.length === 0) {
+                addToast('Tipo de Convocatoria requerido', 'Selecciona al menos un tipo de convocatoria.', 'error');
                 return;
             }
 
@@ -411,18 +452,35 @@ export const useConvocatorias = () => {
             setFormFieldErrors({});
             const payload = {
                 ...formData,
+                id_tipo_convocatoria: tipoIds[0],
+                tipos_convocatoria_ids: tipoIds,
                 fecha_apertura: aperturaStr,
                 fecha_cierre: cierreStr,
                 anio: anioVal
             };
             if (isEditing && selectedUuid) {
-                await api.put(`/Convocatorias/${selectedUuid}`, payload);
+                const editedUuid = selectedUuid;
+                const shouldReturnToPublish = options?.openPublishAfterSave ?? (returnToPublishUuid === editedUuid);
+                await api.put(`/Convocatorias/${editedUuid}`, payload);
                 invalidateCatalog('convocatorias');
                 clearDraft();
                 setShowModal(false);
-                fetchConvocatorias();
+                setReturnToPublishUuid(null);
                 resetForm();
+                const updatedList = await fetchConvocatorias();
+                const updatedConv = updatedList.find(c => c.uuid === editedUuid);
+
+                if (updatedConv && selectedConvocatoria?.uuid === editedUuid) {
+                    setSelectedConvocatoria(updatedConv);
+                }
+
+                addToast('Convocatoria Actualizada', 'Los parámetros de la convocatoria se guardaron correctamente.', 'success');
+
+                if (shouldReturnToPublish && updatedConv) {
+                    handleOpenPublishDrawer(updatedConv);
+                }
             } else {
+                const shouldOpenPublish = options?.openPublishAfterSave ?? true;
                 const res = await api.post('/Convocatorias', payload);
                 invalidateCatalog('convocatorias');
                 clearDraft();
@@ -436,8 +494,10 @@ export const useConvocatorias = () => {
                     c.codigo_convocatoria.trim().toLowerCase() === codigo.toLowerCase()
                 );
 
-                if (createdConv) {
+                if (shouldOpenPublish && createdConv) {
                     handleOpenPublishDrawer(createdConv);
+                } else {
+                    addToast('Borrador Guardado', 'La convocatoria se guardó como borrador. Puedes publicarla cuando estés listo.', 'success');
                 }
             }
         } catch (error: unknown) {
@@ -454,6 +514,8 @@ export const useConvocatorias = () => {
             addToast('Edición no permitida', 'No se puede editar una convocatoria cerrada.', 'error');
             return;
         }
+        const tipoIds = resolveConvocatoriaTipoIds(conv);
+        setRestoreDraftOnOpen(false);
         setIsEditing(true);
         setSelectedUuid(conv.uuid);
         setFormData({
@@ -461,7 +523,8 @@ export const useConvocatorias = () => {
             titulo: conv.titulo,
             id_periodo: conv.id_periodo,
             anio: conv.anio,
-            id_tipo_convocatoria: conv.id_tipo_convocatoria,
+            id_tipo_convocatoria: tipoIds[0],
+            tipos_convocatoria_ids: tipoIds,
             fecha_apertura: conv.fecha_apertura,
             fecha_cierre: conv.fecha_cierre,
         });
@@ -549,12 +612,12 @@ export const useConvocatorias = () => {
             id_periodo: periodos[0]?.id_periodo || '',
             anio: new Date().getFullYear().toString(),
             id_tipo_convocatoria: undefined,
+            tipos_convocatoria_ids: [],
             fecha_apertura: '',
             fecha_cierre: ''
         });
         setIsEditing(false);
         setSelectedUuid(null);
-        setIsDraftRestored(false);
     };
 
     const handleOpenPublishDrawer = (conv: Convocatoria) => {
@@ -565,6 +628,18 @@ export const useConvocatorias = () => {
     const handleClosePublishDrawer = () => {
         setIsPublishDrawerOpen(false);
         setPublishDrawerTarget(null);
+        setReturnToPublishUuid(null);
+    };
+
+    const handleEditFromPublishDrawer = (conv: Convocatoria) => {
+        if (!canEditConvocatoria(conv.estado)) {
+            addToast('Edición no permitida', 'No se puede editar una convocatoria cerrada.', 'error');
+            return;
+        }
+        setPublishDrawerTarget(conv);
+        setIsPublishDrawerOpen(false);
+        setReturnToPublishUuid(conv.uuid);
+        handleEdit(conv);
     };
 
     const handlePublishSuccess = () => {
@@ -583,7 +658,16 @@ export const useConvocatorias = () => {
                 nombre: String(response.data?.nombre || cleanName)
             };
             setTiposConv(prev => [...prev, created]);
-            setFormData(prev => ({ ...prev, id_tipo_convocatoria: created.id }));
+            setFormData(prev => {
+                const nextIds = prev.tipos_convocatoria_ids.includes(created.id)
+                    ? prev.tipos_convocatoria_ids
+                    : [...prev.tipos_convocatoria_ids, created.id];
+                return {
+                    ...prev,
+                    id_tipo_convocatoria: nextIds[0],
+                    tipos_convocatoria_ids: nextIds
+                };
+            });
             addToast('Tipo añadido', `Se agregó "${created.nombre}" al catálogo de tipos.`, 'success');
             return created;
         } catch (error: any) {
@@ -633,13 +717,30 @@ export const useConvocatorias = () => {
 
     const handleDeleteTipoConvocatoria = async (id: number): Promise<boolean> => {
         const deletedTipo = tiposConv.find(t => t.id === id);
-        const wasSelected = formData.id_tipo_convocatoria === id;
+        const confirmed = await confirm({
+            title: 'Eliminar Tipo de Convocatoria',
+            message: deletedTipo
+                ? `¿Estás seguro de eliminar "${deletedTipo.nombre}" del catálogo de tipos?`
+                : '¿Estás seguro de eliminar este tipo de convocatoria?',
+            confirmText: 'Eliminar',
+            cancelText: 'Cancelar',
+            variant: 'destructive',
+            position: 'center'
+        });
+        if (!confirmed) return false;
+
+        const wasSelected = formData.tipos_convocatoria_ids.includes(id) || formData.id_tipo_convocatoria === id;
         try {
             await api.delete(`/Convocatorias/catalogos/tipos/${id}`);
             setTiposConv(prev => prev.filter(t => t.id !== id));
-            setFormData(prev => (
-                prev.id_tipo_convocatoria === id ? { ...prev, id_tipo_convocatoria: undefined } : prev
-            ));
+            setFormData(prev => {
+                const nextIds = prev.tipos_convocatoria_ids.filter(tid => tid !== id);
+                return {
+                    ...prev,
+                    id_tipo_convocatoria: nextIds[0],
+                    tipos_convocatoria_ids: nextIds
+                };
+            });
             const undoDelete = deletedTipo
                 ? async () => {
                     try {
@@ -650,7 +751,16 @@ export const useConvocatorias = () => {
                         };
                         setTiposConv(prev => (prev.some(t => t.id === restored.id) ? prev : [...prev, restored]));
                         if (wasSelected) {
-                            setFormData(prev => ({ ...prev, id_tipo_convocatoria: restored.id }));
+                            setFormData(prev => {
+                                const nextIds = prev.tipos_convocatoria_ids.includes(restored.id)
+                                    ? prev.tipos_convocatoria_ids
+                                    : [...prev.tipos_convocatoria_ids, restored.id];
+                                return {
+                                    ...prev,
+                                    id_tipo_convocatoria: nextIds[0],
+                                    tipos_convocatoria_ids: nextIds
+                                };
+                            });
                         }
                         addToast('Acción Revertida', `Se restauró "${restored.nombre}" al catálogo de tipos.`, 'success');
                     } catch (err: unknown) {
@@ -678,6 +788,9 @@ export const useConvocatorias = () => {
 
     const convocatoriasAbiertas = convocatorias.filter(c => c.estado === 'Abierta').length;
     const proximasACerrar = getProximasACerrar(convocatorias);
+    const editingEstado = isEditing && selectedUuid
+        ? convocatorias.find(c => c.uuid === selectedUuid)?.estado
+        : undefined;
 
     return {
         // States
@@ -691,26 +804,31 @@ export const useConvocatorias = () => {
         loading,
         showModal,
         isEditing,
+        editingEstado,
         selectedUuid,
         formFieldErrors,
         setFormFieldErrors,
         isDraftRestored,
-        pendingDraft,
+        convocatoriaDraft,
+        convocatoriaDrafts,
         formData,
         setFormData,
         convocatoriasAbiertas,
         proximasACerrar,
         publishDrawerTarget,
         isPublishDrawerOpen,
+        returnToPublish: Boolean(returnToPublishUuid),
 
         // Handlers
         fetchConvocatorias,
         handleRestoreDraft,
         handleDiscardDraft,
+        handleDiscardAllDrafts,
         handleNewConvocatoria,
         handleCloseModal,
         handleSave,
         handleEdit,
+        handleEditFromPublishDrawer,
         handleDelete,
         handleStatusChange,
         handleOpenPublishDrawer,

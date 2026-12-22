@@ -114,7 +114,7 @@ export const ObsoleteVersionsTab: React.FC<ObsoleteVersionsTabProps> = ({
                                         <td className="py-4 px-4">
                                             {d.is_file_purged ? (
                                                 <div className="space-y-1">
-                                                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold tracking-wider text-emerald-500 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full uppercase">
+                                                    <span className="text-[10px] font-mono font-semibold tracking-wider text-success uppercase">
                                                         Purgado
                                                     </span>
                                                     <div className="text-[10px] text-text-dim flex items-center gap-1 truncate max-w-[200px]" title={d.final_pdf_path ?? ""}>
@@ -123,17 +123,17 @@ export const ObsoleteVersionsTab: React.FC<ObsoleteVersionsTabProps> = ({
                                                     </div>
                                                 </div>
                                             ) : (
-                                                <div className="flex flex-col gap-1 items-start">
-                                                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold tracking-wider text-amber-500 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-full uppercase">
+                                                <div className="flex flex-col gap-0.5 items-start">
+                                                    <span className="text-[10px] font-mono font-semibold tracking-wider text-warning uppercase">
                                                         Físico en disco
                                                     </span>
                                                     {d.is_protected_by_retention && (
-                                                        <span className="inline-flex items-center gap-1 text-[9px] font-medium text-text-dim bg-surface border border-border-thin px-1.5 py-0.2 rounded-full uppercase" title="Evidencia protegida por política CACES (Retención 5 años).">
+                                                        <span className="text-[10px] font-medium text-text-dim" title="Evidencia protegida por política CACES (Retención 5 años).">
                                                             Retenido CACES
                                                         </span>
                                                     )}
                                                     {d.is_backup_version && (
-                                                        <span className="inline-flex items-center gap-1 text-[9px] font-medium text-blue-500 bg-blue-500/10 border border-blue-500/20 px-1.5 py-0.2 rounded-full uppercase" title="Respaldo de seguridad de la versión inmediatamente anterior. Se recomienda conservar.">
+                                                        <span className="text-[10px] font-medium text-brand" title="Respaldo de seguridad de la versión inmediatamente anterior. Se recomienda conservar.">
                                                             Respaldo Anterior
                                                         </span>
                                                     )}

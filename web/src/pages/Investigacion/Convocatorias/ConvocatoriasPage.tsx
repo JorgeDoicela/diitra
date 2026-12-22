@@ -1,10 +1,11 @@
 import React from 'react';
 import {
     Plus, Calendar, FileText, CheckCircle,
-    Trash2, Edit2, Activity, AlertCircle, ShieldCheck
+    Trash2, Edit2, Activity, AlertCircle, ShieldCheck, Layers
 } from 'lucide-react';
 
 import { PageHeader } from '../../../components/Common/PageHeader';
+import { PageContainer } from '../../../components/Common/PageContainer';
 
 import {
     useConvocatorias,
@@ -14,10 +15,11 @@ import {
 } from './hooks/useConvocatorias';
 
 import { VercelUsageCard } from './components/VercelUsageCard';
-import { DraftRestoreBanner } from './components/DraftRestoreBanner';
+import { DraftBanner } from '../../../core/drafts';
 import { ConvocatoriaFormModal } from './components/ConvocatoriaFormModal';
 import { ConvocatoriaDetailPanel } from './components/ConvocatoriaDetailPanel';
 import { PublishConvocatoriaDrawer } from './components/PublishConvocatoriaDrawer';
+import { resolveConvocatoriaTipoNombres } from './types';
 
 const ConvocatoriasPage = () => {
     const {
@@ -32,26 +34,31 @@ const ConvocatoriasPage = () => {
         loading,
         showModal,
         isEditing,
+        editingEstado,
         selectedUuid,
         formFieldErrors,
         setFormFieldErrors,
         isDraftRestored,
-        pendingDraft,
+        convocatoriaDraft,
+        convocatoriaDrafts,
         formData,
         setFormData,
         convocatoriasAbiertas,
         proximasACerrar,
         publishDrawerTarget,
         isPublishDrawerOpen,
+        returnToPublish,
 
         // Handlers
         fetchConvocatorias,
         handleRestoreDraft,
         handleDiscardDraft,
+        handleDiscardAllDrafts,
         handleNewConvocatoria,
         handleCloseModal,
         handleSave,
         handleEdit,
+        handleEditFromPublishDrawer,
         handleDelete,
         handleStatusChange,
         handleOpenPublishDrawer,
@@ -63,7 +70,7 @@ const ConvocatoriasPage = () => {
     } = useConvocatorias();
 
     return (
-        <main className="flex-1 bg-bg-deep p-4 md:p-10 overflow-y-auto">
+        <PageContainer>
             <style>{`
                 .row-last-active {
                     background-color: rgba(0, 112, 243, 0.05) !important;
@@ -87,10 +94,14 @@ const ConvocatoriasPage = () => {
             </PageHeader>
 
             {/* Banner de Recuperación de Borrador */}
-            <DraftRestoreBanner
-                pendingDraft={pendingDraft}
-                handleRestoreDraft={handleRestoreDraft}
-                handleDiscardDraft={handleDiscardDraft}
+            <DraftBanner
+                items={convocatoriaDrafts}
+                variant="page"
+                contextText="de la convocatoria"
+                onRestoreItem={handleRestoreDraft}
+                onDiscardItem={handleDiscardDraft}
+                onDiscardAll={handleDiscardAllDrafts}
+                className="mb-8"
             />
 
             {/* Two-column Vercel Layout */}
@@ -134,6 +145,9 @@ const ConvocatoriasPage = () => {
                                         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                                             <span className="flex items-center gap-1 shrink-0"><Calendar size={12} /> {getAnioDisplay(conv)}</span>
                                             <span className="flex items-center gap-1 min-w-0 break-words"><ShieldCheck size={12} className="shrink-0" /> {conv.periodo_nombre || conv.id_periodo}</span>
+                                            <span className="flex items-center gap-1 min-w-0 break-words">
+                                                <Layers size={12} className="shrink-0" /> {resolveConvocatoriaTipoNombres(conv, tiposConv).join(' · ')}
+                                            </span>
                                         </div>
                                     </div>
                                 </div>
@@ -154,6 +168,7 @@ const ConvocatoriasPage = () => {
                                             }}
                                             className="p-2 text-text-dim hover:text-success hover:bg-surface-hover rounded transition-colors cursor-pointer"
                                             title="Publicar y Difundir Convocatoria"
+                                            aria-label="Publicar y Difundir Convocatoria"
                                         >
                                             <CheckCircle size={18} />
                                         </button>
@@ -238,6 +253,8 @@ const ConvocatoriasPage = () => {
             <ConvocatoriaFormModal
                 showModal={showModal}
                 isEditing={isEditing}
+                editingEstado={editingEstado}
+                returnToPublish={returnToPublish}
                 formData={formData}
                 setFormData={setFormData}
                 formFieldErrors={formFieldErrors}
@@ -245,6 +262,7 @@ const ConvocatoriasPage = () => {
                 periodos={periodos}
                 tiposConv={tiposConv}
                 isDraftRestored={isDraftRestored}
+                convocatoriaDraft={convocatoriaDraft}
                 onDiscardDraft={handleDiscardDraft}
                 handleCloseModal={handleCloseModal}
                 handleSave={handleSave}
@@ -272,9 +290,9 @@ const ConvocatoriasPage = () => {
                 convocatoria={publishDrawerTarget}
                 tiposConv={tiposConv}
                 onPublishSuccess={handlePublishSuccess}
-                onEdit={handleEdit}
+                onEdit={handleEditFromPublishDrawer}
             />
-        </main>
+        </PageContainer>
     );
 };
 

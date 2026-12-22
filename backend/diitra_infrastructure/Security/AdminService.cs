@@ -19,19 +19,22 @@ public class AdminService : IAdminService
     private readonly IRbacService _rbacService;
     private readonly IAcademicPeriodService _academicPeriodService;
     private readonly ISigafiAcademicService _sigafiAcademicService;
+    private readonly ISigafiDirectoryService _sigafiDirectoryService;
 
     public AdminService(
         DiitraContext context,
         IAuditService auditService,
         IRbacService rbacService,
         IAcademicPeriodService? academicPeriodService = null,
-        ISigafiAcademicService? sigafiAcademicService = null)
+        ISigafiAcademicService? sigafiAcademicService = null,
+        ISigafiDirectoryService? sigafiDirectoryService = null)
     {
         _context = context;
         _auditService = auditService;
         _rbacService = rbacService;
         _academicPeriodService = academicPeriodService ?? new AcademicPeriodService(context);
         _sigafiAcademicService = sigafiAcademicService ?? new SigafiAcademicService(context, _academicPeriodService);
+        _sigafiDirectoryService = sigafiDirectoryService ?? new SigafiDirectoryService(context, _sigafiAcademicService);
     }
 
     public async Task<PagedResult<UserManagementDto>> GetUsersAsync(
@@ -51,8 +54,6 @@ public class AdminService : IAdminService
         if (pageSize < 1) pageSize = 10;
 
         var periodId = await _academicPeriodService.GetActivePeriodIdAsync();
-
-        var researchSubcatId = await _sigafiAcademicService.GetResearchSubcategoryIdAsync();
 
         var result = new PagedResult<UserManagementDto>
         {
@@ -367,35 +368,25 @@ public class AdminService : IAdminService
         }
         else if (type == "ADMINISTRATIVO")
         {
-            // Personal estrictamente administrativo o con funciones no docentes
-            var query = _context.Profesores.AsNoTracking().Where(p => p.Activo == 1 &&
-                !(_context.Contratos.Any(c => c.IdProfesor == p.IdProfesor && (c.EsActivo == 1 || c.EsActivo == null) &&
-                    c.DepartamentoNavigation != null && c.DepartamentoNavigation.NombreDepartamento == "DOCENCIA" &&
-                    (c.CargoInstitutoNavigation == null || 
-                     c.CargoInstitutoNavigation.Nombre == null ||
-                     c.CargoInstitutoNavigation.Nombre.ToLower().Contains("profesor") || 
-                     c.CargoInstitutoNavigation.Nombre.ToLower().Contains("docente")))));
+            // Personal administrativo, de gestión y autoridades del ISTPET resuelto desde la SSOT
+            var directory = await _sigafiDirectoryService.GetInstitutionalDirectoryAsync(
+                SigafiDirectoryScope.Administrativos,
+                periodId);
+
+            IEnumerable<SigafiDirectoryPersonDto> filtered = directory;
 
             if (!string.IsNullOrEmpty(departamento))
             {
                 if (departamento.Equals("Sin departamento asignado", StringComparison.OrdinalIgnoreCase) ||
                     departamento.Equals("SIN_ASIGNAR", StringComparison.OrdinalIgnoreCase))
                 {
-                    query = query.Where(p => !_context.Contratos.Any(c =>
-                        c.IdProfesor == p.IdProfesor &&
-                        (c.EsActivo == 1 || c.EsActivo == null) &&
-                        c.Iddepartamentos != null &&
-                        c.DepartamentoNavigation != null));
+                    filtered = filtered.Where(p => string.IsNullOrWhiteSpace(p.Departamento));
                 }
                 else
                 {
-                    var deptoLower = departamento.ToLower();
-                    query = query.Where(p => _context.Contratos.Any(c =>
-                        c.IdProfesor == p.IdProfesor &&
-                        (c.EsActivo == 1 || c.EsActivo == null) &&
-                        c.DepartamentoNavigation != null &&
-                        c.DepartamentoNavigation.NombreDepartamento != null &&
-                        c.DepartamentoNavigation.NombreDepartamento.ToLower().Contains(deptoLower)));
+                    filtered = filtered.Where(p =>
+                        !string.IsNullOrWhiteSpace(p.Departamento) &&
+                        p.Departamento.Contains(departamento, StringComparison.OrdinalIgnoreCase));
                 }
             }
 
@@ -404,95 +395,77 @@ public class AdminService : IAdminService
                 var terms = searchTerm.Split(' ', StringSplitOptions.RemoveEmptyEntries);
                 foreach (var term in terms)
                 {
-                    query = query.Where(p =>
-                        (p.IdProfesor != null && p.IdProfesor.Contains(term)) ||
-                        (p.PrimerNombre != null && p.PrimerNombre.ToLower().Contains(term)) ||
-                        (p.SegundoNombre != null && p.SegundoNombre.ToLower().Contains(term)) ||
-                        (p.PrimerApellido != null && p.PrimerApellido.ToLower().Contains(term)) ||
-                        (p.SegundoApellido != null && p.SegundoApellido.ToLower().Contains(term)) ||
-                        (p.EmailInstitucional != null && p.EmailInstitucional.ToLower().Contains(term)) ||
-                        (p.Email != null && p.Email.ToLower().Contains(term))
-                    );
+                    filtered = filtered.Where(p =>
+                        p.IdProfesor.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                        p.NombreCompleto.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                        p.Email.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                        (!string.IsNullOrWhiteSpace(p.Departamento) && p.Departamento.Contains(term, StringComparison.OrdinalIgnoreCase)) ||
+                        (!string.IsNullOrWhiteSpace(p.CargoInstituto) && p.CargoInstituto.Contains(term, StringComparison.OrdinalIgnoreCase)));
                 }
             }
 
-            result.TotalCount = await query.CountAsync();
+            var filteredList = filtered.ToList();
+            result.TotalCount = filteredList.Count;
 
-            var admins = await query
-                .OrderBy(p => p.PrimerApellido)
-                .ThenBy(p => p.PrimerNombre)
+            var admins = filteredList
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
-                .ToListAsync();
+                .ToList();
 
-            var ids = admins.Select(p => p.IdProfesor.Trim()).ToList();
+            var ids = admins.Select(p => p.IdProfesor).ToList();
 
-            var contracts = await _context.Contratos.AsNoTracking()
-                .Where(c => ids.Contains(c.IdProfesor.Trim()) && (c.EsActivo == 1 || c.EsActivo == null))
-                .Select(c => new {
-                    IdProfesor = c.IdProfesor.Trim(),
-                    Departamento = c.DepartamentoNavigation != null ? c.DepartamentoNavigation.NombreDepartamento : null,
-                    CargoInstituto = c.CargoInstitutoNavigation != null ? c.CargoInstitutoNavigation.Nombre : null,
-                    TipoContrato = c.TipoContratoNavigation != null ? c.TipoContratoNavigation.Nombre : null
-                })
-                .ToListAsync();
+            var userRoles = ids.Count == 0
+                ? new()
+                : await _context.UserRoles.AsNoTracking()
+                    .Where(ur => ur.User != null && ids.Contains(ur.User.IdSigafi)
+                              && (ur.EsActivo ?? true)
+                              && (ur.Role.EsActivo ?? true))
+                    .Where(ur => ur.Role.RoleModuleOperations.Any(rmo =>
+                        (rmo.EsActivo ?? true)
+                        && (rmo.ModuleOperation.EsActivo ?? true)
+                        && (rmo.ModuleOperation.Module.EsActivo ?? true)
+                        && rmo.ModuleOperation.Module.Sistema.Codigo.ToLower() == RbacRoles.SystemCode))
+                    .Select(ur => new {
+                        IdUsuario = ur.IdUsuario,
+                        IdSigafi = ur.User!.IdSigafi.Trim(),
+                        RoleNombre = ur.Role.Nombre,
+                        RoleCodigo = ur.Role.CodigoRol.ToLower()
+                    })
+                    .Distinct()
+                    .ToListAsync();
 
-            var linkedUsers = await _context.Users.AsNoTracking()
-                .Where(u => ids.Contains(u.IdSigafi.Trim()))
-                .Select(u => new { u.IdUsuario, IdSigafi = u.IdSigafi.Trim(), u.EmailInstitucional })
-                .ToListAsync();
-
-            var userRoles = await _context.UserRoles.AsNoTracking()
-                .Where(ur => ur.User != null && ids.Contains(ur.User.IdSigafi)
-                          && (ur.EsActivo ?? true)
-                          && (ur.Role.EsActivo ?? true))
-                .Where(ur => ur.Role.RoleModuleOperations.Any(rmo =>
-                    (rmo.EsActivo ?? true)
-                    && (rmo.ModuleOperation.EsActivo ?? true)
-                    && (rmo.ModuleOperation.Module.EsActivo ?? true)
-                    && rmo.ModuleOperation.Module.Sistema.Codigo.ToLower() == RbacRoles.SystemCode))
-                .Select(ur => new {
-                    IdUsuario = ur.IdUsuario,
-                    IdSigafi = ur.User!.IdSigafi.Trim(),
-                    RoleNombre = ur.Role.Nombre,
-                    RoleCodigo = ur.Role.CodigoRol.ToLower()
-                })
-                .Distinct()
-                .ToListAsync();
-
-            var userIds = linkedUsers.Select(u => u.IdUsuario)
+            var userIds = admins.Where(a => a.IdUsuario.HasValue).Select(a => a.IdUsuario!.Value)
                 .Concat(userRoles.Select(ur => ur.IdUsuario))
                 .Distinct()
                 .ToList();
 
-            var metadatas = await _context.InvUsuariosMetadata.AsNoTracking()
-                .Where(m => userIds.Contains(m.IdUsuario))
-                .Select(m => new { m.IdUsuario, m.Uuid, m.OrcidId, m.AceptoTerminosFirma })
-                .ToListAsync();
+            var metadatas = userIds.Count == 0
+                ? new()
+                : await _context.InvUsuariosMetadata.AsNoTracking()
+                    .Where(m => userIds.Contains(m.IdUsuario))
+                    .Select(m => new { m.IdUsuario, m.Uuid, m.OrcidId, m.AceptoTerminosFirma })
+                    .ToListAsync();
 
             result.Items = admins.Select(p => {
-                var pId = p.IdProfesor.Trim();
-                var contract = contracts.FirstOrDefault(c => c.IdProfesor == pId);
-                var roleInfo = userRoles.Where(ur => ur.IdSigafi == pId).ToList();
-                var linkedUser = linkedUsers.FirstOrDefault(u => u.IdSigafi == pId);
-                var firstUserId = linkedUser?.IdUsuario ?? roleInfo.FirstOrDefault()?.IdUsuario;
+                var roleInfo = userRoles.Where(ur => ur.IdSigafi == p.IdProfesor).ToList();
+                var firstUserId = p.IdUsuario ?? roleInfo.FirstOrDefault()?.IdUsuario;
                 var userMeta = firstUserId.HasValue ? metadatas.FirstOrDefault(m => m.IdUsuario == firstUserId.Value) : null;
 
                 return new UserManagementDto
                 {
                     IdUsuario = firstUserId,
-                    IdProfesor = pId,
-                    NombreCompleto = $"{p.PrimerNombre} {p.SegundoNombre} {p.PrimerApellido} {p.SegundoApellido}".Replace("  ", " ").Trim(),
-                    Email = ResolveContactEmail(p.EmailInstitucional, p.Email, linkedUser?.EmailInstitucional),
+                    IdProfesor = p.IdProfesor,
+                    NombreCompleto = p.NombreCompleto,
+                    Email = p.Email,
                     UserUuid = userMeta?.Uuid.ToString() ?? "",
                     Type = "ADMINISTRATIVO",
                     Roles = roleInfo.Select(ur => ur.RoleNombre).ToList(),
                     RoleCodes = roleInfo.Select(ur => ur.RoleCodigo).ToList(),
                     OrcidId = userMeta?.OrcidId,
                     FirmaHabilitada = userMeta?.AceptoTerminosFirma ?? false,
-                    Departamento = contract?.Departamento ?? "Sin departamento asignado",
-                    CargoInstituto = contract?.CargoInstituto ?? "Personal Institucional",
-                    TipoContrato = contract?.TipoContrato ?? "Sin contrato registrado",
+                    Departamento = p.Departamento ?? "Sin departamento asignado",
+                    CargoInstituto = p.CargoInstituto ?? "Personal Institucional",
+                    TipoContrato = p.TipoContrato ?? "Sin contrato registrado",
                     Carrera = "Gestión Institucional",
                     Nivel = "N/A"
                 };
@@ -500,28 +473,13 @@ public class AdminService : IAdminService
         }
         else // DOCENTE
         {
-            // Planta docente: vinculados a Docencia, Carreras o Actividades Académicas del Instituto ISTPET
-            var query = _context.Profesores.AsNoTracking().Where(p => p.Activo == 1 &&
-                (_context.Contratos.Any(c => c.IdProfesor == p.IdProfesor && (c.EsActivo == 1 || c.EsActivo == null) &&
-                    ((c.DepartamentoNavigation != null && c.DepartamentoNavigation.NombreDepartamento == "DOCENCIA") ||
-                     (c.CargoInstitutoNavigation != null && c.CargoInstitutoNavigation.Nombre != null && (c.CargoInstitutoNavigation.Nombre.ToLower().Contains("profesor") || c.CargoInstitutoNavigation.Nombre.ToLower().Contains("docente")))))
-                 || _context.ProfesoresCarrerasPeriodos.Any(pc => pc.IdProfesor == p.IdProfesor && (pc.IdCarreraNavigation == null || pc.IdCarreraNavigation.EsInstituto == 1))
-                 || _context.ProfesoresActividades.Any(pa => pa.IdProfesor == p.IdProfesor)
-                ) &&
-                // Exclusión inteligente: si solo tiene asignación en Escuela de Conducción y ninguna en ISTPET, se excluye de DIITRA
-                !(_context.ProfesoresCarrerasPeriodos.Any(pc => pc.IdProfesor == p.IdProfesor && pc.IdCarreraNavigation != null && pc.IdCarreraNavigation.EsInstituto == 0) &&
-                  !_context.ProfesoresCarrerasPeriodos.Any(pc => pc.IdProfesor == p.IdProfesor && pc.IdCarreraNavigation != null && pc.IdCarreraNavigation.EsInstituto == 1) &&
-                  !_context.Contratos.Any(c => c.IdProfesor == p.IdProfesor && (c.EsActivo == 1 || c.EsActivo == null) && c.DepartamentoNavigation != null && c.DepartamentoNavigation.NombreDepartamento == "DOCENCIA")
-                ));
+            // Planta docente del ISTPET resuelta de forma centralizada desde ISigafiDirectoryService
+            var scope = soloConHoras && !string.IsNullOrEmpty(periodId)
+                ? SigafiDirectoryScope.DocentesConHorasInvestigacion
+                : SigafiDirectoryScope.Docentes;
 
-            // Filtrar por docentes que tengan actividades de investigación (idSubcategoria = researchSubcatId) en el periodo actual SOLO si soloConHoras es true
-            if (soloConHoras && !string.IsNullOrEmpty(periodId))
-            {
-                query = query.Where(p => _context.ProfesoresActividades.Any(pa =>
-                    pa.IdProfesor == p.IdProfesor &&
-                    pa.IdSubcategoria == researchSubcatId &&
-                    pa.IdPeriodo == periodId));
-            }
+            var directory = await _sigafiDirectoryService.GetInstitutionalDirectoryAsync(scope, periodId);
+            IEnumerable<SigafiDirectoryPersonDto> filtered = directory;
 
             if (!string.IsNullOrEmpty(carrera))
             {
@@ -531,11 +489,22 @@ public class AdminService : IAdminService
                     .Select(c => c.IdCarrera)
                     .ToListAsync();
 
-                query = query.Where(p => _context.ProfesoresCarrerasPeriodos.Any(pc =>
-                    pc.IdProfesor == p.IdProfesor &&
-                    (string.IsNullOrEmpty(periodId) || pc.IdPeriodo == periodId || pc.EsActivo == 1) &&
-                    pc.IdCarrera != null &&
-                    matchingCarreraIds.Contains(pc.IdCarrera.Value)));
+                var directoryCedulas = directory.Select(p => p.IdProfesor).ToList();
+                var matchingCedulas = matchingCarreraIds.Count == 0 || directoryCedulas.Count == 0
+                    ? new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+                    : (await _context.ProfesoresCarrerasPeriodos.AsNoTracking()
+                        .Where(pc =>
+                            directoryCedulas.Contains(pc.IdProfesor) &&
+                            (string.IsNullOrEmpty(periodId) || pc.IdPeriodo == periodId || pc.EsActivo == 1) &&
+                            pc.IdCarrera != null &&
+                            matchingCarreraIds.Contains(pc.IdCarrera.Value))
+                        .Select(pc => pc.IdProfesor)
+                        .Distinct()
+                        .ToListAsync())
+                        .Select(c => c.Trim())
+                        .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+                filtered = filtered.Where(p => matchingCedulas.Contains(p.IdProfesor));
             }
 
             if (!string.IsNullOrEmpty(searchTerm))
@@ -543,52 +512,31 @@ public class AdminService : IAdminService
                 var terms = searchTerm.Split(' ', StringSplitOptions.RemoveEmptyEntries);
                 foreach (var term in terms)
                 {
-                    query = query.Where(p =>
-                        (p.IdProfesor != null && p.IdProfesor.Contains(term)) ||
-                        (p.PrimerNombre != null && p.PrimerNombre.ToLower().Contains(term)) ||
-                        (p.SegundoNombre != null && p.SegundoNombre.ToLower().Contains(term)) ||
-                        (p.PrimerApellido != null && p.PrimerApellido.ToLower().Contains(term)) ||
-                        (p.SegundoApellido != null && p.SegundoApellido.ToLower().Contains(term)) ||
-                        (p.EmailInstitucional != null && p.EmailInstitucional.ToLower().Contains(term)) ||
-                        (p.Email != null && p.Email.ToLower().Contains(term))
-                    );
+                    filtered = filtered.Where(p =>
+                        p.IdProfesor.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                        p.NombreCompleto.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                        p.Email.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                        (!string.IsNullOrWhiteSpace(p.Departamento) && p.Departamento.Contains(term, StringComparison.OrdinalIgnoreCase)) ||
+                        (!string.IsNullOrWhiteSpace(p.CargoInstituto) && p.CargoInstituto.Contains(term, StringComparison.OrdinalIgnoreCase)));
                 }
             }
 
-            result.TotalCount = await query.CountAsync();
+            var filteredList = filtered.ToList();
+            result.TotalCount = filteredList.Count;
 
-            var professors = await query
-                .OrderBy(p => p.PrimerApellido)
-                .ThenBy(p => p.PrimerNombre)
+            var professors = filteredList
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
-                .ToListAsync();
+                .ToList();
 
-            var ids = professors.Select(p => p.IdProfesor.Trim()).ToList();
-
-            var contracts = await _context.Contratos.AsNoTracking()
-                .Where(c => ids.Contains(c.IdProfesor.Trim()) && (c.EsActivo == 1 || c.EsActivo == null))
-                .Select(c => new {
-                    IdProfesor = c.IdProfesor.Trim(),
-                    Departamento = c.DepartamentoNavigation != null ? c.DepartamentoNavigation.NombreDepartamento : null,
-                    CargoInstituto = c.CargoInstitutoNavigation != null ? c.CargoInstitutoNavigation.Nombre : null,
-                    TipoContrato = c.TipoContratoNavigation != null ? c.TipoContratoNavigation.Nombre : null
-                })
-                .ToListAsync();
-
-            var linkedUsers = await _context.Users.AsNoTracking()
-                .Where(u => ids.Contains(u.IdSigafi.Trim()))
-                .Select(u => new { u.IdUsuario, IdSigafi = u.IdSigafi.Trim(), u.EmailInstitucional })
-                .ToListAsync();
-
-            // Obtener horas de investigación (idSubcategoria = researchSubcatId)
-            var researchHours = await _context.ProfesoresActividades.AsNoTracking()
-                .Where(pa => ids.Contains(pa.IdProfesor) && pa.IdSubcategoria == researchSubcatId && (string.IsNullOrEmpty(periodId) || pa.IdPeriodo == periodId))
-                .Select(pa => new { IdProfesor = pa.IdProfesor.Trim(), pa.HorasSemana })
-                .ToListAsync();
+            var ids = professors.Select(p => p.IdProfesor).ToList();
+            var linkedUserIdsQuery = professors
+                .Where(p => p.IdUsuario.HasValue)
+                .Select(p => p.IdUsuario!.Value)
+                .Distinct()
+                .ToList();
 
             // Obtener horas comprometidas en proyectos activos/enviados
-            var linkedUserIdsQuery = linkedUsers.Select(u => u.IdUsuario).ToList();
             var estadosConCarga = await _context.InvConfigWorkflows.AsNoTracking()
                 .Where(w => w.Activo && w.ContabilizaCargaHoraria)
                 .Select(w => w.EstadoDestino)
@@ -599,64 +547,68 @@ public class AdminService : IAdminService
                 estadosConCarga = new List<string> { "Enviado", "En Revisión", "Aprobado", "En Ejecución" };
             }
 
-            var assignedHoursList = await _context.InvProyectoParticipantes.AsNoTracking()
-                .Where(pp => pp.TipoParticipante == "Docente" && linkedUserIdsQuery.Contains(pp.IdUsuario) && pp.Activo != false &&
-                             pp.IdProyectoNavigation != null && estadosConCarga.Contains(pp.IdProyectoNavigation.Estado))
-                .Select(pp => new { pp.IdUsuario, pp.HorasSemanales })
-                .ToListAsync();
+            var assignedHoursList = linkedUserIdsQuery.Count == 0
+                ? new()
+                : await _context.InvProyectoParticipantes.AsNoTracking()
+                    .Where(pp => pp.TipoParticipante == "Docente" && linkedUserIdsQuery.Contains(pp.IdUsuario) && pp.Activo != false &&
+                                 pp.IdProyectoNavigation != null && estadosConCarga.Contains(pp.IdProyectoNavigation.Estado))
+                    .Select(pp => new { pp.IdUsuario, pp.HorasSemanales })
+                    .ToListAsync();
 
             // Obtener carreras vinculadas a los docentes en este periodo cargando su navegación (priorizando siempre Instituto ISTPET)
-            var profCareers = await _context.ProfesoresCarrerasPeriodos.AsNoTracking()
-                .Where(pc => ids.Contains(pc.IdProfesor.Trim()) && (string.IsNullOrEmpty(periodId) || pc.IdPeriodo == periodId) && pc.EsActivo == 1 && pc.IdCarreraNavigation != null)
-                .Select(pc => new {
-                    IdProfesor = pc.IdProfesor.Trim(),
-                    Carrera = pc.IdCarreraNavigation!.Carrera1,
-                    EsInstituto = pc.IdCarreraNavigation.EsInstituto
-                })
-                .ToListAsync();
+            var profCareers = ids.Count == 0
+                ? new()
+                : await _context.ProfesoresCarrerasPeriodos.AsNoTracking()
+                    .Where(pc => ids.Contains(pc.IdProfesor.Trim()) && (string.IsNullOrEmpty(periodId) || pc.IdPeriodo == periodId) && pc.EsActivo == 1 && pc.IdCarreraNavigation != null)
+                    .Select(pc => new {
+                        IdProfesor = pc.IdProfesor.Trim(),
+                        Carrera = pc.IdCarreraNavigation!.Carrera1,
+                        EsInstituto = pc.IdCarreraNavigation.EsInstituto
+                    })
+                    .ToListAsync();
 
-            var userRoles = await _context.UserRoles.AsNoTracking()
-                .Where(ur => ur.User != null && ids.Contains(ur.User.IdSigafi)
-                          && (ur.EsActivo ?? true)
-                          && (ur.Role.EsActivo ?? true))
-                .Where(ur => ur.Role.RoleModuleOperations.Any(rmo =>
-                    (rmo.EsActivo ?? true)
-                    && (rmo.ModuleOperation.EsActivo ?? true)
-                    && (rmo.ModuleOperation.Module.EsActivo ?? true)
-                    && rmo.ModuleOperation.Module.Sistema.Codigo.ToLower() == RbacRoles.SystemCode))
-                .Select(ur => new {
-                    IdUsuario = ur.IdUsuario,
-                    IdSigafi = ur.User!.IdSigafi.Trim(),
-                    RoleNombre = ur.Role.Nombre,
-                    RoleCodigo = ur.Role.CodigoRol.ToLower()
-                })
-                .Distinct()
-                .ToListAsync();
+            var userRoles = ids.Count == 0
+                ? new()
+                : await _context.UserRoles.AsNoTracking()
+                    .Where(ur => ur.User != null && ids.Contains(ur.User.IdSigafi)
+                              && (ur.EsActivo ?? true)
+                              && (ur.Role.EsActivo ?? true))
+                    .Where(ur => ur.Role.RoleModuleOperations.Any(rmo =>
+                        (rmo.EsActivo ?? true)
+                        && (rmo.ModuleOperation.EsActivo ?? true)
+                        && (rmo.ModuleOperation.Module.EsActivo ?? true)
+                        && rmo.ModuleOperation.Module.Sistema.Codigo.ToLower() == RbacRoles.SystemCode))
+                    .Select(ur => new {
+                        IdUsuario = ur.IdUsuario,
+                        IdSigafi = ur.User!.IdSigafi.Trim(),
+                        RoleNombre = ur.Role.Nombre,
+                        RoleCodigo = ur.Role.CodigoRol.ToLower()
+                    })
+                    .Distinct()
+                    .ToListAsync();
 
-            var userIds = linkedUsers.Select(u => u.IdUsuario)
+            var userIds = linkedUserIdsQuery
                 .Concat(userRoles.Select(ur => ur.IdUsuario))
                 .Distinct()
                 .ToList();
 
-            var metadatas = await _context.InvUsuariosMetadata.AsNoTracking()
-                .Where(m => userIds.Contains(m.IdUsuario))
-                .Select(m => new { m.IdUsuario, m.Uuid, m.OrcidId, m.AceptoTerminosFirma })
-                .ToListAsync();
+            var metadatas = userIds.Count == 0
+                ? new()
+                : await _context.InvUsuariosMetadata.AsNoTracking()
+                    .Where(m => userIds.Contains(m.IdUsuario))
+                    .Select(m => new { m.IdUsuario, m.Uuid, m.OrcidId, m.AceptoTerminosFirma })
+                    .ToListAsync();
 
             result.Items = professors.Select(p => {
-                var pId = p.IdProfesor.Trim();
-                var contract = contracts.FirstOrDefault(c => c.IdProfesor == pId);
-                var hours = researchHours.Where(h => h.IdProfesor == pId).Sum(h => h.HorasSemana);
-                var roleInfo = userRoles.Where(ur => ur.IdSigafi == pId).ToList();
-                var linkedUser = linkedUsers.FirstOrDefault(u => u.IdSigafi == pId);
-                var firstUserId = linkedUser?.IdUsuario ?? roleInfo.FirstOrDefault()?.IdUsuario;
+                var roleInfo = userRoles.Where(ur => ur.IdSigafi == p.IdProfesor).ToList();
+                var firstUserId = p.IdUsuario ?? roleInfo.FirstOrDefault()?.IdUsuario;
                 var userMeta = firstUserId.HasValue ? metadatas.FirstOrDefault(m => m.IdUsuario == firstUserId.Value) : null;
 
                 var assignedHours = firstUserId.HasValue
                     ? assignedHoursList.Where(ah => ah.IdUsuario == firstUserId.Value).Sum(ah => ah.HorasSemanales ?? 0)
                     : 0;
 
-                var profCarList = profCareers.Where(pc => pc.IdProfesor == pId).ToList();
+                var profCarList = profCareers.Where(pc => pc.IdProfesor == p.IdProfesor).ToList();
                 var istpetCarList = profCarList.Where(pc => pc.EsInstituto == 1).Select(pc => pc.Carrera).Where(c => !string.IsNullOrEmpty(c)).Select(c => c!).Distinct().ToList();
                 var nonConduccionList = profCarList.Where(pc => pc.EsInstituto != 0 && (pc.Carrera == null || !pc.Carrera.ToLower().Contains("conducci"))).Select(pc => pc.Carrera).Where(c => !string.IsNullOrEmpty(c)).Select(c => c!).Distinct().ToList();
                 var linkedCareers = istpetCarList.Any() ? istpetCarList : nonConduccionList.Any() ? nonConduccionList : new List<string> { "Planta Docente" };
@@ -665,9 +617,9 @@ public class AdminService : IAdminService
                 return new UserManagementDto
                 {
                     IdUsuario = firstUserId,
-                    IdProfesor = pId,
-                    NombreCompleto = $"{p.PrimerNombre} {p.SegundoNombre} {p.PrimerApellido} {p.SegundoApellido}".Replace("  ", " ").Trim(),
-                    Email = ResolveContactEmail(p.EmailInstitucional, p.Email, linkedUser?.EmailInstitucional),
+                    IdProfesor = p.IdProfesor,
+                    NombreCompleto = p.NombreCompleto,
+                    Email = p.Email,
                     UserUuid = userMeta?.Uuid.ToString() ?? "",
                     Type = "DOCENTE",
                     Roles = roleInfo.Select(ur => ur.RoleNombre).ToList(),
@@ -676,11 +628,11 @@ public class AdminService : IAdminService
                     FirmaHabilitada = userMeta?.AceptoTerminosFirma ?? false,
                     Carrera = carreraNom,
                     Nivel = "N/A",
-                    HorasInvestigacion = hours,
+                    HorasInvestigacion = p.HorasInvestigacion,
                     HorasAsignadas = assignedHours,
-                    Departamento = contract?.Departamento,
-                    CargoInstituto = contract?.CargoInstituto,
-                    TipoContrato = contract?.TipoContrato
+                    Departamento = p.Departamento,
+                    CargoInstituto = p.CargoInstituto,
+                    TipoContrato = p.TipoContrato
                 };
             }).ToList();
         }
@@ -712,12 +664,15 @@ public class AdminService : IAdminService
 
     public async Task<List<string>> GetDepartmentsAsync()
     {
-        var list = await _context.Departamentos.AsNoTracking()
-            .Where(d => !string.IsNullOrEmpty(d.NombreDepartamento) && d.NombreDepartamento != "DOCENCIA" && !d.NombreDepartamento.ToUpper().Contains("CONDUCCION") && !d.NombreDepartamento.ToUpper().Contains("CONDUCCIÓN"))
-            .Select(d => d.NombreDepartamento!.Trim())
-            .Distinct()
-            .OrderBy(d => d)
-            .ToListAsync();
+        var directory = await _sigafiDirectoryService.GetInstitutionalDirectoryAsync(
+            SigafiDirectoryScope.Administrativos);
+
+        var list = directory
+            .Where(p => !string.IsNullOrWhiteSpace(p.Departamento))
+            .Select(p => p.Departamento!.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(d => d, StringComparer.OrdinalIgnoreCase)
+            .ToList();
 
         list.Insert(0, "Sin departamento asignado");
         return list;

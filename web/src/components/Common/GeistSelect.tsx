@@ -10,30 +10,53 @@ export interface GeistSelectOption<T extends string | number = string | number> 
 
 export interface GeistSelectProps<T extends string | number = string | number> {
     value?: T;
+    /** Habilita selección múltiple (usar junto con values y onChangeValues) */
+    multiple?: boolean;
+    /** Lista de valores seleccionados cuando multiple={true} */
+    values?: T[];
     options?: GeistSelectOption<T>[];
     children?: React.ReactNode;
     placeholder?: string;
     disabled?: boolean;
     readOnly?: boolean;
     className?: string;
+    /** Clase Tailwind opcional para ajustar la altura máxima de la lista desplegable */
+    menuMaxHeightClass?: string;
+    /** Altura máxima CSS del popover flotante (ej. 'min(68vh, 640px)') */
+    popoverMaxHeight?: string;
+    /** Oculta el contador numérico dentro del botón cuando multiple={true} */
+    hideMultipleCount?: boolean;
     onChange?: (val: T) => void;
+    /** Callback en modo multiple={true} */
+    onChangeValues?: (vals: T[]) => void;
     onFocus?: () => void;
     onBlur?: () => void;
     name?: string;
+    required?: boolean;
+    validationMessage?: string;
     style?: React.CSSProperties;
 }
 
 export const GeistSelect = <T extends string | number = string | number>({
     value,
+    multiple = false,
+    values,
     options,
     children,
     placeholder = 'Seleccione una opción...',
     disabled = false,
     readOnly = false,
     className = '',
+    menuMaxHeightClass = 'max-h-64',
+    popoverMaxHeight = '360px',
+    hideMultipleCount = false,
     onChange,
+    onChangeValues,
     onFocus,
     onBlur,
+    name,
+    required = false,
+    validationMessage,
     style
 }: GeistSelectProps<T>) => {
     const [isOpen, setIsOpen] = useState(false);
@@ -41,6 +64,7 @@ export const GeistSelect = <T extends string | number = string | number>({
     const containerRef = useRef<HTMLDivElement>(null);
     const popoverRef = useRef<HTMLDivElement>(null);
     const searchInputRef = useRef<HTMLInputElement>(null);
+    const proxyInputRef = useRef<HTMLInputElement>(null);
 
     const [coords, setCoords] = useState<{ top: number; left: number; width: number }>({
         top: 0,
@@ -91,25 +115,49 @@ export const GeistSelect = <T extends string | number = string | number>({
         return extracted;
     }, [options, children]);
 
-    // Encontrar la opción seleccionada actual
+    // Valores seleccionados en modo múltiple
+    const normalizedValues = useMemo<T[]>(() => {
+        if (!multiple) return [];
+        return Array.isArray(values) ? values : [];
+    }, [multiple, values]);
+
+    const selectedOptionsList = useMemo(() => {
+        if (!multiple) return [];
+        return normalizedValues
+            .map(v => parsedOptions.find(opt => opt.value === v || String(opt.value) === String(v)))
+            .filter((opt): opt is GeistSelectOption<T> => Boolean(opt));
+    }, [multiple, normalizedValues, parsedOptions]);
+
+    // Encontrar la opción seleccionada actual (modo simple)
     const selectedOption = useMemo(() => {
-        if (value === undefined || value === null) return null;
+        if (multiple || value === undefined || value === null) return null;
         // Coincidencia exacta o conversión a string
         const match = parsedOptions.find(opt => opt.value === value || String(opt.value) === String(value));
         if (match) return match;
         return null;
-    }, [parsedOptions, value]);
+    }, [multiple, parsedOptions, value]);
 
     // Texto visible inmediatamente (sin esperar a que termine la petición HTTP del catálogo)
     const displayLabel = useMemo(() => {
+        if (multiple) {
+            if (selectedOptionsList.length > 0) {
+                return selectedOptionsList.map(opt => opt.label).join(', ');
+            }
+            if (normalizedValues.length > 0) {
+                return normalizedValues.map(String).join(', ');
+            }
+            return placeholder;
+        }
         if (selectedOption) return selectedOption.label;
         if (value !== undefined && value !== null && value !== '' && value !== 0 && value !== '0') {
             return String(value);
         }
         return placeholder;
-    }, [selectedOption, value, placeholder]);
+    }, [multiple, selectedOptionsList, normalizedValues, selectedOption, value, placeholder]);
 
-    const isValueSelected = Boolean(selectedOption) || (value !== undefined && value !== null && value !== '' && value !== 0 && value !== '0');
+    const isValueSelected = multiple
+        ? normalizedValues.length > 0
+        : Boolean(selectedOption) || (value !== undefined && value !== null && value !== '' && value !== 0 && value !== '0');
 
     // Opciones filtradas por término de búsqueda
     const filteredOptions = useMemo(() => {
@@ -219,13 +267,55 @@ export const GeistSelect = <T extends string | number = string | number>({
     }, [isOpen, onBlur, parsedOptions.length]);
 
     const handleSelect = (val: T) => {
+        if (multiple) {
+            const exists = normalizedValues.some(v => v === val || String(v) === String(val));
+            const nextValues = exists
+                ? normalizedValues.filter(v => v !== val && String(v) !== String(val))
+                : [...normalizedValues, val];
+            onChangeValues?.(nextValues);
+            if (proxyInputRef.current) {
+                proxyInputRef.current.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+            return;
+        }
         onChange?.(val);
         setIsOpen(false);
         onBlur?.();
+        if (proxyInputRef.current) {
+            proxyInputRef.current.dispatchEvent(new Event('change', { bubbles: true }));
+        }
     };
 
+    const proxyValue = multiple
+        ? (normalizedValues.length > 0 ? normalizedValues.map(String).join(',') : '')
+        : (isValueSelected ? String(value) : '');
+
     return (
-        <div ref={containerRef} className="relative w-full" style={style}>
+        <div
+            ref={containerRef}
+            data-validation-anchor={required ? 'true' : undefined}
+            className="relative w-full"
+            style={style}
+        >
+            {required && (
+                <input
+                    ref={proxyInputRef}
+                    type="text"
+                    name={name}
+                    value={proxyValue}
+                    onChange={() => {}}
+                    required
+                    disabled={disabled || readOnly}
+                    tabIndex={-1}
+                    aria-hidden="true"
+                    data-validation-proxy="true"
+                    data-validation-message={
+                        validationMessage ||
+                        (multiple ? 'Selecciona al menos una opción' : 'Selecciona una opción de la lista')
+                    }
+                    className="sr-only pointer-events-none"
+                />
+            )}
             {/* Trigger Button */}
             <button
                 type="button"
@@ -244,7 +334,12 @@ export const GeistSelect = <T extends string | number = string | number>({
                     {displayLabel}
                 </span>
 
-                <div className="shrink-0 flex items-center pointer-events-none ml-1.5">
+                <div className="shrink-0 flex items-center gap-1.5 pointer-events-none ml-1.5">
+                    {multiple && !hideMultipleCount && normalizedValues.length > 1 && (
+                        <span className="px-1.5 py-0.5 rounded-md bg-text-main text-bg-deep text-[10px] font-mono font-bold leading-none">
+                            {normalizedValues.length}
+                        </span>
+                    )}
                     {!isInteractive ? (
                         <Lock className="w-4 h-4 text-text-dim/70" />
                     ) : (
@@ -264,7 +359,7 @@ export const GeistSelect = <T extends string | number = string | number>({
                         top: `${coords.top}px`,
                         left: `${coords.left}px`,
                         width: `${coords.width}px`,
-                        maxHeight: '360px',
+                        maxHeight: popoverMaxHeight,
                         zIndex: 999999,
                         transform: popoverPlacement.vertical === 'top' ? 'translateY(-100%)' : undefined,
                     }}
@@ -288,15 +383,17 @@ export const GeistSelect = <T extends string | number = string | number>({
                     )}
 
                     {/* Lista de Opciones */}
-                    <div className="overflow-y-auto max-h-64 space-y-1 custom-scrollbar pr-1 flex-1">
+                    <div className={`overflow-y-auto ${menuMaxHeightClass} min-h-0 space-y-1 custom-scrollbar pr-1 flex-1`}>
                         {filteredOptions.length === 0 ? (
                             <div className="py-4 px-3 text-center text-xs text-text-dim italic">
                                 No se encontraron opciones que coincidan
                             </div>
                         ) : (
                             filteredOptions.map((option, idx) => {
-                                const isSelected = String(option.value) === String(value);
-                                const isFirstDefault = idx === 0 && (option.value === 0 || option.value === '' || String(option.label).startsWith('--') || String(option.label).startsWith('Seleccione'));
+                                const isSelected = multiple
+                                    ? normalizedValues.some(v => v === option.value || String(v) === String(option.value))
+                                    : String(option.value) === String(value);
+                                const isFirstDefault = !multiple && idx === 0 && (option.value === 0 || option.value === '' || String(option.label).startsWith('--') || String(option.label).startsWith('Seleccione'));
 
                                 return (
                                     <button

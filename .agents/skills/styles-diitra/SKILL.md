@@ -22,13 +22,17 @@ Esta skill documenta de forma exacta las convenciones de diseño del sistema DII
   * Título de sección sobrio en `text-[13px] font-semibold text-[#111]`.
   * Filas horizontales: indicador circular/progreso tenue a la izquierda + nombre del concepto (`Mis Proyectos Activos`, `Convocatorias Activas`) + valor tabular alineado a la derecha (`0 proyectos`, `1 vigentes`, `100%`).
 
-### 1.2. Estructura Delimitada y Arquitectura de 1 Sola Capa (Uso Equilibrado de Cajas)
-* **Dónde SÍ se usan contenedores y tarjetas Bento:**
+### 1.2. Estructura Delimitada y Arquitectura de 1 Sola Capa (Prohibido Cuadros Dentro de Cuadros)
+* **Regla Innegociable — Cero Cuadros Dentro de Cuadros:**
+  * Queda **estrictamente prohibido** encerrar textos, etiquetas, tipos, categorías, metadatos o valores informativos en cuadros, píldoras o chips con borde/fondo (`border`, `bg-bg-deep`, `bg-zinc-*`, `rounded-md/lg`) **dentro de una tarjeta o contenedor que ya tiene borde** (ej. `.bento-card`, modales/drawers con tarjetas, filas delimitadas).
+  * En su lugar, presenta los valores como **tipografía limpia de alto contraste** (separados por `·`, comas o saltos de línea estructurados en cuadrícula/lista sin recuadros internos).
+  * **Única excepción permitida (estrictamente necesario):** Controles que requieran affordance interactiva real (inputs, selects, botones de acción, tabs segmentados, o chips seleccionables/removibles con botón `×` en formularios activos). Jamás para mera lectura o decoración.
+* **Dónde SÍ se usan contenedores y tarjetas Bento (1 sola capa):**
   * Para bloques de resumen formal (ej. tarjeta de metadatos de convocatoria con título, tipo y fechas en cuadrícula estructurada).
   * Para controles segmentados de pestañas (`p-1 bg-zinc-100 rounded-xl` con pestaña activa en relieve).
   * Para enmarcar y delimitar listas tabulares con borde exterior fino (`rounded-xl border border-zinc-200/80 divide-y divide-zinc-100`).
 * **Lo que está PROHIBIDO (Anidamiento Asfixiante):**
-  * Meter "cajas dentro de cajas dentro de cajas" con múltiples bordes y fondos grises apilados que aplastan y encierran visualmente los elementos.
+  * Meter "cajas dentro de cajas dentro de cajas" o múltiples chips con borde dentro de una tarjeta/panel con borde.
   * Mantener siempre una jerarquía visual limpia de **1 sola capa contenedora directa**, espaciosa y con suficiente margen de respiración.
 
 ### 1.3. Jerarquía Tipográfica y Metadatos Clave
@@ -73,7 +77,7 @@ Esta skill documenta de forma exacta las convenciones de diseño del sistema DII
 ## 3. Checklist de Validación Obligatoria
 
 Antes de dar por finalizado cualquier componente visual:
-- [ ] ¿Se usaron contenedores Bento y marcos delimitadores donde aportan orden, evitando el anidamiento excesivo de cajas dentro de cajas?
+- [ ] ¿Se usaron contenedores Bento y marcos delimitadores de 1 sola capa, evitando cuadros/chips/píldoras con borde dentro de otros cuadros salvo cuando sea estrictamente necesario por interactividad?
 - [ ] ¿Los metadatos clave (título, fechas, tipo) tienen tamaño legible y jerarquía tipográfica grande?
 - [ ] ¿Se evitaron botones con iconos de checkbox falsos que causen confusión al usuario?
 - [ ] ¿Se evitaron los KPIs gigantes arriba tipo IA genérica, usando listas de resumen o Bento cards de 1 capa?

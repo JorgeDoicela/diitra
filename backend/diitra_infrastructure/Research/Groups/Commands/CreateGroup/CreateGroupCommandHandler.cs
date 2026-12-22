@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using MediatR;
+using diitra_application.Research;
 using diitra_application.Research.Dtos;
 using diitra_application.Research.Groups.Commands.CreateGroup;
 using diitra_application.Security;
@@ -24,8 +25,7 @@ namespace diitra_infrastructure.Research.Groups.Commands.CreateGroup
         private readonly IAuthService _authService;
         private readonly IServiceScopeFactory _scopeFactory;
         private readonly ILogger<CreateGroupCommandHandler> _logger;
-        private readonly IAcademicPeriodService _academicPeriodService;
-        private readonly ISigafiAcademicService _sigafiAcademicService;
+        private readonly IGroupCareerResolverService _careerResolver;
 
         public CreateGroupCommandHandler(
             DiitraContext context,
@@ -33,16 +33,14 @@ namespace diitra_infrastructure.Research.Groups.Commands.CreateGroup
             IAuthService authService,
             IServiceScopeFactory scopeFactory,
             ILogger<CreateGroupCommandHandler> logger,
-            IAcademicPeriodService? academicPeriodService = null,
-            ISigafiAcademicService? sigafiAcademicService = null)
+            IGroupCareerResolverService? careerResolver = null)
         {
             _context = context;
             _auditService = auditService;
             _authService = authService;
             _scopeFactory = scopeFactory;
             _logger = logger;
-            _academicPeriodService = academicPeriodService ?? new AcademicPeriodService(context);
-            _sigafiAcademicService = sigafiAcademicService ?? new SigafiAcademicService(context, _academicPeriodService);
+            _careerResolver = careerResolver ?? new GroupCareerResolverService(context);
         }
 
         private void DispatchNotificationsInBackground(Func<IServiceProvider, Task> work)
@@ -65,6 +63,35 @@ namespace diitra_infrastructure.Research.Groups.Commands.CreateGroup
         {
             var dto = request.Dto;
             var solicitanteNombre = request.SolicitanteNombre;
+
+            if (string.IsNullOrWhiteSpace(dto.Nombre))
+            {
+                throw new InvalidOperationException("El nombre del grupo de investigación es obligatorio.");
+            }
+
+            if (string.IsNullOrWhiteSpace(dto.Siglas))
+            {
+                throw new InvalidOperationException("Las siglas o acrónimo del grupo son obligatorias.");
+            }
+
+            var tipoNormalizado = (dto.TipoGrupo ?? "Investigación").Trim();
+            if (!string.Equals(tipoNormalizado, "Investigación", StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(tipoNormalizado, "Semillero", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException($"Tipo de grupo inválido: \"{dto.TipoGrupo}\". Valores permitidos: Investigación o Semillero.");
+            }
+            dto.TipoGrupo = string.Equals(tipoNormalizado, "Semillero", StringComparison.OrdinalIgnoreCase) ? "Semillero" : "Investigación";
+
+            if (!string.IsNullOrWhiteSpace(dto.LinkWhatsapp))
+            {
+                var trimmedLink = dto.LinkWhatsapp.Trim();
+                if (!Uri.TryCreate(trimmedLink, UriKind.Absolute, out var uri) ||
+                    (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp))
+                {
+                    throw new InvalidOperationException("El enlace de WhatsApp debe ser una URL válida con esquema http:// o https://.");
+                }
+                dto.LinkWhatsapp = trimmedLink;
+            }
 
             int? coordinatorId = dto.IdCoordinador;
             
@@ -104,66 +131,25 @@ namespace diitra_infrastructure.Research.Groups.Commands.CreateGroup
             }
 
             var uniqueCarreraIds = new HashSet<int>(dto.CarrerasIds);
-
-            var currentPeriod = await _academicPeriodService.GetActivePeriodAsync(cancellationToken);
-
-            if (currentPeriod != null)
+            var memberCedulas = new List<string>();
+            if (!string.IsNullOrEmpty(dto.IdProfesorCoordinador))
             {
-                var teacherCedulas = new List<string>();
-                if (!string.IsNullOrEmpty(dto.IdProfesorCoordinador))
-                {
-                    teacherCedulas.Add(dto.IdProfesorCoordinador.Trim());
-                }
-                if (dto.Miembros != null && dto.Miembros.Any())
-                {
-                    foreach (var memberDto in dto.Miembros)
-                    {
-                        if (!string.IsNullOrEmpty(memberDto.Cedula))
-                        {
-                            teacherCedulas.Add(memberDto.Cedula.Trim());
-                        }
-                    }
-                }
-
-                if (teacherCedulas.Any())
-                {
-                    var profCareers = await _sigafiAcademicService.GetTeacherCareersAsync(
-                        teacherCedulas, currentPeriod.IdPeriodo, cancellationToken);
-                    foreach (var career in profCareers)
-                    {
-                        uniqueCarreraIds.Add(career.IdCarrera);
-                    }
-
-                    var matriculas = await _context.Matriculas
-                        .Where(m => teacherCedulas.Contains(m.IdAlumno.Trim()) && m.IdPeriodo == currentPeriod.IdPeriodo && m.Valida == 1)
-                        .ToListAsync(cancellationToken);
-                    var studentNiveles = matriculas.Select(m => (int?)m.IdNivel).ToList();
-                    var studentsDirectNiveles = await _context.Alumnos
-                        .Where(s => teacherCedulas.Contains(s.IdAlumno.Trim()) && s.IdNivel != null)
-                        .Select(s => s.IdNivel!.Value)
-                        .ToListAsync(cancellationToken);
-                    var allStudentNiveles = studentNiveles
-                        .Where(n => n.HasValue)
-                        .Select(n => n!.Value)
-                        .Concat(studentsDirectNiveles)
-                        .Distinct()
-                        .ToList();
-                    if (allStudentNiveles.Any())
-                    {
-                        var studentCareersFromCursos = await _context.Cursos
-                            .Where(c => allStudentNiveles.Contains(c.IdNivel))
-                            .Select(c => c.IdCarrera)
-                            .Distinct()
-                            .ToListAsync(cancellationToken);
-                        foreach (var idCarrera in studentCareersFromCursos)
-                        {
-                            uniqueCarreraIds.Add(idCarrera);
-                        }
-                    }
-                }
+                memberCedulas.Add(dto.IdProfesorCoordinador.Trim());
+            }
+            if (dto.Miembros != null && dto.Miembros.Count > 0)
+            {
+                memberCedulas.AddRange(dto.Miembros
+                    .Where(m => !string.IsNullOrWhiteSpace(m.Cedula))
+                    .Select(m => m.Cedula!.Trim()));
             }
 
-            if (uniqueCarreraIds.Any())
+            if (memberCedulas.Count > 0)
+            {
+                var resolvedCareers = await _careerResolver.ResolveCareerIdsForCedulasAsync(memberCedulas, cancellationToken);
+                uniqueCarreraIds.UnionWith(resolvedCareers);
+            }
+
+            if (uniqueCarreraIds.Count > 0)
             {
                 var carreras = await _context.Carreras
                     .Where(c => uniqueCarreraIds.Contains(c.IdCarrera))
@@ -171,35 +157,47 @@ namespace diitra_infrastructure.Research.Groups.Commands.CreateGroup
                 foreach (var carrera in carreras) group.IdCarreras.Add(carrera);
             }
 
-            _context.InvGruposInvestigacion.Add(group);
-            await _context.SaveChangesAsync(cancellationToken);
-
-            if (dto.Miembros != null && dto.Miembros.Any())
+            await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
+            try
             {
-                foreach (var memberDto in dto.Miembros)
-                {
-                    int userId = memberDto.IdUsuario;
-                    if (!string.IsNullOrEmpty(memberDto.Cedula))
-                    {
-                        var user = await _authService.GetOrProvisionUserByCedulaAsync(memberDto.Cedula);
-                        if (user != null) userId = user.IdUsuario;
-                    }
-
-                    if (userId != 0)
-                    {
-                        var member = new InvGrupoMiembro
-                        {
-                            IdGrupo = group.IdGrupo,
-                            IdUsuario = userId,
-                            Rol = memberDto.Rol,
-                            Activo = true,
-                            FechaInicio = memberDto.FechaInicio ?? DateOnly.FromDateTime(DateTime.Now),
-                            TelefonoContacto = memberDto.TelefonoContacto
-                        };
-                        _context.InvGruposMiembros.Add(member);
-                    }
-                }
+                _context.InvGruposInvestigacion.Add(group);
                 await _context.SaveChangesAsync(cancellationToken);
+
+                if (dto.Miembros != null && dto.Miembros.Count > 0)
+                {
+                    var addedUserIds = new HashSet<int>();
+                    foreach (var memberDto in dto.Miembros)
+                    {
+                        int userId = memberDto.IdUsuario;
+                        if (!string.IsNullOrEmpty(memberDto.Cedula))
+                        {
+                            var user = await _authService.GetOrProvisionUserByCedulaAsync(memberDto.Cedula);
+                            if (user != null) userId = user.IdUsuario;
+                        }
+
+                        if (userId != 0 && addedUserIds.Add(userId))
+                        {
+                            var member = new InvGrupoMiembro
+                            {
+                                IdGrupo = group.IdGrupo,
+                                IdUsuario = userId,
+                                Rol = memberDto.Rol,
+                                Activo = true,
+                                FechaInicio = memberDto.FechaInicio ?? DateOnly.FromDateTime(DateTime.Now),
+                                TelefonoContacto = memberDto.TelefonoContacto
+                            };
+                            _context.InvGruposMiembros.Add(member);
+                        }
+                    }
+                    await _context.SaveChangesAsync(cancellationToken);
+                }
+
+                await transaction.CommitAsync(cancellationToken);
+            }
+            catch
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                throw;
             }
 
             var afterState = new

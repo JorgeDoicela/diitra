@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import api from '../../../../api/axios_config';
 import { useConfirm } from '../../../../api/ConfirmContext';
+import { useFormDraft, type UseFormDraftResult } from '../../../../core/drafts';
 import type { EmailTemplate } from '../emailEngineTypes';
 import { mapTemplateToCamelCase } from './useEmailEngineData';
 
@@ -37,6 +38,7 @@ export interface UseEmailTemplatesResult {
     openEditTemplateModal: (t: EmailTemplate) => void;
     handleSaveTemplate: (e: React.FormEvent) => Promise<void>;
     handleDeleteTemplate: (id: number) => Promise<void>;
+    templateDraft: UseFormDraftResult;
 }
 
 export const useEmailTemplates = ({ setTemplates }: UseEmailTemplatesProps): UseEmailTemplatesResult => {
@@ -55,6 +57,53 @@ export const useEmailTemplates = ({ setTemplates }: UseEmailTemplatesProps): Use
     const [templateError, setTemplateError] = useState('');
     const [showTemplateHtmlEditor, setShowTemplateHtmlEditor] = useState(false);
 
+    const DEFAULT_NEW_HTML = '<p style="color:#444;font-size:14px;line-height:1.6;">Mensaje principal de la plantilla. El diseño institucional (logos y pie de página) se aplica automáticamente al enviar.</p>\n<p style="color:#444;font-size:14px;line-height:1.6;">Puede usar datos dinámicos como [[proyecto_titulo]] o [[convocatoria_titulo]].</p>';
+
+    const templateBaseline = useMemo(() => {
+        if (editingTemplate) {
+            return {
+                codigo: editingTemplate.codigo,
+                nombre: editingTemplate.nombre,
+                descripcion: editingTemplate.descripcion || '',
+                asunto: editingTemplate.asunto,
+                cuerpoHtml: editingTemplate.cuerpoHtml,
+                activo: editingTemplate.activo,
+            };
+        }
+        return {
+            codigo: '',
+            nombre: '',
+            descripcion: '',
+            asunto: '',
+            cuerpoHtml: DEFAULT_NEW_HTML,
+            activo: true,
+        };
+    }, [editingTemplate]);
+
+    const handleRestoreTemplateDraft = useCallback((restored: typeof templateForm) => {
+        setTemplateForm({
+            codigo: restored.codigo || '',
+            nombre: restored.nombre || '',
+            descripcion: restored.descripcion || '',
+            asunto: restored.asunto || '',
+            cuerpoHtml: restored.cuerpoHtml || '',
+            activo: typeof restored.activo === 'boolean' ? restored.activo : true,
+        });
+    }, []);
+
+    const templateDraft = useFormDraft({
+        draftId: editingTemplate ? `email-template:edit:${editingTemplate.idEmailTemplate}` : 'email-template:new',
+        data: templateForm,
+        baseline: templateBaseline,
+        enabled: isTemplateModalOpen,
+        mode: 'prompt',
+        actionType: editingTemplate ? 'edit' : 'new',
+        entityId: editingTemplate ? String(editingTemplate.idEmailTemplate) : undefined,
+        getLabel: d => d.nombre.trim() || d.codigo.trim() || 'Plantilla sin nombre',
+        onRestore: handleRestoreTemplateDraft,
+        onReset: () => setTemplateForm(templateBaseline),
+    });
+
     const openCreateTemplateModal = () => {
         setEditingTemplate(null);
         setTemplateForm({
@@ -62,7 +111,7 @@ export const useEmailTemplates = ({ setTemplates }: UseEmailTemplatesProps): Use
             nombre: '',
             descripcion: '',
             asunto: '',
-            cuerpoHtml: '<p style="color:#444;font-size:14px;line-height:1.6;">Mensaje principal de la plantilla. El diseño institucional (logos y pie de página) se aplica automáticamente al enviar.</p>\n<p style="color:#444;font-size:14px;line-height:1.6;">Puede usar datos dinámicos como [[proyecto_titulo]] o [[convocatoria_titulo]].</p>',
+            cuerpoHtml: DEFAULT_NEW_HTML,
             activo: true
         });
         setTemplateError('');
@@ -121,6 +170,7 @@ export const useEmailTemplates = ({ setTemplates }: UseEmailTemplatesProps): Use
                 const saved = mapTemplateToCamelCase(res.data);
                 setTemplates(prev => [saved, ...prev]);
             }
+            templateDraft.clear();
             setIsTemplateModalOpen(false);
         } catch (err: any) {
             console.error('[DIITRA EMAIL ENGINE] Error saving template:', err);
@@ -158,6 +208,7 @@ export const useEmailTemplates = ({ setTemplates }: UseEmailTemplatesProps): Use
         openCreateTemplateModal,
         openEditTemplateModal,
         handleSaveTemplate,
-        handleDeleteTemplate
+        handleDeleteTemplate,
+        templateDraft,
     };
 };

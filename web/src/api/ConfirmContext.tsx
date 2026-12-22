@@ -73,6 +73,7 @@ export const ConfirmProvider: React.FC<{ children: React.ReactNode }> = ({ child
             {children}
             {isOpen && (
                 <div 
+                    data-confirm-modal="true"
                     className={`fixed inset-0 z-[999999] flex ${
                         position === 'left' ? 'justify-start' :
                         position === 'center' ? 'items-center justify-center' :

@@ -199,7 +199,7 @@ namespace Diitra.Infrastructure.Common.Documents
                             if (val == null) return true;
                             var str = val.ToString()?.Trim();
                             if (string.IsNullOrWhiteSpace(str)) return true;
-                            var clean = Regex.Replace(str, @"<[^>]*>", "").Trim();
+                            var clean = Regex.Replace(str, @"<[^>]*>", "", RegexOptions.None, TimeSpan.FromSeconds(2)).Trim();
                             return string.IsNullOrWhiteSpace(clean);
                         }
 
@@ -212,7 +212,7 @@ namespace Diitra.Infrastructure.Common.Documents
                                 var pascalKey = key.Length > 0 && char.IsLower(key[0])
                                     ? char.ToUpper(key[0]) + key.Substring(1)
                                     : key;
-                                var snakeKey = Regex.Replace(key, @"([A-Z])", "_$1").ToLower().TrimStart('_');
+                                var snakeKey = Regex.Replace(key, @"([A-Z])", "_$1", RegexOptions.None, TimeSpan.FromSeconds(2)).ToLower().TrimStart('_');
 
                                 bool hasClientVal = !IsHtmlEmpty(dataDict.GetValueOrDefault(key)) ||
                                                      !IsHtmlEmpty(dataDict.GetValueOrDefault(pascalKey)) ||
@@ -254,7 +254,7 @@ namespace Diitra.Infrastructure.Common.Documents
                             if (!IsHtmlEmpty(val))
                             {
                                 var pascalKey = k.Length > 0 && char.IsLower(k[0]) ? char.ToUpper(k[0]) + k.Substring(1) : k;
-                                var snakeKey = Regex.Replace(k, @"([A-Z])", "_$1").ToLower().TrimStart('_');
+                                var snakeKey = Regex.Replace(k, @"([A-Z])", "_$1", RegexOptions.None, TimeSpan.FromSeconds(2)).ToLower().TrimStart('_');
                                 if (!dataDict.ContainsKey(pascalKey)) dataDict[pascalKey] = val;
                                 if (!dataDict.ContainsKey(snakeKey)) dataDict[snakeKey] = val;
                             }
@@ -409,6 +409,7 @@ namespace Diitra.Infrastructure.Common.Documents
 
                 // CARGA DE PORTADA DESACOPLADA (Schema-driven desde Tema Global o Plantilla con Fallback Histórico)
                 string? coverBase64 = null;
+                string coverMime = "image/jpeg";
                 bool isCoverConfigured = false;
 
                 if (baseThemeDict.TryGetValue("brand", out var brandObj) && brandObj != null)
@@ -435,7 +436,31 @@ namespace Diitra.Infrastructure.Common.Documents
 
                         if (!string.IsNullOrEmpty(rawVal))
                         {
-                            coverBase64 = rawVal.Contains(",") ? rawVal.Split(',')[1] : rawVal;
+                            if (rawVal.StartsWith("repo:", StringComparison.OrdinalIgnoreCase))
+                            {
+                                var repoFileName = Path.GetFileName(rawVal.Substring(5).Trim());
+                                if (!string.IsNullOrEmpty(repoFileName))
+                                {
+                                    var rawCover = await _imageLoader.LoadRawAsync(repoFileName);
+                                    if (rawCover != null)
+                                    {
+                                        coverBase64 = Convert.ToBase64String(rawCover.Value.Bytes);
+                                        coverMime = rawCover.Value.ContentType;
+                                    }
+                                }
+                            }
+                            else
+                            {
+                                if (rawVal.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    var semiIdx = rawVal.IndexOf(';');
+                                    if (semiIdx > 5)
+                                    {
+                                        coverMime = rawVal.Substring(5, semiIdx - 5);
+                                    }
+                                }
+                                coverBase64 = rawVal.Contains(",") ? rawVal.Split(',')[1] : rawVal;
+                            }
                         }
                     }
                     catch (Exception ex)
@@ -444,21 +469,211 @@ namespace Diitra.Infrastructure.Common.Documents
                     }
                 }
 
-                // Cargar fallback de disco SOLO SI la portada no ha sido configurada en el tema
+                // Cargar fallback de disco SOLO SI la portada no ha sido configurada explícitamente en el tema
                 if (string.IsNullOrEmpty(coverBase64) && !isCoverConfigured)
                 {
+                    var codeUpper = template.Code.ToUpperInvariant();
+                    string? mappedDefaultCover = codeUpper switch
+                    {
+                        "PROTOCOLO_INVESTIGACION" => "portada_innovacion.png",
+                        "PROTOCOLO_INNOVACION" => "portada_proyecto.jpg",
+                        _ => null
+                    };
+
                     var possibleCoverNames = new[]
                     {
                         $"portada_{template.Code.ToLower()}",
+                        mappedDefaultCover,
                         $"portada_{template.Category.ToString().ToLower()}"
-                    }.Where(n => n != null).Cast<string>();
+                    }.Where(n => !string.IsNullOrEmpty(n)).Cast<string>();
 
                     foreach (var coverName in possibleCoverNames)
                     {
-                        var tempCover = await _imageLoader.LoadAsBase64Async(coverName);
-                        if (tempCover != null)
+                        var rawCover = await _imageLoader.LoadRawAsync(coverName);
+                        if (rawCover != null)
                         {
-                            coverBase64 = tempCover;
+                            coverBase64 = Convert.ToBase64String(rawCover.Value.Bytes);
+                            coverMime = rawCover.Value.ContentType;
+                            break;
+                        }
+                    }
+                }
+
+                // Cargar fondo de hojas (stationary) antes de renderizar HTML/CSS para soportar referencias repo:
+                // sin exponer URLs "repo:..." inválidas en el CSS renderizado por iText pdfHTML.
+                ImageData? stationaryImage = null;
+                bool isBackgroundConfigured = false;
+
+                if (baseThemeDict.TryGetValue("brand", out var bgBrandObj) && bgBrandObj != null)
+                {
+                    try
+                    {
+                        string? rawBgVal = null;
+                        if (bgBrandObj is JsonElement brandEl && brandEl.ValueKind == JsonValueKind.Object)
+                        {
+                            if (brandEl.TryGetProperty("backgroundImage", out var bgEl) || brandEl.TryGetProperty("background_image", out bgEl))
+                            {
+                                isBackgroundConfigured = true;
+                                if (bgEl.ValueKind == JsonValueKind.String) rawBgVal = bgEl.GetString();
+                            }
+
+                            if (!string.IsNullOrEmpty(rawBgVal) && rawBgVal.StartsWith("repo:", StringComparison.OrdinalIgnoreCase))
+                            {
+                                var mutableBrand = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, object>>(brandEl.GetRawText()) ?? new Dictionary<string, object>();
+                                if (mutableBrand.ContainsKey("backgroundImage")) mutableBrand["backgroundImage"] = string.Empty;
+                                if (mutableBrand.ContainsKey("background_image")) mutableBrand["background_image"] = string.Empty;
+                                baseThemeDict["brand"] = mutableBrand;
+                            }
+                        }
+                        else if (bgBrandObj is Dictionary<string, object> brandDict)
+                        {
+                            if (brandDict.TryGetValue("backgroundImage", out var bgVal) || brandDict.TryGetValue("background_image", out bgVal))
+                            {
+                                isBackgroundConfigured = true;
+                                rawBgVal = bgVal?.ToString();
+                            }
+
+                            // Evitar que "repo:..." pase como url('repo:...') en el CSS (.doc-watermark);
+                            // DocumentEventHandler ya dibuja stationaryImage nativamente en cada hoja del PDF.
+                            if (!string.IsNullOrEmpty(rawBgVal) && rawBgVal.StartsWith("repo:", StringComparison.OrdinalIgnoreCase))
+                            {
+                                if (brandDict.ContainsKey("backgroundImage")) brandDict["backgroundImage"] = string.Empty;
+                                if (brandDict.ContainsKey("background_image")) brandDict["background_image"] = string.Empty;
+                            }
+                        }
+
+                        if (!string.IsNullOrEmpty(rawBgVal))
+                        {
+                            if (rawBgVal.StartsWith("repo:", StringComparison.OrdinalIgnoreCase))
+                            {
+                                var repoFileName = Path.GetFileName(rawBgVal.Substring(5).Trim());
+                                if (!string.IsNullOrEmpty(repoFileName))
+                                {
+                                    stationaryImage = await _imageLoader.LoadAsImageDataAsync(repoFileName);
+                                }
+                            }
+                            else
+                            {
+                                var base64Data = rawBgVal.Contains(',') ? rawBgVal.Split(',')[1] : rawBgVal;
+                                var bytes = Convert.FromBase64String(base64Data);
+                                stationaryImage = ImageDataFactory.Create(bytes);
+                            }
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogError(ex, "Error decodificando backgroundImage del tema para la plantilla [{Code}].", template.Code);
+                    }
+                }
+
+                // Cargar fallback de disco SOLO SI la propiedad no ha sido configurada explícitamente en el esquema del tema
+                if (stationaryImage == null && !isBackgroundConfigured)
+                {
+                    var possibleBackgroundNames = new[]
+                    {
+                        $"fondo_{template.Code.ToLower()}",
+                        $"fondo_hojas_{template.Code.ToLower()}",
+                        $"fondo_hojas_{template.Category.ToString().ToLower()}",
+                        "fondo_hojas_investigacion.jpg"
+                    }.Where(n => !string.IsNullOrEmpty(n)).Cast<string>();
+
+                    foreach (var bgName in possibleBackgroundNames)
+                    {
+                        var img = await _imageLoader.LoadAsImageDataAsync(bgName);
+                        if (img != null)
+                        {
+                            stationaryImage = img;
+                            break;
+                        }
+                    }
+                }
+
+                // Cargar fondo de hojas horizontal (landscape) independiente para hojas apaisadas
+                ImageData? stationaryLandscapeImage = null;
+                bool isLandscapeBackgroundConfigured = false;
+                bool isLandscapeBackgroundExplicitlyCleared = false;
+
+                if (baseThemeDict.TryGetValue("brand", out var bgLandscapeBrandObj) && bgLandscapeBrandObj != null)
+                {
+                    try
+                    {
+                        string? rawLandscapeBgVal = null;
+                        if (bgLandscapeBrandObj is JsonElement brandEl && brandEl.ValueKind == JsonValueKind.Object)
+                        {
+                            if (brandEl.TryGetProperty("backgroundImageLandscape", out var bgEl) || brandEl.TryGetProperty("background_image_landscape", out bgEl))
+                            {
+                                isLandscapeBackgroundConfigured = true;
+                                if (bgEl.ValueKind == JsonValueKind.String) rawLandscapeBgVal = bgEl.GetString();
+                            }
+
+                            if (!string.IsNullOrEmpty(rawLandscapeBgVal) && rawLandscapeBgVal.StartsWith("repo:", StringComparison.OrdinalIgnoreCase))
+                            {
+                                var mutableBrand = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, object>>(brandEl.GetRawText()) ?? new Dictionary<string, object>();
+                                if (mutableBrand.ContainsKey("backgroundImageLandscape")) mutableBrand["backgroundImageLandscape"] = string.Empty;
+                                if (mutableBrand.ContainsKey("background_image_landscape")) mutableBrand["background_image_landscape"] = string.Empty;
+                                baseThemeDict["brand"] = mutableBrand;
+                            }
+                        }
+                        else if (bgLandscapeBrandObj is Dictionary<string, object> brandDict)
+                        {
+                            if (brandDict.TryGetValue("backgroundImageLandscape", out var bgVal) || brandDict.TryGetValue("background_image_landscape", out bgVal))
+                            {
+                                isLandscapeBackgroundConfigured = true;
+                                rawLandscapeBgVal = bgVal?.ToString();
+                            }
+
+                            if (!string.IsNullOrEmpty(rawLandscapeBgVal) && rawLandscapeBgVal.StartsWith("repo:", StringComparison.OrdinalIgnoreCase))
+                            {
+                                if (brandDict.ContainsKey("backgroundImageLandscape")) brandDict["backgroundImageLandscape"] = string.Empty;
+                                if (brandDict.ContainsKey("background_image_landscape")) brandDict["background_image_landscape"] = string.Empty;
+                            }
+                        }
+
+                        if (isLandscapeBackgroundConfigured && string.IsNullOrWhiteSpace(rawLandscapeBgVal))
+                        {
+                            isLandscapeBackgroundExplicitlyCleared = true;
+                        }
+                        else if (!string.IsNullOrEmpty(rawLandscapeBgVal))
+                        {
+                            if (rawLandscapeBgVal.StartsWith("repo:", StringComparison.OrdinalIgnoreCase))
+                            {
+                                var repoFileName = Path.GetFileName(rawLandscapeBgVal.Substring(5).Trim());
+                                if (!string.IsNullOrEmpty(repoFileName))
+                                {
+                                    stationaryLandscapeImage = await _imageLoader.LoadAsImageDataAsync(repoFileName);
+                                }
+                            }
+                            else
+                            {
+                                var base64Data = rawLandscapeBgVal.Contains(',') ? rawLandscapeBgVal.Split(',')[1] : rawLandscapeBgVal;
+                                var bytes = Convert.FromBase64String(base64Data);
+                                stationaryLandscapeImage = ImageDataFactory.Create(bytes);
+                            }
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogError(ex, "Error decodificando backgroundImageLandscape del tema para la plantilla [{Code}].", template.Code);
+                    }
+                }
+
+                // Fallback de disco para fondo horizontal SOLO SI no fue configurado explícitamente en el tema
+                if (stationaryLandscapeImage == null && !isLandscapeBackgroundConfigured)
+                {
+                    var possibleLandscapeBackgroundNames = new[]
+                    {
+                        $"fondo_horizontal_{template.Code.ToLower()}",
+                        $"fondo_hojas_horizontal_{template.Code.ToLower()}",
+                        $"fondo_hojas_horizontal_{template.Category.ToString().ToLower()}",
+                        "fondo_hojas_horizontal"
+                    }.Where(n => !string.IsNullOrEmpty(n)).Cast<string>();
+
+                    foreach (var bgName in possibleLandscapeBackgroundNames)
+                    {
+                        var img = await _imageLoader.LoadAsImageDataAsync(bgName);
+                        if (img != null)
+                        {
+                            stationaryLandscapeImage = img;
                             break;
                         }
                     }
@@ -468,6 +683,7 @@ namespace Diitra.Infrastructure.Common.Documents
                 {
                     extraImageVars["portada_base64"] = coverBase64;
                     extraImageVars["PortadaBase64"] = coverBase64;
+                    extraImageVars["portada_mime"] = coverMime;
                 }
 
                 // Carga global de logotipos institucionales para todas las plantillas
@@ -897,7 +1113,7 @@ namespace Diitra.Infrastructure.Common.Documents
                     {
                         try
                         {
-                            var match = System.Text.RegularExpressions.Regex.Match(htmlToRender, @"<!--\s*DIITRA_SECTIONS_JSON:\s*([A-Za-z0-9+/=]+)\s*-->");
+                            var match = System.Text.RegularExpressions.Regex.Match(htmlToRender, @"<!--\s*DIITRA_SECTIONS_JSON:\s*([A-Za-z0-9+/=]+)\s*-->", RegexOptions.None, TimeSpan.FromSeconds(2));
                             if (match.Success)
                             {
                                 var base64 = match.Groups[1].Value;
@@ -1150,7 +1366,10 @@ namespace Diitra.Infrastructure.Common.Documents
 
                 // 5. Inyectar datos + imágenes con Handlebars
                 var renderedHtml = await _handlebarsEngine.RenderAsync(htmlToRender ?? string.Empty, renderData ?? new object(), extraImageVars.Count > 0 ? extraImageVars : null, request.IsBlindMode);
-                
+
+                // Resolver referencias repo:<archivo> y logos institucionales a data URI embebido para PDF
+                renderedHtml = await ResolveRepoImagesInHtmlAsync(renderedHtml);
+
                 // 5. Optimizar HTML (Inyectar estilos base y sanitizar imágenes)
                 var optimizedHtml = ProcessAndOptimizeHtml(renderedHtml);
 
@@ -1159,66 +1378,7 @@ namespace Diitra.Infrastructure.Common.Documents
 
                 var verificationBaseUrl = _appUrlService.GetFrontendUrl();
 
-                // 7. Renderizado a PDF
-                //    Carga de fondo de hojas (stationary) desacoplada (Schema-driven desde Tema Global o Plantilla)
-                ImageData? stationaryImage = null;
-                bool isExplicitlyConfigured = false;
-
-                if (baseThemeDict.TryGetValue("brand", out var bgBrandObj) && bgBrandObj != null)
-                {
-                    try
-                    {
-                        string? rawVal = null;
-                        if (bgBrandObj is JsonElement brandEl && brandEl.ValueKind == JsonValueKind.Object)
-                        {
-                            if (brandEl.TryGetProperty("backgroundImage", out var bgEl) || brandEl.TryGetProperty("background_image", out bgEl))
-                            {
-                                isExplicitlyConfigured = true;
-                                if (bgEl.ValueKind == JsonValueKind.String) rawVal = bgEl.GetString();
-                            }
-                        }
-                        else if (bgBrandObj is Dictionary<string, object> brandDict)
-                        {
-                            if (brandDict.TryGetValue("backgroundImage", out var bgVal) || brandDict.TryGetValue("background_image", out bgVal))
-                            {
-                                isExplicitlyConfigured = true;
-                                rawVal = bgVal?.ToString();
-                            }
-                        }
-
-                        if (!string.IsNullOrEmpty(rawVal))
-                        {
-                            var base64Data = rawVal.Contains(",") ? rawVal.Split(',')[1] : rawVal;
-                            var bytes = Convert.FromBase64String(base64Data);
-                            stationaryImage = ImageDataFactory.Create(bytes);
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogError(ex, "Error decodificando backgroundImage del tema para la plantilla [{Code}].", template.Code);
-                    }
-                }
-
-                // Cargar fallback de disco SOLO SI la propiedad no ha sido configurada en el esquema del tema
-                if (stationaryImage == null && !isExplicitlyConfigured)
-                {
-                    var possibleBackgroundNames = new[]
-                    {
-                        $"fondo_{template.Code.ToLower()}",
-                        $"fondo_hojas_{template.Code.ToLower()}",
-                        $"fondo_hojas_{template.Category.ToString().ToLower()}"
-                    }.Where(n => n != null).Cast<string>();
-
-                    foreach (var bgName in possibleBackgroundNames)
-                    {
-                        var img = await _imageLoader.LoadAsImageDataAsync(bgName);
-                        if (img != null)
-                        {
-                            stationaryImage = img;
-                            break;
-                        }
-                    }
-                }
+                // 7. Renderizado a PDF (stationaryImage ya fue resuelto previamente junto con el tema)
 
                 // Renderizar el CSS asociado a través de Scriban para admitir variables dinámicas (ej: {{portada_base64}})
                 string? renderedCss = null;
@@ -1237,6 +1397,8 @@ namespace Diitra.Infrastructure.Common.Documents
                     TraceabilityCode = traceabilityCode,
                     IsDraft = request.IsDraftMode,
                     StationaryImageData = stationaryImage,
+                    StationaryLandscapeImageData = stationaryLandscapeImage,
+                    AllowPortraitFallbackOnLandscape = !isLandscapeBackgroundExplicitlyCleared,
                     VerificationBaseUrl = verificationBaseUrl,
                     IsBlindMode = request.IsBlindMode,
                     DocumentCode = documentCode
@@ -1414,6 +1576,39 @@ namespace Diitra.Infrastructure.Common.Documents
         }
 
         /// <summary>
+        /// Reemplaza referencias de imágenes institucionales ("repo:archivo.png" o rutas heredadas "/logo_*.png")
+        /// en el HTML por data URIs Base64 cargados desde ImageResourceLoader para renderizado PDF sin dependencias HTTP.
+        /// </summary>
+        private async Task<string> ResolveRepoImagesInHtmlAsync(string html)
+        {
+            if (string.IsNullOrEmpty(html)) return html;
+
+            var repoPattern = new Regex(@"(?:repo:|/(?=logo_(?:istpet_negro|istpet_blanco|negro)\.png))([A-Za-z0-9._-]+\.(?:png|jpe?g|webp))", RegexOptions.IgnoreCase, TimeSpan.FromSeconds(2));
+            var matches = repoPattern.Matches(html);
+            if (matches.Count == 0) return html;
+
+            var replacements = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (Match m in matches)
+            {
+                var token = m.Value;
+                if (replacements.ContainsKey(token)) continue;
+
+                var fileName = m.Groups[1].Value;
+                var raw = await _imageLoader.LoadRawAsync(fileName);
+                if (raw != null)
+                {
+                    var b64 = Convert.ToBase64String(raw.Value.Bytes);
+                    replacements[token] = $"data:{raw.Value.ContentType};base64,{b64}";
+                }
+            }
+
+            if (replacements.Count == 0) return html;
+
+            return repoPattern.Replace(html, m =>
+                replacements.TryGetValue(m.Value, out var dataUri) ? dataUri : m.Value);
+        }
+
+        /// <summary>
         /// Sanitiza y optimiza el HTML antes del renderizado.
         /// - Fuerza a las imágenes a ser responsivas (max-width: 100%).
         /// - Detecta imágenes Base64 excesivamente grandes para alertar.
@@ -1424,7 +1619,7 @@ namespace Diitra.Infrastructure.Common.Documents
 
             // Saneamiento defensivo de porcentajes escapados (ej: "100\%" -> "100%")
             // Evita que parsers CSS estrictos (iText7) fallen con FormatException al interpretar dimensiones
-            html = Regex.Replace(html, @"\\%", "%");
+            html = Regex.Replace(html, @"\\%", "%", RegexOptions.None, TimeSpan.FromSeconds(2));
 
             // 1. Inyectar estilos globales de seguridad para el PDF
             string globalStyles = @"<style>
@@ -1435,7 +1630,7 @@ namespace Diitra.Infrastructure.Common.Documents
 
             // 2. Limitar tamaño de imágenes Base64 (Previene PDFs corruptos)
             // Si una imagen Base64 supera los 1MB (aprox 1.3M chars), lanzamos advertencia en log
-            var matches = Regex.Matches(html, @"src=""data:image/[^;]+;base64,([^""]+)""");
+            var matches = Regex.Matches(html, @"src=""data:image/[^;]+;base64,([^""]+)""", RegexOptions.None, TimeSpan.FromSeconds(2));
             foreach (Match match in matches)
             {
                 if (match.Groups[1].Length > 1500000) // ~1.1 MB

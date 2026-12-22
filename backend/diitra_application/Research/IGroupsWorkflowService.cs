@@ -8,6 +8,7 @@ namespace diitra_application.Research
         Task<GroupDto> CreateAsync(CreateGroupDto dto, string? solicitanteNombre = null);
         Task<GroupDto> UpdateAsync(string uuid, CreateGroupDto dto, string? solicitanteNombre = null);
         Task<bool> DeactivateAsync(string uuid);
+        Task<bool> ReactivateAsync(string uuid);
         Task<bool> DeleteAsync(string uuid, string? userIdRef = null);
         Task<bool> RestoreAsync(string uuid, string? userIdRef = null);
         Task<bool> PurgeAsync(string uuid, string? userIdRef = null);

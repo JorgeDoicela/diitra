@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import api from '../../../../../api/axios_config';
 import type { Group, ConfirmDialogState } from '../types';
 import { getGroupChanges } from '../utils';
 import { useVoiceRecorder } from './useVoiceRecorder';
+import { useFormDraft } from '../../../../../core/drafts';
 
 interface UseGroupsReviewOptions {
     fetchData: () => Promise<void>;
@@ -20,6 +21,44 @@ export function useGroupsReview({ fetchData, setConfirmDialog, setDetailGroup }:
     const [isConfirming, setIsConfirming] = useState(false);
 
     const voiceRecorder = useVoiceRecorder();
+
+    const reviewDraftData = useMemo(
+        () => ({ reviewResolution, rejectObservations, isReviewRejecting }),
+        [reviewResolution, rejectObservations, isReviewRejecting]
+    );
+    const reviewDraftBaseline = useMemo(
+        () => ({ reviewResolution: '', rejectObservations: '', isReviewRejecting: false }),
+        []
+    );
+    const handleRestoreReviewDraft = useCallback(
+        (restored: typeof reviewDraftData) => {
+            setReviewResolution(restored.reviewResolution || '');
+            setRejectObservations(restored.rejectObservations || '');
+            if (typeof restored.isReviewRejecting === 'boolean') {
+                setIsReviewRejecting(restored.isReviewRejecting);
+            }
+        },
+        []
+    );
+    const handleResetReviewDraft = useCallback(() => {
+        setReviewResolution('');
+        setRejectObservations('');
+        setIsReviewRejecting(false);
+    }, []);
+
+    const reviewDraft = useFormDraft({
+        draftId: reviewingGroup?.uuid ? `group-review:${reviewingGroup.uuid}` : null,
+        data: reviewDraftData,
+        baseline: reviewDraftBaseline,
+        enabled: isReviewModalOpen && Boolean(reviewingGroup?.uuid),
+        mode: 'prompt',
+        actionType: 'edit',
+        entityId: reviewingGroup?.uuid,
+        isDirty: d => d.reviewResolution.trim() !== '' || d.rejectObservations.trim() !== '',
+        getLabel: () => reviewingGroup?.nombre || 'Evaluación de grupo',
+        onRestore: handleRestoreReviewDraft,
+        onReset: handleResetReviewDraft,
+    });
 
     const handleCloseReviewModal = async () => {
         if (reviewingGroup) {
@@ -137,6 +176,7 @@ export function useGroupsReview({ fetchData, setConfirmDialog, setDetailGroup }:
                         aprobado: true,
                         resolucion: reviewResolution.trim(),
                     });
+                    reviewDraft.clear();
                     setIsReviewModalOpen(false);
                     setReviewingGroup(null);
                     setReviewResolution('');
@@ -238,6 +278,7 @@ export function useGroupsReview({ fetchData, setConfirmDialog, setDetailGroup }:
                         aprobado: false,
                     });
 
+                    reviewDraft.clear();
                     setIsReviewModalOpen(false);
                     setReviewingGroup(null);
                     fetchData();
@@ -275,6 +316,7 @@ export function useGroupsReview({ fetchData, setConfirmDialog, setDetailGroup }:
         handleOpenReview,
         handleApprove,
         handleRejectReview,
-        voiceRecorder
+        voiceRecorder,
+        reviewDraft,
     };
 }

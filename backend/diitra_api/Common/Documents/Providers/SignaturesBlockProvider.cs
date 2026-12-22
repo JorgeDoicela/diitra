@@ -39,9 +39,9 @@ namespace diitra_api.Controllers
                 hasCustomSignatories = sigsList.Count > 0;
             }
 
-            if (templateCode == "PROTOCOLO_INVESTIGACION" || !hasCustomSignatories)
+            if (!hasCustomSignatories)
             {
-                // Fallback clásico
+                // Fallback clásico cuando la plantilla no define firmantes personalizados
                 schemaDict["FirmasResponsabilidad"] = new Dictionary<string, string> {
                     { "DirectorNombre", "" },
                     { "DirectorCargo", "Director del Proyecto" },

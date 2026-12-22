@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import api from '../../../../../api/axios_config';
 import { useFormDraft } from '../../../../../core/drafts';
 import type { Group } from '../useGroupDetail';
@@ -30,6 +30,7 @@ interface UseGroupEditDraftProps {
     isOpen: boolean;
     detailGroup: Group | null;
     isEditingInitial?: boolean;
+    restoreDraftOnOpen?: boolean;
     fetchData?: () => void;
     refreshGroupDetail: () => Promise<void>;
     onClose: () => void;
@@ -65,6 +66,7 @@ const isValidGroupEditDraft = (raw: unknown): raw is GroupEditDraftPayload => {
 export const useGroupEditDraft = ({
     isOpen,
     detailGroup,
+    restoreDraftOnOpen = false,
     fetchData,
     refreshGroupDetail,
     onClose,
@@ -96,16 +98,24 @@ export const useGroupEditDraft = ({
         [editFormData, selectedCoordName]
     );
 
+    const initializedEditUuidRef = useRef<string | null>(null);
+
     const resetToOfficial = useCallback(() => {
         setEditFormData(buildFormFromGroup(detailGroup));
         setSelectedCoordName(detailGroup?.nombre_coordinador || '');
     }, [detailGroup]);
 
     useEffect(() => {
-        if (isOpen && isEditing && detailGroup) {
+        if (!isOpen || !isEditing || !detailGroup?.uuid) {
+            initializedEditUuidRef.current = null;
+            return;
+        }
+        // Solo reinicializar al entrar a editar un UUID nuevo para evitar que refreshGroupDetail() sobrescriba borradores restaurados
+        if (initializedEditUuidRef.current !== detailGroup.uuid) {
+            initializedEditUuidRef.current = detailGroup.uuid;
             resetToOfficial();
         }
-    }, [isOpen, isEditing, detailGroup, resetToOfficial]);
+    }, [isOpen, isEditing, detailGroup?.uuid, resetToOfficial]);
 
     const compareChanges = useCallback(
         (cur: GroupEditDraftPayload, base: GroupEditDraftPayload): boolean => {
@@ -114,6 +124,9 @@ export const useGroupEditDraft = ({
             const sameLines =
                 JSON.stringify(a.lineas_ids.slice().sort()) ===
                 JSON.stringify(b.lineas_ids.slice().sort());
+            const sameCareers =
+                JSON.stringify(a.carreras_ids.slice().sort()) ===
+                JSON.stringify(b.carreras_ids.slice().sort());
             return (
                 a.nombre !== b.nombre ||
                 a.siglas !== b.siglas ||
@@ -127,6 +140,7 @@ export const useGroupEditDraft = ({
                 a.fecha_creacion !== b.fecha_creacion ||
                 a.categoria_consolidacion !== b.categoria_consolidacion ||
                 !sameLines ||
+                !sameCareers ||
                 a.link_whatsapp !== b.link_whatsapp ||
                 a.telefono_coordinador !== b.telefono_coordinador
             );
@@ -139,12 +153,13 @@ export const useGroupEditDraft = ({
         setSelectedCoordName(parsed.selectedCoordName || '');
     }, []);
 
-    const { isRestored: isDraftRestored, discard, clear } = useFormDraft<GroupEditDraftPayload>({
+    const editDraft = useFormDraft<GroupEditDraftPayload>({
         draftId: detailGroup?.uuid ? `group:edit:${detailGroup.uuid}` : null,
         data: currentPayload,
         baseline,
         enabled: Boolean(isOpen && isEditing && detailGroup?.uuid),
-        mode: 'auto',
+        mode: 'prompt',
+        restoreOnOpen: restoreDraftOnOpen,
         actionType: 'edit',
         entityId: detailGroup?.uuid,
         validate: isValidGroupEditDraft,
@@ -153,6 +168,7 @@ export const useGroupEditDraft = ({
         onRestore: handleRestore,
         onReset: resetToOfficial,
     });
+    const { isRestored: isDraftRestored, discard, clear } = editDraft;
 
     const clearDraft = useCallback(() => {
         discard();
@@ -167,13 +183,8 @@ export const useGroupEditDraft = ({
         });
     };
 
-    const hasChangesFromDb = () => {
-        if (!detailGroup) return false;
-        return compareChanges(currentPayload, baseline);
-    };
-
     const handleCloseAttempt = async (action: 'cancel-edit' | 'close-drawer') => {
-        if (isEditing && hasChangesFromDb()) {
+        if (isEditing && editDraft.isDirty) {
             const hasConfirmed = await confirm({
                 title: 'Salir de la Edición',
                 message: 'Tiene cambios sin guardar. Su borrador local se conservará si cierra el panel, o puede descartarlo al cancelar.',
@@ -188,6 +199,9 @@ export const useGroupEditDraft = ({
             setIsEditing(false);
             resetToOfficial();
         } else if (action === 'close-drawer') {
+            if (isEditing && editDraft.isDirty) {
+                editDraft.flush();
+            }
             onClose();
             setIsFieldModalOpen(false);
             setActiveFieldKey(null);
@@ -243,13 +257,13 @@ export const useGroupEditDraft = ({
         setIsEditing,
         savingInline,
         isDraftRestored,
+        editDraft,
         editFormData,
         setEditFormData,
         selectedCoordName,
         setSelectedCoordName,
         clearDraft,
         toggleLine,
-        hasChangesFromDb,
         handleCloseAttempt,
         handleSaveInlineChanges,
     };

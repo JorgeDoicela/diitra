@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Stamp } from 'lucide-react';
+import { X, PenLine, ShieldCheck, CheckCircle2, AlertCircle, Check, Loader2 } from 'lucide-react';
 import { useSignatureProfile } from './useSignatureProfile';
 import { useImageCropper } from './useImageCropper';
 import { useAuth } from '../../../api/AuthContext';
@@ -8,14 +8,34 @@ import { AutoSignatureTab } from './AutoSignatureTab';
 import { UploadSignatureTab } from './UploadSignatureTab';
 import { DrawSignatureTab } from './DrawSignatureTab';
 import { DocumentStampPreview } from './DocumentStampPreview';
+import type { TipoSelloPresentacion } from '../../../services/signaturesService';
 import './SignatureProfileCard.css';
 
+function getInstrumentLabel(tipo?: TipoSelloPresentacion): string {
+    if (tipo === 'solo_sello') return 'Solo Sello Oficial';
+    if (tipo === 'solo_firma') return 'Solo Firma Personal';
+    if (tipo === 'sello_y_firma' || tipo === 'sello_institucional') return 'Firma y Sello Oficial';
+    return 'Sello Criptográfico Completo (QR)';
+}
+
+function getPreviewMode(tipo?: TipoSelloPresentacion): TipoSelloPresentacion {
+    if (tipo === 'solo_sello') return 'solo_sello';
+    if (tipo === 'solo_firma') return 'solo_firma';
+    if (tipo === 'sello_y_firma' || tipo === 'sello_institucional') return 'sello_y_firma';
+    return 'completo';
+}
+
 export const SignatureProfileCard: React.FC = () => {
-    const { user } = useAuth();
+    const { user, isDocente } = useAuth();
     const sig = useSignatureProfile();
     const cropper = useImageCropper();
     const [showConfirmModal, setShowConfirmModal] = useState(false);
-    const [showLiveStamp, setShowLiveStamp] = useState(true);
+
+    const userName = user?.nombre_completo || sig.autoText || 'Docente Investigador';
+    const userCi = user?.id_referencia || '17XXXXXXXX';
+    const requiresPersonalSignature = sig.tipoSello !== 'solo_sello' || isDocente;
+    const activeTipoSello = sig.profile?.tipoSello ?? sig.profile?.tipo_sello;
+    const activeFirmaImg = sig.profile?.firmaImagenB64 ?? sig.profile?.firma_imagen_b64 ?? sig.firmaImagenB64;
 
     const handleSaveProfile = (e: React.FormEvent) => {
         e.preventDefault();
@@ -27,8 +47,13 @@ export const SignatureProfileCard: React.FC = () => {
             sig.setMessage({ text: 'Por favor, ingrese su Departamento o Unidad Académica.', type: 'error' });
             return;
         }
-        if (!sig.firmaImagenB64) {
-            sig.setMessage({ text: 'Por favor, establezca su firma digital.', type: 'error' });
+        if (!sig.firmaImagenB64 && requiresPersonalSignature) {
+            sig.setMessage({
+                text: sig.tipoSello === 'solo_sello' && isDocente
+                    ? 'Como también posee rol Docente Investigador, debe registrar su firma personal para sus proyectos.'
+                    : 'Por favor, establezca su firma digital.',
+                type: 'error',
+            });
             return;
         }
         setShowConfirmModal(true);
@@ -41,129 +66,181 @@ export const SignatureProfileCard: React.FC = () => {
 
     if (sig.loading) {
         return (
-            <div className="signature-profile-container">
-                <div className="signature-profile-loading">
-                    <div className="spinner" />
-                    <p>Cargando configuración de firma institucional...</p>
-                </div>
+            <div className="bento-card static p-6 flex justify-center py-12">
+                <Loader2 className="animate-spin text-brand" size={24} />
             </div>
         );
     }
 
-    const userName = user?.nombre_completo || sig.autoText || 'Usuario Institucional';
-    const userCi = user?.id_referencia || '17XXXXXXXX';
-
     return (
-        <div className="signature-profile-container" id="perfil-firma">
-            <div className="signature-profile-card">
-            <div className="signature-profile-header">
-                <div className="signature-profile-title-area">
-                    <h3>Firma Digital Institucional</h3>
-                    <p>Configure su perfil y trazo digital oficial para firmar documentos internos.</p>
+        <div className="signature-profile-container bento-card static p-6 space-y-6 font-sans" id="perfil-firma">
+            {/* Cabecera de la Sección — Idéntica a las demás tarjetas de SettingsPage */}
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div className="flex flex-wrap items-center gap-3">
+                    <h2 className="text-xs font-semibold uppercase tracking-wider text-text-main">
+                        Firma Digital Institucional
+                    </h2>
+                    {sig.profile?.esConfigurado && (
+                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-success">
+                            <span className="w-1.5 h-1.5 rounded-full bg-success" />
+                            <span>Perfil Activo</span>
+                        </span>
+                    )}
                 </div>
                 {!sig.isEditing && sig.profile?.esConfigurado && (
-                    <button type="button" onClick={() => sig.setIsEditing(true)} className="btn-vercel-secondary text-xs">
-                        Editar Perfil de Firma
+                    <button
+                        type="button"
+                        onClick={() => sig.setIsEditing(true)}
+                        className="btn-vercel-secondary text-xs inline-flex items-center gap-1.5 shrink-0 self-start sm:self-auto"
+                    >
+                        <PenLine size={13} className="text-brand" />
+                        <span>Editar Perfil</span>
                     </button>
                 )}
             </div>
 
             {sig.message && (
-                <div className={`sig-alert sig-alert-${sig.message.type}`}>{sig.message.text}</div>
+                <div className={`p-3 rounded-lg border bg-surface text-xs flex items-center gap-2.5 ${sig.message.type === 'error'
+                    ? 'border-error text-error'
+                    : 'border-success text-success'
+                    }`}>
+                    {sig.message.type === 'error' ? <AlertCircle size={15} className="shrink-0" /> : <CheckCircle2 size={15} className="shrink-0" />}
+                    <span>{sig.message.text}</span>
+                </div>
             )}
 
-            {/* ── VISTA VACÍA ───────────────────────────────────────────── */}
+            {/* ── VISTA VACÍA (NO CONFIGURADO) ─────────────────────────── */}
             {!sig.isEditing && !sig.profile?.esConfigurado && (
-                <div className="sig-profile-empty" onClick={() => sig.setIsEditing(true)} role="button" tabIndex={0}
+                <div
+                    onClick={() => sig.setIsEditing(true)}
+                    role="button"
+                    tabIndex={0}
                     onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sig.setIsEditing(true); } }}
-                    aria-label="Configurar firma digital">
-                    <div className="empty-icon" />
-                    <h4>Su firma no está configurada</h4>
-                    <p>Para poder firmar protocolos de investigación, informes de avance u actas oficiales, debe configurar su trazo y cargo institucional.</p>
-                    <button type="button" onClick={(e) => { e.stopPropagation(); sig.setIsEditing(true); }} className="btn-vercel-primary text-xs">
-                        Configurar Ahora
+                    className="p-8 text-center border border-dashed border-border-thin rounded-xl hover:border-brand transition-colors cursor-pointer space-y-3"
+                >
+                    <ShieldCheck size={28} className="mx-auto text-text-dim opacity-50" />
+                    <div>
+                        <h4 className="text-sm font-semibold text-text-main">Firma digital no configurada</h4>
+                        <p className="text-xs text-text-dim max-w-md mx-auto mt-1 leading-relaxed">
+                            Para firmar protocolos de investigación, informes de avance, informes finales y actas oficiales, configure su trazo y cargo institucional.
+                        </p>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={(e) => { e.stopPropagation(); sig.setIsEditing(true); }}
+                        className="btn-vercel-primary text-xs inline-flex items-center gap-1.5"
+                    >
+                        <PenLine size={13} />
+                        <span>Configurar Firma Ahora</span>
                     </button>
                 </div>
             )}
 
             {/* ── VISTA DE DETALLE (READ-ONLY) ─────────────────────────── */}
             {!sig.isEditing && sig.profile?.esConfigurado && (
-                <div className="sig-profile-details">
-                    <div className="sig-details-grid">
-                        <div className="sig-detail-item">
-                            <span className="sig-label">Cargo Institucional:</span>
-                            <span className="sig-value">{sig.profile?.cargo || 'No asignado'}</span>
+                <div className="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-6 items-center">
+                    <dl className="space-y-3.5 text-xs">
+                        <div className="flex flex-col gap-0.5">
+                            <dt className="text-[10px] font-semibold uppercase tracking-wider text-text-dim">
+                                Cargo Institucional
+                            </dt>
+                            <dd className="text-xs font-semibold text-text-main">
+                                {sig.profile?.cargo || 'Docente Investigador'}
+                            </dd>
                         </div>
-                        <div className="sig-detail-item">
-                            <span className="sig-label">Departamento / Área:</span>
-                            <span className="sig-value">{sig.profile?.departamento || 'No asignado'}</span>
+                        <div className="flex flex-col gap-0.5">
+                            <dt className="text-[10px] font-semibold uppercase tracking-wider text-text-dim">
+                                Departamento / Área
+                            </dt>
+                            <dd className="text-xs font-semibold text-text-main">
+                                {sig.profile?.departamento || 'DIITRA · ISTPET'}
+                            </dd>
                         </div>
-                        <div className="sig-detail-item">
-                            <span className="sig-label">Estado del Perfil:</span>
-                            <span className="sig-value text-success">● Listo para Firmar</span>
+                        <div className="flex flex-col gap-0.5">
+                            <dt className="text-[10px] font-semibold uppercase tracking-wider text-text-dim">
+                                Instrumento Registrado
+                            </dt>
+                            <dd className="text-xs font-semibold text-text-main">
+                                {getInstrumentLabel(activeTipoSello)}
+                            </dd>
                         </div>
-                        {sig.profile?.actualizadoEn && (
-                            <div className="sig-detail-item">
-                                <span className="sig-label">Última Actualización:</span>
-                                <span className="sig-value">{new Date(sig.profile.actualizadoEn).toLocaleDateString()}</span>
-                            </div>
-                        )}
-                    </div>
+                    </dl>
 
-                    <div className="sig-preview-section">
-                        <div className="sig-dual-preview-grid">
-                            <div className="sig-dual-preview-item">
-                                <span className="sig-label">Trazo Digital</span>
-                                <div className="sig-preview-box">
-                                    {sig.profile?.firmaImagenB64
-                                        ? <img src={sig.profile.firmaImagenB64} alt="Firma registrada" />
-                                        : <div className="no-image">No hay trazo registrado</div>}
-                                </div>
-                            </div>
-                            <div className="sig-dual-preview-item">
-                                <span className="sig-label">Sello Institucional</span>
-                                <DocumentStampPreview
-                                    nombreFirmante={userName}
-                                    cargo={sig.profile?.cargo || 'Docente'}
-                                    departamento={sig.profile?.departamento || 'Investigación'}
-                                    cedula={userCi}
-                                    firmaImagenB64={sig.profile?.firmaImagenB64}
-                                    firmadoEn={sig.profile?.actualizadoEn ? `${new Date(sig.profile.actualizadoEn).toLocaleDateString('es-EC')} UTC` : undefined}
-                                />
-                            </div>
-                        </div>
+                    <div className="w-full flex items-center justify-center">
+                        <DocumentStampPreview
+                            nombreFirmante={userName}
+                            cargo={sig.profile?.cargo || 'Docente Investigador'}
+                            departamento={sig.profile?.departamento || ''}
+                            cedula={userCi}
+                            firmaImagenB64={activeFirmaImg}
+                            tipoPresentacion={getPreviewMode(activeTipoSello)}
+                            firmadoEn={sig.profile?.actualizadoEn ? `${new Date(sig.profile.actualizadoEn).toLocaleDateString('es-EC')} UTC` : undefined}
+                        />
                     </div>
                 </div>
             )}
 
             {/* ── FORMULARIO DE EDICIÓN ─────────────────────────────────── */}
             {sig.isEditing && (
-                <form onSubmit={handleSaveProfile} className="sig-profile-form">
-                    <div className="sig-form-row">
-                        <div className="sig-form-group">
-                            <label htmlFor="sig-cargo">Cargo Institucional <span style={{ color: '#ef4444' }}>*</span></label>
-                            <input id="sig-cargo" type="text" value={sig.cargo} onChange={(e) => sig.setCargo(e.target.value)} placeholder="Ej: Director de Proyecto" />
+                <form onSubmit={handleSaveProfile} className="space-y-6">
+                    {/* Datos institucionales comunes a los tres modos */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="space-y-1.5">
+                            <label htmlFor="sig-cargo" className="text-xs font-medium text-text-main block">
+                                Cargo institucional <span className="text-error">*</span>
+                            </label>
+                            <input
+                                id="sig-cargo"
+                                type="text"
+                                value={sig.cargo}
+                                onChange={(e) => sig.setCargo(e.target.value)}
+                                placeholder="Ej. Docente Investigador"
+                                className="w-full h-10 bg-surface border border-border-thin rounded-lg px-3.5 text-sm text-text-main placeholder:text-text-dim/60 focus:outline-none focus:border-text-main transition-colors"
+                            />
                         </div>
-                        <div className="sig-form-group">
-                            <label htmlFor="sig-dept">Departamento o Unidad Académica <span style={{ color: '#ef4444' }}>*</span></label>
-                            <input id="sig-dept" type="text" value={sig.departamento} onChange={(e) => sig.setDepartamento(e.target.value)} placeholder="Ej: Departamento de Investigación" />
+                        <div className="space-y-1.5">
+                            <label htmlFor="sig-dept" className="text-xs font-medium text-text-main block">
+                                Departamento / Carrera <span className="text-error">*</span>
+                            </label>
+                            <input
+                                id="sig-dept"
+                                type="text"
+                                value={sig.departamento}
+                                onChange={(e) => sig.setDepartamento(e.target.value)}
+                                placeholder="Ej. Desarrollo de Software"
+                                className="w-full h-10 bg-surface border border-border-thin rounded-lg px-3.5 text-sm text-text-main placeholder:text-text-dim/60 focus:outline-none focus:border-text-main transition-colors"
+                            />
                         </div>
                     </div>
 
-                    {/* Selector de modo */}
-                    <div className="sig-mode-selector-wrapper">
-                        <label className="sig-section-title-label">Seleccione el Método de Firma</label>
-                        <div className="sig-mode-buttons">
-                            {(['auto', 'upload', 'draw'] as const).map((mode) => (
-                                <button key={mode} type="button" className={`sig-mode-btn ${sig.activeMode === mode ? 'active' : ''}`} onClick={() => sig.selectMode(mode)}>
-                                    {mode === 'auto' ? 'Generación Automática' : mode === 'upload' ? 'Cargar Imagen (Foto)' : 'Dibujo Manual (Lienzo)'}
+                    {/* Selector de modo alineado a la izquierda */}
+                    <div className="flex items-center gap-6 border-b border-border-thin" role="tablist" aria-label="Modo de creación de firma">
+                        {([
+                            { id: 'auto', label: 'Automática' },
+                            { id: 'upload', label: 'Subir imagen' },
+                            { id: 'draw', label: 'Dibujar' },
+                        ] as const).map((tab) => {
+                            const isActive = sig.activeMode === tab.id;
+                            return (
+                                <button
+                                    key={tab.id}
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={isActive}
+                                    onClick={() => sig.selectMode(tab.id)}
+                                    className={`pb-2.5 -mb-px text-xs font-medium border-b-2 transition-colors cursor-pointer ${isActive
+                                        ? 'border-brand text-brand font-semibold'
+                                        : 'border-transparent text-text-dim hover:text-text-main'
+                                        }`}
+                                >
+                                    {tab.label}
                                 </button>
-                            ))}
-                        </div>
+                            );
+                        })}
                     </div>
 
                     {/* Workspace del modo activo */}
-                    <div className="sig-mode-workspace">
+                    <div className="pt-1">
                         {sig.activeMode === 'auto' && (
                             <AutoSignatureTab
                                 autoText={sig.autoText}
@@ -190,36 +267,167 @@ export const SignatureProfileCard: React.FC = () => {
                         )}
                     </div>
 
-                    {/* ── PREVISUALIZACIÓN EN TIEMPO REAL DEL SELLO INSTITUCIONAL ── */}
-                    <div className="sig-live-stamp-wrapper">
-                        <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-2">
-                                <Stamp size={14} className="text-brand" />
-                                <span className="sig-section-title-label">Previsualización del Sello Institucional (En Tiempo Real)</span>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={() => setShowLiveStamp(!showLiveStamp)}
-                                className="text-xs text-text-dim hover:text-text-main transition-colors"
+                    {/* Selector de Estilo de Firma */}
+                    <div className="space-y-2.5 pt-2">
+                        <span className="text-[10px] font-semibold uppercase tracking-wider text-text-dim block">
+                            Estilo de Firma y Estampado en Documentos
+                        </span>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            {sig.canUseOfficialStamp && (
+                                <div
+                                    role="button"
+                                    tabIndex={0}
+                                    onClick={() => sig.setTipoSello('sello_y_firma')}
+                                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sig.setTipoSello('sello_y_firma'); } }}
+                                    className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-2 bg-surface ${sig.tipoSello === 'sello_y_firma'
+                                        ? 'border-brand ring-1 ring-brand'
+                                        : 'border-border-thin hover:border-border-hover'
+                                        }`}
+                                >
+                                    <div className="space-y-1">
+                                        <div className="flex items-center justify-between gap-2">
+                                            <span className="text-xs sm:text-sm font-semibold text-text-main block">
+                                                Firma y Sello Oficial (Los dos)
+                                            </span>
+                                            <div className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 border ${sig.tipoSello === 'sello_y_firma'
+                                                ? 'bg-brand border-brand text-white'
+                                                : 'border-border-thin bg-bg-deep text-transparent'
+                                                }`}>
+                                                <Check size={10} strokeWidth={3} />
+                                            </div>
+                                        </div>
+                                        <span className="text-xs text-text-dim block leading-relaxed">
+                                            Sello circular oficial del ISTPET con su rúbrica manuscrita superpuesta en el centro.
+                                        </span>
+                                    </div>
+                                </div>
+                            )}
+
+                            <div
+                                role="button"
+                                tabIndex={0}
+                                onClick={() => sig.setTipoSello('solo_firma')}
+                                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sig.setTipoSello('solo_firma'); } }}
+                                className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-2 bg-surface ${sig.tipoSello === 'solo_firma'
+                                    ? 'border-brand ring-1 ring-brand'
+                                    : 'border-border-thin hover:border-border-hover'
+                                    }`}
                             >
-                                {showLiveStamp ? 'Ocultar Previsualización' : 'Mostrar Previsualización'}
-                            </button>
+                                <div className="space-y-1">
+                                    <div className="flex items-center justify-between gap-2">
+                                        <span className="text-xs sm:text-sm font-semibold text-text-main block">
+                                            Solo Firma Personal
+                                        </span>
+                                        <div className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 border ${sig.tipoSello === 'solo_firma'
+                                            ? 'bg-brand border-brand text-white'
+                                            : 'border-border-thin bg-bg-deep text-transparent'
+                                            }`}>
+                                            <Check size={10} strokeWidth={3} />
+                                        </div>
+                                    </div>
+                                    <span className="text-xs text-text-dim block leading-relaxed">
+                                        Únicamente su trazo manuscrito personal o firma escaneada sobre la línea documental.
+                                    </span>
+                                </div>
+                            </div>
+
+                            {sig.canUseOfficialStamp && (
+                                <div
+                                    role="button"
+                                    tabIndex={0}
+                                    onClick={() => sig.setTipoSello('solo_sello')}
+                                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sig.setTipoSello('solo_sello'); } }}
+                                    className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-2 bg-surface ${sig.tipoSello === 'solo_sello'
+                                        ? 'border-brand ring-1 ring-brand'
+                                        : 'border-border-thin hover:border-border-hover'
+                                        }`}
+                                >
+                                    <div className="space-y-1">
+                                        <div className="flex items-center justify-between gap-2">
+                                            <span className="text-xs sm:text-sm font-semibold text-text-main block">
+                                                Solo Sello Oficial
+                                            </span>
+                                            <div className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 border ${sig.tipoSello === 'solo_sello'
+                                                ? 'bg-brand border-brand text-white'
+                                                : 'border-border-thin bg-bg-deep text-transparent'
+                                                }`}>
+                                                <Check size={10} strokeWidth={3} />
+                                            </div>
+                                        </div>
+                                        <span className="text-xs text-text-dim block leading-relaxed">
+                                            Únicamente el sello circular oficial vectorial del ISTPET (sin rúbrica personal).
+                                        </span>
+                                    </div>
+                                </div>
+                            )}
+
+                            <div
+                                role="button"
+                                tabIndex={0}
+                                onClick={() => sig.setTipoSello('completo')}
+                                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sig.setTipoSello('completo'); } }}
+                                className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-2 bg-surface ${sig.tipoSello === 'completo'
+                                    ? 'border-brand ring-1 ring-brand'
+                                    : 'border-border-thin hover:border-border-hover'
+                                    }`}
+                            >
+                                <div className="space-y-1">
+                                    <div className="flex items-center justify-between gap-2">
+                                        <span className="text-xs sm:text-sm font-semibold text-text-main block">
+                                            Sello Criptográfico QR
+                                        </span>
+                                        <div className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 border ${sig.tipoSello === 'completo'
+                                            ? 'bg-brand border-brand text-white'
+                                            : 'border-border-thin bg-bg-deep text-transparent'
+                                            }`}>
+                                            <Check size={10} strokeWidth={3} />
+                                        </div>
+                                    </div>
+                                    <span className="text-xs text-text-dim block leading-relaxed">
+                                        Bloque institucional DIITRA con cabecera corporativa, metadatos y código QR de auditoría.
+                                    </span>
+                                </div>
+                            </div>
                         </div>
 
-                        {showLiveStamp && (
-                            <DocumentStampPreview
-                                nombreFirmante={sig.autoText || userName}
-                                cargo={sig.cargo.trim() || 'Cargo Institucional'}
-                                departamento={sig.departamento.trim() || 'Departamento / Área'}
-                                cedula={userCi}
-                                firmaImagenB64={sig.firmaImagenB64}
-                            />
+                        {!sig.canUseOfficialStamp && (
+                            <p className="text-xs text-text-dim pt-1">
+                                El sello circular oficial institucional está habilitado únicamente para Administración DIITRA y autoridades.
+                            </p>
+                        )}
+                        {sig.canUseOfficialStamp && isDocente && (
+                            <p className="text-xs text-text-dim pt-1">
+                                El sello circular oficial se aplicará en avales administrativos o de aprobación; al firmar sus proyectos como investigador se estampará su firma personal.
+                            </p>
                         )}
                     </div>
 
-                    <div className="sig-form-actions">
-                        <button type="button" onClick={sig.cancelEdit} className="btn-vercel-secondary text-xs">Cancelar</button>
-                        <button type="submit" disabled={sig.saving || !sig.firmaImagenB64} className="btn-vercel-primary text-xs">
+                    {/* Previsualización en Tiempo Real del Sello Institucional */}
+                    <div className="pt-2">
+                        <DocumentStampPreview
+                            nombreFirmante={sig.autoText || userName}
+                            cargo={sig.cargo.trim() || 'Docente Investigador'}
+                            departamento={sig.departamento.trim()}
+                            cedula={userCi}
+                            firmaImagenB64={sig.firmaImagenB64}
+                            tipoPresentacion={sig.tipoSello}
+                        />
+                    </div>
+
+                    <div className="flex items-center justify-end gap-3 pt-2">
+                        <button
+                            type="button"
+                            onClick={sig.cancelEdit}
+                            className="btn-vercel-secondary text-xs"
+                        >
+                            Cancelar
+                        </button>
+                        <button
+                            type="submit"
+                            disabled={sig.saving || (requiresPersonalSignature && !sig.firmaImagenB64)}
+                            className="btn-vercel-primary text-xs"
+                        >
                             {sig.saving ? 'Guardando...' : 'Guardar y Activar Firma'}
                         </button>
                     </div>
@@ -233,102 +441,67 @@ export const SignatureProfileCard: React.FC = () => {
                 ))}
             </div>
 
-            {/* ── MODAL DE CONFIRMACIÓN CON VISTA DE SELLO COMPLETO ─────── */}
+            {/* ── MODAL CENTRADO DE CONFIRMACIÓN ─────────────────────────────────── */}
             {showConfirmModal && createPortal(
-                <div className="signature-profile-container">
-                    <div className="sig-modal-overlay">
-                        <div className="sig-modal-backdrop" onClick={() => setShowConfirmModal(false)} />
+                <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/70 animate-fade-in">
+                    <button
+                        type="button"
+                        className="absolute inset-0 w-full h-full border-0 bg-transparent cursor-pointer"
+                        onClick={() => setShowConfirmModal(false)}
+                        aria-label="Cerrar diálogo de confirmación"
+                    />
 
-                    <div className="relative w-full max-w-2xl h-full bg-surface border-l border-border-thin flex flex-col z-10 animate-fade-up">
-                        {/* Cabecera idéntica a Convocatoria */}
-                        <div className="flex items-center justify-between px-8 py-6 border-b border-border-thin bg-surface">
-                            <div className="flex items-center gap-3">
-                                <span className="px-2.5 py-1 bg-bg-deep text-text-dim border border-border-thin text-[10px] font-mono uppercase rounded-md">
-                                    FIRMA-DIGITAL
-                                </span>
-                                <div className="flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-wider text-brand">
-                                    <span className="w-2 h-2 rounded-full bg-brand animate-pulse" />
-                                    <span>Verificación de Sello</span>
-                                </div>
+                    <div className="relative w-full max-w-xl max-h-[90vh] bg-surface border border-border-thin rounded-xl flex flex-col z-10 animate-scale-up shadow-2xl overflow-hidden font-sans">
+                        <div className="flex items-center justify-between px-6 pt-5 pb-4 border-b border-border-thin bg-surface">
+                            <div>
+                                <h2 className="text-sm font-semibold text-text-main tracking-tight">
+                                    Confirmar Firma y Sello Institucional
+                                </h2>
+                                <p className="text-xs text-text-dim mt-0.5">
+                                    Verifique el estampado oficial para protocolos, informes y actas de DIITRA
+                                </p>
                             </div>
                             <button
                                 type="button"
                                 onClick={() => setShowConfirmModal(false)}
-                                className="p-2 rounded-lg text-text-dim hover:text-text-main hover:bg-surface-hover transition-colors"
+                                className="p-1.5 rounded-lg text-text-dim hover:text-text-main hover:bg-surface-hover transition-colors cursor-pointer"
+                                aria-label="Cerrar diálogo de confirmación"
                             >
                                 <X size={18} />
                             </button>
                         </div>
 
-                        {/* Contenido (Scrollable) con Bento Cards */}
-                        <div className="flex-1 overflow-y-auto p-8 space-y-6 bg-surface text-left">
-                            <div className="space-y-2">
-                                <h2 className="text-2xl font-bold tracking-tight text-text-main leading-tight font-sans">
-                                    Confirmar Firma y Sello Institucional
-                                </h2>
-                                <p className="text-sm text-text-dim leading-relaxed font-medium">
-                                    A continuación se presenta cómo quedará estampado su sello oficial en los documentos y actas del ISTPET. Verifique los datos antes de activar.
-                                </p>
-                            </div>
-
-                            <div className="grid grid-cols-2 gap-4">
-                                <div className="bento-card static p-4 space-y-1">
-                                    <div className="text-[10px] font-bold text-text-dim uppercase tracking-widest">
-                                        Cargo
-                                    </div>
-                                    <div className="text-sm font-bold text-text-main font-sans">
-                                        {sig.cargo.trim()}
-                                    </div>
-                                </div>
-                                <div className="bento-card static p-4 space-y-1">
-                                    <div className="text-[10px] font-bold text-text-dim uppercase tracking-widest">
-                                        Departamento / Área
-                                    </div>
-                                    <div className="text-sm font-bold text-text-main font-sans">
-                                        {sig.departamento.trim()}
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Previsualización del Sello Institucional */}
-                            <div className="space-y-2">
-                                <div className="text-[10px] font-bold text-text-dim uppercase tracking-widest">
-                                    Sello Institucional Oficial
-                                </div>
-                                <DocumentStampPreview
-                                    nombreFirmante={sig.autoText || userName}
-                                    cargo={sig.cargo.trim()}
-                                    departamento={sig.departamento.trim()}
-                                    cedula={userCi}
-                                    firmaImagenB64={sig.firmaImagenB64}
-                                />
-                            </div>
+                        <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4 bg-surface text-left custom-scrollbar">
+                            <DocumentStampPreview
+                                nombreFirmante={sig.autoText || userName}
+                                cargo={sig.cargo.trim()}
+                                departamento={sig.departamento.trim()}
+                                cedula={userCi}
+                                firmaImagenB64={sig.firmaImagenB64}
+                                tipoPresentacion={sig.tipoSello}
+                            />
                         </div>
 
-                        {/* Pie de página con botones */}
-                        <div className="p-8 border-t border-border-thin bg-surface flex gap-4">
+                        <div className="px-6 py-4 border-t border-border-thin bg-surface flex items-center justify-end gap-3">
                             <button
                                 type="button"
                                 onClick={() => setShowConfirmModal(false)}
-                                className="btn-vercel-secondary flex-1"
+                                className="btn-vercel-secondary text-xs"
                             >
                                 Cancelar
                             </button>
                             <button
                                 type="button"
                                 onClick={handleConfirmSave}
-                                className="btn-vercel-primary flex-1"
+                                className="btn-vercel-primary text-xs"
                             >
                                 Confirmar y Activar
                             </button>
                         </div>
                     </div>
-                </div>
                 </div>,
                 document.body
             )}
-            </div>
         </div>
     );
 };
-

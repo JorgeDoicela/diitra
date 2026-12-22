@@ -62,7 +62,7 @@ export const ConsentDetailPanel: React.FC<ConsentDetailPanelProps> = ({
                 {/* Top Bar / Header */}
                 <div className="flex items-center justify-between px-8 py-6 border-b border-border-thin bg-surface shrink-0">
                     <div className="flex items-center gap-3">
-                        <span className="px-2.5 py-1 bg-bg-deep text-text-dim border border-border-thin text-[10px] font-mono uppercase rounded-md">
+                        <span className="font-mono text-xs text-text-dim font-medium uppercase">
                             ID #{detailConsent.id_usuario}
                         </span>
                         <div className="flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-wider">
@@ -164,7 +164,7 @@ export const ConsentDetailPanel: React.FC<ConsentDetailPanelProps> = ({
                                         )}
                                     </button>
                                 </div>
-                                <div className="font-mono text-xs font-semibold text-text-main bg-bg-deep p-3 rounded-lg border border-border-thin select-all break-all">
+                                <div className="font-mono text-xs font-semibold text-text-main select-all break-all">
                                     {detailConsent.uuid}
                                 </div>
                             </div>
@@ -175,7 +175,7 @@ export const ConsentDetailPanel: React.FC<ConsentDetailPanelProps> = ({
                                     <Laptop size={12} />
                                     <span>Huella del Navegador y Sistema Operativo (User Agent)</span>
                                 </div>
-                                <div className="font-mono text-xs text-text-dim leading-relaxed bg-bg-deep p-3 rounded-lg border border-border-thin select-all break-words">
+                                <div className="font-mono text-xs text-text-dim leading-relaxed select-all break-words">
                                     {detailConsent.user_agent || 'No Registrado'}
                                 </div>
                             </div>

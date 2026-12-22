@@ -2,6 +2,7 @@ import React from 'react';
 import { Tag, CheckCircle, XCircle, Edit2, Trash2, ChevronRight } from 'lucide-react';
 import { useConfiguracion } from './useConfiguracion';
 import type { TipoProducto } from './useConfiguracion';
+import { DraftBanner } from '../../../core/drafts';
 
 interface ProductosTabProps {
     hook: ReturnType<typeof useConfiguracion>;
@@ -18,7 +19,8 @@ export const ProductosTab: React.FC<ProductosTabProps> = ({ hook, setDetailItem 
         setProductoForm,
         handleOpenProductoModal,
         handleSaveProducto,
-        handleToggleProducto
+        handleToggleProducto,
+        productoDraft,
     } = hook;
 
     return (
@@ -115,6 +117,11 @@ export const ProductosTab: React.FC<ProductosTabProps> = ({ hook, setDetailItem 
 
                         <form onSubmit={handleSaveProducto} className="flex-1 flex flex-col overflow-hidden">
                             <div className="modal-body space-y-6">
+                                <DraftBanner
+                                    draft={productoDraft}
+                                    variant="inline"
+                                    contextText="del tipo de producto"
+                                />
                                 <div className="space-y-2">
                                     <label className="section-label text-text-dim">
                                         Nombre del Tipo de Producto

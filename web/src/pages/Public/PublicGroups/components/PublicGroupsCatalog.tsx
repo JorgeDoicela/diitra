@@ -131,16 +131,12 @@ export const PublicGroupsCatalog: React.FC<PublicGroupsCatalogProps> = ({
 
                                 {/* Líneas de investigación del grupo */}
                                 {grupo.lineasNombres && grupo.lineasNombres.length > 0 && (
-                                    <div className="flex flex-wrap gap-1.5 mb-6">
-                                        {grupo.lineasNombres.slice(0, 2).map((l, i) => (
-                                            <span key={i} className="badge-vercel badge-vercel-neutral text-[9px] font-mono px-2 py-0.5">
-                                                {l}
-                                            </span>
-                                        ))}
+                                    <p className="text-[11px] font-medium text-text-dim leading-relaxed mb-6">
+                                        {grupo.lineasNombres.slice(0, 2).join(' · ')}
                                         {grupo.lineasNombres.length > 2 && (
-                                            <span className="badge-vercel badge-vercel-neutral text-[9px] font-mono px-2 py-0.5 text-text-dim/50">+{grupo.lineasNombres.length - 2}</span>
+                                            <span className="text-text-dim/60 font-mono"> · +{grupo.lineasNombres.length - 2}</span>
                                         )}
-                                    </div>
+                                    </p>
                                 )}
                             </div>
 

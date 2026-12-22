@@ -97,7 +97,7 @@ const MagicLogin = ({ currentTheme = 'dark', toggleTheme }: { currentTheme?: 'da
                 {/* Logo & Header */}
                 <div className="flex flex-col items-center space-y-6">
                     <img
-                        src={currentTheme === 'dark' ? `${import.meta.env.BASE_URL}logo_blanco.png` : `${import.meta.env.BASE_URL}logo_negro.png`}
+                        src={currentTheme === 'dark' ? `${import.meta.env.BASE_URL}logo_blanco.webp` : `${import.meta.env.BASE_URL}logo_negro.webp`}
                         alt="DIITRA Logo"
                         className="h-16 w-auto object-contain"
                     />

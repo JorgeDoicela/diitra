@@ -1,9 +1,10 @@
-import React, { useState, useEffect, useCallback, createElement } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, createElement } from 'react';
 import api from '../../../../../api/axios_config';
 import { fetchCatalogCached } from '../../../../../core/catalogs';
 import { formatCurrency as formatCurrencyBase } from '../../../../../utils/currencyFormat';
 import { useNotifications } from '../../../../../api/NotificationsContext';
 import { useConfirm } from '../../../../../api/ConfirmContext';
+import { useFormDraft } from '../../../../../core/drafts';
 
 export interface ParsedObservations {
     general?: string;
@@ -132,6 +133,87 @@ export function usePreproposalState(
         }
     }, [currentProject, docenteCarreras]);
 
+    const adminReviewDraftData = useMemo(
+        () => ({ feedbackMode, adminObservation, sectionObservations }),
+        [feedbackMode, adminObservation, sectionObservations]
+    );
+    const adminReviewDraftBaseline = useMemo(
+        () => ({
+            feedbackMode: 'general' as 'general' | 'secciones',
+            adminObservation: '',
+            sectionObservations: { carrera: '', titulo: '', descripcion: '', presupuesto: '' },
+        }),
+        []
+    );
+    const adminReviewDraft = useFormDraft({
+        draftId: resolvedProjectUuid ? `preproposal:admin-review:${resolvedProjectUuid}` : null,
+        data: adminReviewDraftData,
+        baseline: adminReviewDraftBaseline,
+        enabled: Boolean(resolvedProjectUuid && currentProject?.status === 'Prepropuesta'),
+        mode: 'prompt',
+        actionType: 'edit',
+        entityId: resolvedProjectUuid || undefined,
+        isDirty: d =>
+            d.adminObservation.trim() !== '' ||
+            Object.values(d.sectionObservations).some(v => v.trim() !== ''),
+        getLabel: () => currentProject?.title || 'Observaciones de prepropuesta',
+        onRestore: useCallback((r: typeof adminReviewDraftData) => {
+            if (r.feedbackMode === 'general' || r.feedbackMode === 'secciones') {
+                setFeedbackMode(r.feedbackMode);
+            }
+            setAdminObservation(r.adminObservation || '');
+            if (r.sectionObservations) {
+                setSectionObservations({
+                    carrera: r.sectionObservations.carrera || '',
+                    titulo: r.sectionObservations.titulo || '',
+                    descripcion: r.sectionObservations.descripcion || '',
+                    presupuesto: r.sectionObservations.presupuesto || '',
+                });
+            }
+        }, []),
+        onReset: useCallback(() => {
+            setFeedbackMode('general');
+            setAdminObservation('');
+            setSectionObservations({ carrera: '', titulo: '', descripcion: '', presupuesto: '' });
+        }, []),
+    });
+
+    const authorEditDraftData = useMemo(
+        () => ({ editTitulo, editDescripcion, editPresupuesto, editIdCarrera }),
+        [editTitulo, editDescripcion, editPresupuesto, editIdCarrera]
+    );
+    const authorEditDraftBaseline = useMemo(
+        () => ({
+            editTitulo: currentProject?.title || '',
+            editDescripcion: currentProject?.descripcion || '',
+            editPresupuesto: currentProject?.presupuesto?.toString() || '',
+            editIdCarrera: Number(currentProject?.idCarrera || currentProject?.id_carrera || 0),
+        }),
+        [currentProject]
+    );
+    const authorEditDraft = useFormDraft({
+        draftId: resolvedProjectUuid ? `preproposal:author-edit:${resolvedProjectUuid}` : null,
+        data: authorEditDraftData,
+        baseline: authorEditDraftBaseline,
+        enabled: Boolean(resolvedProjectUuid && currentProject?.status === 'Prepropuesta Rechazada'),
+        mode: 'prompt',
+        actionType: 'edit',
+        entityId: resolvedProjectUuid || undefined,
+        getLabel: d => d.editTitulo.trim() || currentProject?.title || 'Corrección de prepropuesta',
+        onRestore: useCallback((r: typeof authorEditDraftData) => {
+            if (typeof r.editTitulo === 'string') setEditTitulo(r.editTitulo);
+            if (typeof r.editDescripcion === 'string') setEditDescripcion(r.editDescripcion);
+            if (typeof r.editPresupuesto === 'string') setEditPresupuesto(r.editPresupuesto);
+            if (typeof r.editIdCarrera === 'number' && r.editIdCarrera > 0) setEditIdCarrera(r.editIdCarrera);
+        }, []),
+        onReset: useCallback(() => {
+            setEditTitulo(authorEditDraftBaseline.editTitulo);
+            setEditDescripcion(authorEditDraftBaseline.editDescripcion);
+            setEditPresupuesto(authorEditDraftBaseline.editPresupuesto);
+            setEditIdCarrera(authorEditDraftBaseline.editIdCarrera);
+        }, [authorEditDraftBaseline]),
+    });
+
     const handleGuardarYReenviar = async (nuevoTitulo: string, nuevaDescripcion: string, nuevoPresupuesto: string, nuevoIdCarrera?: number) => {
         if (!nuevoTitulo.trim()) {
             addToast("Validación", "El título de la prepropuesta es obligatorio.", "warning");
@@ -149,9 +231,13 @@ export function usePreproposalState(
 
         setIsSavingPreproposal(true);
         try {
+            const isInnovacion = Boolean(
+                String(currentProject?.modalidad || currentProject?.modalidad_proyecto || '').toUpperCase() === 'INNOVACION' ||
+                String(currentProject?.template_code || currentProject?.templateCode || '').toUpperCase().includes('INNOVACION')
+            );
             const docInstanceRes = await api.get(`/documents/instances/resolve`, {
                 params: {
-                    templateCode: 'PROTOCOLO_INVESTIGACION',
+                    templateCode: isInnovacion ? 'PROTOCOLO_INNOVACION' : 'PROTOCOLO_INVESTIGACION',
                     entityUuid: resolvedProjectUuid
                 }
             });
@@ -186,6 +272,7 @@ export function usePreproposalState(
             await api.patch(`/documents/instances/${pInstanceUuid}/metadata`, updatedMetadata);
 
             await api.post(`/projects/${currentProject.uuid}/transition?newState=Prepropuesta&observation=${encodeURIComponent("Reenvío de prepropuesta corregida")}`);
+            authorEditDraft.clear();
 
             addToast(
                 "Reenvío Exitoso",
@@ -250,7 +337,11 @@ export function usePreproposalState(
             }
             const finalObservation = lines.join('\n\n');
 
-            const obs = finalObservation || "Idea de proyecto aprobada por Dirección de Investigación";
+            const isInnovacion = Boolean(
+                String(currentProject?.modalidad || currentProject?.modalidad_proyecto || '').toUpperCase() === 'INNOVACION' ||
+                String(currentProject?.template_code || currentProject?.templateCode || '').toUpperCase().includes('INNOVACION')
+            );
+            const obs = finalObservation || `Idea de proyecto aprobada por Dirección de ${isInnovacion ? 'Innovación' : 'Investigación'}`;
             await api.post(`/projects/${currentProject.uuid}/transition?newState=Borrador&observation=${encodeURIComponent(obs)}`);
             addToast(
                 "Idea Aprobada",
@@ -269,6 +360,7 @@ export function usePreproposalState(
                     }
                 }
             );
+            adminReviewDraft.clear();
             setAdminObservation('');
             setSectionObservations({ carrera: '', titulo: '', descripcion: '', presupuesto: '' });
             window.dispatchEvent(new CustomEvent('diitra-projects-changed'));
@@ -317,8 +409,12 @@ export function usePreproposalState(
         if (sectionObservations.carrera.trim()) {
             sectionList.push({ label: 'Carrera / Unidad Postulante', text: sectionObservations.carrera.trim() });
         }
+        const isInnovacion = Boolean(
+            String(currentProject?.modalidad || currentProject?.modalidad_proyecto || '').toUpperCase() === 'INNOVACION' ||
+            String(currentProject?.template_code || currentProject?.templateCode || '').toUpperCase().includes('INNOVACION')
+        );
         if (sectionObservations.titulo.trim()) {
-            sectionList.push({ label: 'Tema / Título de la Investigación', text: sectionObservations.titulo.trim() });
+            sectionList.push({ label: `Tema / Título de la ${isInnovacion ? 'Innovación' : 'Investigación'}`, text: sectionObservations.titulo.trim() });
         }
         if (sectionObservations.descripcion.trim()) {
             sectionList.push({ label: 'Descripción / Justificación', text: sectionObservations.descripcion.trim() });
@@ -389,6 +485,7 @@ export function usePreproposalState(
                     }
                 }
             );
+            adminReviewDraft.clear();
             setAdminObservation('');
             setSectionObservations({ carrera: '', titulo: '', descripcion: '', presupuesto: '' });
             window.dispatchEvent(new CustomEvent('diitra-projects-changed'));
@@ -426,6 +523,8 @@ export function usePreproposalState(
         fetchTrazabilidad,
         handleGuardarYReenviar,
         handleAdminAprobarPrepropuesta,
-        handleAdminDevolverPrepropuesta
+        handleAdminDevolverPrepropuesta,
+        adminReviewDraft,
+        authorEditDraft,
     };
 }

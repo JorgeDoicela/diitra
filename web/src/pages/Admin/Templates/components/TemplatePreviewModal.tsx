@@ -66,7 +66,7 @@ export const TemplatePreviewModal: React.FC<TemplatePreviewModalProps> = ({
         try {
             let response;
             if (blocks && blocks.length > 0) {
-                const mergedTheme = themeConfig || mergeWithDefaults(template.themeConfigJson);
+                const mergedTheme = themeConfig || mergeWithDefaults(template.themeConfigJson, template.code);
                 const generatedHtml = generateHtmlFromBlocks(blocks, mergedTheme);
 
                 response = await api.post(
@@ -137,7 +137,7 @@ export const TemplatePreviewModal: React.FC<TemplatePreviewModalProps> = ({
             } else {
                 // Solicitar descarga directa al backend (soporta cambios en caliente)
                 if (blocks && blocks.length > 0) {
-                    const mergedTheme = themeConfig || mergeWithDefaults(template.themeConfigJson);
+                    const mergedTheme = themeConfig || mergeWithDefaults(template.themeConfigJson, template.code);
                     const generatedHtml = generateHtmlFromBlocks(blocks, mergedTheme);
                     const response = await api.post(
                         `/admin/templates/${template.code}/render-pdf?isDraft=false&download=true`,

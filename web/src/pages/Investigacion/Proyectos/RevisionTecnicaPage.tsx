@@ -14,7 +14,8 @@ import { AdminRevisionHistoryPanel } from './components/AdminRevisionHistoryPane
 import { useAuth } from '../../../api/AuthContext';
 
 export const RevisionTecnicaPage: React.FC = () => {
-    const { isAdmin } = useAuth();
+    const { isAdminView } = useAuth();
+    const isAdmin = isAdminView;
     const {
         projectUuid,
         layout,
@@ -192,6 +193,7 @@ export const RevisionTecnicaPage: React.FC = () => {
             {/* Modal de Finalización de Auditoría (solo en modo auditoría activo) */}
             {isAuditActive && (
                 <FinalizeAuditModal
+                    projectUuid={projectUuid}
                     isOpen={layout.isFinalizeModalOpen}
                     onClose={() => layout.setIsFinalizeModalOpen(false)}
                     generalFeedback={layout.generalFeedback}

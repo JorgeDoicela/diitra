@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PageHeader } from '../../../components/Common/PageHeader';
+import { PageContainer } from '../../../components/Common/PageContainer';
 import {
     Loader2, Users,
     AlertTriangle, UserPlus, Building,
@@ -46,6 +47,7 @@ function generarAlertas(proyectos: ArbitrajeProyectoDto[]): CacesAlert[] {
 }
 
 import ModalRevisorExterno from './ModalRevisorExterno';
+import { useExternalDraft, DraftBanner } from '../../../core/drafts';
 
 // ─────────────────────────────────────────────────────────────
 //  Barra de progreso inline (mini)
@@ -101,6 +103,11 @@ const getUrgencyScore = (p: ArbitrajeProyectoDto): number => {
 const ArbitrajePage: React.FC = () => {
     const navigate = useNavigate();
     const { addToast } = useNotifications();
+    const {
+        drafts: revisorExternoDrafts,
+        discardDraft: discardRevisorExternoDraft,
+        discardAll: discardAllRevisorExternoDrafts,
+    } = useExternalDraft('arbitraje:revisor-externo:');
 
     const [proyectos, setProyectos] = useState<ArbitrajeProyectoDto[]>([]);
     const [stats, setStats]         = useState<ArbitrajeStatsDto | null>(null);
@@ -227,7 +234,7 @@ const ArbitrajePage: React.FC = () => {
     };
 
     return (
-        <main className="flex-1 bg-bg-deep p-8 lg:p-10 overflow-y-auto">
+        <PageContainer>
 
             <PageHeader
                 title="Evaluación por Pares"
@@ -241,6 +248,16 @@ const ArbitrajePage: React.FC = () => {
                     <span>Nuevo Evaluador Externo</span>
                 </button>
             </PageHeader>
+
+            <DraftBanner
+                items={revisorExternoDrafts}
+                variant="page"
+                contextText="de revisor externo"
+                onRestoreItem={() => setShowExterno(true)}
+                onDiscardItem={discardRevisorExternoDraft}
+                onDiscardAll={discardAllRevisorExternoDrafts}
+                className="mb-6"
+            />
 
             {/* Tabs filtro con conteos precisos */}
             <div className="tabs-vercel">
@@ -400,7 +417,7 @@ const ArbitrajePage: React.FC = () => {
                                                             </p>
                                                             <div className="flex items-center flex-wrap gap-1.5 mt-1.5">
                                                                 {p.codigo_institucional && (
-                                                                    <span className="text-[10px] font-mono text-text-dim bg-surface border border-border-thin rounded px-1.5 py-0.5">
+                                                                    <span className="text-[10px] font-mono text-text-dim">
                                                                         {p.codigo_institucional}
                                                                     </span>
                                                                 )}
@@ -562,7 +579,7 @@ const ArbitrajePage: React.FC = () => {
                     onSuccess={() => { setShowExterno(false); loadData(); }}
                 />
             )}
-        </main>
+        </PageContainer>
     );
 };
 

@@ -6,6 +6,7 @@ import { MemberSearchSelector, type SelectedMemberResult, formatNombre } from '.
 import { GeistSelect } from '../../Common/GeistSelect';
 import { useDocenteDistributivo, isStudentMember } from './hooks/useDocenteDistributivo';
 import { isProjectDirector } from '../../../utils/roleCatalog';
+import { useNotifications } from '../../../api/NotificationsContext';
 
 interface TeamSectionProps {
     investigadores: any[];
@@ -31,8 +32,9 @@ export const TeamSection: React.FC<TeamSectionProps> = ({
     carreras: _carreras = [],
     investigadoresReales = []
 }) => {
+    const { addToast } = useNotifications();
     const isAssociative = formData?.GrupoInvestigacionTipo === 'SI';
-    const rawMod = (formData?.ModalidadProyecto || '').toUpperCase();
+    const rawMod = (formData?.ModalidadEquipo || formData?.modalidad_equipo || formData?.ModalidadProyecto || '').toUpperCase();
     const modalidad = rawMod || (isAssociative ? 'GRUPO' : (investigadores.length > 1 ? 'EQUIPO' : 'INDIVIDUAL'));
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
     const repairedCedulasRef = useRef<Set<string>>(new Set());
@@ -83,9 +85,11 @@ export const TeamSection: React.FC<TeamSectionProps> = ({
             const hasOtherDirector = otherMembers.some(x => isProjectDirector(x.inv.Rol || x.inv.rol) || x.inv.EsDirector || x.inv.esDirector);
 
             if (wasDirector && !hasOtherDirector && otherMembers.length > 0) {
-                const candidate = otherMembers.find(x => !isStudentMember(x.inv)) || otherMembers[0];
-                updateMemberField(candidate.i, 'Rol', 'Director de Proyecto');
-                updateMemberField(candidate.i, 'EsDirector', true);
+                const candidate = otherMembers.find(x => !isStudentMember(x.inv));
+                if (candidate) {
+                    updateMemberField(candidate.i, 'Rol', 'Director de Proyecto');
+                    updateMemberField(candidate.i, 'EsDirector', true);
+                }
             }
         }
     };
@@ -129,7 +133,7 @@ export const TeamSection: React.FC<TeamSectionProps> = ({
         });
 
         if (alreadyExists) {
-            alert('Esta persona ya se encuentra registrada en el equipo de este proyecto.');
+            addToast('Integrante duplicado', 'Esta persona ya se encuentra registrada en el equipo de este proyecto.', 'warning');
             return;
         }
 
@@ -139,6 +143,7 @@ export const TeamSection: React.FC<TeamSectionProps> = ({
             defaultRole = 'Co-Investigador';
         }
         const defaultNivel = isStudent ? 'Pregrado' : 'Tercer Nivel';
+        const cupoDisponible = Math.max(0, Number(member.horas_investigacion ?? 0) - Number(member.horas_asignadas ?? 0));
 
         const newInvestigador = {
             Nombre: formatNombre(member.nombre_completo),
@@ -147,7 +152,7 @@ export const TeamSection: React.FC<TeamSectionProps> = ({
             Telefono: member.telefono || '',
             NivelAcademico: defaultNivel,
             Rol: defaultRole,
-            HorasSemanales: member.horas_investigacion ?? (isStudent ? 0 : 5),
+            HorasSemanales: isStudent ? 0 : cupoDisponible,
             HorasDisponibles: member.horas_investigacion ?? 0,
             HorasAsignadas: member.horas_asignadas ?? 0,
             Carrera: member.carrera || '',
@@ -204,8 +209,8 @@ export const TeamSection: React.FC<TeamSectionProps> = ({
                         <AlertCircle size={15} className="shrink-0 text-error" />
                         <span>
                             {docentesConExcesoCount === 1
-                                ? 'Un docente investigador excede las horas disponibles en su distributivo académico de SIGAFI.'
-                                : `${docentesConExcesoCount} docentes investigadores exceden las horas disponibles en su distributivo académico de SIGAFI.`}
+                                ? 'Un docente investigador excede las horas disponibles en su distributivo académico.'
+                                : `${docentesConExcesoCount} docentes investigadores exceden las horas disponibles en su distributivo académico.`}
                         </span>
                     </div>
                     <span className="text-[10px] uppercase font-bold tracking-wider font-mono text-error/90 bg-error/15 px-2 py-0.5 rounded-md">
@@ -409,9 +414,14 @@ export const TeamSection: React.FC<TeamSectionProps> = ({
                                                 onChange={(val) => handleRoleChange(idx, val)}
                                                 className="!py-2.5 !rounded-xl !text-xs !font-bold"
                                             >
-                                                <option value="Director de Proyecto">Director de Proyecto</option>
-                                                <option value="Co-Investigador">Co-Investigador</option>
-                                                <option value="Semillerista">Semillerista</option>
+                                                {isStudent ? (
+                                                    <option value="Semillerista">Semillerista</option>
+                                                ) : (
+                                                    <>
+                                                        <option value="Director de Proyecto">Director de Proyecto</option>
+                                                        <option value="Co-Investigador">Co-Investigador</option>
+                                                    </>
+                                                )}
                                             </GeistSelect>
                                         )}
                                         <label className="text-[9px] font-black text-text-dim uppercase tracking-widest block mt-2 px-2">
@@ -455,7 +465,7 @@ export const TeamSection: React.FC<TeamSectionProps> = ({
                                         {!isStudent ? (
                                             <div className="mt-2.5 pt-2 border-t border-border-thin/40 space-y-1">
                                                 <div className="flex items-center justify-between text-[9.5px] font-mono text-text-dim">
-                                                    <span>SIGAFI: <strong className="text-text-main font-semibold">{horasDisponibles}h</strong></span>
+                                                    <span>Distributivo: <strong className="text-text-main font-semibold">{horasDisponibles}h</strong></span>
                                                     <span>Otros: <strong className="text-text-main font-semibold">{horasAsignadasOtros}h</strong></span>
                                                 </div>
                                                 <div className="flex items-center justify-between text-[9.5px] font-mono">
@@ -469,7 +479,7 @@ export const TeamSection: React.FC<TeamSectionProps> = ({
                                                     <div className="pt-1">
                                                         <p className="text-[9px] font-bold text-error leading-tight tracking-tight">
                                                             {hasNoDistributivo
-                                                                ? 'Sin horas en distributivo SIGAFI activo'
+                                                                ? 'Sin horas en distributivo activo'
                                                                 : `Excede distributivo (+${excesoHoras.toFixed(1)}h)`}
                                                         </p>
                                                     </div>
@@ -580,7 +590,7 @@ export const TeamSection: React.FC<TeamSectionProps> = ({
                             <MemberSearchSelector
                                 title="Búsqueda de Personal"
                                 subtitle={!isAssociative 
-                                    ? "Filtrado en tiempo real con SIGAFI por carga horaria y matrícula vigente."
+                                    ? "Filtrado en tiempo real por carga horaria y matrícula vigente."
                                     : "Búsqueda en el catálogo de personal institucional."}
                                 onAddMember={handleAddMemberFromSearch}
                                 existingCedulas={existingCedulas}

@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using Diitra.Application.Research;
 using Diitra.Application.Research.Dtos;
 using diitra_application.Security;
+using diitra_domain.Research;
 using diitra_infrastructure.data.models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -13,6 +14,7 @@ namespace diitra_infrastructure.Research
 {
     public class ProjectTeamChangeService : IProjectTeamChangeService
     {
+        private static readonly System.Text.Json.JsonSerializerOptions CaseInsensitiveJsonOptions = new() { PropertyNameCaseInsensitive = true };
         private readonly DiitraContext _context;
         private readonly IAuthService _authService;
         private readonly IAuditService _auditService;
@@ -20,6 +22,7 @@ namespace diitra_infrastructure.Research
         private readonly IProjectSecurityService _securityService;
         private readonly IProjectTeamSyncService _teamSyncService;
         private readonly ILogger<ProjectTeamChangeService> _logger;
+        private readonly IProjectTeamValidator? _teamValidator;
 
         public ProjectTeamChangeService(
             DiitraContext context,
@@ -28,7 +31,8 @@ namespace diitra_infrastructure.Research
             IProjectQueryService queryService,
             IProjectSecurityService securityService,
             IProjectTeamSyncService teamSyncService,
-            ILogger<ProjectTeamChangeService> logger)
+            ILogger<ProjectTeamChangeService> logger,
+            IProjectTeamValidator? teamValidator = null)
         {
             _context = context;
             _authService = authService;
@@ -37,12 +41,13 @@ namespace diitra_infrastructure.Research
             _securityService = securityService;
             _teamSyncService = teamSyncService;
             _logger = logger;
+            _teamValidator = teamValidator;
         }
 
         public async Task<SyncResult> CreateTeamChangeRequestAsync(string projectUuid, string requesterSigafiId, TeamChangeRequestDto request)
         {
             var canonicalUuid = await _queryService.ResolveCanonicalUuidAsync(projectUuid) ?? projectUuid;
-            var project = await _context.InvProyectos.FirstOrDefaultAsync(p => p.Uuid == canonicalUuid);
+            var project = await _context.InvProyectos.AsNoTracking().FirstOrDefaultAsync(p => p.Uuid == canonicalUuid);
             if (project == null)
             {
                 return new SyncResult { Success = false, Message = "Proyecto no encontrado." };
@@ -59,45 +64,50 @@ namespace diitra_infrastructure.Research
                 return new SyncResult { Success = false, Message = "Tipo de solicitud inválido. Use: ALTA, BAJA, CAMBIO_DIRECTOR o CAMBIO_GRUPO." };
             }
 
-            if (string.IsNullOrWhiteSpace(request.CedulaObjetivo))
+            if (project.TieneGrupo == true && project.IdGrupo.HasValue && (tipo == "ALTA" || tipo == "BAJA"))
             {
-                return new SyncResult { Success = false, Message = tipo == "CAMBIO_GRUPO" ? "Debe especificar el grupo objetivo para la solicitud." : "Debe especificar la cédula objetivo para la solicitud." };
+                return new SyncResult
+                {
+                    Success = false,
+                    Message = "En proyectos adscritos a un Grupo Formal, las altas y bajas de integrantes deben gestionarse exclusivamente en el módulo de Grupos (/grupos) para mantener la integridad de todos los proyectos del grupo."
+                };
             }
 
-            var requester = await _context.Users.FirstOrDefaultAsync(u => u.IdSigafi == requesterSigafiId);
+            if (string.IsNullOrWhiteSpace(request.CedulaObjetivo))
+            {
+                return new SyncResult
+                {
+                    Success = false,
+                    Message = tipo == "CAMBIO_GRUPO"
+                        ? "Debe especificar el grupo objetivo para la solicitud."
+                        : "Debe especificar la cédula objetivo para la solicitud."
+                };
+            }
+
+            var requester = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.IdSigafi == requesterSigafiId);
             if (requester == null)
             {
                 return new SyncResult { Success = false, Message = "No se pudo identificar al solicitante." };
             }
 
-            var tracePayload = new TeamChangeTracePayload
+            var requestUuid = Guid.NewGuid().ToString();
+            var entity = new InvProyectoCambioEquipo
             {
-                Modulo = "CAMBIO_EQUIPO",
-                Estado = "PENDIENTE",
+                Uuid = requestUuid,
+                IdProyecto = project.IdProyecto,
                 Tipo = tipo,
-                CedulaObjetivo = request.CedulaObjetivo?.Trim(),
+                Estado = "PENDIENTE",
+                CedulaObjetivo = request.CedulaObjetivo.Trim(),
                 RolPropuesto = string.IsNullOrWhiteSpace(request.RolPropuesto) ? null : ProjectHelper.NormalizeRole(request.RolPropuesto.Trim()),
                 Motivo = request.Motivo.Trim(),
                 ResolucionReferencia = string.IsNullOrWhiteSpace(request.ResolucionReferencia) ? null : request.ResolucionReferencia.Trim(),
                 Observacion = string.IsNullOrWhiteSpace(request.Observacion) ? null : request.Observacion.Trim(),
-                SolicitadoPorSigafiId = requesterSigafiId,
+                IdSolicitante = requester.IdUsuario,
                 FechaSolicitud = DateTime.Now,
                 FechaEfectiva = request.FechaEfectiva
             };
 
-            var requestUuid = Guid.NewGuid().ToString();
-            var trace = new InvTrazabilidadProyecto
-            {
-                Uuid = requestUuid,
-                IdProyecto = project.IdProyecto,
-                IdUsuario = requester.IdUsuario,
-                EstadoAnterior = project.Estado ?? "Borrador",
-                EstadoNuevo = "SOLICITUD_CAMBIO_EQUIPO_PENDIENTE",
-                Observacion = System.Text.Json.JsonSerializer.Serialize(tracePayload),
-                FechaTransicion = DateTime.Now
-            };
-
-            _context.InvTrazabilidadProyectos.Add(trace);
+            _context.InvProyectoCambiosEquipo.Add(entity);
             await _context.SaveChangesAsync();
 
             await _auditService.LogActionAsync(
@@ -106,7 +116,7 @@ namespace diitra_infrastructure.Research
                 $"Solicitud {tipo} registrada para proyecto {project.Uuid}",
                 "INVESTIGACION",
                 null,
-                trace.Observacion);
+                System.Text.Json.JsonSerializer.Serialize(new { entity.Uuid, entity.Tipo, entity.CedulaObjetivo, entity.Estado }));
 
             return new SyncResult
             {
@@ -119,68 +129,37 @@ namespace diitra_infrastructure.Research
         public async Task<List<TeamChangeRequestRecordDto>> GetTeamChangeRequestsAsync(string projectUuid)
         {
             var canonicalUuid = await _queryService.ResolveCanonicalUuidAsync(projectUuid) ?? projectUuid;
-            var project = await _context.InvProyectos.FirstOrDefaultAsync(p => p.Uuid == canonicalUuid);
+            var project = await _context.InvProyectos.AsNoTracking().FirstOrDefaultAsync(p => p.Uuid == canonicalUuid);
             if (project == null)
             {
                 return new List<TeamChangeRequestRecordDto>();
             }
 
-            var traces = await _context.InvTrazabilidadProyectos
-                .Where(t => t.IdProyecto == project.IdProyecto && t.EstadoNuevo.StartsWith("SOLICITUD_CAMBIO_EQUIPO"))
-                .OrderByDescending(t => t.FechaTransicion)
+            var records = await _context.InvProyectoCambiosEquipo
+                .AsNoTracking()
+                .Include(c => c.IdSolicitanteNavigation)
+                .Include(c => c.IdRevisorNavigation)
+                .Where(c => c.IdProyecto == project.IdProyecto)
+                .OrderByDescending(c => c.FechaSolicitud)
                 .ToListAsync();
 
-            var userIds = traces
-                .Where(t => t.IdUsuario.HasValue)
-                .Select(t => t.IdUsuario!.Value)
-                .Distinct()
-                .ToList();
-
-            var usersById = await _context.Users
-                .Where(u => userIds.Contains(u.IdUsuario))
-                .ToDictionaryAsync(u => u.IdUsuario, u => u.Nombre);
-
-            var result = new List<TeamChangeRequestRecordDto>();
-            foreach (var trace in traces)
+            return records.Select(c => new TeamChangeRequestRecordDto
             {
-                var payload = ParseTeamChangePayload(trace.Observacion);
-                if (payload == null) continue;
-
-                string? requesterName = null;
-                if (trace.IdUsuario.HasValue)
-                {
-                    usersById.TryGetValue(trace.IdUsuario.Value, out requesterName);
-                }
-
-                string? reviewerName = null;
-                if (!string.IsNullOrWhiteSpace(payload.RevisadoPorSigafiId))
-                {
-                    reviewerName = await _context.Users
-                        .Where(u => u.IdSigafi == payload.RevisadoPorSigafiId)
-                        .Select(u => u.Nombre)
-                        .FirstOrDefaultAsync();
-                }
-
-                result.Add(new TeamChangeRequestRecordDto
-                {
-                    RequestUuid = trace.Uuid,
-                    Estado = payload.Estado ?? "PENDIENTE",
-                    Tipo = payload.Tipo ?? "N/A",
-                    CedulaObjetivo = payload.CedulaObjetivo,
-                    RolPropuesto = payload.RolPropuesto,
-                    Motivo = payload.Motivo ?? string.Empty,
-                    ResolucionReferencia = payload.ResolucionReferencia,
-                    ResolucionAprobacion = payload.ResolucionAprobacion,
-                    Observacion = payload.ObservacionRevision ?? payload.Observacion,
-                    SolicitadoPor = requesterName,
-                    RevisadoPor = reviewerName,
-                    FechaSolicitud = payload.FechaSolicitud ?? trace.FechaTransicion ?? DateTime.MinValue,
-                    FechaRevision = payload.FechaRevision,
-                    FechaEfectiva = payload.FechaEfectiva
-                });
-            }
-
-            return result;
+                RequestUuid = c.Uuid,
+                Estado = c.Estado,
+                Tipo = c.Tipo,
+                CedulaObjetivo = c.CedulaObjetivo,
+                RolPropuesto = c.RolPropuesto,
+                Motivo = c.Motivo,
+                ResolucionReferencia = c.ResolucionReferencia,
+                ResolucionAprobacion = c.ResolucionAprobacion,
+                Observacion = c.ObservacionRevision ?? c.Observacion,
+                SolicitadoPor = c.IdSolicitanteNavigation?.Nombre,
+                RevisadoPor = c.IdRevisorNavigation?.Nombre,
+                FechaSolicitud = c.FechaSolicitud,
+                FechaRevision = c.FechaRevision,
+                FechaEfectiva = c.FechaEfectiva
+            }).ToList();
         }
 
         public async Task<SyncResult> ReviewTeamChangeRequestAsync(string projectUuid, string requestUuid, string reviewerSigafiId, TeamChangeReviewDto review)
@@ -201,25 +180,19 @@ namespace diitra_infrastructure.Research
                 return new SyncResult { Success = false, Message = "Proyecto no encontrado." };
             }
 
-            var trace = await _context.InvTrazabilidadProyectos
-                .FirstOrDefaultAsync(t => t.IdProyecto == project.IdProyecto && t.Uuid == requestUuid && t.EstadoNuevo.StartsWith("SOLICITUD_CAMBIO_EQUIPO"));
-            if (trace == null)
+            var changeRequest = await _context.InvProyectoCambiosEquipo
+                .FirstOrDefaultAsync(c => c.IdProyecto == project.IdProyecto && c.Uuid == requestUuid);
+            if (changeRequest == null)
             {
                 return new SyncResult { Success = false, Message = "Solicitud de cambio no encontrada." };
             }
 
-            var payload = ParseTeamChangePayload(trace.Observacion);
-            if (payload == null || payload.Modulo != "CAMBIO_EQUIPO")
+            if (!string.Equals(changeRequest.Estado, "PENDIENTE", StringComparison.OrdinalIgnoreCase))
             {
-                return new SyncResult { Success = false, Message = "La solicitud no tiene un formato de trazabilidad válido." };
+                return new SyncResult { Success = false, Message = $"La solicitud ya fue procesada ({changeRequest.Estado})." };
             }
 
-            if (!string.Equals(payload.Estado, "PENDIENTE", StringComparison.OrdinalIgnoreCase))
-            {
-                return new SyncResult { Success = false, Message = $"La solicitud ya fue procesada ({payload.Estado})." };
-            }
-
-            var reviewer = await _context.Users.FirstOrDefaultAsync(u => u.IdSigafi == reviewerSigafiId);
+            var reviewer = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.IdSigafi == reviewerSigafiId);
             if (reviewer == null)
             {
                 return new SyncResult { Success = false, Message = "No se pudo identificar al revisor." };
@@ -228,26 +201,22 @@ namespace diitra_infrastructure.Research
             using var tx = await _context.Database.BeginTransactionAsync();
             try
             {
-                payload.RevisadoPorSigafiId = reviewerSigafiId;
-                payload.FechaRevision = DateTime.Now;
-                payload.ObservacionRevision = string.IsNullOrWhiteSpace(review.ObservacionRevision) ? null : review.ObservacionRevision.Trim();
+                changeRequest.IdRevisor = reviewer.IdUsuario;
+                changeRequest.FechaRevision = DateTime.Now;
+                changeRequest.ObservacionRevision = string.IsNullOrWhiteSpace(review.ObservacionRevision) ? null : review.ObservacionRevision.Trim();
 
                 if (!review.Aprobar)
                 {
-                    payload.Estado = "RECHAZADA";
-                    trace.EstadoNuevo = "SOLICITUD_CAMBIO_EQUIPO_RECHAZADA";
+                    changeRequest.Estado = "RECHAZADA";
                 }
                 else
                 {
-                    payload.ResolucionAprobacion = string.IsNullOrWhiteSpace(review.ResolucionAprobacion) ? null : review.ResolucionAprobacion.Trim();
-                    payload.Estado = review.Ejecutar ? "EJECUTADA" : "APROBADA";
-                    trace.EstadoNuevo = review.Ejecutar
-                        ? "SOLICITUD_CAMBIO_EQUIPO_EJECUTADA"
-                        : "SOLICITUD_CAMBIO_EQUIPO_APROBADA";
+                    changeRequest.ResolucionAprobacion = string.IsNullOrWhiteSpace(review.ResolucionAprobacion) ? null : review.ResolucionAprobacion.Trim();
+                    changeRequest.Estado = review.Ejecutar ? "EJECUTADA" : "APROBADA";
 
                     if (review.Ejecutar)
                     {
-                        var executeResult = await ExecuteTeamChangeRequestAsync(project, payload);
+                        var executeResult = await ExecuteTeamChangeRequestAsync(project, changeRequest);
                         if (!executeResult.Success)
                         {
                             await tx.RollbackAsync();
@@ -256,8 +225,6 @@ namespace diitra_infrastructure.Research
                     }
                 }
 
-                trace.Observacion = System.Text.Json.JsonSerializer.Serialize(payload);
-                trace.FechaTransicion = DateTime.Now;
                 await _context.SaveChangesAsync();
 
                 await _auditService.LogActionAsync(
@@ -266,7 +233,7 @@ namespace diitra_infrastructure.Research
                     $"Solicitud de cambio de equipo {requestUuid} procesada para proyecto {project.Uuid}",
                     "INVESTIGACION",
                     null,
-                    trace.Observacion);
+                    System.Text.Json.JsonSerializer.Serialize(new { changeRequest.Uuid, changeRequest.Tipo, changeRequest.Estado, changeRequest.ResolucionAprobacion }));
 
                 await tx.CommitAsync();
 
@@ -287,39 +254,68 @@ namespace diitra_infrastructure.Research
             }
         }
 
-        private async Task<SyncResult> ExecuteTeamChangeRequestAsync(InvProyecto project, TeamChangeTracePayload payload)
+        private async Task<SyncResult> ExecuteTeamChangeRequestAsync(InvProyecto project, InvProyectoCambioEquipo request)
         {
-            if (string.IsNullOrWhiteSpace(payload.CedulaObjetivo))
+            if (string.IsNullOrWhiteSpace(request.CedulaObjetivo))
             {
-                return new SyncResult { Success = false, Message = "La solicitud no tiene cédula objetivo para ejecutar." };
+                return new SyncResult { Success = false, Message = "La solicitud no tiene objetivo definido para ejecutar." };
             }
 
-            var targetCedula = payload.CedulaObjetivo.Trim();
+            var targetCedula = request.CedulaObjetivo.Trim();
+            var tipo = (request.Tipo ?? string.Empty).Trim().ToUpperInvariant();
+            var dto = DeserializeProyectoMetadata(project.MetadataCacesJson);
 
-            if ((payload.Tipo ?? string.Empty).Trim().ToUpperInvariant() == "CAMBIO_GRUPO")
+            if (tipo == "CAMBIO_GRUPO")
             {
                 var approvedGroup = await _context.InvGruposInvestigacion
-                    .FirstOrDefaultAsync(g => g.Uuid == targetCedula && g.Estado == "Aprobado");
+                    .FirstOrDefaultAsync(g => g.Uuid == targetCedula && g.Estado == "Aprobado" && g.Activo == true);
                 if (approvedGroup == null)
                 {
-                    return new SyncResult { Success = false, Message = "No se pudo encontrar un grupo de investigación aprobado con el UUID especificado." };
+                    return new SyncResult { Success = false, Message = "No se pudo encontrar un grupo de investigación aprobado y activo con el UUID especificado." };
                 }
+
+                var effectiveInvestigadores = await _teamSyncService.BuildProjectInvestigadoresFromGroupAsync(
+                    approvedGroup.IdGrupo,
+                    project.IdProyecto,
+                    dto.Investigadores);
+
+                if (_teamValidator != null)
+                {
+                    var validationError = await _teamValidator.ValidateTeamAsync(project.IdProyecto, "GRUPO", effectiveInvestigadores);
+                    if (validationError != null) return validationError;
+                }
+
                 project.TieneGrupo = true;
                 project.IdGrupo = approvedGroup.IdGrupo;
+                project.ModalidadEquipo = "GRUPO";
 
-                var effectiveInvestigadores = await _teamSyncService.BuildProjectInvestigadoresFromGroupAsync(approvedGroup.IdGrupo, project.IdProyecto);
                 await _teamSyncService.SyncInvestigadoresAsync(project.IdProyecto, effectiveInvestigadores, isFromWizard: false);
 
-                var dto = DeserializeProyectoMetadata(project.MetadataCacesJson);
                 dto.TieneGrupoInvestigacion = true;
                 dto.GrupoInvestigacion = approvedGroup.Nombre;
+                dto.GrupoInvestigacionNombre = approvedGroup.Nombre;
                 dto.GrupoInvestigacionUuid = approvedGroup.Uuid;
+                dto.GrupoInvestigacionTipo = "SI";
+                dto.ModalidadEquipo = "GRUPO";
+                dto.ModalidadProyecto = "GRUPO";
                 dto.Investigadores = effectiveInvestigadores;
                 dto.Uuid = project.Uuid;
+
                 project.MetadataCacesJson = System.Text.Json.JsonSerializer.Serialize(dto);
                 project.FechaModificacion = DateTime.Now;
 
+                await SyncDocumentInstancesAsync(project, dto);
                 return new SyncResult { Success = true, Uuid = project.Uuid };
+            }
+
+            // Proteger la integridad del Grupo Formal: nunca mutar InvGruposMiembros desde un proyecto individual.
+            if (project.TieneGrupo == true && project.IdGrupo.HasValue && (tipo == "ALTA" || tipo == "BAJA"))
+            {
+                return new SyncResult
+                {
+                    Success = false,
+                    Message = "En proyectos adscritos a un Grupo Formal, las altas y bajas de integrantes deben gestionarse exclusivamente en el módulo de Grupos (/grupos)."
+                };
             }
 
             var targetUser = await _authService.GetOrProvisionUserByCedulaAsync(targetCedula);
@@ -328,182 +324,170 @@ namespace diitra_infrastructure.Research
                 return new SyncResult { Success = false, Message = "No se pudo resolver el usuario objetivo por cédula." };
             }
 
-            if (project.TieneGrupo == true && project.IdGrupo.HasValue)
+            var currentTeam = dto.Investigadores ?? new List<InvestigadorDto>();
+
+            switch (tipo)
             {
-                var groupId = project.IdGrupo.Value;
-                var groupMember = await _context.InvGruposMiembros
-                    .FirstOrDefaultAsync(m => m.IdGrupo == groupId && m.IdUsuario == targetUser.IdUsuario);
-
-                switch ((payload.Tipo ?? string.Empty).Trim().ToUpperInvariant())
-                {
-                    case "ALTA":
-                        if (groupMember == null)
+                case "ALTA":
+                    var exists = currentTeam.Any(i => i.Cedula?.Trim() == targetCedula);
+                    if (!exists)
+                    {
+                        var phone = await ProjectHelper.GetUserPhoneFromCatalogAsync(_context, targetUser.IdSigafi, targetUser.TablaSigafi);
+                        currentTeam.Add(new InvestigadorDto
                         {
-                            _context.InvGruposMiembros.Add(new InvGrupoMiembro
-                            {
-                                IdGrupo = groupId,
-                                IdUsuario = targetUser.IdUsuario,
-                                Rol = string.IsNullOrWhiteSpace(payload.RolPropuesto) ? "Co-Investigador" : ProjectHelper.NormalizeRole(payload.RolPropuesto),
-                                Activo = true,
-                                FechaInicio = DateOnly.FromDateTime(payload.FechaEfectiva ?? DateTime.Now)
-                            });
-                        }
-                        else
+                            Nombre = targetUser.Nombre,
+                            Cedula = targetCedula,
+                            Email = targetUser.EmailInstitucional ?? targetUser.IdSigafi ?? "",
+                            Rol = string.IsNullOrWhiteSpace(request.RolPropuesto)
+                                ? (targetUser.TablaSigafi == "alumno" ? ResearchRoles.Project.Semillerista : ResearchRoles.Project.CoInvestigador)
+                                : ProjectHelper.NormalizeRole(request.RolPropuesto, targetUser.TablaSigafi == "alumno" ? "ESTUDIANTE" : "DOCENTE"),
+                            NivelAcademico = targetUser.TablaSigafi == "alumno" ? "Pregrado" : "Tercer Nivel",
+                            Telefono = phone,
+                            Activo = true,
+                            HorasSemanales = 0,
+                            EsDirector = false
+                        });
+                    }
+                    else
+                    {
+                        var existing = currentTeam.First(i => i.Cedula?.Trim() == targetCedula);
+                        existing.Activo = true;
+                        existing.Rol = string.IsNullOrWhiteSpace(request.RolPropuesto)
+                            ? existing.Rol
+                            : ProjectHelper.NormalizeRole(request.RolPropuesto, targetUser.TablaSigafi == "alumno" ? "ESTUDIANTE" : "DOCENTE");
+                        existing.EsDirector = false;
+                    }
+                    break;
+
+                case "BAJA":
+                    var memberToRemove = currentTeam.FirstOrDefault(i => i.Cedula?.Trim() == targetCedula);
+                    if (memberToRemove == null)
+                    {
+                        return new SyncResult { Success = false, Message = "El integrante no pertenece al equipo del proyecto." };
+                    }
+                    memberToRemove.Activo = false;
+                    memberToRemove.EsDirector = false;
+                    memberToRemove.FechaFin = request.FechaEfectiva ?? DateTime.Now;
+                    memberToRemove.MotivoCambio = request.Motivo;
+                    break;
+
+                case "CAMBIO_DIRECTOR":
+                    if (targetUser.TablaSigafi == "alumno")
+                    {
+                        return new SyncResult
                         {
-                            groupMember.Activo = true;
-                            groupMember.Rol = string.IsNullOrWhiteSpace(payload.RolPropuesto) ? groupMember.Rol : ProjectHelper.NormalizeRole(payload.RolPropuesto);
-                            groupMember.FechaInicio = DateOnly.FromDateTime(payload.FechaEfectiva ?? DateTime.Now);
-                            groupMember.FechaFin = null;
-                            groupMember.MotivoSalida = null;
-                        }
-                        break;
+                            Success = false,
+                            Message = "Un estudiante no puede ser designado como Director de Proyecto. La dirección está reservada exclusivamente a docentes investigadores."
+                        };
+                    }
 
-                    case "BAJA":
-                        if (groupMember == null || groupMember.Activo == false)
+                    foreach (var member in currentTeam)
+                    {
+                        if (ResearchRoles.IsProjectDirector(member.Rol) || member.EsDirector == true)
                         {
-                            return new SyncResult { Success = false, Message = "No existe un integrante activo con esa cédula en el grupo." };
+                            member.Rol = ResearchRoles.Project.CoInvestigador;
+                            member.EsDirector = false;
                         }
-                        groupMember.Activo = false;
-                        groupMember.FechaFin = DateOnly.FromDateTime(payload.FechaEfectiva ?? DateTime.Now);
-                        groupMember.MotivoSalida = payload.Motivo;
-                        break;
+                    }
 
-                    case "CAMBIO_DIRECTOR":
-                        var activeMembers = await _context.InvGruposMiembros
-                            .Where(m => m.IdGrupo == groupId && m.Activo != false)
-                            .ToListAsync();
-
-                        foreach (var member in activeMembers.Where(m => !string.IsNullOrWhiteSpace(m.Rol) && m.Rol!.ToLower().Contains("director")))
+                    var existingDir = currentTeam.FirstOrDefault(i => i.Cedula?.Trim() == targetCedula);
+                    if (existingDir != null)
+                    {
+                        existingDir.Activo = true;
+                        existingDir.Rol = ResearchRoles.Project.Director;
+                        existingDir.EsDirector = true;
+                    }
+                    else
+                    {
+                        var phone = await ProjectHelper.GetUserPhoneFromCatalogAsync(_context, targetUser.IdSigafi, targetUser.TablaSigafi);
+                        currentTeam.Add(new InvestigadorDto
                         {
-                            member.Rol = "Co-Investigador";
-                        }
+                            Nombre = targetUser.Nombre,
+                            Cedula = targetCedula,
+                            Email = targetUser.EmailInstitucional ?? targetUser.IdSigafi ?? "",
+                            Rol = ResearchRoles.Project.Director,
+                            NivelAcademico = "Tercer Nivel",
+                            Telefono = phone,
+                            Activo = true,
+                            HorasSemanales = 0,
+                            EsDirector = true
+                        });
+                    }
+                    break;
 
-                        if (groupMember == null)
-                        {
-                            _context.InvGruposMiembros.Add(new InvGrupoMiembro
-                            {
-                                IdGrupo = groupId,
-                                IdUsuario = targetUser.IdUsuario,
-                                Rol = "Director de Proyecto",
-                                Activo = true,
-                                FechaInicio = DateOnly.FromDateTime(payload.FechaEfectiva ?? DateTime.Now)
-                            });
-                        }
-                        else
-                        {
-                            groupMember.Activo = true;
-                            groupMember.Rol = "Director de Proyecto";
-                            groupMember.FechaInicio = DateOnly.FromDateTime(payload.FechaEfectiva ?? DateTime.Now);
-                            groupMember.FechaFin = null;
-                            groupMember.MotivoSalida = null;
-                        }
-                        break;
-
-                    default:
-                        return new SyncResult { Success = false, Message = "Tipo de cambio no soportado para ejecución." };
-                }
-
-                var effectiveInvestigadores = await _teamSyncService.BuildProjectInvestigadoresFromGroupAsync(groupId, project.IdProyecto);
-                await _teamSyncService.SyncInvestigadoresAsync(project.IdProyecto, effectiveInvestigadores, isFromWizard: false);
-
-                var dto = DeserializeProyectoMetadata(project.MetadataCacesJson);
-                dto.TieneGrupoInvestigacion = true;
-                dto.Investigadores = effectiveInvestigadores;
-                dto.Uuid = project.Uuid;
-                project.MetadataCacesJson = System.Text.Json.JsonSerializer.Serialize(dto);
-                project.FechaModificacion = DateTime.Now;
-
-                return new SyncResult { Success = true, Uuid = project.Uuid };
+                default:
+                    return new SyncResult { Success = false, Message = "Tipo de cambio no soportado para ejecución." };
             }
-            else
+
+            var activeCount = currentTeam.Count(i => i.Activo != false && !string.IsNullOrWhiteSpace(i.Cedula));
+            var resolvedModalidad = project.TieneGrupo == true
+                ? "GRUPO"
+                : (activeCount > 1 ? "EQUIPO" : "INDIVIDUAL");
+
+            if (_teamValidator != null)
             {
-                var dto = DeserializeProyectoMetadata(project.MetadataCacesJson);
-                var currentTeam = dto.Investigadores ?? new List<InvestigadorDto>();
+                var validationError = await _teamValidator.ValidateTeamAsync(project.IdProyecto, resolvedModalidad, currentTeam);
+                if (validationError != null) return validationError;
+            }
 
-                switch ((payload.Tipo ?? string.Empty).Trim().ToUpperInvariant())
+            project.ModalidadEquipo = resolvedModalidad;
+            dto.ModalidadEquipo = resolvedModalidad;
+            dto.ModalidadProyecto = resolvedModalidad;
+            dto.Investigadores = currentTeam;
+            dto.Uuid = project.Uuid;
+
+            var directorMember = currentTeam.FirstOrDefault(i => i.Activo != false && (ResearchRoles.IsProjectDirector(i.Rol) || i.EsDirector == true));
+            if (directorMember != null && !string.IsNullOrEmpty(directorMember.Nombre))
+            {
+                dto.DirectorProyecto = directorMember.Nombre;
+            }
+
+            project.MetadataCacesJson = System.Text.Json.JsonSerializer.Serialize(dto);
+            project.FechaModificacion = DateTime.Now;
+
+            await _teamSyncService.SyncInvestigadoresAsync(project.IdProyecto, currentTeam, isFromWizard: false);
+            await SyncDocumentInstancesAsync(project, dto);
+
+            return new SyncResult { Success = true, Uuid = project.Uuid };
+        }
+
+        private async Task SyncDocumentInstancesAsync(InvProyecto project, ProyectoDto dto)
+        {
+            var directorMember = dto.Investigadores?.FirstOrDefault(i => i.Activo != false && (ResearchRoles.IsProjectDirector(i.Rol) || i.EsDirector == true));
+            var docInstances = await _context.DocumentInstances
+                .Where(di => di.EntityUuid == project.Uuid)
+                .ToListAsync();
+
+            foreach (var docInstance in docInstances)
+            {
+                if (string.IsNullOrEmpty(docInstance.DataSnapshotJson)) continue;
+                try
                 {
-                    case "ALTA":
-                        var exists = currentTeam.Any(i => i.Cedula?.Trim() == targetCedula);
-                        if (!exists)
+                    var snapshot = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, System.Text.Json.JsonElement>>(docInstance.DataSnapshotJson, CaseInsensitiveJsonOptions);
+                    if (snapshot != null)
+                    {
+                        var merged = new Dictionary<string, object>();
+                        foreach (var kvp in snapshot) merged[kvp.Key] = kvp.Value;
+                        merged["Investigadores"] = dto.Investigadores ?? new List<InvestigadorDto>();
+                        if (directorMember != null && !string.IsNullOrEmpty(directorMember.Nombre))
                         {
-                            currentTeam.Add(new InvestigadorDto
-                            {
-                                Nombre = targetUser.Nombre,
-                                Cedula = targetCedula,
-                                Email = targetUser.EmailInstitucional ?? targetUser.IdSigafi ?? "",
-                                Rol = string.IsNullOrWhiteSpace(payload.RolPropuesto) ? "Co-Investigador" : ProjectHelper.NormalizeRole(payload.RolPropuesto),
-                                NivelAcademico = targetUser.TablaSigafi == "alumno" ? "Pregrado" : "Tercer Nivel",
-                                Telefono = string.Empty,
-                                Activo = true,
-                                HorasSemanales = 0,
-                                EsDirector = false
-                            });
+                            merged["DirectorProyecto"] = directorMember.Nombre;
+                            merged["DirectorNombre"] = directorMember.Nombre;
                         }
-                        else
-                        {
-                            var existing = currentTeam.First(i => i.Cedula?.Trim() == targetCedula);
-                            existing.Activo = true;
-                            existing.Rol = string.IsNullOrWhiteSpace(payload.RolPropuesto) ? existing.Rol : ProjectHelper.NormalizeRole(payload.RolPropuesto);
-                            existing.EsDirector = false;
-                        }
-                        break;
+                        merged["ModalidadEquipo"] = dto.ModalidadEquipo ?? project.ModalidadEquipo;
+                        merged["ModalidadProyecto"] = dto.ModalidadEquipo ?? project.ModalidadEquipo;
+                        merged["GrupoInvestigacionTipo"] = project.TieneGrupo == true ? "SI" : "NO";
+                        merged["GrupoInvestigacionNombre"] = dto.GrupoInvestigacion ?? string.Empty;
+                        merged["GrupoInvestigacionUuid"] = dto.GrupoInvestigacionUuid ?? string.Empty;
+                        merged["TieneGrupoInvestigacion"] = project.TieneGrupo == true;
 
-                    case "BAJA":
-                        var memberToRemove = currentTeam.FirstOrDefault(i => i.Cedula?.Trim() == targetCedula);
-                        if (memberToRemove == null)
-                        {
-                            return new SyncResult { Success = false, Message = "El integrante no pertenece al equipo del proyecto." };
-                        }
-                        memberToRemove.Activo = false;
-                        memberToRemove.FechaFin = payload.FechaEfectiva ?? DateTime.Now;
-                        memberToRemove.MotivoCambio = payload.Motivo;
-                        break;
-
-                    case "CAMBIO_DIRECTOR":
-                        foreach (var member in currentTeam)
-                        {
-                            if (member.Rol?.ToLower().Contains("director") == true)
-                            {
-                                member.Rol = "Co-Investigador";
-                                member.EsDirector = false;
-                            }
-                        }
-
-                        var existingDir = currentTeam.FirstOrDefault(i => i.Cedula?.Trim() == targetCedula);
-                        if (existingDir != null)
-                        {
-                            existingDir.Activo = true;
-                            existingDir.Rol = "Director de Proyecto";
-                            existingDir.EsDirector = true;
-                        }
-                        else
-                        {
-                            currentTeam.Add(new InvestigadorDto
-                            {
-                                Nombre = targetUser.Nombre,
-                                Cedula = targetCedula,
-                                Email = targetUser.EmailInstitucional ?? targetUser.IdSigafi ?? "",
-                                Rol = "Director de Proyecto",
-                                NivelAcademico = targetUser.TablaSigafi == "alumno" ? "Pregrado" : "Tercer Nivel",
-                                Telefono = string.Empty,
-                                Activo = true,
-                                HorasSemanales = 0,
-                                EsDirector = true
-                            });
-                        }
-                        break;
-
-                    default:
-                        return new SyncResult { Success = false, Message = "Tipo de cambio no soportado para ejecución." };
+                        docInstance.UpdateDataSnapshot(System.Text.Json.JsonSerializer.Serialize(merged));
+                    }
                 }
-
-                dto.Investigadores = currentTeam;
-                dto.Uuid = project.Uuid;
-                project.MetadataCacesJson = System.Text.Json.JsonSerializer.Serialize(dto);
-                project.FechaModificacion = DateTime.Now;
-
-                await _teamSyncService.SyncInvestigadoresAsync(project.IdProyecto, currentTeam, isFromWizard: false);
-                return new SyncResult { Success = true, Uuid = project.Uuid };
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Error al sincronizar instantánea de documento desde ProjectTeamChangeService para proyecto UUID: {Uuid}", project.Uuid);
+                }
             }
         }
 
@@ -517,48 +501,14 @@ namespace diitra_infrastructure.Research
             try
             {
                 var cleanedJson = Diitra.Infrastructure.Common.Documents.Engine.HandlebarsTemplateEngine.CleanAndNormalizeJson(metadataJson);
-                return System.Text.Json.JsonSerializer.Deserialize<ProyectoDto>(cleanedJson, ProyectoDto.DefaultDeserializerOptions) ?? new ProyectoDto();
+                return System.Text.Json.JsonSerializer.Deserialize<ProyectoDto>(cleanedJson, ProyectoDto.DefaultDeserializerOptions)
+                    ?? throw new InvalidOperationException("La metadata del proyecto deserializó como nula.");
             }
-            catch
+            catch (Exception ex)
             {
-                return new ProyectoDto();
+                _logger.LogError(ex, "Error al deserializar MetadataCacesJson en ProjectTeamChangeService.");
+                throw new InvalidOperationException("La metadata del proyecto presenta un formato JSON inválido y no puede modificarse sin riesgo de pérdida de datos.", ex);
             }
-        }
-
-        private TeamChangeTracePayload? ParseTeamChangePayload(string? observacion)
-        {
-            if (string.IsNullOrWhiteSpace(observacion))
-            {
-                return null;
-            }
-
-            try
-            {
-                return System.Text.Json.JsonSerializer.Deserialize<TeamChangeTracePayload>(observacion);
-            }
-            catch
-            {
-                return null;
-            }
-        }
-
-        private sealed class TeamChangeTracePayload
-        {
-            public string Modulo { get; set; } = "CAMBIO_EQUIPO";
-            public string? Estado { get; set; }
-            public string? Tipo { get; set; }
-            public string? CedulaObjetivo { get; set; }
-            public string? RolPropuesto { get; set; }
-            public string? Motivo { get; set; }
-            public string? ResolucionReferencia { get; set; }
-            public string? ResolucionAprobacion { get; set; }
-            public string? Observacion { get; set; }
-            public string? ObservacionRevision { get; set; }
-            public string? SolicitadoPorSigafiId { get; set; }
-            public string? RevisadoPorSigafiId { get; set; }
-            public DateTime? FechaSolicitud { get; set; }
-            public DateTime? FechaRevision { get; set; }
-            public DateTime? FechaEfectiva { get; set; }
         }
     }
 }

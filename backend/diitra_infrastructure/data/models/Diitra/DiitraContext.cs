@@ -48,6 +48,7 @@ public partial class DiitraContext : DbContext
     public virtual DbSet<InvEvidencia>          InvEvidencias          { get; set; }
     public virtual DbSet<InvGasto>              InvGastos              { get; set; }
     public virtual DbSet<InvTrazabilidadProyecto> InvTrazabilidadProyectos { get; set; }
+    public virtual DbSet<InvProyectoCambioEquipo> InvProyectoCambiosEquipo { get; set; }
     public virtual DbSet<InvConfigWorkflow> InvConfigWorkflows { get; set; }
     public virtual DbSet<InvDocumentoSeccionMetadata> InvDocumentosSeccionesMetadata { get; set; }
     public virtual DbSet<InvCollaborationComment> InvCollaborationComments { get; set; }
@@ -81,8 +82,13 @@ public partial class DiitraContext : DbContext
 
     // --- DIITRA Document Engine (Persistence & Audit) ---
     public virtual DbSet<Diitra.Domain.Common.Documents.DocumentTemplate> DocumentTemplates { get; set; }
+    public virtual DbSet<Diitra.Domain.Common.Documents.DocDocumentTemplateVersion> DocumentTemplateVersions { get; set; }
     public virtual DbSet<Diitra.Domain.Common.Documents.DocumentInstance> DocumentInstances { get; set; }
     public virtual DbSet<Diitra.Domain.Common.Documents.DocumentAuditEntry> DocumentAuditEntries { get; set; }
+    public virtual DbSet<Diitra.Domain.Common.Documents.DocDocumentoObservacion> DocumentoObservaciones { get; set; }
+    public virtual DbSet<Diitra.Domain.Common.Documents.DocDocumentoTrazabilidad> DocumentoTrazabilidades { get; set; }
+    public virtual DbSet<Diitra.Domain.Common.Documents.DocDocumentoRelacion> DocumentoRelaciones { get; set; }
+    public virtual DbSet<Diitra.Domain.Common.Documents.DocDocumentoColaborador> DocumentoColaboradores { get; set; }
 
     // --- DIITRA Firma (Módulo de Firma Digital Institucional) ---
     public virtual DbSet<InvDocumentoFirma>       InvDocumentoFirmas       { get; set; }

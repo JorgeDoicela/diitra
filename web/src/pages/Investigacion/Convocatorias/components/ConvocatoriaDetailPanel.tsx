@@ -2,7 +2,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { X, Calendar, Layers, FileText } from 'lucide-react';
-import type { Convocatoria, Catalogo } from '../types';
+import { type Convocatoria, type Catalogo, resolveConvocatoriaTipoNombres } from '../types';
 import { buildWorkspacePath } from '../../../../core/documents/templateUrl';
 
 interface ConvocatoriaDetailPanelProps {
@@ -43,7 +43,7 @@ export const ConvocatoriaDetailPanel = ({
             <div className="relative w-full max-w-2xl h-full bg-surface border-l border-border-thin flex flex-col z-10 animate-fade-up">
                 <div className="flex items-center justify-between px-8 py-6 border-b border-border-thin bg-surface">
                     <div className="flex items-center gap-3">
-                        <span className="px-2.5 py-1 bg-bg-deep text-text-dim border border-border-thin text-[10px] font-mono uppercase rounded-md">
+                        <span className="font-mono text-xs text-text-dim font-medium uppercase">
                             {selectedConvocatoria.codigo_convocatoria}
                         </span>
                         <div className="flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-wider">
@@ -85,14 +85,20 @@ export const ConvocatoriaDetailPanel = ({
                                 {selectedConvocatoria.fecha_cierre}
                             </div>
                         </div>
-                        <div className="bento-card static p-5 space-y-1.5 col-span-2">
-                            <div className="text-[10px] font-bold text-brand uppercase tracking-widest flex items-center gap-1.5">
-                                <Layers size={12} /> Tipo de Convocatoria
-                            </div>
-                            <div className="text-sm font-bold text-text-main">
-                                {tiposConv.find(t => t.id === selectedConvocatoria.id_tipo_convocatoria)?.nombre || 'Estándar'}
-                            </div>
-                        </div>
+                        {(() => {
+                            const tipoNombres = resolveConvocatoriaTipoNombres(selectedConvocatoria, tiposConv).filter(Boolean);
+                            if (tipoNombres.length === 0) return null;
+                            return (
+                                <div className="bento-card static p-5 space-y-1.5 col-span-2">
+                                    <div className="text-[10px] font-bold text-brand uppercase tracking-widest flex items-center gap-1.5">
+                                        <Layers size={12} /> {tipoNombres.length > 1 ? 'Tipos de Convocatoria' : 'Tipo de Convocatoria'}
+                                    </div>
+                                    <p className="text-sm font-semibold text-text-main leading-relaxed">
+                                        {tipoNombres.join(' · ')}
+                                    </p>
+                                </div>
+                            );
+                        })()}
                     </div>
 
                     <div className="space-y-4">
@@ -127,10 +133,10 @@ export const ConvocatoriaDetailPanel = ({
                                                 </span>
                                             )}
                                         </div>
-                                        <span className={`px-2 py-0.5 rounded text-[10px] font-semibold shrink-0 uppercase tracking-wider ${
-                                            proyecto.estado === 'Aprobado' || proyecto.estado === 'Ejecución' ? 'bg-success/10 text-success' :
-                                            proyecto.estado === 'Borrador' ? 'bg-text-dim/10 text-text-dim' :
-                                            'bg-brand/10 text-brand'
+                                        <span className={`text-[10px] font-mono font-semibold shrink-0 uppercase tracking-wider ${
+                                            proyecto.estado === 'Aprobado' || proyecto.estado === 'Ejecución' ? 'text-success' :
+                                            proyecto.estado === 'Borrador' ? 'text-text-dim' :
+                                            'text-brand'
                                         }`}>
                                             {proyecto.estado}
                                         </span>

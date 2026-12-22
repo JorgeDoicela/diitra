@@ -5,6 +5,7 @@ import {
     ArrowRight
 } from 'lucide-react';
 import { PageHeader } from '../../components/Common/PageHeader';
+import { PageContainer } from '../../components/Common/PageContainer';
 import { useAuth } from '../../api/AuthContext';
 
 export const SolicitudesPage: React.FC = () => {
@@ -14,7 +15,7 @@ export const SolicitudesPage: React.FC = () => {
     const primerNombre = rawNombre ? (rawNombre.charAt(0).toUpperCase() + rawNombre.slice(1).toLowerCase()) : '';
 
     return (
-        <main className="flex-1 bg-bg-deep p-4 md:p-10">
+        <PageContainer>
             <PageHeader
                 kicker="Gestión Institucional"
                 icon={Inbox}
@@ -99,7 +100,7 @@ export const SolicitudesPage: React.FC = () => {
                     </div>
                 </Link>
             </div>
-        </main>
+        </PageContainer>
     );
 };
 

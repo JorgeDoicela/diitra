@@ -1,8 +1,9 @@
 import { GroupFormDrawer } from './components/GroupFormDrawer';
+import { PageContainer } from '../../components/Common/PageContainer';
 import { GroupDetailDrawer } from './components/GroupDetailDrawer';
 import { useGroupsPage } from './components/GroupsPage/hooks/useGroupsPage';
 import { GroupsHeader } from './components/GroupsPage/GroupsHeader';
-import { GroupDraftBanner } from './components/GroupsPage/GroupDraftBanner';
+import { DraftBanner } from '../../core/drafts';
 import { GroupViewTabs } from './components/GroupsPage/GroupViewTabs';
 import { GroupsTable } from './components/GroupsPage/GroupsTable';
 import { GroupReviewModal } from './components/GroupsPage/GroupReviewModal';
@@ -28,13 +29,16 @@ const GroupsPage = () => {
         setViewMode,
         isModalOpen,
         setIsModalOpen,
+        restoreGroupDraftOnOpen,
+        setRestoreGroupDraftOnOpen,
         isReadOnly,
         editingGroup,
         handleOpenModal,
-        pendingDraft,
-        setPendingDraft,
+        groupDrafts,
+        refreshDraftMetadata,
         handleRestoreDraft,
         handleDiscardDraft,
+        handleDiscardAllDrafts,
         detailGroup,
         setDetailGroup,
         detailGroupIsEditing,
@@ -50,7 +54,7 @@ const GroupsPage = () => {
     } = useGroupsPage();
 
     return (
-        <main className="flex-1 bg-bg-deep p-4 md:p-10">
+        <PageContainer>
             <style>{`
                 .row-last-active {
                     background-color: rgba(0, 112, 243, 0.08) !important;
@@ -65,13 +69,15 @@ const GroupsPage = () => {
                 isAdmin={isAdmin}
             />
 
-            {pendingDraft && (
-                <GroupDraftBanner
-                    pendingDraft={pendingDraft}
-                    onRestore={handleRestoreDraft}
-                    onDiscard={handleDiscardDraft}
-                />
-            )}
+            <DraftBanner
+                items={groupDrafts}
+                variant="page"
+                contextText="del grupo"
+                onRestoreItem={handleRestoreDraft}
+                onDiscardItem={handleDiscardDraft}
+                onDiscardAll={handleDiscardAllDrafts}
+                className="mb-8"
+            />
 
             {canManageAllGroups && (
                 <GroupViewTabs
@@ -96,6 +102,7 @@ const GroupsPage = () => {
                 detailGroup={detailGroup}
                 lastActiveGroupId={lastActiveGroupId}
                 onSelectDetail={(g, isEditing) => {
+                    setRestoreGroupDraftOnOpen(false);
                     setDetailGroup(g);
                     setDetailGroupIsEditing(!!isEditing);
                     setLastActiveGroupId(null);
@@ -116,7 +123,11 @@ const GroupsPage = () => {
             {/* Sub-Components Rendered Modally */}
             <GroupFormDrawer
                 isOpen={isModalOpen}
-                onClose={() => setIsModalOpen(false)}
+                onClose={() => {
+                    setIsModalOpen(false);
+                    setRestoreGroupDraftOnOpen(false);
+                }}
+                restoreDraftOnOpen={restoreGroupDraftOnOpen}
                 editingGroup={editingGroup}
                 isReadOnly={isReadOnly}
                 isAdmin={isAdmin}
@@ -127,7 +138,7 @@ const GroupsPage = () => {
                 setConfirmDialog={setConfirmDialog}
                 formatUserDetails={formatUserDetails}
                 formatCareerName={formatCareerName}
-                onDraftCleared={() => setPendingDraft(null)}
+                onDraftCleared={refreshDraftMetadata}
             />
 
             <GroupDetailDrawer
@@ -144,8 +155,9 @@ const GroupsPage = () => {
                 handleOpenReview={review.handleOpenReview}
                 fetchData={fetchData}
                 isEditingInitial={detailGroupIsEditing}
+                restoreDraftOnOpen={restoreGroupDraftOnOpen}
             />
-        </main>
+        </PageContainer>
     );
 };
 
