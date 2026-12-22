@@ -38,7 +38,7 @@ namespace diitra_infrastructure.Research
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToList();
 
-            if (!normalizedCedulas.Any()) return result;
+            if (normalizedCedulas.Count == 0) return result;
 
             var currentPeriod = await _academicPeriodService.GetActivePeriodAsync(cancellationToken);
             if (currentPeriod == null) return result;
@@ -65,7 +65,7 @@ namespace diitra_infrastructure.Research
                 .ToListAsync(cancellationToken);
 
             var allNiveles = matriculasNiveles.Concat(directNiveles).Distinct().ToList();
-            if (allNiveles.Any())
+            if (allNiveles.Count > 0)
             {
                 var studentCareerIds = await _context.Cursos.AsNoTracking()
                     .Where(c => allNiveles.Contains(c.IdNivel))
@@ -94,7 +94,7 @@ namespace diitra_infrastructure.Research
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToList();
 
-            if (!normalizedCedulas.Any() || string.IsNullOrWhiteSpace(periodId)) return result;
+            if (normalizedCedulas.Count == 0 || string.IsNullOrWhiteSpace(periodId)) return result;
 
             var matriculas = await _context.Matriculas.AsNoTracking()
                 .Where(m => normalizedCedulas.Contains(m.IdAlumno.Trim()) && m.IdPeriodo == periodId && m.Valida == 1)
@@ -119,7 +119,7 @@ namespace diitra_infrastructure.Research
             }
 
             var neededNiveles = nivelByStudent.Values.Distinct().ToList();
-            if (!neededNiveles.Any()) return result;
+            if (neededNiveles.Count == 0) return result;
 
             var cursos = await _context.Cursos.AsNoTracking()
                 .Where(c => neededNiveles.Contains(c.IdNivel))
@@ -139,7 +139,7 @@ namespace diitra_infrastructure.Research
                     .Distinct()
                     .ToList();
 
-                if (names.Any())
+                if (names.Count > 0)
                 {
                     result[kvp.Key] = string.Join(", ", names);
                 }

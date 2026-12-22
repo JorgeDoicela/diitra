@@ -15,6 +15,7 @@ using Xunit;
 
 namespace diitra_tests.Research;
 
+[Trait("Category", "Unit")]
 public class ProjectExpensesServiceTests
 {
     private static DiitraContext CreateContext(string dbName)

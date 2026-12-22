@@ -423,7 +423,7 @@ namespace diitra_infrastructure.Research
                         .Select(tc => tc.NombreCarrera)
                         .Distinct()
                         .ToList();
-                    if (careers.Any())
+                    if (careers.Count > 0)
                     {
                         p.Carrera = string.Join(", ", careers);
                     }

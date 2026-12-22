@@ -480,7 +480,7 @@ export function useProjectTeam(
                 activo: inv.activo !== false,
                 horas_semanales:
                     inv.horasSemanales !== undefined && inv.horasSemanales !== null && inv.horasSemanales !== ''
-                        ? parseFloat(inv.horasSemanales)
+                        ? Number.parseFloat(inv.horasSemanales)
                         : null,
             }));
 

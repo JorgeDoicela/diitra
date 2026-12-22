@@ -191,7 +191,7 @@ public class ConvocatoriaService : IConvocatoriaService
             throw new InvalidOperationException($"Ya existe una convocatoria con el código \"{normalized}\". Usa un código diferente.");
     }
 
-    private List<int> ValidateConvocatoria(CreateConvocatoriaDto dto)
+    private static List<int> ValidateConvocatoria(CreateConvocatoriaDto dto)
     {
         if (string.IsNullOrWhiteSpace(dto.Titulo))
             throw new InvalidOperationException("El título de la convocatoria es obligatorio.");
@@ -199,7 +199,7 @@ public class ConvocatoriaService : IConvocatoriaService
         if (string.IsNullOrWhiteSpace(dto.Anio))
             throw new InvalidOperationException("El año calendario es obligatorio.");
 
-        var anioRegex = new System.Text.RegularExpressions.Regex(@"^(?:19|20|21)\d{2}(?:\s*[-\/]\s*(?:19|20|21)\d{2})?$");
+        var anioRegex = new System.Text.RegularExpressions.Regex(@"^(?:19|20|21)\d{2}(?:\s*[-\/]\s*(?:19|20|21)\d{2})?$", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(2));
         if (!anioRegex.IsMatch(dto.Anio.Trim()))
             throw new InvalidOperationException("El año calendario debe ser un año de 4 dígitos (ej: 2026) o un rango de años válido (ej: 2026 - 2027).");
 

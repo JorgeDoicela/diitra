@@ -136,20 +136,20 @@ namespace diitra_infrastructure.Research.Groups.Commands.CreateGroup
             {
                 memberCedulas.Add(dto.IdProfesorCoordinador.Trim());
             }
-            if (dto.Miembros != null && dto.Miembros.Any())
+            if (dto.Miembros != null && dto.Miembros.Count > 0)
             {
                 memberCedulas.AddRange(dto.Miembros
                     .Where(m => !string.IsNullOrWhiteSpace(m.Cedula))
                     .Select(m => m.Cedula!.Trim()));
             }
 
-            if (memberCedulas.Any())
+            if (memberCedulas.Count > 0)
             {
                 var resolvedCareers = await _careerResolver.ResolveCareerIdsForCedulasAsync(memberCedulas, cancellationToken);
                 uniqueCarreraIds.UnionWith(resolvedCareers);
             }
 
-            if (uniqueCarreraIds.Any())
+            if (uniqueCarreraIds.Count > 0)
             {
                 var carreras = await _context.Carreras
                     .Where(c => uniqueCarreraIds.Contains(c.IdCarrera))
@@ -163,7 +163,7 @@ namespace diitra_infrastructure.Research.Groups.Commands.CreateGroup
                 _context.InvGruposInvestigacion.Add(group);
                 await _context.SaveChangesAsync(cancellationToken);
 
-                if (dto.Miembros != null && dto.Miembros.Any())
+                if (dto.Miembros != null && dto.Miembros.Count > 0)
                 {
                     var addedUserIds = new HashSet<int>();
                     foreach (var memberDto in dto.Miembros)

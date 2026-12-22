@@ -7,8 +7,13 @@ using Xunit;
 
 namespace diitra_tests
 {
+    [Trait("Category", "Unit")]
     public class DocumentWorkflowServiceTests
     {
+        private static readonly string[] DocenteRoles = { "DOCENTE" };
+        private static readonly string[] AdminRoles = { "ADMIN" };
+        private static readonly string[] CoordinadorRoles = { "COORDINADOR" };
+
         private static DiitraContext CreateInMemoryContext()
         {
             var options = new DbContextOptionsBuilder<DiitraContext>()
@@ -35,25 +40,25 @@ namespace diitra_tests
             var svc = new DocumentWorkflowService(ctx);
 
             // Transición inválida Borrador -> Aprobado debe fallar
-            var invalid = await svc.TransitionStateAsync(inst.Uuid, new TransitionWorkflowRequest("Aprobado"), 1, new[] { "DOCENTE" });
+            var invalid = await svc.TransitionStateAsync(inst.Uuid, new TransitionWorkflowRequest("Aprobado"), 1, DocenteRoles);
             Assert.False(invalid.Success);
 
             // Borrador -> EnRevision
-            var toReview = await svc.TransitionStateAsync(inst.Uuid, new TransitionWorkflowRequest("EnRevision"), 1, new[] { "DOCENTE" });
+            var toReview = await svc.TransitionStateAsync(inst.Uuid, new TransitionWorkflowRequest("EnRevision"), 1, DocenteRoles);
             Assert.True(toReview.Success);
             Assert.Equal("EnRevision", toReview.NewState);
 
             // EnRevision -> Observado sin motivo debe fallar
-            var obsNoMotivo = await svc.TransitionStateAsync(inst.Uuid, new TransitionWorkflowRequest("Observado"), 2, new[] { "ADMIN" });
+            var obsNoMotivo = await svc.TransitionStateAsync(inst.Uuid, new TransitionWorkflowRequest("Observado"), 2, AdminRoles);
             Assert.False(obsNoMotivo.Success);
 
             // EnRevision -> Observado con motivo
-            var obsOk = await svc.TransitionStateAsync(inst.Uuid, new TransitionWorkflowRequest("Observado", "Completar anexos"), 2, new[] { "ADMIN" });
+            var obsOk = await svc.TransitionStateAsync(inst.Uuid, new TransitionWorkflowRequest("Observado", "Completar anexos"), 2, AdminRoles);
             Assert.True(obsOk.Success);
 
             // Observado -> EnRevision -> Aprobado
-            Assert.True((await svc.TransitionStateAsync(inst.Uuid, new TransitionWorkflowRequest("EnRevision"), 1, new[] { "DOCENTE" })).Success);
-            var approved = await svc.TransitionStateAsync(inst.Uuid, new TransitionWorkflowRequest("Aprobado", "Conforme"), 2, new[] { "ADMIN" });
+            Assert.True((await svc.TransitionStateAsync(inst.Uuid, new TransitionWorkflowRequest("EnRevision"), 1, DocenteRoles)).Success);
+            var approved = await svc.TransitionStateAsync(inst.Uuid, new TransitionWorkflowRequest("Aprobado", "Conforme"), 2, AdminRoles);
             Assert.True(approved.Success);
 
             var traz = await svc.GetTrazabilidadAsync(inst.Uuid);
@@ -88,23 +93,23 @@ namespace diitra_tests
 
             var svc = new DocumentWorkflowService(ctx);
 
-            var obs = await svc.AddObservacionAsync(inst.Uuid, new CreateObservacionRequest("Objetivos", "Clarificar alcance"), 5, new[] { "COORDINADOR" });
+            var obs = await svc.AddObservacionAsync(inst.Uuid, new CreateObservacionRequest("Objetivos", "Clarificar alcance"), 5, CoordinadorRoles);
             Assert.NotNull(obs);
             Assert.Equal("Pendiente", obs!.Estado);
 
-            var capsDocente = await svc.GetCapabilitiesAsync(inst.Uuid, 1, new[] { "DOCENTE" });
+            var capsDocente = await svc.GetCapabilitiesAsync(inst.Uuid, 1, DocenteRoles);
             Assert.NotNull(capsDocente);
             Assert.Equal(2, capsDocente!.FirmasRequeridas);
             Assert.Equal("Director de Proyecto", capsDocente.SuggestedSignerRole);
             Assert.Equal(1, capsDocente.PendingObservationsCount);
 
-            var capsCoord = await svc.GetCapabilitiesAsync(inst.Uuid, 5, new[] { "COORDINADOR" });
+            var capsCoord = await svc.GetCapabilitiesAsync(inst.Uuid, 5, CoordinadorRoles);
             Assert.Equal("Coordinador de Investigación", capsCoord!.SuggestedSignerRole);
 
             Assert.True(await svc.SubsanarObservacionAsync(inst.Uuid, obs.Uuid, new SubsanarObservacionRequest("Corregido")));
             Assert.True(await svc.AprobarObservacionAsync(inst.Uuid, obs.Uuid));
 
-            var capsAfter = await svc.GetCapabilitiesAsync(inst.Uuid, 1, new[] { "DOCENTE" });
+            var capsAfter = await svc.GetCapabilitiesAsync(inst.Uuid, 1, DocenteRoles);
             Assert.Equal(0, capsAfter!.PendingObservationsCount);
         }
     }

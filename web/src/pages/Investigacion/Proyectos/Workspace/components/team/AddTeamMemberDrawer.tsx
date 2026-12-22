@@ -22,8 +22,10 @@ export const AddTeamMemberDrawer: React.FC<AddTeamMemberDrawerProps> = ({
 
     return createPortal(
         <div className="fixed inset-0 z-[9999] flex justify-end">
-            <div
-                className="absolute inset-0 bg-bg-deep/80 backdrop-blur-xs cursor-pointer animate-fade-in"
+            <button
+                type="button"
+                aria-label="Cerrar panel de búsqueda"
+                className="absolute inset-0 w-full h-full border-0 bg-bg-deep/80 backdrop-blur-xs cursor-pointer animate-fade-in"
                 onClick={onClose}
             />
             <div className="relative w-full max-w-xl md:max-w-2xl h-full bg-surface border-l border-border-thin flex flex-col z-10 animate-slide-in-right overflow-hidden shadow-2xl">

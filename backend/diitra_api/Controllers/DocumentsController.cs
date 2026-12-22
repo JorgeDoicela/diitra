@@ -152,9 +152,14 @@ namespace diitra_api.Controllers
 
                                 int uid = 0;
                                 if (dbFirma?.FirmanteId?.StartsWith("USR-") == true)
-                                    int.TryParse(dbFirma.FirmanteId[4..], out uid);
-                                else if (!string.IsNullOrEmpty(dbFirma?.FirmanteId))
-                                    int.TryParse(dbFirma.FirmanteId, out uid);
+                                {
+                                    if (!int.TryParse(dbFirma.FirmanteId[4..], out uid))
+                                        uid = 0;
+                                }
+                                else if (!string.IsNullOrEmpty(dbFirma?.FirmanteId) && !int.TryParse(dbFirma.FirmanteId, out uid))
+                                {
+                                    uid = 0;
+                                }
 
                                 if (uid > 0 && sigProfileSub != null)
                                 {

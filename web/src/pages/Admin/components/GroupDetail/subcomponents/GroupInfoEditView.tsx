@@ -201,7 +201,7 @@ export const GroupInfoEditView: React.FC<GroupInfoEditViewProps> = ({
 
                     return (
                         <p className="text-xs font-medium text-text-main leading-relaxed">
-                            {filtered.map(formatCareerName).join(' · ')}
+                            {filtered.map((c) => formatCareerName(c)).join(' · ')}
                         </p>
                     );
                 })()}

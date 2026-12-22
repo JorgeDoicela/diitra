@@ -23,7 +23,7 @@ namespace diitra_infrastructure.Research
         public const string DefaultResearchPrefix = "INV";
         public const string DefaultInnovationPrefix = "INN";
 
-        private static readonly IReadOnlyDictionary<string, string> DefaultDocumentPrefixes =
+        private static readonly Dictionary<string, string> DefaultDocumentPrefixes =
             new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             {
                 ["PROTOCOLO_INVESTIGACION"] = "PROY",
@@ -35,8 +35,9 @@ namespace diitra_infrastructure.Research
                 ["DICTAMEN_ARBITRAJE"] = "DICT"
             };
 
-        private static readonly Regex SeqTokenRegex = new(@"\{SEQ(?::(\d+))?\}", RegexOptions.IgnoreCase | RegexOptions.Compiled);
-        private static readonly Regex FourDigitYearRegex = new(@"\b(20\d{2})\b", RegexOptions.Compiled);
+        private static readonly TimeSpan RegexTimeout = TimeSpan.FromSeconds(2);
+        private static readonly Regex SeqTokenRegex = new(@"\{SEQ(?::(\d+))?\}", RegexOptions.IgnoreCase | RegexOptions.Compiled, RegexTimeout);
+        private static readonly Regex FourDigitYearRegex = new(@"\b(20\d{2})\b", RegexOptions.Compiled, RegexTimeout);
 
         private readonly DiitraContext _context;
         private readonly IAcademicPeriodService _academicPeriodService;
@@ -245,7 +246,7 @@ namespace diitra_infrastructure.Research
                     {
                         var normalized = string.IsNullOrWhiteSpace(item.CodePrefix)
                             ? null
-                            : Regex.Replace(item.CodePrefix.Trim().ToUpperInvariant(), @"[^A-Z0-9\-\.]", "");
+                            : Regex.Replace(item.CodePrefix.Trim().ToUpperInvariant(), @"[^A-Z0-9\-\.]", "", RegexOptions.None, RegexTimeout);
                         tpl.UpdateCodePrefix(normalized, updatedBy);
                     }
                 }
@@ -262,7 +263,7 @@ namespace diitra_infrastructure.Research
 
                     var cleaned = string.IsNullOrWhiteSpace(p.CustomCode)
                         ? null
-                        : Regex.Replace(p.CustomCode.Trim().ToUpperInvariant(), @"[^A-Z0-9\.\-]", "");
+                        : Regex.Replace(p.CustomCode.Trim().ToUpperInvariant(), @"[^A-Z0-9\.\-]", "", RegexOptions.None, RegexTimeout);
 
                     if (string.IsNullOrWhiteSpace(cleaned))
                     {
@@ -452,7 +453,7 @@ namespace diitra_infrastructure.Research
         private static string NormalizeToken(string? input, string fallback)
         {
             if (string.IsNullOrWhiteSpace(input)) return fallback;
-            var cleaned = Regex.Replace(input.Trim().ToUpperInvariant(), @"[^A-Z0-9\-\.]", "");
+            var cleaned = Regex.Replace(input.Trim().ToUpperInvariant(), @"[^A-Z0-9\-\.]", "", RegexOptions.None, RegexTimeout);
             return string.IsNullOrWhiteSpace(cleaned) ? fallback : cleaned;
         }
     }

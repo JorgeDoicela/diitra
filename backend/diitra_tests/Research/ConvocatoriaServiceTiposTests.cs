@@ -11,8 +11,12 @@ using Xunit;
 
 namespace diitra_tests.Research;
 
+[Trait("Category", "Unit")]
 public class ConvocatoriaServiceTiposTests
 {
+    private static readonly int[] ExpectedTiposIniciales = { 1, 2 };
+    private static readonly int[] ExpectedTiposActualizados = { 2, 3 };
+
     private static DiitraContext CreateInMemoryContext(string dbName)
     {
         var options = new DbContextOptionsBuilder<DiitraContext>()
@@ -201,7 +205,7 @@ public class ConvocatoriaServiceTiposTests
         var loaded = await sut.GetByUuidAsync(uuid);
         Assert.NotNull(loaded);
         Assert.Equal(1, loaded!.IdTipoConvocatoria);
-        Assert.Equal(new[] { 1, 2 }, loaded.TiposConvocatoriaIds);
+        Assert.Equal(ExpectedTiposIniciales, loaded.TiposConvocatoriaIds);
         Assert.Equal(2, loaded.TiposConvocatoria.Count);
 
         // No permite borrar el segundo tipo porque está asignado en la tabla pivote
@@ -222,7 +226,7 @@ public class ConvocatoriaServiceTiposTests
 
         var reloaded = await sut.GetByUuidAsync(uuid);
         Assert.Equal(2, reloaded!.IdTipoConvocatoria);
-        Assert.Equal(new[] { 2, 3 }, reloaded.TiposConvocatoriaIds);
+        Assert.Equal(ExpectedTiposActualizados, reloaded.TiposConvocatoriaIds);
 
         // Ahora el tipo 1 quedó libre y sí puede eliminarse
         Assert.True(await sut.DeleteCatalogoTipoAsync(1));

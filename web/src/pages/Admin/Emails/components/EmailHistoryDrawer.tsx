@@ -18,7 +18,7 @@ const resolveInlineCidImages = (html: string): string => {
 
 const sanitizeEmailDocument = (html: string): string =>
     DOMPurify.sanitize(resolveInlineCidImages(html), {
-        WHOLE_DOCUMENT: true,
+        WHOLE_DOCUMENT: false,
         USE_PROFILES: { html: true }
     });
 

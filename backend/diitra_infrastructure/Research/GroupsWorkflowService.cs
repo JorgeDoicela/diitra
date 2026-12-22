@@ -164,7 +164,7 @@ namespace diitra_infrastructure.Research
             {
                 memberCedulas.Add(dto.IdProfesorCoordinador.Trim());
             }
-            if (dto.Miembros != null && dto.Miembros.Any())
+            if (dto.Miembros != null && dto.Miembros.Count > 0)
             {
                 memberCedulas.AddRange(dto.Miembros
                     .Where(m => !string.IsNullOrWhiteSpace(m.Cedula))
@@ -177,13 +177,13 @@ namespace diitra_infrastructure.Research
                 .ToListAsync();
             memberCedulas.AddRange(activeMemberCedulas);
 
-            if (memberCedulas.Any())
+            if (memberCedulas.Count > 0)
             {
                 var resolvedCareers = await _careerResolver.ResolveCareerIdsForCedulasAsync(memberCedulas);
                 uniqueCarreraIds.UnionWith(resolvedCareers);
             }
 
-            if (uniqueCarreraIds.Any())
+            if (uniqueCarreraIds.Count > 0)
             {
                 var carreras = await _context.Carreras.Where(c => uniqueCarreraIds.Contains(c.IdCarrera)).ToListAsync();
                 foreach (var carrera in carreras) currentGroupWithCarreras?.IdCarreras.Add(carrera);
@@ -444,7 +444,7 @@ namespace diitra_infrastructure.Research
                 var uniqueCarreraIds = await _careerResolver.ResolveCareerIdsForCedulasAsync(memberCedulas);
                 group.IdCarreras.Clear();
 
-                if (uniqueCarreraIds.Any())
+                if (uniqueCarreraIds.Count > 0)
                 {
                     var carreras = await _context.Carreras.Where(c => uniqueCarreraIds.Contains(c.IdCarrera)).ToListAsync();
                     foreach (var carrera in carreras)

@@ -23,7 +23,7 @@ const DEFAULT_DIGITS = 2;
 
 function parsePatternSettings(pattern: string): { separator: string; digits: number } {
     const seqMatch = pattern.match(/\{SEQ(?::(\d+))?\}/i);
-    const digits = seqMatch?.[1] ? Math.min(4, Math.max(2, parseInt(seqMatch[1], 10))) : DEFAULT_DIGITS;
+    const digits = seqMatch?.[1] ? Math.min(4, Math.max(2, Number.parseInt(seqMatch[1], 10))) : DEFAULT_DIGITS;
 
     if (pattern.includes('/')) return { separator: '/', digits };
     if (pattern.includes('.') && !pattern.includes('-')) return { separator: '.', digits };
@@ -226,10 +226,11 @@ export const CodificacionTab: React.FC = () => {
             <div className="space-y-5 pb-6 border-b border-border-thin">
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     <div className="space-y-1.5">
-                        <label className="text-[11px] font-semibold text-text-dim block">
+                        <label htmlFor="codificacion-sigla-inv" className="text-[11px] font-semibold text-text-dim block">
                             Sigla Investigación
                         </label>
                         <input
+                            id="codificacion-sigla-inv"
                             type="text"
                             value={researchPrefix}
                             onChange={e => setResearchPrefix(e.target.value.toUpperCase().replace(/[^A-Z0-9.-]/g, ''))}
@@ -240,10 +241,11 @@ export const CodificacionTab: React.FC = () => {
                     </div>
 
                     <div className="space-y-1.5">
-                        <label className="text-[11px] font-semibold text-text-dim block">
+                        <label htmlFor="codificacion-sigla-inn" className="text-[11px] font-semibold text-text-dim block">
                             Sigla Innovación
                         </label>
                         <input
+                            id="codificacion-sigla-inn"
                             type="text"
                             value={innovationPrefix}
                             onChange={e => setInnovationPrefix(e.target.value.toUpperCase().replace(/[^A-Z0-9.-]/g, ''))}
@@ -254,10 +256,11 @@ export const CodificacionTab: React.FC = () => {
                     </div>
 
                     <div className="space-y-1.5">
-                        <label className="text-[11px] font-semibold text-text-dim block">
+                        <label htmlFor="codificacion-separador" className="text-[11px] font-semibold text-text-dim block">
                             Separador
                         </label>
                         <select
+                            id="codificacion-separador"
                             value={separator}
                             onChange={e => setSeparator(e.target.value)}
                             className="input-vercel w-full text-xs font-medium cursor-pointer"
@@ -269,10 +272,11 @@ export const CodificacionTab: React.FC = () => {
                     </div>
 
                     <div className="space-y-1.5">
-                        <label className="text-[11px] font-semibold text-text-dim block">
+                        <label htmlFor="codificacion-digitos" className="text-[11px] font-semibold text-text-dim block">
                             Dígitos del número final
                         </label>
                         <select
+                            id="codificacion-digitos"
                             value={digits}
                             onChange={e => setDigits(Number(e.target.value))}
                             className="input-vercel w-full text-xs font-medium cursor-pointer"

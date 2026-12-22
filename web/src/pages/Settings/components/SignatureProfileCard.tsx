@@ -269,9 +269,9 @@ export const SignatureProfileCard: React.FC = () => {
 
                     {/* Selector de Estilo de Firma */}
                     <div className="space-y-2.5 pt-2">
-                        <label className="text-[10px] font-semibold uppercase tracking-wider text-text-dim block">
+                        <span className="text-[10px] font-semibold uppercase tracking-wider text-text-dim block">
                             Estilo de Firma y Estampado en Documentos
-                        </label>
+                        </span>
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             {sig.canUseOfficialStamp && (
@@ -444,16 +444,14 @@ export const SignatureProfileCard: React.FC = () => {
             {/* ── MODAL CENTRADO DE CONFIRMACIÓN ─────────────────────────────────── */}
             {showConfirmModal && createPortal(
                 <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/70 animate-fade-in">
-                    <div
-                        className="absolute inset-0 cursor-pointer"
+                    <button
+                        type="button"
+                        className="absolute inset-0 w-full h-full border-0 bg-transparent cursor-pointer"
                         onClick={() => setShowConfirmModal(false)}
-                        aria-hidden="true"
+                        aria-label="Cerrar diálogo de confirmación"
                     />
 
-                    <div
-                        className="relative w-full max-w-xl max-h-[90vh] bg-surface border border-border-thin rounded-xl flex flex-col z-10 animate-scale-up shadow-2xl overflow-hidden font-sans"
-                        onClick={e => e.stopPropagation()}
-                    >
+                    <div className="relative w-full max-w-xl max-h-[90vh] bg-surface border border-border-thin rounded-xl flex flex-col z-10 animate-scale-up shadow-2xl overflow-hidden font-sans">
                         <div className="flex items-center justify-between px-6 pt-5 pb-4 border-b border-border-thin bg-surface">
                             <div>
                                 <h2 className="text-sm font-semibold text-text-main tracking-tight">

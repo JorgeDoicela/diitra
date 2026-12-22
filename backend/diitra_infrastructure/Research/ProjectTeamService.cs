@@ -16,6 +16,7 @@ namespace diitra_infrastructure.Research
 {
     public class ProjectTeamService : IProjectTeamService
     {
+        private static readonly System.Text.Json.JsonSerializerOptions CaseInsensitiveJsonOptions = new() { PropertyNameCaseInsensitive = true };
         private readonly DiitraContext _context;
         private readonly IAuthService _authService;
         private readonly IAuditService _auditService;
@@ -519,8 +520,7 @@ namespace diitra_infrastructure.Research
                     if (string.IsNullOrEmpty(docInstance.DataSnapshotJson)) continue;
                     try
                     {
-                        var options = new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true };
-                        var snapshot = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, System.Text.Json.JsonElement>>(docInstance.DataSnapshotJson, options);
+                        var snapshot = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, System.Text.Json.JsonElement>>(docInstance.DataSnapshotJson, CaseInsensitiveJsonOptions);
                         if (snapshot != null)
                         {
                             var merged = new Dictionary<string, object>();

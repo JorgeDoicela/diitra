@@ -349,9 +349,9 @@ export const HelpVideosAdminPanel: React.FC = () => {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-1.5">
-                        <label className="text-[11px] font-mono uppercase tracking-wider text-slate-400 dark:text-zinc-500 block">
+                        <span className="text-[11px] font-mono uppercase tracking-wider text-slate-400 dark:text-zinc-500 block">
                             Pantalla / Módulo
-                        </label>
+                        </span>
                         <GeistSelect
                             required
                             value={routeKey}
@@ -362,10 +362,11 @@ export const HelpVideosAdminPanel: React.FC = () => {
                     </div>
 
                     <div className="space-y-1.5">
-                        <label className="text-[11px] font-mono uppercase tracking-wider text-slate-400 dark:text-zinc-500 block">
+                        <label htmlFor="help-video-title" className="text-[11px] font-mono uppercase tracking-wider text-slate-400 dark:text-zinc-500 block">
                             Título del video
                         </label>
                         <input
+                            id="help-video-title"
                             type="text"
                             required
                             value={title}
@@ -376,13 +377,14 @@ export const HelpVideosAdminPanel: React.FC = () => {
                     </div>
 
                     <div className="space-y-1.5">
-                        <label className="text-[11px] font-mono uppercase tracking-wider text-slate-400 dark:text-zinc-500 block">
+                        <label htmlFor="help-video-source" className="text-[11px] font-mono uppercase tracking-wider text-slate-400 dark:text-zinc-500 block">
                             {sourceType === 'file'
                                 ? 'Archivo de video (máx. 80 MB)'
                                 : 'URL del video (YouTube, Drive, Vimeo, Loom)'}
                         </label>
                         {sourceType === 'file' ? (
                             <input
+                                id="help-video-source"
                                 ref={fileInputRef}
                                 type="file"
                                 required
@@ -392,6 +394,7 @@ export const HelpVideosAdminPanel: React.FC = () => {
                             />
                         ) : (
                             <input
+                                id="help-video-source"
                                 type="url"
                                 required
                                 value={url}
@@ -403,10 +406,11 @@ export const HelpVideosAdminPanel: React.FC = () => {
                     </div>
 
                     <div className="space-y-1.5">
-                        <label className="text-[11px] font-mono uppercase tracking-wider text-slate-400 dark:text-zinc-500 block">
+                        <label htmlFor="help-video-duration" className="text-[11px] font-mono uppercase tracking-wider text-slate-400 dark:text-zinc-500 block">
                             Duración (opcional)
                         </label>
                         <input
+                            id="help-video-duration"
                             type="text"
                             value={duration}
                             onChange={(e) => setDuration(e.target.value)}
@@ -417,10 +421,11 @@ export const HelpVideosAdminPanel: React.FC = () => {
                 </div>
 
                 <div className="space-y-1.5">
-                    <label className="text-[11px] font-mono uppercase tracking-wider text-slate-400 dark:text-zinc-500 block">
+                    <label htmlFor="help-video-description" className="text-[11px] font-mono uppercase tracking-wider text-slate-400 dark:text-zinc-500 block">
                         Descripción breve (opcional)
                     </label>
                     <input
+                        id="help-video-description"
                         type="text"
                         value={description}
                         onChange={(e) => setDescription(e.target.value)}
@@ -527,10 +532,11 @@ export const HelpVideosAdminPanel: React.FC = () => {
                                     >
                                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                                             <div className="space-y-1">
-                                                <label className="text-[11px] font-mono uppercase tracking-wider text-slate-400 dark:text-zinc-500 block">
+                                                <label htmlFor={`edit-video-title-${rowKey}`} className="text-[11px] font-mono uppercase tracking-wider text-slate-400 dark:text-zinc-500 block">
                                                     Título
                                                 </label>
                                                 <input
+                                                    id={`edit-video-title-${rowKey}`}
                                                     type="text"
                                                     value={editTitle}
                                                     onChange={(e) => setEditTitle(e.target.value)}
@@ -538,10 +544,11 @@ export const HelpVideosAdminPanel: React.FC = () => {
                                                 />
                                             </div>
                                             <div className="space-y-1">
-                                                <label className="text-[11px] font-mono uppercase tracking-wider text-slate-400 dark:text-zinc-500 block">
+                                                <label htmlFor={`edit-video-duration-${rowKey}`} className="text-[11px] font-mono uppercase tracking-wider text-slate-400 dark:text-zinc-500 block">
                                                     Duración
                                                 </label>
                                                 <input
+                                                    id={`edit-video-duration-${rowKey}`}
                                                     type="text"
                                                     value={editDuration}
                                                     onChange={(e) => setEditDuration(e.target.value)}
@@ -553,10 +560,11 @@ export const HelpVideosAdminPanel: React.FC = () => {
 
                                         {!video.is_uploaded_file && (
                                             <div className="space-y-1">
-                                                <label className="text-[11px] font-mono uppercase tracking-wider text-slate-400 dark:text-zinc-500 block">
+                                                <label htmlFor={`edit-video-url-${rowKey}`} className="text-[11px] font-mono uppercase tracking-wider text-slate-400 dark:text-zinc-500 block">
                                                     URL del video
                                                 </label>
                                                 <input
+                                                    id={`edit-video-url-${rowKey}`}
                                                     type="url"
                                                     value={editUrl}
                                                     onChange={(e) => setEditUrl(e.target.value)}
@@ -566,10 +574,11 @@ export const HelpVideosAdminPanel: React.FC = () => {
                                         )}
 
                                         <div className="space-y-1">
-                                            <label className="text-[11px] font-mono uppercase tracking-wider text-slate-400 dark:text-zinc-500 block">
+                                            <label htmlFor={`edit-video-desc-${rowKey}`} className="text-[11px] font-mono uppercase tracking-wider text-slate-400 dark:text-zinc-500 block">
                                                 Descripción breve
                                             </label>
                                             <input
+                                                id={`edit-video-desc-${rowKey}`}
                                                 type="text"
                                                 value={editDescription}
                                                 onChange={(e) => setEditDescription(e.target.value)}
