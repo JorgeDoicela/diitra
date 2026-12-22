@@ -77,8 +77,7 @@ export const SignatureProfileCard: React.FC = () => {
             {/* Cabecera de la Sección — Idéntica a las demás tarjetas de SettingsPage */}
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div className="flex flex-wrap items-center gap-3">
-                    <h2 className="text-sm font-semibold uppercase tracking-widest text-text-main flex items-center gap-2">
-                        <PenLine size={16} className="text-brand" />
+                    <h2 className="text-xs font-semibold uppercase tracking-wider text-text-main">
                         Firma Digital Institucional
                     </h2>
                     {sig.profile?.esConfigurado && (
@@ -184,47 +183,60 @@ export const SignatureProfileCard: React.FC = () => {
             {/* ── FORMULARIO DE EDICIÓN ─────────────────────────────────── */}
             {sig.isEditing && (
                 <form onSubmit={handleSaveProfile} className="space-y-6">
-                    {/* Selector de modo con tabs oficiales Geist DIITRA */}
-                    <div className="tabs-vercel justify-center">
-                        {(['auto', 'upload', 'draw'] as const).map((mode) => (
-                            <button
-                                key={mode}
-                                type="button"
-                                onClick={() => sig.selectMode(mode)}
-                                className={`tab-vercel-item ${sig.activeMode === mode ? 'active' : ''}`}
-                            >
-                                {mode === 'auto' ? 'Generación Automática' : mode === 'upload' ? 'Cargar Imagen (Foto)' : 'Dibujo Manual (Lienzo)'}
-                            </button>
-                        ))}
-                    </div>
-
+                    {/* Datos institucionales comunes a los tres modos */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="space-y-1.5">
-                            <label htmlFor="sig-cargo" className="text-[10px] font-semibold uppercase tracking-wider text-text-dim block">
-                                Cargo Institucional <span className="text-error">*</span>
+                            <label htmlFor="sig-cargo" className="text-xs font-medium text-text-main block">
+                                Cargo institucional <span className="text-error">*</span>
                             </label>
                             <input
                                 id="sig-cargo"
                                 type="text"
                                 value={sig.cargo}
                                 onChange={(e) => sig.setCargo(e.target.value)}
-                                placeholder="Ej. Director de Proyecto / Docente Investigador"
-                                className="w-full bg-surface border border-border-thin rounded-lg px-3 py-2 text-xs text-text-main placeholder:text-text-dim/50 focus:outline-none focus:border-brand transition-colors"
+                                placeholder="Ej. Docente Investigador"
+                                className="w-full h-10 bg-surface border border-border-thin rounded-lg px-3.5 text-sm text-text-main placeholder:text-text-dim/60 focus:outline-none focus:border-text-main transition-colors"
                             />
                         </div>
                         <div className="space-y-1.5">
-                            <label htmlFor="sig-dept" className="text-[10px] font-semibold uppercase tracking-wider text-text-dim block">
-                                Departamento o Unidad Académica <span className="text-error">*</span>
+                            <label htmlFor="sig-dept" className="text-xs font-medium text-text-main block">
+                                Departamento / Carrera <span className="text-error">*</span>
                             </label>
                             <input
                                 id="sig-dept"
                                 type="text"
                                 value={sig.departamento}
                                 onChange={(e) => sig.setDepartamento(e.target.value)}
-                                placeholder="Ej. Departamento de Investigación e Innovación (DIITRA)"
-                                className="w-full bg-surface border border-border-thin rounded-lg px-3 py-2 text-xs text-text-main placeholder:text-text-dim/50 focus:outline-none focus:border-brand transition-colors"
+                                placeholder="Ej. Desarrollo de Software"
+                                className="w-full h-10 bg-surface border border-border-thin rounded-lg px-3.5 text-sm text-text-main placeholder:text-text-dim/60 focus:outline-none focus:border-text-main transition-colors"
                             />
                         </div>
+                    </div>
+
+                    {/* Selector de modo alineado a la izquierda */}
+                    <div className="flex items-center gap-6 border-b border-border-thin" role="tablist" aria-label="Modo de creación de firma">
+                        {([
+                            { id: 'auto', label: 'Automática' },
+                            { id: 'upload', label: 'Subir imagen' },
+                            { id: 'draw', label: 'Dibujar' },
+                        ] as const).map((tab) => {
+                            const isActive = sig.activeMode === tab.id;
+                            return (
+                                <button
+                                    key={tab.id}
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={isActive}
+                                    onClick={() => sig.selectMode(tab.id)}
+                                    className={`pb-2.5 -mb-px text-xs font-medium border-b-2 transition-colors cursor-pointer ${isActive
+                                        ? 'border-brand text-brand font-semibold'
+                                        : 'border-transparent text-text-dim hover:text-text-main'
+                                        }`}
+                                >
+                                    {tab.label}
+                                </button>
+                            );
+                        })}
                     </div>
 
                     {/* Workspace del modo activo */}
