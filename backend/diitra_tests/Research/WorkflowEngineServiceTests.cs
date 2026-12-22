@@ -164,4 +164,138 @@ public sealed class WorkflowEngineServiceTests
         // Reversión inmediata En Corrección -> Enviado (restaura firma)
         Assert.True(await sut.TransicionarEstadoAsync("proj-wf-2", "Enviado", 1, "Reversión de devolución técnica"));
     }
+
+    [Fact]
+    public async Task TransicionarEstado_ValidacionesAprobacionYFinalizacion_Covered()
+    {
+        await using var ctx = CreateContext(nameof(TransicionarEstado_ValidacionesAprobacionYFinalizacion_Covered));
+
+        ctx.InvConfigWorkflows.AddRange(
+            new InvConfigWorkflow { IdWorkflow = 10, EstadoOrigen = "Borrador", EstadoDestino = "Enviado", Activo = true, ContabilizaCargaHoraria = true },
+            new InvConfigWorkflow { IdWorkflow = 11, EstadoOrigen = "Enviado", EstadoDestino = "En Revisión", Activo = true },
+            new InvConfigWorkflow { IdWorkflow = 12, EstadoOrigen = "En Revisión", EstadoDestino = "Aprobado", Activo = true },
+            new InvConfigWorkflow { IdWorkflow = 13, EstadoOrigen = "Aprobado", EstadoDestino = "Finalizado", Activo = true });
+
+        var convExpirada = new InvConvocatoria
+        {
+            IdConvocatoria = 20,
+            Uuid = "conv-exp",
+            CodigoConvocatoria = "C-EXP",
+            Titulo = "Conv Expirada",
+            Anio = "2025",
+            IdPeriodo = "2025-II",
+            FechaApertura = DateOnly.FromDateTime(DateTime.Today.AddDays(-60)),
+            FechaCierre = DateOnly.FromDateTime(DateTime.Today.AddDays(-1))
+        };
+        var convFutura = new InvConvocatoria
+        {
+            IdConvocatoria = 21,
+            Uuid = "conv-fut",
+            CodigoConvocatoria = "C-FUT",
+            Titulo = "Conv Futura",
+            Anio = "2026",
+            IdPeriodo = "2026-II",
+            FechaApertura = DateOnly.FromDateTime(DateTime.Today.AddDays(5)),
+            FechaCierre = DateOnly.FromDateTime(DateTime.Today.AddDays(30))
+        };
+        var convOk = new InvConvocatoria
+        {
+            IdConvocatoria = 22,
+            Uuid = "conv-ok",
+            CodigoConvocatoria = "C-OK",
+            Titulo = "Conv Ok",
+            Anio = "2026",
+            IdPeriodo = "2026-I",
+            FechaApertura = DateOnly.FromDateTime(DateTime.Today.AddDays(-5)),
+            FechaCierre = DateOnly.FromDateTime(DateTime.Today.AddDays(15))
+        };
+        ctx.InvConvocatorias.AddRange(convExpirada, convFutura, convOk);
+
+        var docente = new User { IdUsuario = 5, IdSigafi = "1700000001", Nombre = "Docente Cinco", TablaSigafi = "profesor", Activo = true };
+        ctx.Users.Add(docente);
+
+        var projBadPrep = new InvProyecto { IdProyecto = 10, Uuid = "p-prep-bad", Titulo = "", Estado = "Prepropuesta" };
+        var projNoDesc = new InvProyecto { IdProyecto = 11, Uuid = "p-prep-nodesc", Titulo = "Con Titulo", Estado = "Prepropuesta", MetadataCacesJson = "{}" };
+        var proj = new InvProyecto
+        {
+            IdProyecto = 12,
+            Uuid = "p-full-12",
+            Titulo = "Proyecto Investigación Completo",
+            Estado = "Borrador",
+            Modalidad = "INVESTIGACION",
+            IdConvocatoria = 20
+        };
+        ctx.InvProyectos.AddRange(projBadPrep, projNoDesc, proj);
+        await ctx.SaveChangesAsync();
+
+        var certMock = new Mock<Diitra.Application.Common.Certificates.ICertificateIssuanceService>();
+        var services = new ServiceCollection();
+        services.AddSingleton(certMock.Object);
+        var sp = services.BuildServiceProvider();
+
+        var auditMock = new Mock<IAuditService>();
+        var notifMock = new Mock<INotificationService>();
+        var periodMock = new Mock<IAcademicPeriodService>();
+        periodMock.Setup(p => p.GetActivePeriodAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AcademicPeriodDto { IdPeriodo = "2026-I", Detalle = "2026-I" });
+        var sigafiMock = new Mock<ISigafiAcademicService>();
+        sigafiMock.Setup(s => s.GetTeachersWithResearchHoursAsync("2026-I", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase) { ["1700000001"] = 8m });
+        var codeMock = new Mock<IInstitutionalCodeService>();
+        codeMock.Setup(c => c.GenerateNextProjectCodeAsync(It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync("INV-PROY-26-99");
+
+        var sut = new WorkflowEngineService(ctx, auditMock.Object, notifMock.Object, sp.GetRequiredService<IServiceScopeFactory>(), periodMock.Object, sigafiMock.Object, codeMock.Object);
+
+        // Prepropuesta sin título / sin descripción
+        await Assert.ThrowsAsync<InvalidOperationException>(() => sut.TransicionarEstadoAsync("p-prep-bad", "Borrador", 5, "ok"));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => sut.TransicionarEstadoAsync("p-prep-nodesc", "Borrador", 5, "ok"));
+
+        // Transición no permitida
+        await Assert.ThrowsAsync<InvalidOperationException>(() => sut.TransicionarEstadoAsync("p-full-12", "Finalizado", 5, "no"));
+
+        // Convocatoria cerrada
+        await Assert.ThrowsAsync<InvalidOperationException>(() => sut.TransicionarEstadoAsync("p-full-12", "Enviado", 5, "ok"));
+
+        // Convocatoria futura
+        proj.IdConvocatoria = 21;
+        await ctx.SaveChangesAsync();
+        await Assert.ThrowsAsync<InvalidOperationException>(() => sut.TransicionarEstadoAsync("p-full-12", "Enviado", 5, "ok"));
+
+        // Convocatoria ok pero sin investigadores
+        proj.IdConvocatoria = 22;
+        await ctx.SaveChangesAsync();
+        await Assert.ThrowsAsync<InvalidOperationException>(() => sut.TransicionarEstadoAsync("p-full-12", "Enviado", 5, "ok"));
+
+        // Agregar participante con exceso de horas + protocolo + plan
+        var part = new InvProyectoParticipante { IdProyecto = 12, IdUsuario = 5, TipoParticipante = "Docente", EsDirector = true, Activo = true, HorasSemanales = 12m };
+        ctx.InvProyectoParticipantes.Add(part);
+        var proto = DocumentInstance.Create("PROTOCOLO_INVESTIGACION", 1, "p-full-12", "docente", """{"Titulo":"Proyecto"}""");
+        proto.TransitionTo(DocumentState.Signed);
+        var plan = DocumentInstance.Create("PLAN_APRENDIZAJE", 1, "p-full-12", "docente");
+        plan.TransitionTo(DocumentState.Signed);
+        ctx.DocumentInstances.AddRange(proto, plan);
+        await ctx.SaveChangesAsync();
+
+        // Excede horas disponibles (12 > 8)
+        await Assert.ThrowsAsync<InvalidOperationException>(() => sut.TransicionarEstadoAsync("p-full-12", "Enviado", 5, "ok"));
+
+        // Ajustar horas a 4 y completar todo el flujo hasta Finalizado
+        part.HorasSemanales = 4m;
+        await ctx.SaveChangesAsync();
+
+        Assert.True(await sut.TransicionarEstadoAsync("p-full-12", "Enviado", 5, "Postulado"));
+        Assert.True(await sut.TransicionarEstadoAsync("p-full-12", "En Revisión", 5, "Revisión técnica ok"));
+        Assert.True(await sut.TransicionarEstadoAsync("p-full-12", "Aprobado", 5, "Aprobado por pares"));
+        Assert.Equal("INV-PROY-26-99", proj.CodigoInstitucional);
+
+        Assert.True(await sut.TransicionarEstadoAsync("p-full-12", "Finalizado", 5, "Cierre CACES"));
+        certMock.Verify(c => c.IssueProjectCompletionCertificatesAsync(12, It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Once);
+
+        // Reversión expirada (>25s)
+        var allTraz = await ctx.InvTrazabilidadProyectos.Where(t => t.IdProyecto == 12).ToListAsync();
+        foreach (var t in allTraz) t.FechaTransicion = DateTime.Now.AddSeconds(-60);
+        await ctx.SaveChangesAsync();
+        await Assert.ThrowsAsync<InvalidOperationException>(() => sut.TransicionarEstadoAsync("p-full-12", "Aprobado", 5, "Reversión tardía"));
+    }
 }

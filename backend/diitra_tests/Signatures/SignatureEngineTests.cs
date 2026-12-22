@@ -248,4 +248,123 @@ public class SignatureEngineTests
         Assert.False(hashService.VerifyHmac(docHash, "USR-7", now, "DFRM-2026-HMAC0001", "no-es-hex!!!"));
         Assert.False(hashService.VerifyHmac(docHash, "USR-7", now, "DFRM-2026-HMAC0001", ""));
     }
+
+    private const string TinyPngBase64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=";
+
+    [Theory]
+    [InlineData("completo", "Director del Proyecto", "Director de Proyecto", true)]
+    [InlineData("completo", "Coordinador de Carrera", "Coordinador", false)]
+    [InlineData("solo_firma", "Estudiante", "Estudiante", true)]
+    [InlineData("solo_sello", "Vicerrector", "Aprobado por", false)]
+    [InlineData("sello_y_firma", "Administrador DIITRA", "Revisado por", true)]
+    public void SignatureStamper_StructuredTable_CoversAllModesAndColumns(
+        string estilo,
+        string rol,
+        string cargo,
+        bool withImage)
+    {
+        var stamper = new SignatureStamper();
+        using var ms = new MemoryStream();
+        using (var writer = new PdfWriter(ms))
+        using (var pdf = new PdfDocument(writer))
+        using (var doc = new Document(pdf))
+        {
+            var tbl = new Table(4).UseAllAvailableWidth();
+            tbl.AddCell("Estudiante");
+            tbl.AddCell("Elaborado por:");
+            tbl.AddCell("Revisado por:");
+            tbl.AddCell("Aprobado por:");
+            tbl.AddCell("Firma:");
+            tbl.AddCell(" ");
+            tbl.AddCell(" ");
+            tbl.AddCell(" ");
+            tbl.AddCell("Apellidos y Nombres:");
+            tbl.AddCell("Docente Ejemplo Cuatro Palabras");
+            tbl.AddCell("Coord Ejemplo");
+            tbl.AddCell("Vicerrector Ejemplo");
+            doc.Add(new Paragraph("FIRMAS DE RESPONSABILIDAD"));
+            doc.Add(tbl);
+        }
+
+        var inputPdf = ms.ToArray();
+        var stamped = stamper.StampSignatureBlock(
+            pdfBytes: inputPdf,
+            nombreFirmante: "Juan Carlos Perez Gomez",
+            cedula: "1700000001",
+            cargo: cargo,
+            departamento: "Investigación e Innovación",
+            rolEnDocumento: rol,
+            firmaCode: "DFRM-2026-TBL0001",
+            firmaImagenB64: withImage ? $"data:image/png;base64,{TinyPngBase64}" : null,
+            verificationUrl: "https://diitra.istpet.edu.ec/verificacion/DFRM-2026-TBL0001",
+            firmadoEn: new DateTime(2026, 6, 15, 14, 30, 0, DateTimeKind.Utc),
+            estiloSello: estilo);
+
+        Assert.True(stamped.Length > inputPdf.Length);
+    }
+
+    [Theory]
+    [InlineData("Director de Proyecto", "Director")]
+    [InlineData("Coordinador de Carrera", "Revisado 1")]
+    [InlineData("Coordinador Académico", "Investigación")]
+    [InlineData("Vicerrector", "Aprobado")]
+    public void SignatureStamper_StructuredTableFallbackMatrixIndex_AndImageFileResolution(string rol, string cargo)
+    {
+        var stamper = new SignatureStamper();
+        // Tabla con fila Firma: pero sin encabezados Elaborado/Revisado/Aprobado -> usa ResolveMatrixColumnIndex
+        var inputPdf = CreateMinimalPdf("FIRMAS DE RESPONSABILIDAD\nFirma:\nApellidos y Nombres:");
+        var tempImg = Path.Combine(Path.GetTempPath(), $"sig_test_{Guid.NewGuid():N}.png");
+        File.WriteAllBytes(tempImg, Convert.FromBase64String(TinyPngBase64));
+
+        try
+        {
+            var stamped = stamper.StampSignatureBlock(
+                pdfBytes: inputPdf,
+                nombreFirmante: "Nombre Largo Tres",
+                cedula: "1700000002",
+                cargo: cargo,
+                departamento: "ISTPET",
+                rolEnDocumento: rol,
+                firmaCode: "DFRM-2026-MTX0001",
+                firmaImagenB64: tempImg,
+                verificationUrl: "https://diitra.istpet.edu.ec/verificacion/DFRM-2026-MTX0001",
+                firmadoEn: new DateTime(2026, 6, 15, 14, 30, 0, DateTimeKind.Utc),
+                estiloSello: "completo");
+
+            Assert.True(stamped.Length > inputPdf.Length);
+        }
+        finally
+        {
+            if (File.Exists(tempImg)) File.Delete(tempImg);
+        }
+    }
+
+    [Fact]
+    public void SignatureStamper_GeneralLayoutWithImageAndInvalidImage_Works()
+    {
+        var stamper = new SignatureStamper();
+        var inputPdf = CreateMinimalPdf("Documento General Sin Tabla");
+
+        var withImg = stamper.StampSignatureBlock(
+            inputPdf, "Ana Maria Lopez", "1700000003", "Coordinadora", "DIITRA", "Administrador DIITRA",
+            "DFRM-2026-GEN0001", TinyPngBase64, "https://diitra.istpet.edu.ec/v/1",
+            DateTime.UtcNow, "completo");
+        Assert.True(withImg.Length > inputPdf.Length);
+
+        var withSoloFirmaImg = stamper.StampSignatureBlock(
+            inputPdf, "Ana Lopez", null, null, null, "Docente",
+            "DFRM-2026-GEN0002", TinyPngBase64, "https://diitra.istpet.edu.ec/v/2",
+            DateTime.UtcNow, "solo_firma");
+        Assert.True(withSoloFirmaImg.Length > inputPdf.Length);
+
+        var withInvalidImg = stamper.StampSignatureBlock(
+            inputPdf, "Ana Lopez", null, null, null, null,
+            "DFRM-2026-GEN0003", "not-valid-base64!!!", "https://diitra.istpet.edu.ec/v/3",
+            DateTime.UtcNow, "completo");
+        Assert.True(withInvalidImg.Length > inputPdf.Length);
+
+        Assert.False(SignatureStamper.IsOfficialStampStyle(null));
+        Assert.False(SignatureStamper.IsResearcherRole(null));
+        Assert.Equal("completo", SignatureStamper.ResolveEffectiveStampStyle(null, null, false));
+    }
 }
