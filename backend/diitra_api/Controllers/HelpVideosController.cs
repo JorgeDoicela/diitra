@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
 using System.Security.Claims;
@@ -71,9 +72,13 @@ public sealed class HelpVideosController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize]
+    [Authorize(Roles = RbacRoles.AdminRoles)]
     [RequestSizeLimit(85 * 1024 * 1024)]
     [RequestFormLimits(MultipartBodyLengthLimit = 85 * 1024 * 1024)]
+    [SuppressMessage(
+        "Security",
+        "S5693:Allowing requests with excessive content length is security-sensitive",
+        Justification = "Endpoint exclusivo de administradores (RbacRoles.AdminRoles) para subida de videos tutoriales con limite explicito de 85 MB y validacion de 80 MB + whitelist de extensiones en HelpVideosService.")]
     public async Task<IActionResult> Create([FromForm] CreateHelpVideoFormRequest form, CancellationToken ct)
     {
         if (!IsCallerAdmin())
