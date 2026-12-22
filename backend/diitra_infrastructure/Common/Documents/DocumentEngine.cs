@@ -199,7 +199,7 @@ namespace Diitra.Infrastructure.Common.Documents
                             if (val == null) return true;
                             var str = val.ToString()?.Trim();
                             if (string.IsNullOrWhiteSpace(str)) return true;
-                            var clean = Regex.Replace(str, @"<[^>]*>", "").Trim();
+                            var clean = Regex.Replace(str, @"<[^>]*>", "", RegexOptions.None, TimeSpan.FromSeconds(2)).Trim();
                             return string.IsNullOrWhiteSpace(clean);
                         }
 
@@ -212,7 +212,7 @@ namespace Diitra.Infrastructure.Common.Documents
                                 var pascalKey = key.Length > 0 && char.IsLower(key[0])
                                     ? char.ToUpper(key[0]) + key.Substring(1)
                                     : key;
-                                var snakeKey = Regex.Replace(key, @"([A-Z])", "_$1").ToLower().TrimStart('_');
+                                var snakeKey = Regex.Replace(key, @"([A-Z])", "_$1", RegexOptions.None, TimeSpan.FromSeconds(2)).ToLower().TrimStart('_');
 
                                 bool hasClientVal = !IsHtmlEmpty(dataDict.GetValueOrDefault(key)) ||
                                                      !IsHtmlEmpty(dataDict.GetValueOrDefault(pascalKey)) ||
@@ -254,7 +254,7 @@ namespace Diitra.Infrastructure.Common.Documents
                             if (!IsHtmlEmpty(val))
                             {
                                 var pascalKey = k.Length > 0 && char.IsLower(k[0]) ? char.ToUpper(k[0]) + k.Substring(1) : k;
-                                var snakeKey = Regex.Replace(k, @"([A-Z])", "_$1").ToLower().TrimStart('_');
+                                var snakeKey = Regex.Replace(k, @"([A-Z])", "_$1", RegexOptions.None, TimeSpan.FromSeconds(2)).ToLower().TrimStart('_');
                                 if (!dataDict.ContainsKey(pascalKey)) dataDict[pascalKey] = val;
                                 if (!dataDict.ContainsKey(snakeKey)) dataDict[snakeKey] = val;
                             }
@@ -1113,7 +1113,7 @@ namespace Diitra.Infrastructure.Common.Documents
                     {
                         try
                         {
-                            var match = System.Text.RegularExpressions.Regex.Match(htmlToRender, @"<!--\s*DIITRA_SECTIONS_JSON:\s*([A-Za-z0-9+/=]+)\s*-->");
+                            var match = System.Text.RegularExpressions.Regex.Match(htmlToRender, @"<!--\s*DIITRA_SECTIONS_JSON:\s*([A-Za-z0-9+/=]+)\s*-->", RegexOptions.None, TimeSpan.FromSeconds(2));
                             if (match.Success)
                             {
                                 var base64 = match.Groups[1].Value;
@@ -1583,7 +1583,7 @@ namespace Diitra.Infrastructure.Common.Documents
         {
             if (string.IsNullOrEmpty(html)) return html;
 
-            var repoPattern = new Regex(@"(?:repo:|/(?=logo_(?:istpet_negro|istpet_blanco|negro)\.png))([A-Za-z0-9._-]+\.(?:png|jpe?g|webp))", RegexOptions.IgnoreCase);
+            var repoPattern = new Regex(@"(?:repo:|/(?=logo_(?:istpet_negro|istpet_blanco|negro)\.png))([A-Za-z0-9._-]+\.(?:png|jpe?g|webp))", RegexOptions.IgnoreCase, TimeSpan.FromSeconds(2));
             var matches = repoPattern.Matches(html);
             if (matches.Count == 0) return html;
 
@@ -1619,7 +1619,7 @@ namespace Diitra.Infrastructure.Common.Documents
 
             // Saneamiento defensivo de porcentajes escapados (ej: "100\%" -> "100%")
             // Evita que parsers CSS estrictos (iText7) fallen con FormatException al interpretar dimensiones
-            html = Regex.Replace(html, @"\\%", "%");
+            html = Regex.Replace(html, @"\\%", "%", RegexOptions.None, TimeSpan.FromSeconds(2));
 
             // 1. Inyectar estilos globales de seguridad para el PDF
             string globalStyles = @"<style>
@@ -1630,7 +1630,7 @@ namespace Diitra.Infrastructure.Common.Documents
 
             // 2. Limitar tamaño de imágenes Base64 (Previene PDFs corruptos)
             // Si una imagen Base64 supera los 1MB (aprox 1.3M chars), lanzamos advertencia en log
-            var matches = Regex.Matches(html, @"src=""data:image/[^;]+;base64,([^""]+)""");
+            var matches = Regex.Matches(html, @"src=""data:image/[^;]+;base64,([^""]+)""", RegexOptions.None, TimeSpan.FromSeconds(2));
             foreach (Match match in matches)
             {
                 if (match.Groups[1].Length > 1500000) // ~1.1 MB

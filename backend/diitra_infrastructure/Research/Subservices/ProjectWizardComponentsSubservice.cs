@@ -34,14 +34,14 @@ namespace diitra_infrastructure.Research.Subservices
                 {
                     string cleaned = item.Replace("<ul>", "").Replace("</ul>", "").Replace("<ol>", "").Replace("</ol>", "");
 
-                    var matches = System.Text.RegularExpressions.Regex.Matches(cleaned, @"<(li|p)[^>]*>(.*?)<\/\1>", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                    var matches = System.Text.RegularExpressions.Regex.Matches(cleaned, @"<(li|p)[^>]*>(.*?)<\/\1>", System.Text.RegularExpressions.RegexOptions.IgnoreCase, TimeSpan.FromSeconds(2));
                     if (matches.Count > 0)
                     {
                         foreach (System.Text.RegularExpressions.Match match in matches)
                         {
-                            var text = System.Text.RegularExpressions.Regex.Replace(match.Groups[2].Value, @"<[^>]*>", "").Trim();
+                            var text = System.Text.RegularExpressions.Regex.Replace(match.Groups[2].Value, @"<[^>]*>", "", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(2)).Trim();
                             text = System.Net.WebUtility.HtmlDecode(text);
-                            text = System.Text.RegularExpressions.Regex.Replace(text, @"^[a-zA-Z0-9\-\.\)]+\s*[-–—]?\s*", "").Trim();
+                            text = System.Text.RegularExpressions.Regex.Replace(text, @"^[a-zA-Z0-9\-\.\)]+\s*[-–—]?\s*", "", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(2)).Trim();
 
                             if (!string.IsNullOrWhiteSpace(text))
                             {
@@ -51,9 +51,9 @@ namespace diitra_infrastructure.Research.Subservices
                     }
                     else
                     {
-                        var cleanText = System.Text.RegularExpressions.Regex.Replace(item, @"<[^>]*>", "").Trim();
+                        var cleanText = System.Text.RegularExpressions.Regex.Replace(item, @"<[^>]*>", "", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(2)).Trim();
                         cleanText = System.Net.WebUtility.HtmlDecode(cleanText);
-                        cleanText = System.Text.RegularExpressions.Regex.Replace(cleanText, @"^[a-zA-Z0-9\-\.\)]+\s*[-–—]?\s*", "").Trim();
+                        cleanText = System.Text.RegularExpressions.Regex.Replace(cleanText, @"^[a-zA-Z0-9\-\.\)]+\s*[-–—]?\s*", "", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(2)).Trim();
                         if (!string.IsNullOrWhiteSpace(cleanText))
                         {
                             result.Add(cleanText);
@@ -62,7 +62,7 @@ namespace diitra_infrastructure.Research.Subservices
                 }
                 else
                 {
-                    var text = System.Text.RegularExpressions.Regex.Replace(item, @"^[a-zA-Z0-9\-\.\)]+\s*[-–—]?\s*", "").Trim();
+                    var text = System.Text.RegularExpressions.Regex.Replace(item, @"^[a-zA-Z0-9\-\.\)]+\s*[-–—]?\s*", "", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(2)).Trim();
                     if (!string.IsNullOrWhiteSpace(text))
                     {
                         result.Add(text);
@@ -80,7 +80,7 @@ namespace diitra_infrastructure.Research.Subservices
             string descGeneral = !string.IsNullOrWhiteSpace(objetivoGeneral) ? objetivoGeneral : "Objetivo General por definir";
             if (descGeneral.Contains("<"))
             {
-                descGeneral = System.Text.RegularExpressions.Regex.Replace(descGeneral, @"<[^>]*>", "").Trim();
+                descGeneral = System.Text.RegularExpressions.Regex.Replace(descGeneral, @"<[^>]*>", "", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(2)).Trim();
                 descGeneral = System.Net.WebUtility.HtmlDecode(descGeneral);
             }
 

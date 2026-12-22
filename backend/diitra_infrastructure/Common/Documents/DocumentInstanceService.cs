@@ -49,7 +49,7 @@ namespace Diitra.Infrastructure.Common.Documents
             string? blocksJson = null;
             if (!string.IsNullOrEmpty(template.HtmlContent))
             {
-                var match = System.Text.RegularExpressions.Regex.Match(template.HtmlContent, @"<!-- DIITRA_SECTIONS_JSON: (.*?) -->");
+                var match = System.Text.RegularExpressions.Regex.Match(template.HtmlContent, @"<!-- DIITRA_SECTIONS_JSON: (.*?) -->", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(2));
                 if (match.Success && match.Groups.Count > 1)
                 {
                     try
@@ -518,7 +518,7 @@ namespace Diitra.Infrastructure.Common.Documents
 
                 if (template != null && !string.IsNullOrEmpty(template.HtmlContent))
                 {
-                    var match = System.Text.RegularExpressions.Regex.Match(template.HtmlContent, @"<!-- DIITRA_SECTIONS_JSON: (.*?) -->");
+                    var match = System.Text.RegularExpressions.Regex.Match(template.HtmlContent, @"<!-- DIITRA_SECTIONS_JSON: (.*?) -->", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(2));
                     if (match.Success && match.Groups.Count > 1)
                     {
                         try
@@ -548,7 +548,8 @@ namespace Diitra.Infrastructure.Common.Documents
                 json,
                 @"\""([Ii]mpacto|[Ff]irmasResponsabilidad)\""\s*:\s*\""\[object Object\]\""",
                 "\"$1\":null",
-                System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase,
+                TimeSpan.FromSeconds(2));
         }
 
         private string? MergeWithExistingSnapshot(DocumentInstance instance, string? incomingJson)
@@ -764,7 +765,7 @@ namespace Diitra.Infrastructure.Common.Documents
 
                         if (activeTemplate != null && !string.IsNullOrEmpty(activeTemplate.HtmlContent))
                         {
-                            var match = System.Text.RegularExpressions.Regex.Match(activeTemplate.HtmlContent, @"<!-- DIITRA_SECTIONS_JSON: (.*?) -->");
+                            var match = System.Text.RegularExpressions.Regex.Match(activeTemplate.HtmlContent, @"<!-- DIITRA_SECTIONS_JSON: (.*?) -->", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(2));
                             if (match.Success && match.Groups.Count > 1)
                             {
                                 try
@@ -974,7 +975,7 @@ namespace Diitra.Infrastructure.Common.Documents
             string? blocksJson = null;
             if (!string.IsNullOrEmpty(template.HtmlContent))
             {
-                var match = System.Text.RegularExpressions.Regex.Match(template.HtmlContent, @"<!-- DIITRA_SECTIONS_JSON: (.*?) -->");
+                var match = System.Text.RegularExpressions.Regex.Match(template.HtmlContent, @"<!-- DIITRA_SECTIONS_JSON: (.*?) -->", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(2));
                 if (match.Success && match.Groups.Count > 1)
                 {
                     try

@@ -222,20 +222,21 @@ namespace Diitra.Infrastructure.Common.Documents.Engine
             string cleanedHtmlContent = System.Text.RegularExpressions.Regex.Replace(htmlContent, @"<style[^>]*>(.*?)</style>", m => {
                 extractedStyles.AppendLine(m.Groups[1].Value);
                 return string.Empty;
-            }, System.Text.RegularExpressions.RegexOptions.Singleline | System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            }, System.Text.RegularExpressions.RegexOptions.Singleline | System.Text.RegularExpressions.RegexOptions.IgnoreCase, TimeSpan.FromSeconds(2));
 
             string mergedCss = (string.IsNullOrEmpty(customCss) ? "" : customCss + "\n") + extractedStyles.ToString();
 
             // Normalización defensiva para evitar fallos de iText con porcentajes escapados en CSS/HTML
-            mergedCss = System.Text.RegularExpressions.Regex.Replace(mergedCss, @"\\%", "%");
-            cleanedHtmlContent = System.Text.RegularExpressions.Regex.Replace(cleanedHtmlContent, @"\\%", "%");
+            mergedCss = System.Text.RegularExpressions.Regex.Replace(mergedCss, @"\\%", "%", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(2));
+            cleanedHtmlContent = System.Text.RegularExpressions.Regex.Replace(cleanedHtmlContent, @"\\%", "%", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(2));
 
             // ── Detección de orientación global del documento (A4 Landscape) ──
             // Evaluar únicamente la regla @page raíz (excluyendo reglas nombradas como @page landscape-page)
             bool hasGlobalLandscapePageRule = System.Text.RegularExpressions.Regex.IsMatch(
                 mergedCss,
                 @"@page\s*\{[^}]*size\s*:\s*A4\s+landscape",
-                System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Singleline);
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Singleline,
+                TimeSpan.FromSeconds(2));
 
             bool isDocumentGloballyLandscape =
                 hasGlobalLandscapePageRule ||
@@ -382,7 +383,8 @@ namespace Diitra.Infrastructure.Common.Documents.Engine
                     customCss ?? "",
                     @"@page\s*:\s*first\s*\{[^}]*\}",
                     string.Empty,
-                    System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Singleline
+                    System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Singleline,
+                    TimeSpan.FromSeconds(2)
                 );
             }
 
@@ -394,7 +396,8 @@ namespace Diitra.Infrastructure.Common.Documents.Engine
                 customCss ?? "",
                 @"(@page\s*\{[^}]*size\s*:\s*A4\s+)(?:portrait|landscape)",
                 $"$1{targetOrientation}",
-                System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Singleline
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Singleline,
+                TimeSpan.FromSeconds(2)
             );
 
             // Al renderizar cada parte en un PdfDocument independiente, un page-break-before/after
@@ -403,12 +406,14 @@ namespace Diitra.Infrastructure.Common.Documents.Engine
                 htmlPart,
                 @"(<div\b[^>]*class\s*=\s*[""'][^""']*(?:landscape-section|portrait-section)[^""']*[""'][^>]*style\s*=\s*[""'][^""']*?)page-break-(?:before|after)\s*:\s*always\s*;?",
                 "$1",
-                System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase,
+                TimeSpan.FromSeconds(2));
             htmlPart = System.Text.RegularExpressions.Regex.Replace(
                 htmlPart,
                 @"(<div\b[^>]*class\s*=\s*[""'][^""']*(?:landscape-section|portrait-section)[^""']*[""'][^>]*style\s*=\s*[""'][^""']*?)page-break-(?:before|after)\s*:\s*always\s*;?",
                 "$1",
-                System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase,
+                TimeSpan.FromSeconds(2));
 
             var fullHtml = WrapInFullHtmlDocument(htmlPart, customCss);
 
@@ -484,13 +489,13 @@ namespace Diitra.Infrastructure.Common.Documents.Engine
             string cleanBody = System.Text.RegularExpressions.Regex.Replace(bodyContent, @"<style[^>]*>(.*?)</style>", m => {
                 stylesBuilder.AppendLine(m.Groups[1].Value);
                 return string.Empty;
-            }, System.Text.RegularExpressions.RegexOptions.Singleline | System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            }, System.Text.RegularExpressions.RegexOptions.Singleline | System.Text.RegularExpressions.RegexOptions.IgnoreCase, TimeSpan.FromSeconds(2));
 
             bool hasCoverPage = cleanBody.Contains("class=\"cover-page\"") || cleanBody.Contains("class='cover-page'") || cleanBody.Contains("class=\"cover-page ");
 
             if (hasCoverPage)
             {
-                cleanBody = System.Text.RegularExpressions.Regex.Replace(cleanBody, @"^(\s*<!--.*?-->\s*)*", string.Empty, System.Text.RegularExpressions.RegexOptions.Singleline);
+                cleanBody = System.Text.RegularExpressions.Regex.Replace(cleanBody, @"^(\s*<!--.*?-->\s*)*", string.Empty, System.Text.RegularExpressions.RegexOptions.Singleline, TimeSpan.FromSeconds(2));
             }
 
             // Regla maestra de gobernanza de maquetación (máxima prioridad CSS):
