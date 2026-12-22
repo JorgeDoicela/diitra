@@ -75,10 +75,10 @@ public class ProjectWizardSubservicesTests
     [Fact]
     public async Task SyncPresupuestoAsync_ActualizaExistenteProtegeGastosYEliminaSinGastos()
     {
-        await using var ctx = CreateContext(nameof(SyncPresupuestoAsync_ActualizaExistenteProtegeGastosYEliminaSinGastos));
+        await using var ctx = CreateContext($"{nameof(SyncPresupuestoAsync_ActualizaExistenteProtegeGastosYEliminaSinGastos)}_{Guid.NewGuid():N}");
         var itemConGasto = new InvPresupuestoItem
         {
-            IdItem = 1,
+            IdItem = 50101,
             IdProyecto = 20,
             Categoria = "Equipos",
             Detalle = "Sensor IoT",
@@ -87,12 +87,12 @@ public class ProjectWizardSubservicesTests
             ValorTotal = 200,
             InvGastos = new List<InvGasto>
             {
-                new() { IdGasto = 1, Uuid = Guid.NewGuid(), IdProyecto = 20, IdItem = 1, Monto = 180, Descripcion = "Compra 1" }
+                new() { IdGasto = 50101, Uuid = Guid.NewGuid(), IdProyecto = 20, IdItem = 50101, Monto = 180, Descripcion = "Compra 1" }
             }
         };
         var itemHuerfanoSinGasto = new InvPresupuestoItem
         {
-            IdItem = 2,
+            IdItem = 50102,
             IdProyecto = 20,
             Categoria = "Otros",
             Detalle = "Item Borrable",
@@ -102,7 +102,7 @@ public class ProjectWizardSubservicesTests
         };
         var itemHuerfanoConGasto = new InvPresupuestoItem
         {
-            IdItem = 3,
+            IdItem = 50103,
             IdProyecto = 20,
             Categoria = "Otros",
             Detalle = "Item Protegido",
@@ -111,7 +111,7 @@ public class ProjectWizardSubservicesTests
             ValorTotal = 70,
             InvGastos = new List<InvGasto>
             {
-                new() { IdGasto = 2, Uuid = Guid.NewGuid(), IdProyecto = 20, IdItem = 3, Monto = 40, Descripcion = "Compra 2" }
+                new() { IdGasto = 50102, Uuid = Guid.NewGuid(), IdProyecto = 20, IdItem = 50103, Monto = 40, Descripcion = "Compra 2" }
             }
         };
         ctx.InvPresupuestoItems.AddRange(itemConGasto, itemHuerfanoSinGasto, itemHuerfanoConGasto);
@@ -130,7 +130,7 @@ public class ProjectWizardSubservicesTests
         Assert.Equal(3, items.Count); // Sensor IoT + Item Protegido + Licencia Software
         Assert.DoesNotContain(items, i => i.Detalle == "Item Borrable");
 
-        var updated = items.Single(i => i.IdItem == 1);
+        var updated = items.Single(i => i.IdItem == 50101);
         Assert.Equal(180, updated.ValorTotal); // Math.Max(50, 180 ejecutado)
         Assert.True(updated.EsGastoCapital);
         Assert.Equal("530804", updated.IdPartida);

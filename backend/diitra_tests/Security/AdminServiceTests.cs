@@ -252,16 +252,16 @@ public sealed class AdminServiceTests
     [Fact]
     public async Task AssignRevokeAndExternalValidations_CoverProvisioningAndEdgeCases()
     {
-        await using var ctx = CreateContext(nameof(AssignRevokeAndExternalValidations_CoverProvisioningAndEdgeCases));
+        await using var ctx = CreateContext($"{nameof(AssignRevokeAndExternalValidations_CoverProvisioningAndEdgeCases)}_{Guid.NewGuid():N}");
 
         ctx.Profesores.Add(new Profesore { IdProfesor = "1700000200", PrimerNombre = "Pedro", PrimerApellido = "Doc", EmailInstitucional = "pedro@istpet.edu.ec" });
         ctx.Alumnos.Add(new Alumno { IdAlumno = "1700000201", PrimerNombre = "Maria", ApellidoPaterno = "Est", EmailInstitucional = "maria@istpet.edu.ec" });
-        ctx.Roles.Add(new Role { IdRol = 99, CodigoRol = "inactivo_rol", Nombre = "Inactivo", EsActivo = false });
-        var existingExt = new User { IdUsuario = 30, IdSigafi = "otro@ext.org", Nombre = "Otro Ext", TablaSigafi = "otros", Activo = true, EmailInstitucional = "otro@ext.org" };
-        var dupEmailUser = new User { IdUsuario = 31, IdSigafi = "dup@ext.org", Nombre = "Dup", TablaSigafi = "otros", Activo = true, EmailInstitucional = "dup@ext.org" };
+        ctx.Roles.Add(new Role { IdRol = 50099, CodigoRol = "inactivo_rol", Nombre = "Inactivo", EsActivo = false });
+        var existingExt = new User { IdUsuario = 50030, IdSigafi = "otro@ext.org", Nombre = "Otro Ext", TablaSigafi = "otros", Activo = true, EmailInstitucional = "otro@ext.org" };
+        var dupEmailUser = new User { IdUsuario = 50031, IdSigafi = "dup@ext.org", Nombre = "Dup", TablaSigafi = "otros", Activo = true, EmailInstitucional = "dup@ext.org" };
         var extUuid = Guid.NewGuid();
         ctx.Users.AddRange(existingExt, dupEmailUser);
-        ctx.InvUsuariosMetadata.Add(new InvUsuarioMetadata { IdUsuario = 30, Uuid = extUuid, Version = 1 });
+        ctx.InvUsuariosMetadata.Add(new InvUsuarioMetadata { IdUsuario = 50030, Uuid = extUuid, Version = 1 });
         await ctx.SaveChangesAsync();
 
         var svc = CreateService(ctx);
