@@ -284,7 +284,7 @@ export const ConvocatoriaFormModal = ({
                     {/* Fila 3: Periodo Académico y Tipo de Convocatoria */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div className="space-y-2">
-                            <label className="text-[10px] font-bold text-text-dim uppercase tracking-widest ml-1">Periodo Académico (Inicio)</label>
+                            <span className="text-[10px] font-bold text-text-dim uppercase tracking-widest ml-1 block">Periodo Académico (Inicio)</span>
                             <GeistSelect
                                 required
                                 value={formData.id_periodo}
@@ -299,7 +299,7 @@ export const ConvocatoriaFormModal = ({
                         <div ref={tiposContainerRef} className="space-y-2 relative">
                             <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-1.5 ml-1">
-                                    <label className="text-[10px] font-bold text-text-dim uppercase tracking-widest">Tipo de Convocatoria</label>
+                                    <span className="text-[10px] font-bold text-text-dim uppercase tracking-widest">Tipo de Convocatoria</span>
                                     {formData.tipos_convocatoria_ids.length > 1 && (
                                         <span className="text-[10px] font-mono font-semibold text-text-dim">
                                             ({formData.tipos_convocatoria_ids.length})

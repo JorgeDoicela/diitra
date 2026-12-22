@@ -22,7 +22,7 @@ export interface CollaborationChatVisibilityResult extends ProjectCollaborationP
     reason: CollaborationChatVisibilityReason;
 }
 
-const AUDIT_COMMENT_PATTERN = /^\[(.*?)\]\s*\((.*?)\):\s*(.*)$/;
+const AUDIT_COMMENT_PATTERN = /^\[([^\]\r\n]*)\][ \t]*\(([^)\r\n]*)\):[^\r\n]*$/;
 
 /**
  * Determina si un comentario pertenece al flujo estructurado de auditoría/correcciones

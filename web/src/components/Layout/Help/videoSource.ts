@@ -6,7 +6,12 @@ export type ResolvedVideoSource =
     | { kind: 'external'; src: string }
     | { kind: 'invalid' };
 
-const NATIVE_VIDEO_EXT_RE = /\.(mp4|webm|ogg|m4v|mov)(\?.*)?(#.*)?$/i;
+const NATIVE_VIDEO_EXT_RE = /\.(mp4|webm|ogg|m4v|mov)$/i;
+
+const hasNativeVideoExtension = (rawUrl: string): boolean => {
+    const pathWithoutQueryOrHash = rawUrl.split(/[?#]/, 1)[0];
+    return NATIVE_VIDEO_EXT_RE.test(pathWithoutQueryOrHash);
+};
 
 const isSafeUrl = (rawUrl: string): boolean => {
     const trimmed = rawUrl.trim();
@@ -74,7 +79,7 @@ export const resolveVideoSource = (rawUrl: string): ResolvedVideoSource => {
         return { kind: 'invalid' };
     }
 
-    if (trimmed.startsWith('/') || NATIVE_VIDEO_EXT_RE.test(trimmed)) {
+    if (trimmed.startsWith('/') || hasNativeVideoExtension(trimmed)) {
         return { kind: 'native', src: trimmed };
     }
 

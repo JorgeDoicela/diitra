@@ -166,7 +166,7 @@ const UsersPage = () => {
                     onClose={() => {
                         setSelectedUser(null);
                         setRestoreUserDraftOnOpen(false);
-                        fetchUsers();
+                        void fetchUsers();
                     }}
                 />
             )}

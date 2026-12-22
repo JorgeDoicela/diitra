@@ -7,6 +7,7 @@ using Xunit;
 
 namespace diitra_tests
 {
+    [Trait("Category", "Unit")]
     public class DocumentWorkflowServiceTests
     {
         private static DiitraContext CreateInMemoryContext()

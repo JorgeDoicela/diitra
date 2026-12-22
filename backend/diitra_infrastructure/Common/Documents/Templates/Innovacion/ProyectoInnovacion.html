@@ -109,7 +109,8 @@
       color: {{default theme.colors.table_header_color "#ffffff"}} !important;
       width: 30%; 
       text-transform: uppercase; 
-      font-size: 8pt; 
+      font-size: 8pt;
+      text-align: left !important;
   }
   .banner-navy {
       background-color: {{default theme.colors.table_header_bg "#222c57"}} !important;
@@ -128,6 +129,7 @@
       text-transform: uppercase;
       font-size: 8pt;
       vertical-align: middle !important;
+      text-align: left !important;
   }
   .banner-gold {
       background-color: {{default theme.colors.secondary "#c4a857"}} !important;
@@ -181,85 +183,85 @@
   <table class="info-table">
     <tbody>
       <tr>
-        <td class="label-cell">NOMBRE DEL PROYECTO:</td>
+        <th scope="row" class="label-cell">NOMBRE DEL PROYECTO:</th>
         <td><strong>{{default titulo "[NOMBRE DEL PROYECTO]"}}</strong></td>
       </tr>
       <tr>
-        <td class="label-cell">CÓDIGO DEL PROYECTO:</td>
+        <th scope="row" class="label-cell">CÓDIGO DEL PROYECTO:</th>
         <td>{{default codigo_institucional codigoInstitucional ""}}</td>
       </tr>
       <tr>
-        <td class="label-cell">PROGRAMA:</td>
+        <th scope="row" class="label-cell">PROGRAMA:</th>
         <td>{{default programa "No especificado"}}</td>
       </tr>
       <tr>
-        <td class="label-cell">GRUPO DE INVESTIGACIÓN AL QUE PERTENECE EL PROYECTO:</td>
+        <th scope="row" class="label-cell">GRUPO DE INVESTIGACIÓN AL QUE PERTENECE EL PROYECTO:</th>
         <td style="padding: 0;">
           <table style="width: 100%; border-collapse: collapse; margin: 0;">
             <tr>
-              <td style="border: none; border-right: 1px solid #000000; width: 12%; text-align: center; font-weight: bold; padding: 5px 4px;">NO</td>
+              <th scope="col" style="border: none; border-right: 1px solid #000000; width: 12%; text-align: center; font-weight: bold; padding: 5px 4px; background: transparent !important; color: #000000 !important;">NO</th>
               <td style="border: none; border-right: 1px solid #000000; width: 10%; text-align: center; font-weight: bold; padding: 5px 4px;">{{#unless tiene_grupo_investigacion}}X{{/unless}}</td>
-              <td style="border: none; border-right: 1px solid #000000; width: 10%; text-align: center; font-weight: bold; padding: 5px 4px;">SI</td>
+              <th scope="col" style="border: none; border-right: 1px solid #000000; width: 10%; text-align: center; font-weight: bold; padding: 5px 4px; background: transparent !important; color: #000000 !important;">SI</th>
               <td style="border: none; padding: 5px 8px;">{{#if tiene_grupo_investigacion}}<strong>[X]</strong> {{default grupo_investigacion grupo_investigacion_nombre ""}}{{else}}&#9744;{{/if}}</td>
             </tr>
           </table>
         </td>
       </tr>
       <tr>
-        <td class="label-cell">TIPO DE INNOVACIÓN:</td>
+        <th scope="row" class="label-cell">TIPO DE INNOVACIÓN:</th>
         <td style="padding: 0;">
           <table style="width: 100%; border-collapse: collapse; margin: 0;">
             <tr>
-              <td style="border: none; border-right: 1px solid #000000; text-align: center; font-weight: bold; font-size: 7.5pt; padding: 5px 3px;">PRODUCTO</td>
+              <th scope="col" style="border: none; border-right: 1px solid #000000; text-align: center; font-weight: bold; font-size: 7.5pt; padding: 5px 3px; background: transparent !important; color: #000000 !important;">PRODUCTO</th>
               <td style="border: none; border-right: 1px solid #000000; width: 6%; text-align: center; font-weight: bold; padding: 5px 2px;">{{#if (eq tipo_innovacion "PRODUCTO")}}X{{else}}&#9744;{{/if}}</td>
-              <td style="border: none; border-right: 1px solid #000000; text-align: center; font-weight: bold; font-size: 7.5pt; padding: 5px 3px;">PROCESO</td>
+              <th scope="col" style="border: none; border-right: 1px solid #000000; text-align: center; font-weight: bold; font-size: 7.5pt; padding: 5px 3px; background: transparent !important; color: #000000 !important;">PROCESO</th>
               <td style="border: none; border-right: 1px solid #000000; width: 6%; text-align: center; font-weight: bold; padding: 5px 2px;">{{#if (eq tipo_innovacion "PROCESO")}}X{{else}}&#9744;{{/if}}</td>
-              <td style="border: none; border-right: 1px solid #000000; text-align: center; font-weight: bold; font-size: 7.5pt; padding: 5px 3px;">ORGANIZATIVA</td>
+              <th scope="col" style="border: none; border-right: 1px solid #000000; text-align: center; font-weight: bold; font-size: 7.5pt; padding: 5px 3px; background: transparent !important; color: #000000 !important;">ORGANIZATIVA</th>
               <td style="border: none; border-right: 1px solid #000000; width: 6%; text-align: center; font-weight: bold; padding: 5px 2px;">{{#if (eq tipo_innovacion "ORGANIZATIVA")}}X{{else}}&#9744;{{/if}}</td>
-              <td style="border: none; border-right: 1px solid #000000; text-align: center; font-weight: bold; font-size: 7.5pt; padding: 5px 3px;">COMERCIAL</td>
+              <th scope="col" style="border: none; border-right: 1px solid #000000; text-align: center; font-weight: bold; font-size: 7.5pt; padding: 5px 3px; background: transparent !important; color: #000000 !important;">COMERCIAL</th>
               <td style="border: none; width: 6%; text-align: center; font-weight: bold; padding: 5px 2px;">{{#if (eq tipo_innovacion "COMERCIAL")}}X{{else}}&#9744;{{/if}}</td>
             </tr>
           </table>
         </td>
       </tr>
       <tr>
-        <td class="label-cell">LÍNEA DE INVESTIGACIÓN:</td>
+        <th scope="row" class="label-cell">LÍNEA DE INVESTIGACIÓN:</th>
         <td>{{default linea_investigacion "No especificada"}}</td>
       </tr>
       <tr>
-        <td class="label-cell">SUBLÍNEA DE INVESTIGACIÓN:</td>
+        <th scope="row" class="label-cell">SUBLÍNEA DE INVESTIGACIÓN:</th>
         <td>{{default sublinea_investigacion "No especificada"}}</td>
       </tr>
       <tr>
-        <td class="label-cell">CAMPO AMPLIO:</td>
+        <th scope="row" class="label-cell">CAMPO AMPLIO:</th>
         <td>{{default campo_amplio "No especificado"}}</td>
       </tr>
       <tr>
-        <td class="label-cell">CAMPO ESPECÍFICO:</td>
+        <th scope="row" class="label-cell">CAMPO ESPECÍFICO:</th>
         <td>{{default campo_especifico "No especificado"}}</td>
       </tr>
       <tr>
-        <td class="label-cell">CAMPO DETALLADO:</td>
+        <th scope="row" class="label-cell">CAMPO DETALLADO:</th>
         <td>{{default campo_detallado "No especificado"}}</td>
       </tr>
       <tr>
-        <td class="label-cell">CARRERA(S)/ÁREA:</td>
+        <th scope="row" class="label-cell">CARRERA(S)/ÁREA:</th>
         <td>{{default carrera "No especificada"}}</td>
       </tr>
       <tr>
-        <td class="label-cell">PERIODO ACADÉMICO DE CONVOCATORIA:</td>
+        <th scope="row" class="label-cell">PERIODO ACADÉMICO DE CONVOCATORIA:</th>
         <td>{{default periodo_convocatoria periodo "No especificado"}}</td>
       </tr>
       <tr>
-        <td class="label-cell">TIEMPO DE EJECUCIÓN:</td>
+        <th scope="row" class="label-cell">TIEMPO DE EJECUCIÓN:</th>
         <td>{{default tiempo_ejecucion "No especificado"}}</td>
       </tr>
       <tr>
-        <td class="label-cell">ALCANCE:</td>
+        <th scope="row" class="label-cell">ALCANCE:</th>
         <td>{{default alcance "INSTITUCIONAL"}}</td>
       </tr>
       <tr>
-        <td class="label-cell">DIRECTOR DEL PROYECTO:</td>
+        <th scope="row" class="label-cell">DIRECTOR DEL PROYECTO:</th>
         <td>{{default director_proyecto "No especificado"}}</td>
       </tr>
     </tbody>
@@ -267,9 +269,9 @@
   <table class="info-table" style="margin-top: -13px;">
     <thead>
       <tr>
-        <th class="banner-gold" style="width: 33.33%; background-color: #c4a857 !important; color: #000000 !important;">FECHA DE PRESENTACIÓN DEL PROYECTO</th>
-        <th class="banner-gold" style="width: 33.33%; background-color: #c4a857 !important; color: #000000 !important;">FECHA PREVISTA DE INICIO DEL PROYECTO</th>
-        <th class="banner-gold" style="width: 33.34%; background-color: #c4a857 !important; color: #000000 !important;">FECHA PREVISTA DE FINALIZACIÓN DEL PROYECTO</th>
+        <th scope="col" class="banner-gold" style="width: 33.33%; background-color: #c4a857 !important; color: #000000 !important;">FECHA DE PRESENTACIÓN DEL PROYECTO</th>
+        <th scope="col" class="banner-gold" style="width: 33.33%; background-color: #c4a857 !important; color: #000000 !important;">FECHA PREVISTA DE INICIO DEL PROYECTO</th>
+        <th scope="col" class="banner-gold" style="width: 33.34%; background-color: #c4a857 !important; color: #000000 !important;">FECHA PREVISTA DE FINALIZACIÓN DEL PROYECTO</th>
       </tr>
     </thead>
     <tbody>
@@ -286,12 +288,12 @@
   <table class="info-table">
     <thead>
       <tr>
-        <th>NOMBRE</th>
-        <th>NÚMERO DE CÉDULA</th>
-        <th>EMAIL</th>
-        <th>TELÉFONO</th>
-        <th>NIVEL ACADÉMICO</th>
-        <th>ROL</th>
+        <th scope="col">NOMBRE</th>
+        <th scope="col">NÚMERO DE CÉDULA</th>
+        <th scope="col">EMAIL</th>
+        <th scope="col">TELÉFONO</th>
+        <th scope="col">NIVEL ACADÉMICO</th>
+        <th scope="col">ROL</th>
       </tr>
     </thead>
     <tbody>
@@ -357,20 +359,20 @@
     </colgroup>
     <tbody>
       <tr style="page-break-inside: avoid;">
-        <td colspan="2" class="banner-navy" style="text-align: left;">RESUMEN DEL PROYECTO</td>
+        <th scope="colgroup" colspan="2" class="banner-navy" style="text-align: left;">RESUMEN DEL PROYECTO</th>
       </tr>
       <tr style="page-break-inside: avoid;">
         <td colspan="2" class="rich-content">{{{default resumen_proyecto RESUMEN_PROYECTO ResumenProyecto "Sin contenido redactado."}}}</td>
       </tr>
       <tr style="page-break-inside: avoid;">
-        <td colspan="2" class="banner-navy">OBJETIVOS</td>
+        <th scope="colgroup" colspan="2" class="banner-navy">OBJETIVOS</th>
       </tr>
       <tr style="page-break-inside: avoid;">
         <td colspan="2" style="padding: 0;">
           <table style="width: 100%; border-collapse: collapse; margin: 0; table-layout: fixed;">
             <tr>
-              <th class="banner-gold" style="width: 50%; border: none; border-right: 1px solid #000000; border-bottom: 1px solid #000000; background-color: #c4a857 !important; color: #000000 !important;">GENERAL</th>
-              <th class="banner-gold" style="width: 50%; border: none; border-bottom: 1px solid #000000; background-color: #c4a857 !important; color: #000000 !important;">ESPECÍFICOS</th>
+              <th scope="col" class="banner-gold" style="width: 50%; border: none; border-right: 1px solid #000000; border-bottom: 1px solid #000000; background-color: #c4a857 !important; color: #000000 !important;">GENERAL</th>
+              <th scope="col" class="banner-gold" style="width: 50%; border: none; border-bottom: 1px solid #000000; background-color: #c4a857 !important; color: #000000 !important;">ESPECÍFICOS</th>
             </tr>
             <tr>
               <td class="rich-content" style="border: none; border-right: 1px solid #000000; padding: 6px 8px; vertical-align: top;">{{{default objetivo_general OBJETIVO_GENERAL ObjetivoGeneral "Sin contenido redactado."}}}</td>
@@ -380,60 +382,60 @@
         </td>
       </tr>
       <tr style="page-break-inside: avoid;">
-        <td colspan="2" class="banner-navy">INTRODUCCIÓN</td>
+        <th scope="colgroup" colspan="2" class="banner-navy">INTRODUCCIÓN</th>
       </tr>
       <tr style="page-break-inside: avoid;">
-        <td class="label-gold">A. ANTECEDENTES</td>
+        <th scope="row" class="label-gold">A. ANTECEDENTES</th>
         <td class="rich-content">{{{default antecedentes ANTECEDENTES Antecedentes "Sin contenido redactado."}}}</td>
       </tr>
       <tr style="page-break-inside: avoid;">
-        <td class="label-gold">B. JUSTIFICACIÓN DE LA INNOVACIÓN</td>
+        <th scope="row" class="label-gold">B. JUSTIFICACIÓN DE LA INNOVACIÓN</th>
         <td class="rich-content">{{{default justificacion_innovacion JUSTIFICACION_INNOVACION JustificacionInnovacion "Sin contenido redactado."}}}</td>
       </tr>
       <tr style="page-break-inside: avoid;">
-        <td class="label-gold">C. DESCRIPCIÓN DE LA INNOVACIÓN</td>
+        <th scope="row" class="label-gold">C. DESCRIPCIÓN DE LA INNOVACIÓN</th>
         <td class="rich-content">{{{default descripcion_innovacion DESCRIPCION_INNOVACION DescripcionInnovacion "Sin contenido redactado."}}}</td>
       </tr>
       <tr style="page-break-inside: avoid;">
-        <td class="label-cell">VINCULACIÓN CON LA SOCIEDAD</td>
+        <th scope="row" class="label-cell">VINCULACIÓN CON LA SOCIEDAD</th>
         <td class="rich-content">{{{default vinculacion_sociedad VINCULACION_SOCIEDAD VinculacionSociedad "Sin contenido redactado."}}}</td>
       </tr>
       <tr style="page-break-inside: avoid;">
-        <td class="label-cell">CONVENIO ASOCIADO</td>
+        <th scope="row" class="label-cell">CONVENIO ASOCIADO</th>
         <td class="rich-content">{{{default convenio_asociado CONVENIO_ASOCIADO ConvenioAsociado "No aplica."}}}</td>
       </tr>
       <tr style="page-break-inside: avoid;">
-        <td colspan="2" class="banner-navy">ESTADO DEL ARTE Y/O CONCEPTUAL</td>
+        <th scope="colgroup" colspan="2" class="banner-navy">ESTADO DEL ARTE Y/O CONCEPTUAL</th>
       </tr>
       <tr style="page-break-inside: avoid;">
         <td colspan="2" class="rich-content">{{{default estado_arte_conceptual ESTADO_ARTE_CONCEPTUAL EstadoArteConceptual "Sin contenido redactado."}}}</td>
       </tr>
       <tr style="page-break-inside: avoid;">
-        <td colspan="2" class="banner-navy">METODOLOGÍA</td>
+        <th scope="colgroup" colspan="2" class="banner-navy">METODOLOGÍA</th>
       </tr>
       <tr style="page-break-inside: avoid;">
-        <td class="label-cell">METODOLOGÍA DE APLICACIÓN</td>
+        <th scope="row" class="label-cell">METODOLOGÍA DE APLICACIÓN</th>
         <td class="rich-content">{{{default metodologia_aplicacion METODOLOGIA_APLICACION MetodologiaAplicacion "Sin contenido redactado."}}}</td>
       </tr>
       <tr style="page-break-inside: avoid;">
-        <td class="label-cell">METODOLOGÍA DE EVALUACIÓN DE RESULTADOS</td>
+        <th scope="row" class="label-cell">METODOLOGÍA DE EVALUACIÓN DE RESULTADOS</th>
         <td class="rich-content">{{{default metodologia_evaluacion METODOLOGIA_EVALUACION MetodologiaEvaluacion "Sin contenido redactado."}}}</td>
       </tr>
       <tr style="page-break-inside: avoid;">
-        <td class="label-cell">BENEFICIARIOS</td>
+        <th scope="row" class="label-cell">BENEFICIARIOS</th>
         <td class="rich-content">{{{default beneficiarios BENEFICIARIOS Beneficiarios "Sin contenido redactado."}}}</td>
       </tr>
       <tr style="page-break-inside: avoid;">
-        <td colspan="2" class="banner-navy">RESULTADOS ESPERADOS</td>
+        <th scope="colgroup" colspan="2" class="banner-navy">RESULTADOS ESPERADOS</th>
       </tr>
       <tr style="page-break-inside: avoid;">
         <td colspan="2" style="padding: 0;">
           <table style="width: 100%; border-collapse: collapse; margin: 0; table-layout: fixed;">
             <thead>
               <tr>
-                <th style="width: 35%; border: none; border-right: 1px solid #000000; border-bottom: 1px solid #000000; background-color: #c4a857 !important; color: #000000 !important; text-transform: none; font-size: 8.5pt; padding: 6px 8px;">Producto</th>
-                <th style="width: 20%; border: none; border-right: 1px solid #000000; border-bottom: 1px solid #000000; background-color: #c4a857 !important; color: #000000 !important; text-transform: none; font-size: 8.5pt; padding: 6px 8px;">Cantidad</th>
-                <th style="width: 45%; border: none; border-bottom: 1px solid #000000; background-color: #c4a857 !important; color: #000000 !important; text-transform: none; font-size: 8.5pt; padding: 6px 8px;">Medio de verificación del soporte</th>
+                <th scope="col" style="width: 35%; border: none; border-right: 1px solid #000000; border-bottom: 1px solid #000000; background-color: #c4a857 !important; color: #000000 !important; text-transform: none; font-size: 8.5pt; padding: 6px 8px;">Producto</th>
+                <th scope="col" style="width: 20%; border: none; border-right: 1px solid #000000; border-bottom: 1px solid #000000; background-color: #c4a857 !important; color: #000000 !important; text-transform: none; font-size: 8.5pt; padding: 6px 8px;">Cantidad</th>
+                <th scope="col" style="width: 45%; border: none; border-bottom: 1px solid #000000; background-color: #c4a857 !important; color: #000000 !important; text-transform: none; font-size: 8.5pt; padding: 6px 8px;">Medio de verificación del soporte</th>
               </tr>
             </thead>
             <tbody>
@@ -467,11 +469,11 @@
         </td>
       </tr>
       <tr style="page-break-inside: avoid;">
-        <td class="label-cell" style="text-transform: none;"><strong>VIABILIDAD</strong> (técnica, operativa, económica, legal/ética)</td>
+        <th scope="row" class="label-cell" style="text-transform: none;"><strong>VIABILIDAD</strong> (técnica, operativa, económica, legal/ética)</th>
         <td class="rich-content">{{{default viabilidad VIABILIDAD Viabilidad "Sin contenido redactado."}}}</td>
       </tr>
       <tr style="page-break-inside: avoid;">
-        <td class="label-cell">TRANSFERENCIA DE CONOCIMIENTO</td>
+        <th scope="row" class="label-cell">TRANSFERENCIA DE CONOCIMIENTO</th>
         <td class="rich-content">{{{default transferencia_conocimiento TRANSFERENCIA_CONOCIMIENTO TransferenciaConocimiento "Sin contenido redactado."}}}</td>
       </tr>
     </tbody>
@@ -482,11 +484,11 @@
     <p class="section-heading">4. RECURSOS, COSTO Y FINANCIAMIENTO</p>
     <table class="info-table">
       <thead>
-        <tr><th colspan="3">RECURSOS DISPONIBLES</th></tr>
+        <tr><th scope="colgroup" colspan="3">RECURSOS DISPONIBLES</th></tr>
         <tr>
-          <th style="width: 50%; background-color: #ffffff !important; color: #000000 !important;">DESCRIPCIÓN</th>
-          <th style="width: 20%; background-color: #ffffff !important; color: #000000 !important;">CANTIDAD</th>
-          <th style="width: 30%; background-color: #ffffff !important; color: #000000 !important;">FUENTE</th>
+          <th scope="col" style="width: 50%; background-color: #ffffff !important; color: #000000 !important;">DESCRIPCIÓN</th>
+          <th scope="col" style="width: 20%; background-color: #ffffff !important; color: #000000 !important;">CANTIDAD</th>
+          <th scope="col" style="width: 30%; background-color: #ffffff !important; color: #000000 !important;">FUENTE</th>
         </tr>
       </thead>
       <tbody>
@@ -510,12 +512,12 @@
 
     <table class="info-table">
       <thead>
-        <tr><th colspan="4">RECURSOS NECESARIOS</th></tr>
+        <tr><th scope="colgroup" colspan="4">RECURSOS NECESARIOS</th></tr>
         <tr>
-          <th style="width: 40%; background-color: #ffffff !important; color: #000000 !important;">DESCRIPCIÓN</th>
-          <th style="width: 15%; background-color: #ffffff !important; color: #000000 !important;">CANTIDAD</th>
-          <th style="width: 22%; background-color: #ffffff !important; color: #000000 !important;">COSTO UNITARIO</th>
-          <th style="width: 23%; background-color: #ffffff !important; color: #000000 !important;">COSTO TOTAL</th>
+          <th scope="col" style="width: 40%; background-color: #ffffff !important; color: #000000 !important;">DESCRIPCIÓN</th>
+          <th scope="col" style="width: 15%; background-color: #ffffff !important; color: #000000 !important;">CANTIDAD</th>
+          <th scope="col" style="width: 22%; background-color: #ffffff !important; color: #000000 !important;">COSTO UNITARIO</th>
+          <th scope="col" style="width: 23%; background-color: #ffffff !important; color: #000000 !important;">COSTO TOTAL</th>
         </tr>
       </thead>
       <tbody>
@@ -545,11 +547,11 @@
 
     <table class="info-table">
       <thead>
-        <tr><th colspan="3">FINANCIAMIENTO (X)</th></tr>
+        <tr><th scope="colgroup" colspan="3">FINANCIAMIENTO (X)</th></tr>
         <tr>
-          <th style="width: 33.33%; background-color: #ffffff !important; color: #000000 !important;">ISTPET</th>
-          <th style="width: 33.33%; background-color: #ffffff !important; color: #000000 !important;">OTRAS FUENTES</th>
-          <th style="width: 33.34%; background-color: #ffffff !important; color: #000000 !important;">NOMBRES DE OTRAS FUENTES</th>
+          <th scope="col" style="width: 33.33%; background-color: #ffffff !important; color: #000000 !important;">ISTPET</th>
+          <th scope="col" style="width: 33.33%; background-color: #ffffff !important; color: #000000 !important;">OTRAS FUENTES</th>
+          <th scope="col" style="width: 33.34%; background-color: #ffffff !important; color: #000000 !important;">NOMBRES DE OTRAS FUENTES</th>
         </tr>
       </thead>
       <tbody>
@@ -568,10 +570,10 @@
     <table class="info-table">
       <thead>
         <tr>
-          <th style="width: 22%; text-align: center; vertical-align: middle;">IMPACTO DEL PROYECTO</th>
-          <th style="width: 12%; text-align: center; vertical-align: middle; text-transform: none;">Aplica (X)</th>
-          <th style="width: 14%; text-align: center; vertical-align: middle; text-transform: none;">No aplica (X)</th>
-          <th style="width: 52%; text-align: center; vertical-align: middle; text-transform: none;">DESCRIPCIÓN BREVE (Solamente si aplica)</th>
+          <th scope="col" style="width: 22%; text-align: center; vertical-align: middle;">IMPACTO DEL PROYECTO</th>
+          <th scope="col" style="width: 12%; text-align: center; vertical-align: middle; text-transform: none;">Aplica (X)</th>
+          <th scope="col" style="width: 14%; text-align: center; vertical-align: middle; text-transform: none;">No aplica (X)</th>
+          <th scope="col" style="width: 52%; text-align: center; vertical-align: middle; text-transform: none;">DESCRIPCIÓN BREVE (Solamente si aplica)</th>
         </tr>
       </thead>
       <tbody>
@@ -631,12 +633,12 @@
       </colgroup>
       <thead>
         <tr>
-          <th style="border: 1px solid #000000; padding: 4px 3px; font-size: 7pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; width: 11%;" rowspan="2">Objetivos</th>
-          <th style="border: 1px solid #000000; padding: 4px 3px; font-size: 7pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; width: 16%;" rowspan="2">Actividades</th>
-          <th style="border: 1px solid #000000; padding: 4px 3px; font-size: 7pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; width: 13%;" rowspan="2">Recursos Necesarios</th>
-          <th colspan="4" style="border: 1px solid #000000; padding: 4px 2px; font-size: 6.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}};">Marzo</th><th colspan="4" style="border: 1px solid #000000; padding: 4px 2px; font-size: 6.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}};">Abril</th><th colspan="4" style="border: 1px solid #000000; padding: 4px 2px; font-size: 6.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}};">Mayo</th><th colspan="4" style="border: 1px solid #000000; padding: 4px 2px; font-size: 6.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}};">Junio</th><th colspan="4" style="border: 1px solid #000000; padding: 4px 2px; font-size: 6.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}};">Julio</th><th colspan="4" style="border: 1px solid #000000; padding: 4px 2px; font-size: 6.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}};">Agosto</th><th colspan="4" style="border: 1px solid #000000; padding: 4px 2px; font-size: 6.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}};">Sept</th><th colspan="4" style="border: 1px solid #000000; padding: 4px 2px; font-size: 6.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}};">Octubre</th><th colspan="4" style="border: 1px solid #000000; padding: 4px 2px; font-size: 6.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}};">Nov</th><th colspan="4" style="border: 1px solid #000000; padding: 4px 2px; font-size: 6.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}};">Dic</th><th colspan="4" style="border: 1px solid #000000; padding: 4px 2px; font-size: 6.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}};">Enero</th><th colspan="4" style="border: 1px solid #000000; padding: 4px 2px; font-size: 6.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}};">Feb</th>
+          <th scope="col" style="border: 1px solid #000000; padding: 4px 3px; font-size: 7pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; width: 11%;" rowspan="2">Objetivos</th>
+          <th scope="col" style="border: 1px solid #000000; padding: 4px 3px; font-size: 7pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; width: 16%;" rowspan="2">Actividades</th>
+          <th scope="col" style="border: 1px solid #000000; padding: 4px 3px; font-size: 7pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; width: 13%;" rowspan="2">Recursos Necesarios</th>
+          <th scope="colgroup" colspan="4" style="border: 1px solid #000000; padding: 4px 2px; font-size: 6.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}};">Marzo</th><th scope="colgroup" colspan="4" style="border: 1px solid #000000; padding: 4px 2px; font-size: 6.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}};">Abril</th><th scope="colgroup" colspan="4" style="border: 1px solid #000000; padding: 4px 2px; font-size: 6.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}};">Mayo</th><th scope="colgroup" colspan="4" style="border: 1px solid #000000; padding: 4px 2px; font-size: 6.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}};">Junio</th><th scope="colgroup" colspan="4" style="border: 1px solid #000000; padding: 4px 2px; font-size: 6.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}};">Julio</th><th scope="colgroup" colspan="4" style="border: 1px solid #000000; padding: 4px 2px; font-size: 6.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}};">Agosto</th><th scope="colgroup" colspan="4" style="border: 1px solid #000000; padding: 4px 2px; font-size: 6.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}};">Sept</th><th scope="colgroup" colspan="4" style="border: 1px solid #000000; padding: 4px 2px; font-size: 6.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}};">Octubre</th><th scope="colgroup" colspan="4" style="border: 1px solid #000000; padding: 4px 2px; font-size: 6.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}};">Nov</th><th scope="colgroup" colspan="4" style="border: 1px solid #000000; padding: 4px 2px; font-size: 6.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}};">Dic</th><th scope="colgroup" colspan="4" style="border: 1px solid #000000; padding: 4px 2px; font-size: 6.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}};">Enero</th><th scope="colgroup" colspan="4" style="border: 1px solid #000000; padding: 4px 2px; font-size: 6.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}};">Feb</th>
         </tr>
-        <tr><th style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>1</th><th style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>2</th><th style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>3</th><th style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>4</th><th style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>1</th><th style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>2</th><th style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>3</th><th style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>4</th><th style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>1</th><th style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>2</th><th style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>3</th><th style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>4</th><th style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>1</th><th style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>2</th><th style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>3</th><th style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>4</th><th style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>1</th><th style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>2</th><th style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>3</th><th style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>4</th><th style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>1</th><th style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>2</th><th style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>3</th><th style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>4</th><th style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>1</th><th style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>2</th><th style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>3</th><th style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>4</th><th style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>1</th><th style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>2</th><th style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>3</th><th style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>4</th><th style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>1</th><th style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>2</th><th style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>3</th><th style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>4</th><th style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>1</th><th style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>2</th><th style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>3</th><th style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>4</th><th style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>1</th><th style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>2</th><th style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>3</th><th style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>4</th><th style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>1</th><th style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>2</th><th style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>3</th><th style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>4</th></tr>
+        <tr><th scope="col" style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>1</th><th scope="col" style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>2</th><th scope="col" style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>3</th><th scope="col" style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>4</th><th scope="col" style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>1</th><th scope="col" style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>2</th><th scope="col" style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>3</th><th scope="col" style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>4</th><th scope="col" style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>1</th><th scope="col" style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>2</th><th scope="col" style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>3</th><th scope="col" style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>4</th><th scope="col" style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>1</th><th scope="col" style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>2</th><th scope="col" style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>3</th><th scope="col" style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>4</th><th scope="col" style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>1</th><th scope="col" style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>2</th><th scope="col" style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>3</th><th scope="col" style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>4</th><th scope="col" style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>1</th><th scope="col" style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>2</th><th scope="col" style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>3</th><th scope="col" style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>4</th><th scope="col" style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>1</th><th scope="col" style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>2</th><th scope="col" style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>3</th><th scope="col" style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>4</th><th scope="col" style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>1</th><th scope="col" style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>2</th><th scope="col" style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>3</th><th scope="col" style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>4</th><th scope="col" style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>1</th><th scope="col" style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>2</th><th scope="col" style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>3</th><th scope="col" style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>4</th><th scope="col" style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>1</th><th scope="col" style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>2</th><th scope="col" style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>3</th><th scope="col" style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>4</th><th scope="col" style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>1</th><th scope="col" style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>2</th><th scope="col" style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>3</th><th scope="col" style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>4</th><th scope="col" style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>1</th><th scope="col" style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>2</th><th scope="col" style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>3</th><th scope="col" style="border: 1px solid #000000; padding: 2px 1px; font-size: 5.5pt; text-align: center; font-weight: bold; background: {{default theme.colors.table_header_bg "#222c57"}}; color: {{default theme.colors.table_header_color "#ffffff"}}; line-height: 1.1;">S<br/>4</th></tr>
       </thead>
       <tbody>
         {{#if cronograma}}
@@ -684,8 +686,8 @@
     <table class="info-table" style="table-layout: fixed;">
       <thead>
         <tr>
-          <th style="width: 50%;">Elaborado por: Director del Proyecto</th>
-          <th style="width: 50%;">Aprobado por: Coordinador de Carrera</th>
+          <th scope="col" style="width: 50%;">Elaborado por: Director del Proyecto</th>
+          <th scope="col" style="width: 50%;">Aprobado por: Coordinador de Carrera</th>
         </tr>
       </thead>
       <tbody>

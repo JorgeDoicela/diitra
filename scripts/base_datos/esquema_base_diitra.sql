@@ -64,6 +64,7 @@ DROP TABLE IF EXISTS
     inv_proyectos_carreras,
     inv_proyectos_dominios,
     inv_trazabilidad_proyectos,
+    inv_proyecto_cambios_equipo,
     inv_proyecto_extensiones,
     inv_proyectos,
     inv_convocatoria_tipos,
@@ -1372,7 +1373,7 @@ DELETE FROM doc_calendario_eventos_normativos WHERE id_sistema = @id_sistema_dii
 
 INSERT INTO doc_calendario_eventos_normativos
     (id_sistema, uuid, titulo, descripcion, tipoEvento, fechaInicio, fechaFin, esTodoElDia,
-     rolesVisibles, moduloOrigen, urlAccion, colorHex, alertaDias, activo)
+     rolesVisibles, alcance, esPrivado, moduloOrigen, urlAccion, colorHex, alertaDias, activo)
 VALUES
 (
     @id_sistema_diitra,
@@ -1380,7 +1381,7 @@ VALUES
     'Ventana de Autoevaluación Institucional CACES',
     'Período en que los IST completan la autoevaluación interna para el proceso de acreditación CACES 2025-2026. Asegurar que todos los proyectos y evidencias estén actualizados en DIITRA.',
     'Normativo', '2025-09-01', '2025-09-30', 1,
-    NULL, 'SIIES', '/analiticas', '#1E3A8A', 14, 1
+    NULL, 'INSTITUTO', 0, 'SIIES', '/analiticas', '#1E3A8A', 14, 1
 ),
 (
     @id_sistema_diitra,
@@ -1388,7 +1389,7 @@ VALUES
     'Plazo límite carga masiva SIIES — Indicadores I+D',
     'Fecha de corte para la subida de evidencias estructuradas (CSV) a la plataforma SIIES del CACES. Exportar reportes desde Analíticas antes de esta fecha.',
     'Normativo', '2025-10-15', NULL, 1,
-    'DIITRA_ADMIN', 'SIIES', '/analiticas', '#DC2626', 30, 1
+    'DIITRA_ADMIN', 'INSTITUTO', 0, 'SIIES', '/analiticas', '#DC2626', 30, 1
 ),
 (
     @id_sistema_diitra,
@@ -1396,7 +1397,7 @@ VALUES
     'Inicio del Período Académico 2025-2026 II',
     'Apertura del segundo período académico. Los docentes deben registrar su distributivo y horas de investigación asignadas.',
     'Academico', '2025-10-01', NULL, 1,
-    NULL, 'DISTRIBUTIVO', '/investigacion', '#0891B2', 7, 1
+    NULL, 'INSTITUTO', 0, 'DISTRIBUTIVO', '/investigacion', '#0891B2', 7, 1
 ),
 (
     @id_sistema_diitra,
@@ -1404,7 +1405,7 @@ VALUES
     'Cierre de Convocatoria Interna — Proyectos 2025-II',
     'Fecha máxima para la recepción de protocolos de investigación aplicada del segundo semestre 2025.',
     'Institucional', '2025-10-31', NULL, 1,
-    NULL, 'CONVOCATORIAS', '/convocatorias', '#D97706', 7, 1
+    NULL, 'INSTITUTO', 0, 'CONVOCATORIAS', '/convocatorias', '#D97706', 7, 1
 ),
 (
     @id_sistema_diitra,
@@ -1412,7 +1413,7 @@ VALUES
     'Evaluación Externa CACES — Visita de Pares',
     'Período estimado de la visita de evaluadores externos del CACES. Todas las evidencias deben estar firmadas digitalmente y disponibles en DIITRA.',
     'Normativo', '2026-03-01', '2026-03-15', 1,
-    NULL, 'SIIES', '/analiticas', '#7C3AED', 45, 1
+    NULL, 'INSTITUTO', 0, 'SIIES', '/analiticas', '#7C3AED', 45, 1
 );
 
 -- =================================================================================

@@ -172,7 +172,7 @@ export const BlockProperties: React.FC<BlockPropertiesProps> = ({
                                                 <Unlock className="w-3.5 h-3.5 text-text-dim shrink-0 mt-0.5" />
                                             )}
                                             <div>
-                                                <label className="text-[11px] font-semibold text-text-main block">
+                                                <label htmlFor={`block-lock-toggle-${activeBlock.id}`} className="text-[11px] font-semibold text-text-main block">
                                                     Bloquear sección en Workspace
                                                 </label>
                                                 <p className="text-[9.5px] text-text-dim leading-tight">
@@ -181,6 +181,7 @@ export const BlockProperties: React.FC<BlockPropertiesProps> = ({
                                             </div>
                                         </div>
                                         <input
+                                            id={`block-lock-toggle-${activeBlock.id}`}
                                             type="checkbox"
                                             checked={Boolean(activeBlock.config?.lockedInWorkspace)}
                                             onChange={e => {
@@ -197,10 +198,11 @@ export const BlockProperties: React.FC<BlockPropertiesProps> = ({
                                     {Boolean(activeBlock.config?.lockedInWorkspace) && (
                                         <div className="pt-2 border-t border-border-thin/40 space-y-2 animate-fade-in">
                                             <div>
-                                                <label className="text-[9.5px] font-semibold text-text-dim uppercase tracking-wider block mb-1">
+                                                <label htmlFor={`block-lock-mode-${activeBlock.id}`} className="text-[9.5px] font-semibold text-text-dim uppercase tracking-wider block mb-1">
                                                     Nivel de restricción
                                                 </label>
                                                 <select
+                                                    id={`block-lock-mode-${activeBlock.id}`}
                                                     className={selectCls}
                                                     value={activeBlock.config?.lockMode || 'admin_only'}
                                                     onChange={e => onUpdateConfig(activeBlock.id, 'lockMode', e.target.value)}
@@ -210,10 +212,11 @@ export const BlockProperties: React.FC<BlockPropertiesProps> = ({
                                                 </select>
                                             </div>
                                             <div>
-                                                <label className="text-[9.5px] font-semibold text-text-dim uppercase tracking-wider block mb-1">
+                                                <label htmlFor={`block-lock-reason-${activeBlock.id}`} className="text-[9.5px] font-semibold text-text-dim uppercase tracking-wider block mb-1">
                                                     Motivo visible para el usuario (opcional)
                                                 </label>
                                                 <input
+                                                    id={`block-lock-reason-${activeBlock.id}`}
                                                     type="text"
                                                     className={inputCls}
                                                     value={activeBlock.config?.lockReason || ''}

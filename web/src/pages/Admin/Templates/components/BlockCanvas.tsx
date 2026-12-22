@@ -539,7 +539,7 @@ export const BlockCanvas: React.FC<BlockCanvasProps> = ({
                                 const isCoverPage = page.blocks.some(b => b.block.type === 'cover');
                                 const isLandscapePage = page.orientation === 'landscape';
                                 const bgImg = !isCoverPage ? resolvePageBackgroundUrl(themeConfig?.brand, isLandscapePage) : '';
-                                const bgOpacity = parseFloat(themeConfig?.brand?.backgroundOpacity ?? '1.0');
+                                const bgOpacity = Number.parseFloat(themeConfig?.brand?.backgroundOpacity ?? '1.0');
                                 const bgFit = themeConfig?.brand?.backgroundFit || '100% 100%';
                                 const marginTop = themeConfig?.layout?.marginTop || '3cm';
                                 const marginBottom = themeConfig?.layout?.marginBottom || '2cm';

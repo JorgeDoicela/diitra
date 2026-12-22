@@ -317,10 +317,11 @@ export const ScheduleGanttTab: React.FC<ScheduleGanttTabProps> = ({
             <form onSubmit={handleSubmit} className="space-y-3 text-xs">
               {objetivos.length > 0 && (
                 <div>
-                  <label className="block text-[11px] font-bold text-text-dim uppercase tracking-wider mb-1">
+                  <label htmlFor="schedule-gantt-objetivo" className="block text-[11px] font-bold text-text-dim uppercase tracking-wider mb-1">
                     Objetivo Específico Asociado
                   </label>
                   <select
+                    id="schedule-gantt-objetivo"
                     value={idObjetivo}
                     onChange={(e) => setIdObjetivo(Number(e.target.value))}
                     className="w-full bg-surface-hover/30 border border-border-thin rounded-lg p-2 text-xs text-text-main focus:outline-none focus:ring-1 focus:ring-brand"
@@ -339,10 +340,11 @@ export const ScheduleGanttTab: React.FC<ScheduleGanttTabProps> = ({
               )}
 
               <div>
-                <label className="block text-[11px] font-bold text-text-dim uppercase tracking-wider mb-1">
+                <label htmlFor="schedule-gantt-descripcion" className="block text-[11px] font-bold text-text-dim uppercase tracking-wider mb-1">
                   Descripción de la Actividad *
                 </label>
                 <input
+                  id="schedule-gantt-descripcion"
                   type="text"
                   required
                   value={descripcion}
@@ -354,9 +356,9 @@ export const ScheduleGanttTab: React.FC<ScheduleGanttTabProps> = ({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold text-text-dim uppercase tracking-wider mb-1">
+                  <span className="block text-[11px] font-bold text-text-dim uppercase tracking-wider mb-1">
                     Fecha Inicio Prevista
-                  </label>
+                  </span>
                   <GeistDatePicker
                     value={fechaInicio}
                     valueFormat="iso"
@@ -365,9 +367,9 @@ export const ScheduleGanttTab: React.FC<ScheduleGanttTabProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-text-dim uppercase tracking-wider mb-1">
+                  <span className="block text-[11px] font-bold text-text-dim uppercase tracking-wider mb-1">
                     Fecha Fin Prevista
-                  </label>
+                  </span>
                   <GeistDatePicker
                     value={fechaFin}
                     valueFormat="iso"
@@ -380,12 +382,13 @@ export const ScheduleGanttTab: React.FC<ScheduleGanttTabProps> = ({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold text-text-dim uppercase tracking-wider mb-1">
+                  <label htmlFor="schedule-gantt-responsable" className="block text-[11px] font-bold text-text-dim uppercase tracking-wider mb-1">
                     Responsable
                   </label>
                   {participantes.length > 0 ? (
                     <div className="space-y-1.5">
                       <select
+                        id="schedule-gantt-responsable"
                         value={participantes.some(p => (p.nombre ?? p.Nombre) === responsable) ? responsable : '__OTRO__'}
                         onChange={(e) => {
                           if (e.target.value !== '__OTRO__') {
@@ -410,6 +413,7 @@ export const ScheduleGanttTab: React.FC<ScheduleGanttTabProps> = ({
                       {!participantes.some(p => (p.nombre ?? p.Nombre) === responsable) && (
                         <input
                           type="text"
+                          aria-label="Nombre del responsable"
                           value={responsable}
                           onChange={(e) => setResponsable(e.target.value)}
                           placeholder="Docente / Estudiante"
@@ -419,6 +423,7 @@ export const ScheduleGanttTab: React.FC<ScheduleGanttTabProps> = ({
                     </div>
                   ) : (
                     <input
+                      id="schedule-gantt-responsable"
                       type="text"
                       value={responsable}
                       onChange={(e) => setResponsable(e.target.value)}
@@ -429,25 +434,27 @@ export const ScheduleGanttTab: React.FC<ScheduleGanttTabProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold text-text-dim uppercase tracking-wider mb-1">
+                  <label htmlFor="schedule-gantt-ponderacion" className="block text-[11px] font-bold text-text-dim uppercase tracking-wider mb-1">
                     Ponderación / Peso
                   </label>
                   <input
+                    id="schedule-gantt-ponderacion"
                     type="number"
                     min="0"
                     step="0.5"
                     value={ponderacion}
-                    onChange={(e) => setPonderacion(parseFloat(e.target.value) || 0)}
+                    onChange={(e) => setPonderacion(Number.parseFloat(e.target.value) || 0)}
                     className="w-full bg-surface-hover/30 border border-border-thin rounded-lg p-2 text-xs font-mono text-text-main focus:outline-none focus:ring-1 focus:ring-brand"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-text-dim uppercase tracking-wider mb-1">
+                <label htmlFor="schedule-gantt-entregable" className="block text-[11px] font-bold text-text-dim uppercase tracking-wider mb-1">
                   Entregable Comprometido
                 </label>
                 <input
+                  id="schedule-gantt-entregable"
                   type="text"
                   value={entregable}
                   onChange={(e) => setEntregable(e.target.value)}
@@ -457,10 +464,11 @@ export const ScheduleGanttTab: React.FC<ScheduleGanttTabProps> = ({
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-text-dim uppercase tracking-wider mb-1">
+                <label htmlFor="schedule-gantt-recursos" className="block text-[11px] font-bold text-text-dim uppercase tracking-wider mb-1">
                   Recursos Necesarios Asociados (Presupuesto)
                 </label>
                 <input
+                  id="schedule-gantt-recursos"
                   type="text"
                   value={recursosNecesarios}
                   onChange={(e) => setRecursosNecesarios(e.target.value)}

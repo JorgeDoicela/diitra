@@ -135,24 +135,25 @@ export const computePopoverGeometry = (
     anchorRect: DOMRect,
     popoverSize: { width: number; height: number },
     placement: ValidationPlacement = 'auto',
-    viewport: { width: number; height: number } = {
-        width: typeof window !== 'undefined' ? window.innerWidth : 1280,
-        height: typeof window !== 'undefined' ? window.innerHeight : 800
-    },
+    viewport?: { width: number; height: number },
     maxAllowedWidth = 300
 ): PopoverGeometry => {
+    const resolvedViewport = viewport ?? {
+        width: typeof window !== 'undefined' ? window.innerWidth : 1280,
+        height: typeof window !== 'undefined' ? window.innerHeight : 800
+    };
     const VIEWPORT_MARGIN = 12;
     const GAP = 8;
     const ARROW_SAFE_INSET = 18;
 
     const effectiveMaxWidth = Math.max(
         180,
-        Math.min(maxAllowedWidth, viewport.width - VIEWPORT_MARGIN * 2)
+        Math.min(maxAllowedWidth, resolvedViewport.width - VIEWPORT_MARGIN * 2)
     );
     const width = Math.min(popoverSize.width || effectiveMaxWidth, effectiveMaxWidth);
     const height = popoverSize.height || 38;
 
-    const spaceBelow = viewport.height - anchorRect.bottom;
+    const spaceBelow = resolvedViewport.height - anchorRect.bottom;
     const spaceAbove = anchorRect.top;
 
     let actualSide: 'bottom' | 'top';
@@ -177,7 +178,7 @@ export const computePopoverGeometry = (
 
     const top = Math.max(
         VIEWPORT_MARGIN,
-        Math.min(rawTop, viewport.height - height - VIEWPORT_MARGIN)
+        Math.min(rawTop, resolvedViewport.height - height - VIEWPORT_MARGIN)
     );
 
     const alignStart = placement === 'auto' || placement === 'bottom-start' || placement === 'top-start';
@@ -192,7 +193,7 @@ export const computePopoverGeometry = (
 
     const left = Math.max(
         VIEWPORT_MARGIN,
-        Math.min(rawLeft, viewport.width - width - VIEWPORT_MARGIN)
+        Math.min(rawLeft, resolvedViewport.width - width - VIEWPORT_MARGIN)
     );
 
     const desiredTargetX = alignStart

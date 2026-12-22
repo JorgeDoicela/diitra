@@ -273,7 +273,7 @@ namespace diitra_api.Controllers
                                             {
                                                 Console.WriteLine($"[DIITRA] Error al notificar prepropuesta nueva: {ex.Message}");
                                             }
-                                        });
+                                        }, CancellationToken.None);
                                     }
                                 }
                             }
