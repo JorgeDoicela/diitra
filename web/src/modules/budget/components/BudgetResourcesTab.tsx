@@ -648,10 +648,11 @@ export const BudgetResourcesTab: React.FC<BudgetResourcesTabProps> = ({
                   </select>
                 </div>
                 <div>
-                  <label className="text-[10px] font-bold text-text-dim uppercase tracking-wider block mb-1">
+                  <label htmlFor="budget-resource-partida" className="text-[10px] font-bold text-text-dim uppercase tracking-wider block mb-1">
                     Cód. Partida
                   </label>
                   <input
+                    id="budget-resource-partida"
                     type="text"
                     value={idPartida}
                     onChange={(e) => setIdPartida(e.target.value)}
@@ -662,10 +663,11 @@ export const BudgetResourcesTab: React.FC<BudgetResourcesTabProps> = ({
               </div>
 
               <div>
-                <label className="text-[10px] font-bold text-text-dim uppercase tracking-wider block mb-1">
+                <label htmlFor="budget-resource-detalle" className="text-[10px] font-bold text-text-dim uppercase tracking-wider block mb-1">
                   Detalle / Descripción del Recurso
                 </label>
                 <input
+                  id="budget-resource-detalle"
                   type="text"
                   required
                   value={detalle}
@@ -677,37 +679,40 @@ export const BudgetResourcesTab: React.FC<BudgetResourcesTabProps> = ({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[10px] font-bold text-text-dim uppercase tracking-wider block mb-1">
+                  <label htmlFor="budget-resource-cantidad" className="text-[10px] font-bold text-text-dim uppercase tracking-wider block mb-1">
                     Cantidad
                   </label>
                   <input
+                    id="budget-resource-cantidad"
                     type="number"
                     required
                     min="1"
                     step="1"
                     value={cantidad}
-                    onChange={(e) => setCantidad(parseFloat(e.target.value) || 1)}
+                    onChange={(e) => setCantidad(Number.parseFloat(e.target.value) || 1)}
                     className="w-full bg-surface-hover border border-border-thin rounded-lg px-3 py-2 text-text-main text-xs font-mono focus:outline-none focus:border-brand"
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] font-bold text-text-dim uppercase tracking-wider block mb-1">
+                  <label htmlFor="budget-resource-valor" className="text-[10px] font-bold text-text-dim uppercase tracking-wider block mb-1">
                     Costo Unitario (USD)
                   </label>
                   <input
+                    id="budget-resource-valor"
                     type="number"
                     required
                     min="0.01"
                     step="0.01"
                     value={valorUnitario}
-                    onChange={(e) => setValorUnitario(parseFloat(e.target.value) || 0)}
+                    onChange={(e) => setValorUnitario(Number.parseFloat(e.target.value) || 0)}
                     className="w-full bg-surface-hover border border-border-thin rounded-lg px-3 py-2 text-text-main text-xs font-mono focus:outline-none focus:border-brand"
                   />
                 </div>
               </div>
 
-              <label className="flex items-center gap-2.5 p-3 rounded-lg border border-border-thin bg-surface-hover/30 cursor-pointer">
+              <label htmlFor="budget-resource-capital" className="flex items-center gap-2.5 p-3 rounded-lg border border-border-thin bg-surface-hover/30 cursor-pointer">
                 <input
+                  id="budget-resource-capital"
                   type="checkbox"
                   checked={esGastoCapital}
                   onChange={(e) => setEsGastoCapital(e.target.checked)}
@@ -776,10 +781,11 @@ export const BudgetResourcesTab: React.FC<BudgetResourcesTabProps> = ({
 
             <form onSubmit={handleSaveFinSubmit} className="space-y-4 text-xs">
               <div>
-                <label className="text-[10px] font-bold text-text-dim uppercase tracking-wider block mb-1">
+                <label htmlFor="budget-fin-tipo" className="text-[10px] font-bold text-text-dim uppercase tracking-wider block mb-1">
                   Tipo de Fuente
                 </label>
                 <select
+                  id="budget-fin-tipo"
                   value={tipoFuente}
                   onChange={(e) => setTipoFuente(e.target.value as TipoFuente)}
                   className="w-full bg-surface-hover border border-border-thin rounded-lg px-3 py-2 text-text-main text-xs focus:outline-none focus:border-brand"
@@ -792,10 +798,11 @@ export const BudgetResourcesTab: React.FC<BudgetResourcesTabProps> = ({
 
               {tipoFuente === 'EMPRESA' && (
                 <div>
-                  <label className="text-[10px] font-bold text-text-dim uppercase tracking-wider block mb-1">
+                  <label htmlFor="budget-fin-empresa" className="text-[10px] font-bold text-text-dim uppercase tracking-wider block mb-1">
                     Razón Social de la Empresa / Entidad
                   </label>
                   <input
+                    id="budget-fin-empresa"
                     type="text"
                     required
                     value={nombreEmpresa}
@@ -807,16 +814,17 @@ export const BudgetResourcesTab: React.FC<BudgetResourcesTabProps> = ({
               )}
 
               <div>
-                <label className="text-[10px] font-bold text-text-dim uppercase tracking-wider block mb-1">
+                <label htmlFor="budget-fin-monto" className="text-[10px] font-bold text-text-dim uppercase tracking-wider block mb-1">
                   Monto Financiado (USD)
                 </label>
                 <input
+                  id="budget-fin-monto"
                   type="number"
                   required
                   min="0.01"
                   step="0.01"
                   value={montoFin}
-                  onChange={(e) => setMontoFin(parseFloat(e.target.value) || 0)}
+                  onChange={(e) => setMontoFin(Number.parseFloat(e.target.value) || 0)}
                   className="w-full bg-surface-hover border border-border-thin rounded-lg px-3 py-2 text-text-main text-xs font-mono focus:outline-none focus:border-brand"
                 />
               </div>
@@ -869,10 +877,11 @@ export const BudgetResourcesTab: React.FC<BudgetResourcesTabProps> = ({
 
             <form onSubmit={handleSaveDispSubmit} className="space-y-4 text-xs">
               <div>
-                <label className="text-[10px] font-bold text-text-dim uppercase tracking-wider block mb-1">
+                <label htmlFor="budget-disp-desc" className="text-[10px] font-bold text-text-dim uppercase tracking-wider block mb-1">
                   Descripción del Recurso Preexistente
                 </label>
                 <input
+                  id="budget-disp-desc"
                   type="text"
                   required
                   value={dispDesc}
@@ -883,10 +892,11 @@ export const BudgetResourcesTab: React.FC<BudgetResourcesTabProps> = ({
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[10px] font-bold text-text-dim uppercase tracking-wider block mb-1">
+                  <label htmlFor="budget-disp-fuente" className="text-[10px] font-bold text-text-dim uppercase tracking-wider block mb-1">
                     Fuente / Unidad
                   </label>
                   <input
+                    id="budget-disp-fuente"
                     type="text"
                     value={dispFuente}
                     onChange={(e) => setDispFuente(e.target.value)}
@@ -895,10 +905,11 @@ export const BudgetResourcesTab: React.FC<BudgetResourcesTabProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] font-bold text-text-dim uppercase tracking-wider block mb-1">
+                  <label htmlFor="budget-disp-cant" className="text-[10px] font-bold text-text-dim uppercase tracking-wider block mb-1">
                     Cantidad
                   </label>
                   <input
+                    id="budget-disp-cant"
                     type="text"
                     value={dispCant}
                     onChange={(e) => setDispCant(e.target.value)}

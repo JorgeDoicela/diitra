@@ -117,7 +117,11 @@ const ROUTE_ALIASES: Record<string, string> = {
 };
 
 export const normalizePathname = (path: string): string => {
-    const cleanPath = (path.split('?')[0].split('#')[0] || '/').replace(/\/+$/, '') || '/';
+    let rawPath = path.split('?')[0].split('#')[0] || '/';
+    while (rawPath.length > 1 && rawPath.endsWith('/')) {
+        rawPath = rawPath.slice(0, -1);
+    }
+    const cleanPath = rawPath || '/';
 
     if (ROUTE_ALIASES[cleanPath]) {
         return ROUTE_ALIASES[cleanPath];

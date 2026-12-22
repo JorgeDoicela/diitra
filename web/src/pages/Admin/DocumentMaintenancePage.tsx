@@ -73,7 +73,11 @@ const DocumentMaintenancePage: React.FC<DocumentMaintenancePageProps> = ({ isEmb
                 >
                     <button
                         type="button"
-                        onClick={() => { fetchDiagnosis(); fetchBackups(); fetchDiskInfo(); }}
+                        onClick={() => {
+                            void fetchDiagnosis();
+                            void fetchBackups();
+                            void fetchDiskInfo();
+                        }}
                         className="btn-vercel-secondary !py-1.5 !px-3 text-[11px] font-bold uppercase tracking-wider flex items-center gap-1.5 cursor-pointer"
                         title="Recargar todos los diagnósticos y métricas"
                     >
@@ -85,7 +89,11 @@ const DocumentMaintenancePage: React.FC<DocumentMaintenancePageProps> = ({ isEmb
                 <header className="flex justify-end mb-6">
                     <button
                         type="button"
-                        onClick={() => { fetchDiagnosis(); fetchBackups(); fetchDiskInfo(); }}
+                        onClick={() => {
+                            void fetchDiagnosis();
+                            void fetchBackups();
+                            void fetchDiskInfo();
+                        }}
                         className="btn-vercel-secondary !py-1.5 !px-3 text-[11px] font-bold uppercase tracking-wider flex items-center gap-1.5 cursor-pointer"
                         title="Recargar todos los diagnósticos y métricas"
                     >

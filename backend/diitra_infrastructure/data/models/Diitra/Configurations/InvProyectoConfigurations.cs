@@ -174,8 +174,6 @@ public class InvProyectoParticipanteConfiguration : IEntityTypeConfiguration<Inv
         entity.Property(e => e.Activo).HasColumnName("activo").HasColumnType("tinyint(1)").HasDefaultValueSql("'1'").HasSentinel(false);
         entity.Property(e => e.FechaInicio).HasColumnName("fecha_inicio").HasColumnType("datetime");
         entity.Property(e => e.FechaFin).HasColumnType("datetime").HasColumnName("fecha_fin");
-        entity.Property(e => e.MotivoCambio).HasColumnName("motivo_change").HasMaxLength(150); // wait: let's verify if it's "motivo_cambio" or "motivo_change" from original code:
-        // Line 337: entity.Property(e => e.MotivoCambio).HasColumnName("motivo_cambio").HasMaxLength(150);
         entity.Property(e => e.MotivoCambio).HasColumnName("motivo_cambio").HasMaxLength(150);
 
         entity.HasOne(d => d.IdProyectoNavigation).WithMany(p => p.InvProyectoParticipantes).HasForeignKey(d => d.IdProyecto).OnDelete(DeleteBehavior.Cascade).HasConstraintName("fk_part_proyecto");

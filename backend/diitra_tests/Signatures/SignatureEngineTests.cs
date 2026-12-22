@@ -17,6 +17,7 @@ using Xunit;
 
 namespace diitra_tests.Signatures;
 
+[Trait("Category", "Unit")]
 public class SignatureEngineTests
 {
     private static byte[] CreateMinimalPdf(string bodyText = "Director del Proyecto\nElaborado por: Investigador Ejemplo")

@@ -265,6 +265,7 @@ namespace diitra_infrastructure.Research.Subservices
                 var cat = await _context.InvCatTipoProductos.FirstOrDefaultAsync(c => c.Nombre == p.Tipo);
                 _context.InvProductos.Add(new InvProducto
                 {
+                    Uuid = Guid.NewGuid().ToString(),
                     IdProyecto = projectId,
                     IdTipoProducto = cat?.IdTipoProducto ?? 1,
                     Titulo = p.Tipo,

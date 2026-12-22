@@ -409,12 +409,13 @@ export const BudgetExpensesTab: React.FC<BudgetExpensesTabProps> = ({
 
             <form onSubmit={handleSubmit} className="space-y-4 text-xs">
               <div>
-                <label className="text-[10px] font-bold text-text-dim uppercase tracking-wider block mb-1">
+                <label htmlFor="budget-expense-item" className="text-[10px] font-bold text-text-dim uppercase tracking-wider block mb-1">
                   Recurso Necesario Planificado a Imputar
                 </label>
                 <select
+                  id="budget-expense-item"
                   value={selectedItemId}
-                  onChange={(e) => setSelectedItemId(parseInt(e.target.value, 10))}
+                  onChange={(e) => setSelectedItemId(Number.parseInt(e.target.value, 10))}
                   className="w-full bg-surface-hover border border-border-thin rounded-lg px-3 py-2 text-text-main text-xs focus:outline-none focus:border-brand"
                 >
                   {items.map((i) => {
@@ -437,23 +438,24 @@ export const BudgetExpensesTab: React.FC<BudgetExpensesTabProps> = ({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[10px] font-bold text-text-dim uppercase tracking-wider block mb-1">
+                  <label htmlFor="budget-expense-monto" className="text-[10px] font-bold text-text-dim uppercase tracking-wider block mb-1">
                     Monto del Gasto (USD)
                   </label>
                   <input
+                    id="budget-expense-monto"
                     type="number"
                     required
                     min="0.01"
                     step="0.01"
                     value={monto}
-                    onChange={(e) => handleMontoChange(parseFloat(e.target.value) || 0)}
+                    onChange={(e) => handleMontoChange(Number.parseFloat(e.target.value) || 0)}
                     className="w-full bg-surface-hover border border-border-thin rounded-lg px-3 py-2 text-text-main text-xs font-mono focus:outline-none focus:border-brand"
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] font-bold text-text-dim uppercase tracking-wider block mb-1">
+                  <span className="text-[10px] font-bold text-text-dim uppercase tracking-wider block mb-1">
                     Fecha del Egreso
-                  </label>
+                  </span>
                   <GeistDatePicker
                     required
                     value={fechaGasto}
@@ -468,10 +470,11 @@ export const BudgetExpensesTab: React.FC<BudgetExpensesTabProps> = ({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[10px] font-bold text-text-dim uppercase tracking-wider block mb-1">
+                  <label htmlFor="budget-expense-factura" className="text-[10px] font-bold text-text-dim uppercase tracking-wider block mb-1">
                     N° Factura / Comprobante
                   </label>
                   <input
+                    id="budget-expense-factura"
                     type="text"
                     value={numeroFactura}
                     onChange={(e) => setNumeroFactura(e.target.value)}
@@ -480,10 +483,11 @@ export const BudgetExpensesTab: React.FC<BudgetExpensesTabProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] font-bold text-text-dim uppercase tracking-wider block mb-1">
+                  <label htmlFor="budget-expense-ruc" className="text-[10px] font-bold text-text-dim uppercase tracking-wider block mb-1">
                     RUC / Cédula Proveedor
                   </label>
                   <input
+                    id="budget-expense-ruc"
                     type="text"
                     maxLength={13}
                     value={rucProveedor}
@@ -495,12 +499,13 @@ export const BudgetExpensesTab: React.FC<BudgetExpensesTabProps> = ({
               </div>
 
               <div>
-                <label className="text-[10px] font-bold text-text-dim uppercase tracking-wider block mb-1">
+                <label htmlFor="budget-expense-responsable" className="text-[10px] font-bold text-text-dim uppercase tracking-wider block mb-1">
                   Responsable del Gasto
                 </label>
                 {participantes.length > 0 ? (
                   <div className="space-y-1.5">
                     <select
+                      id="budget-expense-responsable"
                       value={participantes.some(p => (p.nombre ?? p.Nombre) === responsableNombre) ? responsableNombre : '__OTRO__'}
                       onChange={(e) => {
                         if (e.target.value !== '__OTRO__') {
@@ -525,6 +530,7 @@ export const BudgetExpensesTab: React.FC<BudgetExpensesTabProps> = ({
                     {!participantes.some(p => (p.nombre ?? p.Nombre) === responsableNombre) && (
                       <input
                         type="text"
+                        aria-label="Nombre completo del responsable"
                         value={responsableNombre}
                         onChange={(e) => setResponsableNombre(e.target.value)}
                         placeholder="Nombre completo del responsable"
@@ -534,6 +540,7 @@ export const BudgetExpensesTab: React.FC<BudgetExpensesTabProps> = ({
                   </div>
                 ) : (
                   <input
+                    id="budget-expense-responsable"
                     type="text"
                     value={responsableNombre}
                     onChange={(e) => setResponsableNombre(e.target.value)}
@@ -544,10 +551,11 @@ export const BudgetExpensesTab: React.FC<BudgetExpensesTabProps> = ({
               </div>
 
               <div>
-                <label className="text-[10px] font-bold text-text-dim uppercase tracking-wider block mb-1">
+                <label htmlFor="budget-expense-descripcion" className="text-[10px] font-bold text-text-dim uppercase tracking-wider block mb-1">
                   Justificación / Detalle de la Compra
                 </label>
                 <textarea
+                  id="budget-expense-descripcion"
                   rows={2}
                   value={descripcion}
                   onChange={(e) => setDescripcion(e.target.value)}
@@ -557,9 +565,9 @@ export const BudgetExpensesTab: React.FC<BudgetExpensesTabProps> = ({
               </div>
 
               <div>
-                <label className="text-[10px] font-bold text-text-dim uppercase tracking-wider block mb-1">
+                <span className="text-[10px] font-bold text-text-dim uppercase tracking-wider block mb-1">
                   Comprobante / Factura Digital (PDF o Imagen, máx 10 MB)
-                </label>
+                </span>
                 <label className="flex items-center gap-2 p-2.5 rounded-lg border border-dashed border-border-thin bg-surface-hover/40 hover:bg-surface-hover cursor-pointer transition-colors">
                   <Paperclip size={14} className="text-brand shrink-0" />
                   <span className="text-xs text-text-dim truncate">

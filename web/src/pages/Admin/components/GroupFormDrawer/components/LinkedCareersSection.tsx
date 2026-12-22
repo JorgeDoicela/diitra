@@ -29,7 +29,7 @@ export const LinkedCareersSection: React.FC<LinkedCareersSectionProps> = ({
                 <p className="text-xs text-text-dim">Sin carreras vinculadas.</p>
             ) : (
                 <p className="text-xs font-medium text-text-main leading-relaxed">
-                    {filtered.map(formatCareerName).join(' · ')}
+                    {filtered.map((c) => formatCareerName(c)).join(' · ')}
                 </p>
             )}
         </section>
