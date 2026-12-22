@@ -189,7 +189,7 @@ namespace diitra_infrastructure.Research.Subservices
 
             foreach (var oldItem in existing)
             {
-                if (!matchedExistingIds.Contains(oldItem.IdItem) && !oldItem.InvGastos.Any())
+                if (!matchedExistingIds.Contains(oldItem.IdItem) && oldItem.InvGastos.Count == 0)
                 {
                     _context.InvPresupuestoItems.Remove(oldItem);
                 }

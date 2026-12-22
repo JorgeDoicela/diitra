@@ -13,6 +13,7 @@ namespace Diitra.Infrastructure.Common.Documents.Providers
     /// </summary>
     public class FinalReportDataProvider : IDocumentDataProvider
     {
+        private static readonly System.Text.Json.JsonSerializerOptions CaseInsensitiveJsonOptions = new() { PropertyNameCaseInsensitive = true };
         private readonly DiitraContext _db;
 
         public FinalReportDataProvider(DiitraContext db)
@@ -46,7 +47,7 @@ namespace Diitra.Infrastructure.Common.Documents.Providers
                 {
                     var fins = System.Text.Json.JsonSerializer.Deserialize<System.Collections.Generic.List<Diitra.Application.Research.Dtos.FinanciamientoItemDto>>(
                         proyecto.FinanciamientosJson,
-                        new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                        CaseInsensitiveJsonOptions);
                     if (fins != null)
                     {
                         contrapartePlanificada = fins

@@ -55,7 +55,7 @@ namespace diitra_infrastructure.Research
                 .Where(m =>
                 {
                     var tabla = (m.IdUsuarioNavigation?.TablaSigafi ?? "").ToLowerInvariant();
-                    return tabla == "alumno" || (m.Rol != null && m.Rol.ToLowerInvariant().Contains("estudiante"));
+                    return tabla == "alumno" || (m.Rol != null && m.Rol.Contains("estudiante", StringComparison.OrdinalIgnoreCase));
                 })
                 .Select(m => m.IdUsuarioNavigation?.IdSigafi?.Trim())
                 .Where(c => !string.IsNullOrWhiteSpace(c))
@@ -64,7 +64,7 @@ namespace diitra_infrastructure.Research
                 .ToList();
 
             var studentCareerByCedula = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            if (studentCedulas.Any())
+            if (studentCedulas.Count > 0)
             {
                 var matriculas = await _context.Matriculas.AsNoTracking()
                     .Where(m => studentCedulas.Contains(m.IdAlumno.Trim()) && m.Valida == 1)
@@ -87,7 +87,7 @@ namespace diitra_infrastructure.Research
                 }
 
                 var neededNiveles = nivelByStudent.Values.Distinct().ToList();
-                if (neededNiveles.Any())
+                if (neededNiveles.Count > 0)
                 {
                     var cursos = await _context.Cursos.AsNoTracking()
                         .Where(c => neededNiveles.Contains(c.IdNivel))
@@ -106,7 +106,7 @@ namespace diitra_infrastructure.Research
                             .Select(c => carrerasDict[c.IdCarrera])
                             .Distinct()
                             .ToList();
-                        if (names.Any())
+                        if (names.Count > 0)
                         {
                             studentCareerByCedula[kvp.Key] = string.Join(", ", names);
                         }
@@ -121,7 +121,7 @@ namespace diitra_infrastructure.Research
             {
                 var user = m.IdUsuarioNavigation;
                 var tablaSigafi = (user?.TablaSigafi ?? "").ToLowerInvariant();
-                var isEstudiante = tablaSigafi == "alumno" || (m.Rol != null && m.Rol.ToLowerInvariant().Contains("estudiante"));
+                var isEstudiante = tablaSigafi == "alumno" || (m.Rol != null && m.Rol.Contains("estudiante", StringComparison.OrdinalIgnoreCase));
                 var rol = !string.IsNullOrWhiteSpace(m.Rol) ? m.Rol : (isEstudiante ? "Semillerista" : "Investigador");
 
                 if (isEstudiante)

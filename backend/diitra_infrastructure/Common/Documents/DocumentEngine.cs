@@ -554,7 +554,7 @@ namespace Diitra.Infrastructure.Common.Documents
                             }
                             else
                             {
-                                var base64Data = rawBgVal.Contains(",") ? rawBgVal.Split(',')[1] : rawBgVal;
+                                var base64Data = rawBgVal.Contains(',') ? rawBgVal.Split(',')[1] : rawBgVal;
                                 var bytes = Convert.FromBase64String(base64Data);
                                 stationaryImage = ImageDataFactory.Create(bytes);
                             }
@@ -645,7 +645,7 @@ namespace Diitra.Infrastructure.Common.Documents
                             }
                             else
                             {
-                                var base64Data = rawLandscapeBgVal.Contains(",") ? rawLandscapeBgVal.Split(',')[1] : rawLandscapeBgVal;
+                                var base64Data = rawLandscapeBgVal.Contains(',') ? rawLandscapeBgVal.Split(',')[1] : rawLandscapeBgVal;
                                 var bytes = Convert.FromBase64String(base64Data);
                                 stationaryLandscapeImage = ImageDataFactory.Create(bytes);
                             }

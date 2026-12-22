@@ -64,7 +64,7 @@ namespace diitra_api.Controllers
             if (raw == null)
                 return NotFound();
 
-            Response.Headers["Cache-Control"] = "public, max-age=86400";
+            Response.Headers.CacheControl = "public, max-age=86400";
             return File(raw.Value.Bytes, raw.Value.ContentType);
         }
 

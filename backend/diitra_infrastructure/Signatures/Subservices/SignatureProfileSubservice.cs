@@ -273,7 +273,7 @@ public class SignatureProfileSubservice : ISignatureProfileSubservice
             .AnyAsync(u => u.UserRoles.Any(ur =>
                 (ur.EsActivo ?? true) &&
                 ur.Role != null &&
-                ur.Role.CodigoRol.ToLower() == RbacRoles.Docente));
+                string.Equals(ur.Role.CodigoRol, RbacRoles.Docente, StringComparison.OrdinalIgnoreCase)));
     }
 
     private static string NormalizeTipoSelloForEligibility(string? rawTipo, bool canUseOfficialStamp, bool hasFirma)

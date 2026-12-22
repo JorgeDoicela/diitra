@@ -82,7 +82,7 @@ export function useProjectTeamChangeRequests({
             }
         };
         if (resolvedProjectUuid && isChangeRequestsExpanded) {
-            fetchAvailableUsers();
+            void fetchAvailableUsers();
         }
     }, [resolvedProjectUuid, isChangeRequestsExpanded]);
 

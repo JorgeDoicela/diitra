@@ -445,9 +445,14 @@ public class DiitraInternalSignerSubservice : IDiitraInternalSignerSubservice
             string? firmaImagenB64 = null;
             int prevUid = 0;
             if (prev.FirmanteId.StartsWith("USR-", StringComparison.OrdinalIgnoreCase))
-                int.TryParse(prev.FirmanteId[4..], out prevUid);
-            else
-                int.TryParse(prev.FirmanteId, out prevUid);
+            {
+                if (!int.TryParse(prev.FirmanteId[4..], out prevUid))
+                    prevUid = 0;
+            }
+            else if (!int.TryParse(prev.FirmanteId, out prevUid))
+            {
+                prevUid = 0;
+            }
 
             if (prevUid > 0 && profileSubservice != null)
             {

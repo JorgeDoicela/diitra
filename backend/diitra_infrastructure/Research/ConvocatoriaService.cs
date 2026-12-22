@@ -191,7 +191,7 @@ public class ConvocatoriaService : IConvocatoriaService
             throw new InvalidOperationException($"Ya existe una convocatoria con el código \"{normalized}\". Usa un código diferente.");
     }
 
-    private List<int> ValidateConvocatoria(CreateConvocatoriaDto dto)
+    private static List<int> ValidateConvocatoria(CreateConvocatoriaDto dto)
     {
         if (string.IsNullOrWhiteSpace(dto.Titulo))
             throw new InvalidOperationException("El título de la convocatoria es obligatorio.");

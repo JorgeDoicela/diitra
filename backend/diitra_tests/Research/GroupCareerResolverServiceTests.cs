@@ -15,6 +15,11 @@ namespace diitra_tests.Research;
 [Trait("Feature", "GroupCareerResolver")]
 public class GroupCareerResolverServiceTests
 {
+    private static readonly string[] CedulasMixtas = { "1700000001", "1700000002", "1700000003", "   " };
+    private static readonly string[] CedulaDocente = { "1700000001" };
+    private static readonly string[] CedulaAlumnoUnico = { "1700000010" };
+    private static readonly string[] CedulasAlumnos = { "1700000010", "1700000011", "1700000099" };
+
     private static DiitraContext CreateContext(string dbName)
     {
         var options = new DbContextOptionsBuilder<DiitraContext>()
@@ -49,7 +54,7 @@ public class GroupCareerResolverServiceTests
         Assert.Empty(await sut.ResolveCareerIdsForCedulasAsync(Array.Empty<string>()));
 
         // Combinación docentes + alumnos matrícula + alumno nivel directo
-        var ids = await sut.ResolveCareerIdsForCedulasAsync(new[] { "1700000001", "1700000002", "1700000003", "   " });
+        var ids = await sut.ResolveCareerIdsForCedulasAsync(CedulasMixtas);
         Assert.Contains(100, ids);
         Assert.Contains(200, ids);
         Assert.Contains(300, ids);
@@ -57,7 +62,7 @@ public class GroupCareerResolverServiceTests
         // Sin periodo activo
         periodMock.Setup(p => p.GetActivePeriodAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync((AcademicPeriodDto?)null);
-        Assert.Empty(await sut.ResolveCareerIdsForCedulasAsync(new[] { "1700000001" }));
+        Assert.Empty(await sut.ResolveCareerIdsForCedulasAsync(CedulaDocente));
     }
 
     [Fact]
@@ -80,9 +85,9 @@ public class GroupCareerResolverServiceTests
 
         // Entradas vacías
         Assert.Empty(await sut.ResolveStudentCareerNamesByCedulaAsync(Array.Empty<string>(), "2026-I"));
-        Assert.Empty(await sut.ResolveStudentCareerNamesByCedulaAsync(new[] { "1700000010" }, ""));
+        Assert.Empty(await sut.ResolveStudentCareerNamesByCedulaAsync(CedulaAlumnoUnico, ""));
 
-        var map = await sut.ResolveStudentCareerNamesByCedulaAsync(new[] { "1700000010", "1700000011", "1700000099" }, "2026-I");
+        var map = await sut.ResolveStudentCareerNamesByCedulaAsync(CedulasAlumnos, "2026-I");
         Assert.Equal(2, map.Count);
         Assert.Equal("Desarrollo de Software", map["1700000010"]);
         Assert.Equal("Redes y Telecomunicaciones", map["1700000011"]);

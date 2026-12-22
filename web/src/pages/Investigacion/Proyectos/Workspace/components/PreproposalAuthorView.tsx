@@ -498,22 +498,23 @@ export const PreproposalAuthorView: React.FC<PreproposalAuthorViewProps> = ({
 
                                             <div className="space-y-3.5 pl-1">
                                                 {specificList.map((obs) => (
-                                                    <div
+                                                    <button
                                                         key={obs.key}
+                                                        type="button"
                                                         data-comment-anchor={obs.key}
                                                         onClick={() => focusFieldFromComment(obs.key)}
                                                         onMouseEnter={() => setHoveredField(obs.key)}
                                                         onMouseLeave={() => setHoveredField(null)}
-                                                        className={`space-y-1 rounded-md p-1.5 -ml-1.5 cursor-pointer ${activeField === obs.key ? 'bg-error/[0.05] ring-1 ring-error/20' : 'hover:bg-surface-hover/60'}`}
+                                                        className={`w-full text-left space-y-1 rounded-md p-1.5 -ml-1.5 cursor-pointer ${activeField === obs.key ? 'bg-error/[0.05] ring-1 ring-error/20' : 'hover:bg-surface-hover/60'}`}
                                                     >
                                                         <span className="text-[10px] font-bold uppercase tracking-wider text-text-main flex items-center gap-1.5">
                                                             <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${activeField === obs.key ? 'bg-error scale-125' : 'bg-error'}`} />
                                                             {obs.label}
                                                         </span>
-                                                        <p className="text-xs text-text-dim leading-relaxed pl-3 whitespace-pre-wrap">
+                                                        <span className="block text-xs text-text-dim leading-relaxed pl-3 whitespace-pre-wrap">
                                                             {obs.text}
-                                                        </p>
-                                                    </div>
+                                                        </span>
+                                                    </button>
                                                 ))}
                                             </div>
                                         </div>

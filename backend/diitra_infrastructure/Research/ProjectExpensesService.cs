@@ -1021,7 +1021,7 @@ namespace diitra_infrastructure.Research
 
             foreach (var p in listaFiltrada)
             {
-                decimal plan = p.InvPresupuestoItems.Any()
+                decimal plan = p.InvPresupuestoItems.Count > 0
                     ? p.InvPresupuestoItems.Sum(i => i.ValorTotal)
                     : (p.PresupuestoEstimado ?? 0);
                 decimal ejec = p.InvGastos.Sum(g => g.Monto);

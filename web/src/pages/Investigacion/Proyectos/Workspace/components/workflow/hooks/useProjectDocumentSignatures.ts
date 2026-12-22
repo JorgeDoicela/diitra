@@ -145,9 +145,9 @@ export const useProjectDocumentSignatures = ({
             }
         };
 
-        fetchSignatures();
+        void fetchSignatures();
         const onProjectsChanged = () => {
-            fetchSignatures();
+            void fetchSignatures();
         };
         window.addEventListener('diitra-projects-changed', onProjectsChanged);
         return () => {

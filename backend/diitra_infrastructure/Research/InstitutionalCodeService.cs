@@ -23,7 +23,7 @@ namespace diitra_infrastructure.Research
         public const string DefaultResearchPrefix = "INV";
         public const string DefaultInnovationPrefix = "INN";
 
-        private static readonly IReadOnlyDictionary<string, string> DefaultDocumentPrefixes =
+        private static readonly Dictionary<string, string> DefaultDocumentPrefixes =
             new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             {
                 ["PROTOCOLO_INVESTIGACION"] = "PROY",
