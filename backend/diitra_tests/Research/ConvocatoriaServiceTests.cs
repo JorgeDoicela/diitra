@@ -172,12 +172,12 @@ public class ConvocatoriaServiceTests
     [Trait("Feature", "Convocatoria")]
     public async Task ConvocatoriaService_ValidationsAutoCloseRestorePurgeAndPublishAudience_Covered()
     {
-        var dbName = nameof(ConvocatoriaService_ValidationsAutoCloseRestorePurgeAndPublishAudience_Covered);
+        var dbName = $"{nameof(ConvocatoriaService_ValidationsAutoCloseRestorePurgeAndPublishAudience_Covered)}_{Guid.NewGuid():N}";
         await using var ctx = CreateInMemoryContext(dbName);
 
         ctx.InvTiposConvocatoria.AddRange(
-            new InvTipoConvocatoria { IdTipoConvocatoria = 1, Nombre = "Investigación", Descripcion = "Desc" },
-            new InvTipoConvocatoria { IdTipoConvocatoria = 2, Nombre = "Innovación" });
+            new InvTipoConvocatoria { IdTipoConvocatoria = 101, Nombre = "Investigación", Descripcion = "Desc" },
+            new InvTipoConvocatoria { IdTipoConvocatoria = 102, Nombre = "Innovación" });
         ctx.Users.Add(new diitra_domain.Identity.Entities.User { IdUsuario = 1, IdSigafi = "1700000001", Nombre = "Docente Uno", EmailInstitucional = "doc1@istpet.edu.ec", Activo = true });
         ctx.InvLineasInvestigacion.Add(new InvLineaInvestigacion { IdLinea = 1, Uuid = "lin-conv-1", CodigoLinea = "LIN-C1", NombreLinea = "IA", Activo = true });
         ctx.Set<InvRubrica>().Add(new InvRubrica { IdRubrica = 1, Nombre = "Rúbrica 1", Activo = true });
@@ -195,7 +195,7 @@ public class ConvocatoriaServiceTests
             Titulo = "Expirada",
             Anio = "2025",
             IdPeriodo = "2025-I",
-            IdTipoConvocatoria = 1,
+            IdTipoConvocatoria = 101,
             FechaApertura = DateOnly.FromDateTime(DateTime.Today.AddDays(-60)),
             FechaCierre = DateOnly.FromDateTime(DateTime.Today.AddDays(-2)),
             Estado = "Abierta",
@@ -257,10 +257,10 @@ public class ConvocatoriaServiceTests
 
         // Validaciones de CreateAsync
         var today = DateOnly.FromDateTime(DateTime.Today);
-        await Assert.ThrowsAsync<InvalidOperationException>(() => svc.CreateAsync(new diitra_application.Research.Dtos.CreateConvocatoriaDto { Titulo = "", Anio = "2026", IdTipoConvocatoria = 1 }));
-        await Assert.ThrowsAsync<InvalidOperationException>(() => svc.CreateAsync(new diitra_application.Research.Dtos.CreateConvocatoriaDto { Titulo = "T", Anio = "bad", IdTipoConvocatoria = 1 }));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => svc.CreateAsync(new diitra_application.Research.Dtos.CreateConvocatoriaDto { Titulo = "", Anio = "2026", IdTipoConvocatoria = 101 }));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => svc.CreateAsync(new diitra_application.Research.Dtos.CreateConvocatoriaDto { Titulo = "T", Anio = "bad", IdTipoConvocatoria = 101 }));
         await Assert.ThrowsAsync<InvalidOperationException>(() => svc.CreateAsync(new diitra_application.Research.Dtos.CreateConvocatoriaDto { Titulo = "T", Anio = "2026" }));
-        await Assert.ThrowsAsync<InvalidOperationException>(() => svc.CreateAsync(new diitra_application.Research.Dtos.CreateConvocatoriaDto { Titulo = "T", Anio = "2026", IdTipoConvocatoria = 1, FechaApertura = today.AddDays(5), FechaCierre = today }));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => svc.CreateAsync(new diitra_application.Research.Dtos.CreateConvocatoriaDto { Titulo = "T", Anio = "2026", IdTipoConvocatoria = 101, FechaApertura = today.AddDays(5), FechaCierre = today }));
 
         // Crear convocatoria válida y actualizar cerrándola/reabriéndola
         var uuid = await svc.CreateAsync(new diitra_application.Research.Dtos.CreateConvocatoriaDto
@@ -269,7 +269,7 @@ public class ConvocatoriaServiceTests
             Titulo = "Convocatoria Nueva",
             Anio = "2026",
             IdPeriodo = "2026-I",
-            TiposConvocatoriaIds = new System.Collections.Generic.List<int> { 1, 2 },
+            TiposConvocatoriaIds = new System.Collections.Generic.List<int> { 101, 102 },
             FechaApertura = today,
             FechaCierre = today.AddDays(10)
         });
@@ -281,7 +281,7 @@ public class ConvocatoriaServiceTests
             Titulo = "Reabierta",
             Anio = "2026",
             IdPeriodo = "2026-I",
-            IdTipoConvocatoria = 1,
+            IdTipoConvocatoria = 101,
             FechaApertura = today,
             FechaCierre = today.AddDays(20)
         }));
@@ -305,7 +305,7 @@ public class ConvocatoriaServiceTests
             Titulo = "Convocatoria Reemplazo",
             Anio = "2026",
             IdPeriodo = "2026-I",
-            IdTipoConvocatoria = 1,
+            IdTipoConvocatoria = 101,
             FechaApertura = today,
             FechaCierre = today.AddDays(10)
         });
@@ -326,6 +326,6 @@ public class ConvocatoriaServiceTests
         Assert.Equal("Vinculación Edit", updTipo!.Nombre);
         Assert.True(await svc.DeleteCatalogoTipoAsync(newTipo.Id));
         Assert.False(await svc.DeleteCatalogoTipoAsync(9999));
-        await Assert.ThrowsAsync<InvalidOperationException>(() => svc.DeleteCatalogoTipoAsync(1));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => svc.DeleteCatalogoTipoAsync(101));
     }
 }
