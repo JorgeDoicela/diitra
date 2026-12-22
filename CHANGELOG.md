@@ -2,6 +2,12 @@
 
 Todas las notas de las versiones de este proyecto se documentan aquí.
 
+## [0.4.1] - 2026-12-22
+
+### Cambiado
+- Restricción de carga de videos de ayuda a roles administrativos con justificación explícita de límite de 85 MB (`S5693`, #23).
+- Aislamiento de IDs y bases de datos InMemory en pruebas unitarias de convocatorias, wizard y administración (#24).
+
 ## [0.4.0] - 2026-12-22
 
 ### Incorporado
