@@ -2,6 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { CoWorkEditor } from '../../../core/cowork/components/CoWorkEditor';
 import type { CoWorkHandle, ToolbarMode } from '../../../core/cowork/types';
 import { SectionBlockGuard } from '../../DIITRA/SectionBlockGuard';
+import { KeepAlivePanel } from '../../DIITRA/shell/components/KeepAlivePanel';
+import { SectionGuardContext } from '../../../core/documents/context/DocumentDataContext';
+import { isItemTemplateLocked, type TemplateLockMode } from '../../../core/documents/templateLockPolicy';
 import api from '../../../api/axios_config';
 import { fetchCatalogCached } from '../../../core/catalogs';
 import {
@@ -33,6 +36,8 @@ interface TechnicalSectionProps {
     onUpdate: (field: string, value: any, meta?: { source?: 'local' | 'remote' | 'system' }) => void;
     formData?: any;
     config?: any;
+    isAdmin?: boolean;
+    readOnly?: boolean;
 }
 
 interface TechnicalSubTab {
@@ -48,13 +53,17 @@ interface TechnicalSubTab {
     parentId?: string;
     icon: React.ComponentType<any>;
     toolbarMode?: ToolbarMode;
+    locked?: boolean;
+    lockMode?: TemplateLockMode;
 }
 
 export const TechnicalSection: React.FC<TechnicalSectionProps> = ({
     cowork,
     onUpdate,
     formData,
-    config
+    config,
+    isAdmin = false,
+    readOnly = false,
 }) => {
     const [odsList, setOdsList] = useState<OdsItem[]>([]);
     const [loadingOds, setLoadingOds] = useState(false);
@@ -108,7 +117,9 @@ export const TechnicalSection: React.FC<TechnicalSectionProps> = ({
                         isGroupHeader,
                         parentId,
                         icon: Icon,
-                        toolbarMode: (sec.toolbarMode as ToolbarMode) ?? (config?.toolbarMode as ToolbarMode) ?? 'apa_full'
+                        toolbarMode: (sec.toolbarMode as ToolbarMode) ?? (config?.toolbarMode as ToolbarMode) ?? 'apa_full',
+                        locked: Boolean(sec.locked),
+                        lockMode: sec.lockMode as TemplateLockMode | undefined,
                     };
                 });
         }
@@ -185,7 +196,8 @@ export const TechnicalSection: React.FC<TechnicalSectionProps> = ({
                 {activeSubTabs.map((tab) => {
                     const Icon = tab.icon;
                     const isActive = activeSubTab === tab.id;
-                    const isBlocked = isSubTabBlocked(tab.id);
+                    const isTemplateSubLocked = readOnly || isItemTemplateLocked(tab, config, isAdmin);
+                    const isBlocked = isSubTabBlocked(tab.id) || isTemplateSubLocked;
                     const isChild = Boolean(tab.parentId);
 
                     return (
@@ -891,14 +903,25 @@ export const TechnicalSection: React.FC<TechnicalSectionProps> = ({
                     );
                     };
 
+                    const isTabTemplateLocked = readOnly || isItemTemplateLocked(currentTab, config, isAdmin);
+
                     return (
-                        <div
-                            key={currentTab.id}
-                            className={isCurrentActive ? 'block min-w-0' : 'hidden'}
-                            style={{ display: isCurrentActive ? undefined : 'none' }}
-                        >
-                            {renderCurrentTab()}
-                        </div>
+                        <KeepAlivePanel key={currentTab.id} isActive={isCurrentActive}>
+                            {isTabTemplateLocked ? (
+                                <SectionGuardContext.Provider
+                                    value={{
+                                        readOnly: true,
+                                        id: currentTab.id,
+                                        title: currentTab.label,
+                                        isBlocked: true,
+                                    }}
+                                >
+                                    {renderCurrentTab()}
+                                </SectionGuardContext.Provider>
+                            ) : (
+                                renderCurrentTab()
+                            )}
+                        </KeepAlivePanel>
                     );
                 })}
             </div>

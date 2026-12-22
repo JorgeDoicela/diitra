@@ -25,6 +25,25 @@ interface User {
     total_certificados?: number;
 }
 
+export type WorkspaceViewMode = 'admin' | 'researcher';
+
+const VIEW_MODE_STORAGE_PREFIX = 'diitra_view_mode';
+
+const getViewModeStorageKey = (user: User | null): string => {
+    const id = user?.id_referencia || user?.id_sigafi || user?.id_usuario?.toString();
+    return id ? `${VIEW_MODE_STORAGE_PREFIX}:${id}` : VIEW_MODE_STORAGE_PREFIX;
+};
+
+const readStoredViewMode = (user: User | null): WorkspaceViewMode => {
+    if (!user) return 'admin';
+    try {
+        const saved = localStorage.getItem(getViewModeStorageKey(user));
+        return saved === 'researcher' || saved === 'admin' ? saved : 'admin';
+    } catch {
+        return 'admin';
+    }
+};
+
 interface AuthContextType {
     user: User | null;
     isAuthenticated: boolean;
@@ -44,6 +63,11 @@ interface AuthContextType {
     isEstudiante: boolean;
     isRevisor: boolean;
     roleDisplayName: string;
+    viewMode: WorkspaceViewMode;
+    canSwitchViewMode: boolean;
+    isAdminView: boolean;
+    setViewMode: (mode: WorkspaceViewMode) => void;
+    toggleViewMode: () => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -51,6 +75,12 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     const [user, setUser] = useState<User | null>(null);
     const [isLoading, setIsLoading] = useState(true);
+    const [preferredViewMode, setPreferredViewMode] = useState<WorkspaceViewMode>('admin');
+
+    const applyAuthenticatedUser = useCallback((authenticatedUser: User) => {
+        setPreferredViewMode(readStoredViewMode(authenticatedUser));
+        setUser(authenticatedUser);
+    }, []);
 
     const refreshUser = useCallback(async () => {
         if (!localStorage.getItem('diitra_logged_in')) {
@@ -72,14 +102,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 total_revisiones: data.total_revisiones ?? 0,
                 total_certificados: data.total_certificados ?? 0
             };
-            setUser(normalized);
+            applyAuthenticatedUser(normalized);
         } catch (error: any) {
             setUser(null);
+            setPreferredViewMode('admin');
             localStorage.removeItem('diitra_logged_in');
         } finally {
             setIsLoading(false);
         }
-    }, []);
+    }, [applyAuthenticatedUser]);
 
     useEffect(() => {
         // Ejecución única al montar el proveedor
@@ -100,7 +131,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             acepto_lopdp: data.acepto_lopdp !== undefined ? data.acepto_lopdp : data.aceptoLopdp
         };
 
-        setUser(normalizedUser);
+        applyAuthenticatedUser(normalizedUser);
         localStorage.setItem('diitra_logged_in', 'true');
         return normalizedUser;
     };
@@ -117,7 +148,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             acepto_lopdp: data.acepto_lopdp !== undefined ? data.acepto_lopdp : data.aceptoLopdp
         };
 
-        setUser(normalizedUser);
+        applyAuthenticatedUser(normalizedUser);
         localStorage.setItem('diitra_logged_in', 'true');
         return normalizedUser;
     };
@@ -141,7 +172,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const confirmMagicLogin = async (user: User, token: string) => {
         await api.post('/auth/magic-confirm', { token });
-        setUser(user);
+        applyAuthenticatedUser(user);
         localStorage.setItem('diitra_logged_in', 'true');
     };
 
@@ -157,7 +188,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             acepto_lopdp: data.acepto_lopdp !== undefined ? data.acepto_lopdp : data.aceptoLopdp
         };
 
-        setUser(normalizedUser);
+        applyAuthenticatedUser(normalizedUser);
         localStorage.setItem('diitra_logged_in', 'true');
         return normalizedUser;
     };
@@ -227,6 +258,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return isSuperAdmin || Boolean(user?.administrador || roles.includes(RBAC_ROLES.ADMIN));
     }, [user, roles, isSuperAdmin]);
 
+    const canSwitchViewMode = isAdmin;
+    const viewMode: WorkspaceViewMode = canSwitchViewMode ? preferredViewMode : 'researcher';
+    const isAdminView = canSwitchViewMode && viewMode === 'admin';
+
+    const setViewMode = useCallback((mode: WorkspaceViewMode) => {
+        if (!canSwitchViewMode) return;
+        setPreferredViewMode(mode);
+        try {
+            localStorage.setItem(getViewModeStorageKey(user), mode);
+        } catch {
+            // Ignorar si el almacenamiento local no está disponible
+        }
+    }, [canSwitchViewMode, user]);
+
+    const toggleViewMode = useCallback(() => {
+        setViewMode(viewMode === 'admin' ? 'researcher' : 'admin');
+    }, [setViewMode, viewMode]);
+
     const isDocente = React.useMemo(() => {
         return roles.includes(RBAC_ROLES.DOCENTE);
     }, [roles]);
@@ -241,13 +290,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }, [roles]);
 
     const roleDisplayName = React.useMemo(() => {
+        if (canSwitchViewMode && viewMode === 'researcher') return 'Investigador';
         if (isSuperAdmin) return 'Super Administrador';
         if (isAdmin) return 'Administrador';
         if (isDocente) return 'Investigador';
         if (isEstudiante) return 'Estudiante';
         if (isRevisor) return 'Revisor';
         return 'Usuario';
-    }, [isSuperAdmin, isAdmin, isDocente, isEstudiante, isRevisor]);
+    }, [canSwitchViewMode, viewMode, isSuperAdmin, isAdmin, isDocente, isEstudiante, isRevisor]);
 
     return (
         <AuthContext.Provider value={{
@@ -268,7 +318,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             isDocente,
             isEstudiante,
             isRevisor,
-            roleDisplayName
+            roleDisplayName,
+            viewMode,
+            canSwitchViewMode,
+            isAdminView,
+            setViewMode,
+            toggleViewMode
         }}>
             {children}
         </AuthContext.Provider>

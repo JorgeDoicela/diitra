@@ -55,12 +55,13 @@ namespace diitra_api.Controllers
         }
 
         [HttpGet("projects")]
-        public async Task<IActionResult> GetDeletedProjects()
+        public async Task<IActionResult> GetDeletedProjects([FromQuery] string? scope = null)
         {
             int? currentUserId = await GetInternalUserIdAsync();
             if (currentUserId == null) return Unauthorized();
 
-            bool isAdmin = IsAdmin();
+            bool isPersonalScope = string.Equals(scope, "my", StringComparison.OrdinalIgnoreCase);
+            bool isAdmin = !isPersonalScope && IsAdmin();
 
             // Consultar omitiendo filtros globales (IgnoreQueryFilters) para ver eliminados
             var projectsQuery = _context.InvProyectos
@@ -136,12 +137,13 @@ namespace diitra_api.Controllers
         }
 
         [HttpGet("groups")]
-        public async Task<IActionResult> GetDeletedGroups()
+        public async Task<IActionResult> GetDeletedGroups([FromQuery] string? scope = null)
         {
             int? currentUserId = await GetInternalUserIdAsync();
             if (currentUserId == null) return Unauthorized();
 
-            bool isAdmin = IsAdmin();
+            bool isPersonalScope = string.Equals(scope, "my", StringComparison.OrdinalIgnoreCase);
+            bool isAdmin = !isPersonalScope && IsAdmin();
 
             var groupsQuery = _context.InvGruposInvestigacion
                 .IgnoreQueryFilters()

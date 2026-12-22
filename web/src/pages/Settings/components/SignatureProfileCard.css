@@ -137,12 +137,12 @@
     }
 
     .sig-label {
-        font-size: 0.7rem;
+        font-size: 10px;
         color: var(--text-dim);
         font-weight: 600;
-        font-family: var(--font-mono, monospace);
+        font-family: var(--font-sans);
         text-transform: uppercase;
-        letter-spacing: 0.08em;
+        letter-spacing: 0.06em;
     }
 
     .sig-value {
@@ -231,12 +231,12 @@
         gap: 6px;
 
         label {
-            font-size: 0.7rem;
+            font-size: 10px;
             font-weight: 600;
-            font-family: var(--font-mono, monospace);
+            font-family: var(--font-sans);
             color: var(--text-dim);
             text-transform: uppercase;
-            letter-spacing: 0.08em;
+            letter-spacing: 0.06em;
         }
 
         input {
@@ -265,12 +265,12 @@
     }
 
     .sig-section-title-label {
-        font-size: 0.7rem;
+        font-size: 10px;
         font-weight: 600;
-        font-family: var(--font-mono, monospace);
+        font-family: var(--font-sans);
         color: var(--text-dim);
         text-transform: uppercase;
-        letter-spacing: 0.08em;
+        letter-spacing: 0.06em;
     }
 
     .sig-mode-buttons {

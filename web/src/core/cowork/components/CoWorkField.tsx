@@ -21,6 +21,7 @@ interface CoWorkFieldProps {
     onValueChange?: (value: any, meta?: { source?: 'local' | 'remote' }) => void;
     children?: React.ReactNode;
     readOnly?: boolean;
+    lockTooltip?: string;
     mask?: 'date' | 'number';
     uppercase?: boolean;
     minDate?: string;
@@ -220,6 +221,7 @@ export const CoWorkField: React.FC<CoWorkFieldProps> = ({
     onValueChange,
     children,
     readOnly,
+    lockTooltip,
     mask,
     uppercase,
     min,
@@ -669,7 +671,7 @@ export const CoWorkField: React.FC<CoWorkFieldProps> = ({
                 {isFieldReadOnly && !isDateField && type !== 'select' && (
                     <div 
                         className="absolute right-3.5 top-1/2 -translate-y-1/2 flex items-center pointer-events-none select-none animate-fade-in"
-                        title="Campo de solo lectura institucional"
+                        title={lockTooltip || 'Campo de solo lectura institucional'}
                     >
                         <Lock className="w-4 h-4 text-text-dim/70" />
                     </div>
@@ -678,29 +680,40 @@ export const CoWorkField: React.FC<CoWorkFieldProps> = ({
                 {mask === 'date' && (
                     <div>
                         <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1 z-10">
-                            {Boolean(displayValue) && !cowork.session.readOnly && !isFieldReadOnly && (
-                                <button
-                                    type="button"
-                                    tabIndex={-1}
-                                    onClick={handleClearDate}
-                                    className="p-1 text-text-dim hover:text-red-500 hover:bg-red-500/10 transition-colors cursor-pointer rounded-md"
-                                    title="Borrar fecha"
+                            {isFieldReadOnly ? (
+                                <div
+                                    className="p-1 text-text-dim/70 pointer-events-none select-none"
+                                    title={lockTooltip || 'Campo de solo lectura institucional'}
                                 >
-                                    <X className="w-3.5 h-3.5" />
-                                </button>
+                                    <Lock className="w-4 h-4" />
+                                </div>
+                            ) : (
+                                <>
+                                    {Boolean(displayValue) && !cowork.session.readOnly && (
+                                        <button
+                                            type="button"
+                                            tabIndex={-1}
+                                            onClick={handleClearDate}
+                                            className="p-1 text-text-dim hover:text-red-500 hover:bg-red-500/10 transition-colors cursor-pointer rounded-md"
+                                            title="Borrar fecha"
+                                        >
+                                            <X className="w-3.5 h-3.5" />
+                                        </button>
+                                    )}
+                                    <button
+                                        type="button"
+                                        tabIndex={-1}
+                                        onClick={toggleCalendar}
+                                        disabled={cowork.session.readOnly}
+                                        className={`p-1 text-text-dim hover:text-text-main hover:bg-surface-hover transition-colors cursor-pointer rounded-md ${
+                                            isCalendarOpen ? 'text-text-main bg-surface-hover' : ''
+                                        }`}
+                                        title="Seleccionar fecha en calendario"
+                                    >
+                                        <Calendar className="w-4 h-4" />
+                                    </button>
+                                </>
                             )}
-                            <button
-                                type="button"
-                                tabIndex={-1}
-                                onClick={toggleCalendar}
-                                disabled={cowork.session.readOnly || isFieldReadOnly}
-                                className={`p-1 text-text-dim hover:text-text-main hover:bg-surface-hover transition-colors cursor-pointer rounded-md ${
-                                    isCalendarOpen ? 'text-text-main bg-surface-hover' : ''
-                                }`}
-                                title="Seleccionar fecha en calendario"
-                            >
-                                <Calendar className="w-4 h-4" />
-                            </button>
                         </div>
 
                         {isCalendarOpen && !cowork.session.readOnly && !isFieldReadOnly && (

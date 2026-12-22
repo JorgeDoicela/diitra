@@ -1,4 +1,4 @@
-import type { CronogramaResumen, ActividadCronogramaItem } from '../types/schedule.types';
+import type { CronogramaResumen } from '../types/schedule.types';
 
 export const formatScheduleClipboardHtml = (
   resumen: CronogramaResumen,
@@ -73,7 +73,7 @@ export const formatScheduleClipboardHtml = (
   `;
 };
 
-export const generateActividadesEjecutadasList = (resumen: CronogramaResumen): any[] => {
+export const generateActividadesEjecutadasList = (resumen: CronogramaResumen): Record<string, unknown>[] => {
   const actividades = resumen.actividades || [];
   return actividades.map((act, index) => {
     const num = act.numero_actividad ?? act.numeroActividad ?? index + 1;

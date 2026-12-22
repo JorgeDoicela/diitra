@@ -1,10 +1,18 @@
 -- =============================================================================
 --  ADVERTENCIA DE SEGURIDAD - AMBIENTE DE DESARROLLO
 --  Este script está diseñado para el despliegue del módulo de INVESTIGACIÓN (DIITRA).
---  PRERREQUISITO: Debe ejecutarse después de 'dosier/scripts/base_datos/01_sistema_base.sql',
---  el cual define la plataforma compartida multi-sistema ('doc_*' con id_sistema -> rbac_sistema).
---  SOLO RECREA TABLAS DE DOMINIO 'inv_' Y SEMILLAS DE DIITRA (id_sistema = 10) EN 'doc_*'.
---  NO MODIFICA, ELIMINA NI ALTERA TABLAS INSTITUCIONALES SIGAFI NI DATOS DE DOSIER (id_sistema = 9).
+--
+--  ARQUITECTURA COMPARTIDA CON DOSIER (NO DUPLICAR TABLAS):
+--    - PRERREQUISITO: Ejecutar antes 'dosier/scripts/base_datos/01_sistema_base.sql',
+--      única fuente de verdad de las tablas transversales compartidas ('doc_*',
+--      aisladas por id_sistema -> rbac_sistema: 9 = dosier, 10 = diitra).
+--    - PROHIBIDO duplicar CREATE TABLE 'doc_*' en este script; cualquier columna o
+--      ajuste estructural de tablas compartidas (auditoría, notificaciones, LOPDP,
+--      motor documental, firmas, cowork, correo, calendario, feedback) debe hacerse
+--      exclusivamente en 'dosier/scripts/base_datos/01_sistema_base.sql'.
+--    - Este script SOLO recrea tablas propias 'inv_*', vistas 'v_inv_*' y semillas
+--      de DIITRA (id_sistema = 10) en 'doc_*'.
+--    - NO modifica, elimina ni altera tablas institucionales SIGAFI ni datos de DOSIER.
 -- =============================================================================
 
 USE sigafi_es;
@@ -326,6 +334,7 @@ CREATE TABLE inv_proyectos (
     idPrograma            INT           NULL,
     idGrupo               INT           NULL,
     tieneGrupo            TINYINT(1)    DEFAULT 0,
+    modalidadEquipo       VARCHAR(20)   NOT NULL DEFAULT 'EQUIPO' COMMENT 'Conformación del equipo: INDIVIDUAL, EQUIPO o GRUPO',
     idTipo                INT           NULL,
     fechaPresentacion     DATE          NULL,
     fechaInicio           DATE,
@@ -350,9 +359,9 @@ CREATE TABLE inv_proyectos (
 
     -- NÚCLEO DE INNOVACIÓN Y VINCULACIÓN PRODUCTIVA
     idEntidadAliada      INT           NULL COMMENT 'Empresa o Institución Co-ejecutora',
-    trlInicial           TINYINT       DEFAULT 1 COMMENT 'Technology Readiness Level Inicial (1-9)',
-    trlActual            TINYINT       DEFAULT 1 COMMENT 'Technology Readiness Level Actual (1-9)',
-    trlMeta              TINYINT       DEFAULT 1 COMMENT 'Technology Readiness Level Meta (1-9)',
+    trlInicial           TINYINT       NULL DEFAULT NULL COMMENT 'Technology Readiness Level Inicial (1-9)',
+    trlActual            TINYINT       NULL DEFAULT NULL COMMENT 'Technology Readiness Level Actual (1-9)',
+    trlMeta              TINYINT       NULL DEFAULT NULL COMMENT 'Technology Readiness Level Meta (1-9)',
     autoExtendDeadlines  TINYINT(1)    DEFAULT 0,
     autoExtendDays       INT           DEFAULT 7,
 
@@ -401,6 +410,31 @@ CREATE TABLE inv_trazabilidad_proyectos (
     hashActual      VARCHAR(100) NULL COMMENT 'Hash SHA-256 de esta transición (Integridad)',
     FOREIGN KEY (idProyecto) REFERENCES inv_proyectos(idProyecto) ON DELETE CASCADE,
     FOREIGN KEY (idUsuario) REFERENCES usuarios(idUsuario) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Solicitudes formales de cambio de equipo de proyecto (ALTA, BAJA, CAMBIO_DIRECTOR, CAMBIO_GRUPO)
+CREATE TABLE inv_proyecto_cambios_equipo (
+    idCambioEquipo        INT AUTO_INCREMENT PRIMARY KEY,
+    uuid                  VARCHAR(36)  NOT NULL UNIQUE,
+    idProyecto            INT          NOT NULL,
+    tipo                  VARCHAR(30)  NOT NULL,
+    estado                VARCHAR(20)  NOT NULL DEFAULT 'PENDIENTE',
+    cedulaObjetivo        VARCHAR(64)  NULL,
+    rolPropuesto          VARCHAR(100) NULL,
+    motivo                TEXT         NOT NULL,
+    resolucionReferencia  VARCHAR(150) NULL,
+    resolucionAprobacion  VARCHAR(150) NULL,
+    observacion           TEXT         NULL,
+    observacionRevision   TEXT         NULL,
+    idSolicitante         INT(11)      NOT NULL,
+    idRevisor             INT(11)      NULL,
+    fechaSolicitud        DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    fechaRevision         DATETIME     NULL,
+    fechaEfectiva         DATETIME     NULL,
+    INDEX idx_cambio_equipo_proyecto (idProyecto),
+    FOREIGN KEY (idProyecto)    REFERENCES inv_proyectos(idProyecto) ON DELETE CASCADE,
+    FOREIGN KEY (idSolicitante) REFERENCES usuarios(idUsuario) ON DELETE RESTRICT,
+    FOREIGN KEY (idRevisor)     REFERENCES usuarios(idUsuario) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- Nota: Auditoría administrativa (doc_audit_admin) gestionada en 01_sistema_base.sql (id_sistema = 10)
@@ -910,11 +944,19 @@ ON DUPLICATE KEY UPDATE nombre = VALUES(nombre), idTipoPadre = VALUES(idTipoPadr
 
 -- 6. ODS (Se conservan los 17 ODS de la ONU y sus 5 ejes definidos al inicio del script)
 
--- 7. Programas de Investigación (Ejemplos Institucionales)
+-- 7. Programas de Investigación (Catálogo Oficial ISTPET)
 INSERT INTO inv_programas (uuid, nombre, activo) VALUES
-(UUID(), 'Programa de Transformación Digital', 1),
-(UUID(), 'Programa de Sostenibilidad Urbana', 1),
-(UUID(), 'Programa de Innovación Social', 1);
+(UUID(), 'Programa de Investigación en Contabilidad y Asesoría Tributaria', 1),
+(UUID(), 'Programa de Investigación en Desarrollo de Software', 1),
+(UUID(), 'Programa de Investigación en Diseño Gráfico', 1),
+(UUID(), 'Programa de Investigación en Educación', 1),
+(UUID(), 'Programa de Investigación en Entrenamiento Deportivo', 1),
+(UUID(), 'Programa de Investigación en Gastronomía', 1),
+(UUID(), 'Programa de Investigación en Marketing y Comercio', 1),
+(UUID(), 'Programa de Investigación en Mecánica Automotriz', 1),
+(UUID(), 'Programa de Investigación en Redes y Telecomunicaciones', 1),
+(UUID(), 'Programa de Investigación en Electrónica', 1),
+(UUID(), 'Programa de Investigación en Talento Humano', 1);
 
 -- 8. Dominios Académicos
 INSERT INTO inv_dominios (uuid, nombre, activo) VALUES

@@ -24,6 +24,7 @@ public partial class DiitraContext
         // Ciclo de vida de Proyectos
         modelBuilder.ApplyConfiguration(new InvProyectoConfiguration());
         modelBuilder.ApplyConfiguration(new InvTrazabilidadProyectoConfiguration());
+        modelBuilder.ApplyConfiguration(new InvProyectoCambioEquipoConfiguration());
         modelBuilder.ApplyConfiguration(new InvProyectoCarreraConfiguration());
         modelBuilder.ApplyConfiguration(new InvProyectoDominioConfiguration());
         modelBuilder.ApplyConfiguration(new InvProyectoParticipanteConfiguration());
@@ -45,7 +46,12 @@ public partial class DiitraContext
         // Motor de Documentos
         modelBuilder.ApplyConfiguration(new DocumentInstanceConfiguration());
         modelBuilder.ApplyConfiguration(new DocumentTemplateConfiguration());
+        modelBuilder.ApplyConfiguration(new DocDocumentTemplateVersionConfiguration());
         modelBuilder.ApplyConfiguration(new DocumentAuditEntryConfiguration());
+        modelBuilder.ApplyConfiguration(new DocDocumentoObservacionConfiguration());
+        modelBuilder.ApplyConfiguration(new DocDocumentoTrazabilidadConfiguration());
+        modelBuilder.ApplyConfiguration(new DocDocumentoRelacionConfiguration());
+        modelBuilder.ApplyConfiguration(new DocDocumentoColaboradorConfiguration());
         modelBuilder.ApplyConfiguration(new InvDocumentoSeccionMetadataConfiguration());
 
         // Trabajo Colaborativo (Cowork)

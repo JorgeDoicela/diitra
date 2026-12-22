@@ -37,12 +37,13 @@ public class SignaturesController : ControllerBase
         {
             return Ok(new
             {
-                idUsuario,
-                esConfigurado  = false,
-                firmaImagenB64 = (string?)null,
-                iniciales      = (string?)null,
-                cargo          = (string?)null,
-                departamento   = (string?)null,
+                id_usuario       = idUsuario,
+                es_configurado   = false,
+                firma_imagen_b64 = (string?)null,
+                iniciales        = (string?)null,
+                cargo            = (string?)null,
+                departamento     = (string?)null,
+                tipo_sello       = "completo",
             });
         }
 
@@ -226,7 +227,11 @@ public class SignaturesController : ControllerBase
         var idUsuario = GetCurrentUserId();
         if (idUsuario == 0) return Unauthorized();
 
-        var esAdmin = User.IsInRole("Administrador") || User.HasClaim("permission", "admin.firma");
+        var esAdmin = User.IsInRole(diitra_domain.Identity.Enums.RbacRoles.Admin)
+            || User.IsInRole("Administrador")
+            || User.FindFirst("es_super_admin")?.Value == "true"
+            || User.FindFirst("administrador")?.Value == "true"
+            || User.HasClaim("permission", "admin.firma");
 
         try
         {

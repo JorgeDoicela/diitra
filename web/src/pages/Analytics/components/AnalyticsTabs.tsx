@@ -40,6 +40,20 @@ export const AnalyticsTabs: React.FC<AnalyticsTabsProps> = ({
             >
                 Planificador CACES & TRL
             </button>
+            <button
+                onClick={() => setActiveTab('presupuesto')}
+                className={`tab-vercel-item ${activeTab === 'presupuesto' ? 'active' : ''} text-[10px] font-black uppercase tracking-widest`}
+                id="tab-presupuesto"
+            >
+                Presupuesto Global
+            </button>
+            <button
+                onClick={() => setActiveTab('cronograma')}
+                className={`tab-vercel-item ${activeTab === 'cronograma' ? 'active' : ''} text-[10px] font-black uppercase tracking-widest`}
+                id="tab-cronograma"
+            >
+                Cronograma Global
+            </button>
         </div>
     );
 };

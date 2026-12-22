@@ -1,7 +1,14 @@
 import React, { useState } from 'react';
-import { Plus, Trash2, Database, Sliders, ChevronDown, ChevronUp, Pencil, Palette, RotateCcw, Bookmark } from 'lucide-react';
+import { Plus, Trash2, Database, Sliders, ChevronDown, ChevronUp, Pencil, Palette, RotateCcw, Bookmark, Lock, Unlock } from 'lucide-react';
 import type { DocumentBlock, IdentificationField } from '../../types';
 import { ColorPickerField } from './SharedColorPicker';
+import {
+    GENERAL_FIELD_GROUPS,
+    getGroupLockState,
+    isFieldConfiguredLocked,
+    setFieldsLockState,
+} from '../../../../../core/documents/templateLockPolicy';
+import { FEATURES } from '../../../../../core/config/features';
 
 interface ProjectGeneralPropertiesProps {
     block: DocumentBlock;
@@ -127,6 +134,7 @@ export const ProjectGeneralProperties: React.FC<ProjectGeneralPropertiesProps> =
             isGroupHeader: Boolean(newField.isGroupHeader),
             variant: newField.variant || (newField.isGroupHeader ? 'banner_gold' : 'standard'),
             requirementText: newField.requirementText || '',
+            locked: Boolean(newField.locked),
         };
 
         let updated: IdentificationField[];
@@ -206,18 +214,41 @@ export const ProjectGeneralProperties: React.FC<ProjectGeneralPropertiesProps> =
 
     const [editingCoreKey, setEditingCoreKey] = useState<string | null>(null);
 
+    const handleToggleCustomFieldLock = (index: number) => {
+        const updated = customFields.map((f, i) =>
+            i === index ? { ...f, locked: !f.locked } : f
+        );
+        onUpdateConfig(block.id, 'customFields', updated);
+    };
+
+    const handleToggleGroupLock = (coreKey: string) => {
+        const subfields = GENERAL_FIELD_GROUPS[coreKey] || [];
+        const keys = subfields.length > 0 ? subfields.map(sf => sf.fieldKey) : [coreKey];
+        const currentState = getGroupLockState(config, coreKey);
+        const nextLocked = currentState !== 'all';
+        const nextMap = setFieldsLockState(config.lockedFields, keys, nextLocked);
+        onUpdateConfig(block.id, 'lockedFields', nextMap);
+    };
+
+    const handleToggleSubfieldLock = (fieldKey: string) => {
+        const currentlyLocked = isFieldConfiguredLocked(config, fieldKey);
+        const nextMap = setFieldsLockState(config.lockedFields, [fieldKey], !currentlyLocked);
+        onUpdateConfig(block.id, 'lockedFields', nextMap);
+    };
+
     const CORE_ITEMS = [
         { key: 'showTitulo', labelKey: 'customLabel_showTitulo', scribanKey: 'customScriban_showTitulo', variantKey: 'variant_showTitulo', reqKey: 'req_showTitulo', defaultLabel: 'Nombre del Proyecto', defaultScriban: 'titulo', desc: 'Campo de texto en mayúsculas para el tema.' },
         { key: 'showCodigo', labelKey: 'customLabel_showCodigo', scribanKey: 'customScriban_showCodigo', variantKey: 'variant_showCodigo', reqKey: 'req_showCodigo', defaultLabel: 'Código del Proyecto', defaultScriban: 'codigo_proyecto', desc: 'Identificador institucional del proyecto (ej: INV-PROY-26.27-01).' },
         { key: 'showPrograma', labelKey: 'customLabel_showPrograma', scribanKey: 'customScriban_showPrograma', variantKey: 'variant_showPrograma', reqKey: 'req_showPrograma', defaultLabel: 'Programa de Investigación', defaultScriban: 'programa', desc: 'Campo de texto/catálogo para clasificar el programa.' },
         { key: 'showGrupo', labelKey: 'customLabel_showGrupo', scribanKey: 'customScriban_showGrupo', variantKey: 'variant_showGrupo', reqKey: 'req_showGrupo', defaultLabel: 'Grupo de Investigación al que pertenece el Proyecto', defaultScriban: 'grupo_investigacion', desc: 'Sub-grilla SI/NO con nombre del grupo aprobado.' },
-        { key: 'showLinea', labelKey: 'customLabel_showLinea', scribanKey: 'customScriban_showLinea', variantKey: 'variant_showLinea', reqKey: 'req_showLinea', defaultLabel: 'Línea de Investigación', defaultScriban: 'linea_investigacion', desc: 'Línea y sublínea de investigación institucional.' },
+        { key: 'showLinea', labelKey: 'customLabel_showLinea', scribanKey: 'customScriban_showLinea', variantKey: 'variant_showLinea', reqKey: 'req_showLinea', defaultLabel: 'Línea de Investigación', defaultScriban: 'linea_investigacion', desc: FEATURES.SHOW_ACADEMIC_DOMAINS ? 'Dominio, línea y sublínea de investigación institucional.' : 'Línea y sublínea de investigación institucional.' },
         { key: 'showTipo', labelKey: 'customLabel_showTipo', scribanKey: 'customScriban_showTipo', variantKey: 'variant_showTipo', reqKey: 'req_showTipo', defaultLabel: 'Tipo de Investigación (X)', defaultScriban: 'tipo_investigacion', desc: 'Grilla CACES: Básica Pura, Básica Orientada, Aplicada o Experimental.' },
         { key: 'showCaces', labelKey: 'customLabel_showCaces', scribanKey: 'customScriban_showCaces', variantKey: 'variant_showCaces', reqKey: 'req_showCaces', defaultLabel: 'Clasificación UNESCO / CACES', defaultScriban: 'campo_detallado', desc: 'Clasificación de campo amplio, específico y detallado.' },
+        { key: 'showVinculacion', labelKey: 'customLabel_showVinculacion', scribanKey: 'customScriban_showVinculacion', variantKey: 'variant_showVinculacion', reqKey: 'req_showVinculacion', defaultLabel: 'Vinculación con la Sociedad', defaultScriban: 'vinculacion_sociedad', desc: 'Nombre del proyecto de vinculación al que está ligado.' },
         { key: 'showCarrera', labelKey: 'customLabel_showCarrera', scribanKey: 'customScriban_showCarrera', variantKey: 'variant_showCarrera', reqKey: 'req_showCarrera', defaultLabel: 'Carrera(s)/Área', defaultScriban: 'carrera', desc: 'Selector de la carrera vinculada del docente.' },
-        { key: 'showConvocatoria', labelKey: 'customLabel_showConvocatoria', scribanKey: 'customScriban_showConvocatoria', variantKey: 'variant_showConvocatoria', reqKey: 'req_showConvocatoria', defaultLabel: 'Periodo de Convocatoria y Tiempo', defaultScriban: 'convocatoria', desc: 'Periodo académico y tiempo de ejecución.' },
+        { key: 'showConvocatoria', labelKey: 'customLabel_showConvocatoria', scribanKey: 'customScriban_showConvocatoria', variantKey: 'variant_showConvocatoria', reqKey: 'req_showConvocatoria', defaultLabel: 'Periodo de Convocatoria y Tiempo', defaultScriban: 'convocatoria', desc: 'Convocatoria activa vinculada al proyecto.' },
         { key: 'showDirector', labelKey: 'customLabel_showDirector', scribanKey: 'customScriban_showDirector', variantKey: 'variant_showDirector', reqKey: 'req_showDirector', defaultLabel: 'Director del Proyecto', defaultScriban: 'director_proyecto', desc: 'Campo para ingresar el nombre del director.' },
-        { key: 'showFechas', labelKey: 'customLabel_showFechas', scribanKey: 'customScriban_showFechas', variantKey: 'variant_showFechas', reqKey: 'req_showFechas', defaultLabel: 'Fechas de Proyecto (Banner Dorado)', defaultScriban: 'fechas', desc: 'Fechas de presentación, inicio y finalización.' },
+        { key: 'showFechas', labelKey: 'customLabel_showFechas', scribanKey: 'customScriban_showFechas', variantKey: 'variant_showFechas', reqKey: 'req_showFechas', defaultLabel: 'Fechas de Proyecto y Duración', defaultScriban: 'fechas', desc: 'Periodo académico, fechas de presentación, inicio, fin y tiempo estimado.' },
     ];
 
     return (
@@ -327,6 +358,10 @@ export const ProjectGeneralProperties: React.FC<ProjectGeneralPropertiesProps> =
                                 const customVariant = (config as any)[item.variantKey] || 'standard';
                                 const customReq = (config as any)[item.reqKey] || '';
                                 const isEditingThis = editingCoreKey === item.key;
+                                const lockState = getGroupLockState(config, item.key);
+                                const subfields = (GENERAL_FIELD_GROUPS[item.key] || []).filter(
+                                    sf => FEATURES.SHOW_ACADEMIC_DOMAINS || sf.fieldKey !== 'Dominio'
+                                );
 
                                 return (
                                     <div
@@ -362,12 +397,38 @@ export const ProjectGeneralProperties: React.FC<ProjectGeneralPropertiesProps> =
                                                         {customLabel !== item.defaultLabel && (
                                                             <span className="badge-vercel-neutral text-[8px] font-mono px-1 py-0.2">personalizado</span>
                                                         )}
+                                                        {lockState === 'all' && (
+                                                            <span className="text-[8px] font-bold text-amber-700 dark:text-amber-400 uppercase tracking-wider">Bloqueado</span>
+                                                        )}
+                                                        {lockState === 'partial' && (
+                                                            <span className="text-[8px] font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider">Bloqueo parcial</span>
+                                                        )}
                                                     </div>
                                                     <span className="text-[9.5px] text-text-dim block mt-0.5 leading-tight truncate">{item.desc}</span>
                                                 </div>
                                             </div>
 
                                             <div className="flex items-center gap-0.5 shrink-0">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleToggleGroupLock(item.key)}
+                                                    className={`p-1 rounded-lg transition-colors cursor-pointer ${
+                                                        lockState === 'all'
+                                                            ? 'text-amber-600 dark:text-amber-400 hover:bg-surface-hover'
+                                                            : lockState === 'partial'
+                                                                ? 'text-amber-500/80 hover:text-amber-600 hover:bg-surface-hover'
+                                                                : 'text-text-dim hover:text-text-main hover:bg-surface-hover'
+                                                    }`}
+                                                    title={
+                                                        lockState === 'all'
+                                                            ? 'Desbloquear campo en Workspace'
+                                                            : lockState === 'partial'
+                                                                ? 'Algunos subcampos bloqueados (clic para bloquear todos)'
+                                                                : 'Bloquear campo para usuarios en Workspace'
+                                                    }
+                                                >
+                                                    {lockState !== 'none' ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
+                                                </button>
                                                 <button
                                                     type="button"
                                                     disabled={idx === 0}
@@ -448,6 +509,45 @@ export const ProjectGeneralProperties: React.FC<ProjectGeneralPropertiesProps> =
                                                         placeholder="Ej: Ingrese en mayúsculas..."
                                                         className="w-full bg-surface border border-border-thin rounded-xl px-2.5 py-1.5 text-xs text-text-main outline-none focus:border-text-main transition-colors"
                                                     />
+                                                </div>
+
+                                                {/* Protección granular por campo / subcampos */}
+                                                <div className="pt-2 border-t border-border-thin/20 space-y-1.5">
+                                                    <label className="text-[9px] font-bold text-text-dim uppercase tracking-wide flex items-center gap-1">
+                                                        <Lock className="w-3 h-3" />
+                                                        Bloqueo de edición en Workspace
+                                                    </label>
+                                                    {subfields.length > 1 ? (
+                                                        <div className="space-y-1">
+                                                            {subfields.map(sf => {
+                                                                const sfLocked = isFieldConfiguredLocked(config, sf.fieldKey);
+                                                                return (
+                                                                    <label
+                                                                        key={sf.fieldKey}
+                                                                        className="flex items-center justify-between gap-2 py-1 px-2 rounded-lg hover:bg-surface-hover/50 cursor-pointer"
+                                                                    >
+                                                                        <span className="text-[10.5px] font-medium text-text-main">{sf.label}</span>
+                                                                        <input
+                                                                            type="checkbox"
+                                                                            checked={sfLocked}
+                                                                            onChange={() => handleToggleSubfieldLock(sf.fieldKey)}
+                                                                            className="w-3.5 h-3.5 text-text-main accent-text-main rounded cursor-pointer"
+                                                                        />
+                                                                    </label>
+                                                                );
+                                                            })}
+                                                        </div>
+                                                    ) : (
+                                                        <label className="flex items-center justify-between gap-2 py-1 px-2 rounded-lg hover:bg-surface-hover/50 cursor-pointer">
+                                                            <span className="text-[10.5px] font-medium text-text-main">Bloquear este campo para usuarios</span>
+                                                            <input
+                                                                type="checkbox"
+                                                                checked={lockState === 'all'}
+                                                                onChange={() => handleToggleGroupLock(item.key)}
+                                                                className="w-3.5 h-3.5 text-text-main accent-text-main rounded cursor-pointer"
+                                                            />
+                                                        </label>
+                                                    )}
                                                 </div>
 
                                                 {/* Ajustes avanzados de PDF */}
@@ -630,6 +730,21 @@ export const ProjectGeneralProperties: React.FC<ProjectGeneralPropertiesProps> =
                                     />
                                 </div>
 
+                                {!newField.isGroupHeader && (
+                                    <label className="flex items-center justify-between gap-2 py-1.5 px-2 rounded-lg border border-border-thin/60 bg-surface-hover/20 cursor-pointer">
+                                        <span className="text-[10px] font-semibold text-text-main flex items-center gap-1.5">
+                                            <Lock className="w-3 h-3 text-text-dim" />
+                                            Bloquear edición para usuarios en Workspace
+                                        </span>
+                                        <input
+                                            type="checkbox"
+                                            checked={Boolean(newField.locked)}
+                                            onChange={e => setNewField(prev => ({ ...prev, locked: e.target.checked }))}
+                                            className="w-3.5 h-3.5 text-text-main accent-text-main rounded cursor-pointer"
+                                        />
+                                    </label>
+                                )}
+
                                 <div className="pt-1.5 border-t border-border-thin/20">
                                     <button
                                         type="button"
@@ -709,9 +824,14 @@ export const ProjectGeneralProperties: React.FC<ProjectGeneralPropertiesProps> =
                                                             Banner Grupo
                                                         </span>
                                                     ) : (
-                                                        <span className="badge-vercel-neutral font-mono text-[8px] px-1.5 py-0.2 uppercase">
-                                                            {field.fieldType}
-                                                        </span>
+                                                        <>
+                                                            <span className="badge-vercel-neutral font-mono text-[8px] px-1.5 py-0.2 uppercase">
+                                                                {field.fieldType}
+                                                            </span>
+                                                            {field.locked && (
+                                                                <span className="text-[8px] font-bold text-amber-700 dark:text-amber-400 uppercase tracking-wider">Bloqueado</span>
+                                                            )}
+                                                        </>
                                                     )}
                                                 </div>
                                                 {!field.isGroupHeader && (
@@ -726,6 +846,18 @@ export const ProjectGeneralProperties: React.FC<ProjectGeneralPropertiesProps> =
                                             </div>
 
                                             <div className="flex items-center gap-0.5 shrink-0">
+                                                {!field.isGroupHeader && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleToggleCustomFieldLock(idx)}
+                                                        className={`p-1.5 rounded-lg hover:bg-surface-hover transition-colors cursor-pointer ${
+                                                            field.locked ? 'text-amber-600 dark:text-amber-400' : 'text-text-dim hover:text-text-main'
+                                                        }`}
+                                                        title={field.locked ? 'Desbloquear campo en Workspace' : 'Bloquear campo para usuarios en Workspace'}
+                                                    >
+                                                        {field.locked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
+                                                    </button>
+                                                )}
                                                 <button
                                                     type="button"
                                                     disabled={idx === 0}

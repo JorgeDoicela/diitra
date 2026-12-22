@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { User, Loader2, Shield, CheckCircle2, KeyRound, Info, Eye, EyeOff, CheckCircle, XCircle, Settings2, HardDrive, Video } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { PageHeader } from '../../components/Common/PageHeader';
+import { PageContainer } from '../../components/Common/PageContainer';
 import api from '../../api/axios_config';
 import { useNotifications } from '../../api/NotificationsContext';
 import { useFormDraft, DraftBanner } from '../../core/drafts';
@@ -11,6 +12,7 @@ import { SignatureProfileCard } from './components/SignatureProfileCard';
 import ConfiguracionPage from '../Admin/ConfiguracionPage';
 import DocumentMaintenancePage from '../Admin/DocumentMaintenancePage';
 import { HelpVideosAdminPanel } from '../Admin/HelpVideosAdminPanel';
+import { FEATURES } from '../../core/config/features';
 
 interface PerfilData {
     orcid_id?: string;
@@ -25,7 +27,9 @@ interface PerfilData {
 
 const SettingsPage: React.FC = () => {
     const { addToast } = useNotifications();
-    const { logout, isRevisor, isAdmin, isSuperAdmin, isEstudiante } = useAuth();
+    const { logout, isRevisor, isAdminView, isSuperAdmin: rawIsSuperAdmin, isEstudiante } = useAuth();
+    const isAdmin = isAdminView;
+    const isSuperAdmin = rawIsSuperAdmin && isAdminView;
     const confirm = useConfirm();
 
     const [searchParams, setSearchParams] = useSearchParams();
@@ -33,7 +37,15 @@ const SettingsPage: React.FC = () => {
     const mainTabParam = searchParams.get('mainTab');
 
     // Activar pestaña de administración si el parámetro de URL apunta a catálogos
-    const isParamTab = tabParam === 'lineas' || tabParam === 'periodos' || tabParam === 'productos' || tabParam === 'dominios' || tabParam === 'indicadores' || tabParam === 'calendario';
+    const isParamTab =
+        mainTabParam === 'parametros' ||
+        tabParam === 'lineas' ||
+        tabParam === 'periodos' ||
+        tabParam === 'productos' ||
+        (FEATURES.SHOW_ACADEMIC_DOMAINS && tabParam === 'dominios') ||
+        tabParam === 'indicadores' ||
+        tabParam === 'calendario' ||
+        tabParam === 'codificacion';
     const activeMainTab = (isAdmin && isParamTab) 
         ? 'parametros' 
         : (isAdmin && (tabParam === 'plantillas' || mainTabParam === 'plantillas')) 
@@ -338,7 +350,7 @@ const SettingsPage: React.FC = () => {
     };
 
     return (
-        <main className="flex-1 bg-bg-deep p-4 md:p-10 overflow-y-auto space-y-8 animate-fade-up">
+        <PageContainer spacing="lg" innerClassName="animate-fade-up">
             <PageHeader
                 kicker={
                     activeMainTab === 'parametros' ? 'Parámetros del Sistema'
@@ -362,7 +374,11 @@ const SettingsPage: React.FC = () => {
                     : 'Mi Cuenta'
                 }
                 description={
-                    activeMainTab === 'parametros' ? 'Administre las líneas de investigación, períodos académicos, dominios institucionales e hitos normativos CACES.'
+                    activeMainTab === 'parametros' ? (
+                        FEATURES.SHOW_ACADEMIC_DOMAINS
+                            ? 'Administre las líneas de investigación, períodos académicos, dominios institucionales e hitos normativos CACES.'
+                            : 'Administre las líneas de investigación, períodos académicos e hitos normativos CACES.'
+                    )
                     : activeMainTab === 'plantillas' ? 'Configure las firmas requeridas y el tipo de firma electrónica para cada plantilla de documento oficial de la institución.'
                     : activeMainTab === 'videos' ? 'Publique, edite y ordene videotutoriales contextuales (archivos locales o enlaces externos) visibles en la guía de cada pantalla de DIITRA.'
                     : activeMainTab === 'almacenamiento' ? 'Depure y audite el almacenamiento físico de versiones preliminares de documentos obsoletos bajo políticas del CACES.'
@@ -655,7 +671,7 @@ const SettingsPage: React.FC = () => {
                                 <div className="space-y-1">
                                     <h4 className="text-xs font-semibold text-text-main">Cuenta Gestionada Institucionalmente</h4>
                                     <p className="text-[11px] text-text-dim leading-relaxed">
-                                        Tu cuenta está vinculada al sistema de identidad institucional (SIGAFI / Microsoft SSO). Por motivos de seguridad y consistencia, el cambio de credenciales debe realizarse directamente a través del portal de autogestión de la institución, no de forma local en esta aplicación.
+                                        Tu cuenta está vinculada al sistema de identidad institucional (Microsoft SSO). Por motivos de seguridad y consistencia, el cambio de credenciales debe realizarse directamente a través del portal de autogestión de la institución, no de forma local en esta aplicación.
                                     </p>
                                 </div>
                             </div>
@@ -761,7 +777,7 @@ const SettingsPage: React.FC = () => {
             ) : activeMainTab === 'almacenamiento' && isSuperAdmin ? (
                 <DocumentMaintenancePage isEmbedded={true} />
             ) : null}
-        </main>
+        </PageContainer>
     );
 };
 

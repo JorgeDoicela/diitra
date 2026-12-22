@@ -20,7 +20,9 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
     isOpen,
     onClose
 }) => {
-    const { user, isAdmin, isDocente, isEstudiante, isRevisor, roleDisplayName } = useAuth();
+    const { user, isAdminView, canSwitchViewMode, isDocente: rawIsDocente, isEstudiante, isRevisor, roleDisplayName } = useAuth();
+    const isAdmin = isAdminView;
+    const isDocente = rawIsDocente || (canSwitchViewMode && !isAdminView);
     const [dontShowAgain, setDontShowAgain] = useState(false);
 
     const config = getWelcomeConfigByRole(isAdmin, isDocente, isEstudiante, isRevisor);

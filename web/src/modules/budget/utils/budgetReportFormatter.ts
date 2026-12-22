@@ -148,6 +148,8 @@ export const generateFinancialReportHtml = (
     gastos.forEach(g => {
       const fecha = g.fecha_gasto || g.fechaGasto || '-';
       const factura = g.numero_factura || g.numeroFactura || 'S/N';
+      const ruc = g.ruc_proveedor || g.rucProveedor;
+      const facturaLabel = ruc ? `${factura}<br/><span style="font-size: 7.5pt; color: #64748b;">RUC: ${ruc}</span>` : factura;
       const partida = g.detalle_item || g.detalleItem || g.categoria_item || g.categoriaItem || 'Partida vinculada';
       const resp = g.responsable_nombre || g.responsableNombre || '-';
       const monto = g.monto || 0;
@@ -156,7 +158,7 @@ export const generateFinancialReportHtml = (
       html += `
         <tr>
           <td style="${tdStyle}; font-family: monospace; font-size: 8.5pt;">${fecha}</td>
-          <td style="${tdStyle}; font-family: monospace; font-weight: bold; font-size: 8.5pt;">${factura}</td>
+          <td style="${tdStyle}; font-family: monospace; font-weight: bold; font-size: 8.5pt;">${facturaLabel}</td>
           <td style="${tdStyle}"><strong>${partida}</strong>${desc}</td>
           <td style="${tdStyle}">${resp}</td>
           <td style="${tdNumStyle}"><strong>${formatMoney(monto)}</strong></td>
@@ -216,6 +218,43 @@ export const generateFinancialReportHtml = (
           <td colspan="2" style="${tdStyle}; text-align: right; text-transform: uppercase;">Total Financiado:</td>
           <td style="${tdNumStyle}">${formatMoney(totalFin)}</td>
         </tr>
+      </tbody>
+    </table>
+    `;
+  }
+
+  // 5. Recursos Disponibles Institucionales (§4.1)
+  const disponibles = resumen.recursos_disponibles ?? resumen.recursosDisponibles ?? [];
+  if (disponibles.length > 0) {
+    html += `
+      <h4 style="font-size: 10pt; font-weight: bold; text-transform: uppercase; margin-top: 24px; margin-bottom: 10px; color: #1e293b;">
+        4. Recursos Disponibles Institucionales (§4.1)
+      </h4>
+      <table style="${tableStyle}">
+        <thead>
+          <tr>
+            <th style="${thStyle}">Descripción del Recurso</th>
+            <th style="${thStyle} width: 160px;">Fuente / Unidad</th>
+            <th style="${thNumStyle} width: 70px;">Cant.</th>
+          </tr>
+        </thead>
+        <tbody>
+    `;
+
+    disponibles.forEach(r => {
+      const desc = r.descripcion ?? r.Descripcion ?? '';
+      const fuente = r.fuente ?? r.Fuente ?? 'ISTPET';
+      const cant = r.cantidad ?? r.Cantidad ?? '1';
+      html += `
+        <tr>
+          <td style="${tdStyle}"><strong>${desc}</strong></td>
+          <td style="${tdStyle}">${fuente}</td>
+          <td style="${tdNumStyle}">${cant}</td>
+        </tr>
+      `;
+    });
+
+    html += `
       </tbody>
     </table>
     `;

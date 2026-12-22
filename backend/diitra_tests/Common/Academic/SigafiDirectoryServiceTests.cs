@@ -326,4 +326,117 @@ public class SigafiDirectoryServiceTests
 
         Assert.DoesNotContain(todos, p => p.IdProfesor == "1700000033");
     }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    [Trait("Feature", "SigafiDirectory")]
+    public async Task GetInstitutionalDirectoryAsync_ExcluyeRetiradosEInstructoresSinContratoYRespetaContratoPorScope()
+    {
+        await using var context = CreateInMemoryContext(nameof(GetInstitutionalDirectoryAsync_ExcluyeRetiradosEInstructoresSinContratoYRespetaContratoPorScope));
+
+        context.Departamentos.AddRange(
+            new Departamento { Iddepartamentos = 1, NombreDepartamento = "TICS" },
+            new Departamento { Iddepartamentos = 2, NombreDepartamento = "DOCENCIA" }
+        );
+        context.Set<CargoInstituto>().AddRange(
+            new CargoInstituto { IdCargoInstituto = 1, Nombre = "AUXILIAR DE DESARROLLO", IdTipoFuncionario = 2 },
+            new CargoInstituto { IdCargoInstituto = 2, Nombre = "PROFESOR", IdTipoFuncionario = 1 }
+        );
+
+        context.Profesores.AddRange(
+            // Doble rol real: contrato indefinido administrativo (2024) + contrato temporal docente más reciente (2026)
+            new Profesore { IdProfesor = "1700000041", PrimerNombre = "Doble", PrimerApellido = "Rol", Activo = 1, Tipo = "P" },
+            // Retirado sin contrato activo pero con usuario activo -> debe quedar fuera
+            new Profesore { IdProfesor = "1700000042", PrimerNombre = "Ex", PrimerApellido = "Empleado", Activo = 1, Tipo = "P", FechaRetiro = new DateOnly(2024, 5, 1) },
+            // Instructor de conducción (Tipo = I) sin contrato activo pero con usuario activo -> debe quedar fuera
+            new Profesore { IdProfesor = "1700000043", PrimerNombre = "Instructor", PrimerApellido = "SinContrato", Activo = 1, Tipo = "I" },
+            // Usuario activo sin contrato ni carrera ni rol administrador -> no debe inflar Administrativos
+            new Profesore { IdProfesor = "1700000044", PrimerNombre = "Sin", PrimerApellido = "Contrato", Activo = 1, Tipo = "P" }
+        );
+
+        context.Users.AddRange(
+            new User { IdUsuario = 41, IdSigafi = "1700000041", Nombre = "Doble Rol", Contrasenia = "x", Activo = true, Administrador = false },
+            new User { IdUsuario = 42, IdSigafi = "1700000042", Nombre = "Ex Empleado", Contrasenia = "x", Activo = true, Administrador = false },
+            new User { IdUsuario = 43, IdSigafi = "1700000043", Nombre = "Instructor SinContrato", Contrasenia = "x", Activo = true, Administrador = false },
+            new User { IdUsuario = 44, IdSigafi = "1700000044", Nombre = "Sin Contrato", Contrasenia = "x", Activo = true, Administrador = false }
+        );
+
+        context.Contratos.AddRange(
+            new Contrato { IdContrato = 501, IdProfesor = "1700000041", IdInstitucionesInstituto = 1, EsActivo = 1, Iddepartamentos = 1, IdCargoInstituto = 1, FechaInicio = new DateOnly(2024, 5, 1) },
+            new Contrato { IdContrato = 502, IdProfesor = "1700000041", IdInstitucionesInstituto = 1, EsActivo = 1, Iddepartamentos = 2, IdCargoInstituto = 2, FechaInicio = new DateOnly(2026, 5, 4) }
+        );
+        await context.SaveChangesAsync();
+
+        var sut = new SigafiDirectoryService(context);
+        var admins = await sut.GetInstitutionalDirectoryAsync(SigafiDirectoryScope.Administrativos);
+        var docentes = await sut.GetInstitutionalDirectoryAsync(SigafiDirectoryScope.Docentes);
+
+        // Solo el doble rol aparece en Administrativos y muestra su departamento/cargo administrativo (TICS / AUXILIAR DE DESARROLLO)
+        var admin = Assert.Single(admins);
+        Assert.Equal("1700000041", admin.IdProfesor);
+        Assert.Equal("TICS", admin.Departamento);
+        Assert.Equal("AUXILIAR DE DESARROLLO", admin.CargoInstituto);
+
+        // Y en Docentes muestra su departamento/cargo docente (DOCENCIA / PROFESOR)
+        var docente = Assert.Single(docentes);
+        Assert.Equal("1700000041", docente.IdProfesor);
+        Assert.Equal("DOCENCIA", docente.Departamento);
+        Assert.Equal("PROFESOR", docente.CargoInstituto);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    [Trait("Feature", "SigafiDirectory")]
+    public async Task GetInstitutionalDirectoryAsync_NoPromueveFlagAdministradorTecnicoNiExponeCargoDeConduccion()
+    {
+        await using var context = CreateInMemoryContext(nameof(GetInstitutionalDirectoryAsync_NoPromueveFlagAdministradorTecnicoNiExponeCargoDeConduccion));
+
+        context.Departamentos.Add(new Departamento { Iddepartamentos = 1, NombreDepartamento = "DOCENCIA" });
+        context.Set<CargoInstituto>().AddRange(
+            new CargoInstituto { IdCargoInstituto = 1, Nombre = "PROFESOR", IdTipoFuncionario = 1 },
+            new CargoInstituto { IdCargoInstituto = 2, Nombre = "INSTRUCTOR PRACTICO CONDUCCION", IdTipoFuncionario = 5 }
+        );
+        context.Carreras.Add(new Carrera { IdCarrera = 10, Carrera1 = "GASTRONOMIA", EsInstituto = 1 });
+
+        context.Profesores.AddRange(
+            // Docente puro cuyo usuario tiene flag técnico Administrador=true -> sigue siendo solo Docente
+            new Profesore { IdProfesor = "1700000051", PrimerNombre = "Docente", PrimerApellido = "AdminTecnico", Activo = 1, Tipo = "P" },
+            // Alumno con flag Administrador=true y fila residual en profesores sin contrato -> excluido
+            new Profesore { IdProfesor = "1700000052", PrimerNombre = "Alumno", PrimerApellido = "AdminResidual", Activo = 1, Tipo = "P" },
+            // Mixto: contrato de Escuela de Conducción + carrera activa ISTPET -> entra a Docentes sin cargo de conducción
+            new Profesore { IdProfesor = "1700000053", PrimerNombre = "Mixto", PrimerApellido = "Gastronomia", Activo = 1, Tipo = "P" }
+        );
+
+        context.Users.AddRange(
+            new User { IdUsuario = 51, IdSigafi = "1700000051", TablaSigafi = "profesor", Nombre = "Docente AdminTecnico", Contrasenia = "x", Activo = true, Administrador = true },
+            new User { IdUsuario = 52, IdSigafi = "1700000052", TablaSigafi = "alumno", Nombre = "Alumno AdminResidual", Contrasenia = "x", Activo = true, Administrador = true }
+        );
+
+        context.Contratos.AddRange(
+            new Contrato { IdContrato = 601, IdProfesor = "1700000051", IdInstitucionesInstituto = 1, EsActivo = 1, Iddepartamentos = 1, IdCargoInstituto = 1 },
+            new Contrato { IdContrato = 602, IdProfesor = "1700000053", IdInstitucionesInstituto = 2, EsActivo = 1, Iddepartamentos = 1, IdCargoInstituto = 2 }
+        );
+
+        context.ProfesoresCarrerasPeriodos.Add(new ProfesoresCarrerasPeriodo
+        {
+            IdProfesoresCarrerasPeriodos = 701,
+            IdProfesor = "1700000053",
+            IdCarrera = 10,
+            IdPeriodo = "OCT2026",
+            EsActivo = 1
+        });
+        await context.SaveChangesAsync();
+
+        var sut = new SigafiDirectoryService(context);
+        var admins = await sut.GetInstitutionalDirectoryAsync(SigafiDirectoryScope.Administrativos);
+        var docentes = await sut.GetInstitutionalDirectoryAsync(SigafiDirectoryScope.Docentes);
+
+        Assert.Empty(admins);
+        Assert.Equal(2, docentes.Count);
+        Assert.Contains(docentes, d => d.IdProfesor == "1700000051");
+
+        var mixto = Assert.Single(docentes, d => d.IdProfesor == "1700000053");
+        Assert.Null(mixto.CargoInstituto);
+        Assert.Null(mixto.Departamento);
+    }
 }

@@ -1,6 +1,7 @@
 import React, { useState, useRef, useCallback, useMemo } from 'react';
 import { Shield, Check, RotateCcw, MessageSquare } from 'lucide-react';
 import WorkspaceHeader from './WorkspaceHeader';
+import { PageContainer } from '../../../../../components/Common/PageContainer';
 import { ProjectTraceabilitySection } from './ProjectTraceabilitySection';
 import { ObservationConnectors } from './ObservationConnectors';
 import { parseObservation } from '../hooks/usePreproposalState';
@@ -34,6 +35,7 @@ interface PreproposalAdminViewProps {
     currentProject: PreproposalProjectData;
     isSidebarCollapsed: boolean;
     urlPrefix: string;
+    templateCode?: string;
     feedbackMode: 'general' | 'secciones';
     setFeedbackMode: (mode: 'general' | 'secciones') => void;
     activeSectionTab: 'carrera' | 'titulo' | 'descripcion' | 'presupuesto';
@@ -64,6 +66,7 @@ export const PreproposalAdminView: React.FC<PreproposalAdminViewProps> = ({
     currentProject,
     isSidebarCollapsed,
     urlPrefix,
+    templateCode,
     feedbackMode,
     setFeedbackMode,
     activeSectionTab,
@@ -106,31 +109,47 @@ export const PreproposalAdminView: React.FC<PreproposalAdminViewProps> = ({
         return lower.startsWith('reversión') || lower.startsWith('reversion') || lower.startsWith('deshacer');
     };
 
-    const revisionTecnicaPrevia = isRejected && !isLoadingTrazabilidad
-        ? trazabilidad.find(t => 
+    const ultimaObservacion = useMemo(() => {
+        if (!isRejected || isLoadingTrazabilidad) return '';
+        const revisionTecnicaPrevia = trazabilidad.find(t =>
             (t.estadoNuevo === 'Prepropuesta Rechazada' || t.EstadoNuevo === 'Prepropuesta Rechazada') &&
             !isSystemReversion(t.observacion ?? t.Observacion)
-          )
-        : null;
+        );
+        return revisionTecnicaPrevia
+            ? String(revisionTecnicaPrevia.observacion ?? revisionTecnicaPrevia.Observacion ?? '')
+            : '';
+    }, [isRejected, isLoadingTrazabilidad, trazabilidad]);
 
-    const ultimaObservacion = revisionTecnicaPrevia
-        ? (revisionTecnicaPrevia.observacion ?? revisionTecnicaPrevia.Observacion ?? '')
-        : '';
-
-    const parsedObs = isRejected && ultimaObservacion ? parseObservation(ultimaObservacion) : {};
+    const parsedObs = useMemo(
+        () => (isRejected && ultimaObservacion ? parseObservation(ultimaObservacion) : {}),
+        [isRejected, ultimaObservacion]
+    );
 
     // Observaciones históricas de la devolución previa (para contexto in situ del evaluador)
-    const previousRejection = trazabilidad.find(
-        t => (t.estadoNuevo === 'Prepropuesta Rechazada' || t.EstadoNuevo === 'Prepropuesta Rechazada') &&
-             !isSystemReversion(t.observacion ?? t.Observacion)
+    const previousObsParsed = useMemo(() => {
+        if (isLoadingTrazabilidad) return null;
+        const previousRejection = trazabilidad.find(
+            t => (t.estadoNuevo === 'Prepropuesta Rechazada' || t.EstadoNuevo === 'Prepropuesta Rechazada') &&
+                !isSystemReversion(t.observacion ?? t.Observacion)
+        );
+        return previousRejection
+            ? parseObservation(previousRejection.observacion ?? previousRejection.Observacion ?? '')
+            : null;
+    }, [isLoadingTrazabilidad, trazabilidad]);
+
+    const isInnovacion = Boolean(
+        String(currentProject.modalidad || currentProject.modalidad_proyecto || '').toUpperCase() === 'INNOVACION' ||
+        String(currentProject.template_code || currentProject.templateCode || templateCode || '').toUpperCase().includes('INNOVACION')
     );
-    const previousObsParsed = previousRejection && !isLoadingTrazabilidad
-        ? parseObservation(previousRejection.observacion ?? previousRejection.Observacion ?? '')
-        : null;
+    const tipoLabel = isInnovacion ? 'Innovación' : 'Investigación';
+    const prepropuestaDocType = `Prepropuesta de ${tipoLabel}`;
+    const tituloFieldLabel = `Tema / Título de la ${tipoLabel}`;
+    const revisionSubtitle = `Revisión de Idea de ${tipoLabel}`;
+    const resolvedTemplateCode = templateCode || (isInnovacion ? 'PROTOCOLO_INNOVACION' : 'PROTOCOLO_INVESTIGACION');
 
     const docSnapshot = useMemo(() => ({
-        title: currentProject.title || 'Prepropuesta de Investigación',
-        document_type: 'Prepropuesta de Investigación',
+        title: currentProject.title || prepropuestaDocType,
+        document_type: prepropuestaDocType,
         code: String(currentProject.code || currentProject.id || ''),
         carrera: currentProject.carrera || '',
         descripcion: currentProject.descripcion || '',
@@ -139,10 +158,13 @@ export const PreproposalAdminView: React.FC<PreproposalAdminViewProps> = ({
         convocatoria: currentProject.convocatoria || '',
         estado: currentProject.status || '',
         observacion_previa: ultimaObservacion || ''
-    }), [currentProject, ultimaObservacion]);
+    }), [currentProject, ultimaObservacion, prepropuestaDocType]);
 
     return (
-        <div className="h-screen w-full flex flex-col bg-bg-deep overflow-y-auto pb-20 selection:bg-text-main selection:text-bg-deep">
+        <PageContainer
+            spacing="md"
+            className="w-full pb-20"
+        >
             <WorkspaceHeader
                 currentProject={{
                     id: String(currentProject.id || ''),
@@ -155,11 +177,12 @@ export const PreproposalAdminView: React.FC<PreproposalAdminViewProps> = ({
                 isSidebarCollapsed={isSidebarCollapsed}
                 isPublishingDSpace={false}
                 urlPrefix={urlPrefix}
+                templateCode={resolvedTemplateCode}
                 onExportCaces={() => { }}
                 onPublishDSpace={() => { }}
             />
 
-            <main ref={mainContainerRef} className="max-w-[1600px] mx-auto p-4 sm:p-6 md:p-8 lg:p-10 w-full grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 relative">
+            <div ref={mainContainerRef} className="w-full grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 relative">
                 <ObservationConnectors
                     containerRef={mainContainerRef}
                     observations={parsedObs}
@@ -186,10 +209,10 @@ export const PreproposalAdminView: React.FC<PreproposalAdminViewProps> = ({
                             )}
                         </div>
 
-                        {/* Observación General (Prepropuesta Devuelta) */}
+                        {/* Observación General (Prepropuesta Devuelta - solo en < lg; en escritorio se muestra en el panel derecho) */}
                         {!isEvaluating && parsedObs.general && (
                             <div
-                                className="space-y-1"
+                                className="lg:hidden space-y-1"
                                 data-field-anchor="general"
                                 onMouseEnter={() => setHoveredField('general')}
                                 onMouseLeave={() => setHoveredField(null)}
@@ -199,8 +222,8 @@ export const PreproposalAdminView: React.FC<PreproposalAdminViewProps> = ({
                                         <span className="w-1.5 h-1.5 rounded-full bg-error shrink-0" />
                                         Observación General
                                     </span>
-                                    <span className={`text-[9px] font-bold uppercase tracking-wider transition-all duration-200 px-2 py-0.5 rounded ${activeField === 'general'
-                                        ? 'bg-error/10 border border-error/25 text-error shadow-sm'
+                                    <span className={`text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded ${activeField === 'general'
+                                        ? 'bg-error/10 border border-error/25 text-error'
                                         : 'text-error border border-transparent'
                                         }`}>
                                         Observado
@@ -253,8 +276,8 @@ export const PreproposalAdminView: React.FC<PreproposalAdminViewProps> = ({
                                             <span className="w-1.5 h-1.5 rounded-full bg-brand animate-pulse" />
                                         )}
                                         {!isEvaluating && parsedObs.carrera && (
-                                            <span className={`text-[9px] font-bold uppercase tracking-wider transition-all duration-200 px-2 py-0.5 rounded ${activeField === 'carrera'
-                                                ? 'bg-error/10 border border-error/25 text-error shadow-sm'
+                                            <span className={`text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded ${activeField === 'carrera'
+                                                ? 'bg-error/10 border border-error/25 text-error'
                                                 : 'text-error border border-transparent'
                                                 }`}>
                                                 Observado
@@ -282,11 +305,11 @@ export const PreproposalAdminView: React.FC<PreproposalAdminViewProps> = ({
                                 </div>
                             </BlockClipboardWrapper>
 
-                            {/* Tema / Título de la Investigación */}
+                            {/* Tema / Título de la propuesta */}
                             <BlockClipboardWrapper
                                 role="reviewer"
                                 fieldKey="titulo"
-                                title="Tema / Título de la Investigación"
+                                title={tituloFieldLabel}
                                 instructions="Evaluar si el tema es claro, delimitado, pertinente y cumple con la estructura requerida."
                                 currentContent={currentProject.title || ''}
                             >
@@ -304,14 +327,14 @@ export const PreproposalAdminView: React.FC<PreproposalAdminViewProps> = ({
                                         data-field-anchor="titulo"
                                     >
                                         <label className={`text-[10px] font-bold uppercase tracking-widest ml-1 ${isEvaluating ? 'text-text-dim cursor-pointer transition-colors group-hover:text-text-main' : 'text-text-dim'}`}>
-                                            Tema / Título de la Investigación
+                                            {tituloFieldLabel}
                                         </label>
                                         {isEvaluating && feedbackMode === 'secciones' && activeSectionTab === 'titulo' && (
                                             <span className="w-1.5 h-1.5 rounded-full bg-brand animate-pulse" />
                                         )}
                                         {!isEvaluating && parsedObs.titulo && (
-                                            <span className={`text-[9px] font-bold uppercase tracking-wider transition-all duration-200 px-2 py-0.5 rounded ${activeField === 'titulo'
-                                                ? 'bg-error/10 border border-error/25 text-error shadow-sm'
+                                            <span className={`text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded ${activeField === 'titulo'
+                                                ? 'bg-error/10 border border-error/25 text-error'
                                                 : 'text-error border border-transparent'
                                                 }`}>
                                                 Observado
@@ -367,8 +390,8 @@ export const PreproposalAdminView: React.FC<PreproposalAdminViewProps> = ({
                                             <span className="w-1.5 h-1.5 rounded-full bg-brand animate-pulse" />
                                         )}
                                         {!isEvaluating && parsedObs.descripcion && (
-                                            <span className={`text-[9px] font-bold uppercase tracking-wider transition-all duration-200 px-2 py-0.5 rounded ${activeField === 'descripcion'
-                                                ? 'bg-error/10 border border-error/25 text-error shadow-sm'
+                                            <span className={`text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded ${activeField === 'descripcion'
+                                                ? 'bg-error/10 border border-error/25 text-error'
                                                 : 'text-error border border-transparent'
                                                 }`}>
                                                 Observado
@@ -424,8 +447,8 @@ export const PreproposalAdminView: React.FC<PreproposalAdminViewProps> = ({
                                             <span className="w-1.5 h-1.5 rounded-full bg-brand animate-pulse" />
                                         )}
                                         {!isEvaluating && parsedObs.presupuesto && (
-                                            <span className={`text-[9px] font-bold uppercase tracking-wider transition-all duration-200 px-2 py-0.5 rounded ${activeField === 'presupuesto'
-                                                ? 'bg-error/10 border border-error/25 text-error shadow-sm'
+                                            <span className={`text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded ${activeField === 'presupuesto'
+                                                ? 'bg-error/10 border border-error/25 text-error'
                                                 : 'text-error border border-transparent'
                                                 }`}>
                                                 Observado
@@ -466,7 +489,7 @@ export const PreproposalAdminView: React.FC<PreproposalAdminViewProps> = ({
                                 <h3 className="text-sm font-black text-text-main uppercase tracking-widest flex items-center gap-2">
                                     Panel de Evaluación
                                 </h3>
-                                <p className="text-[9px] text-text-dim font-bold uppercase tracking-widest mt-1">Revisión de Idea de Investigación</p>
+                                <p className="text-[9px] text-text-dim font-bold uppercase tracking-widest mt-1">{revisionSubtitle}</p>
                             </div>
 
                             <div className="space-y-4">
@@ -608,14 +631,14 @@ export const PreproposalAdminView: React.FC<PreproposalAdminViewProps> = ({
                                     </div>
                                 )}
 
-                                <div className="space-y-3 pt-2">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
                                     <button
                                         onClick={handleAdminAprobarPrepropuesta}
                                         disabled={isSubmittingAdminReview}
-                                        className="w-full flex items-center justify-center gap-2 btn-vercel-primary py-3 px-6 text-xs font-bold uppercase tracking-wider"
+                                        className="w-full flex items-center justify-center gap-2 btn-vercel-primary py-3 px-4 text-[11px] xl:text-xs font-bold uppercase tracking-wider cursor-pointer"
                                     >
-                                        <Check size={14} />
-                                        Aprobar Prepropuesta
+                                        <Check size={14} className="shrink-0" />
+                                        <span>Aprobar Prepropuesta</span>
                                     </button>
 
                                     <button
@@ -626,10 +649,10 @@ export const PreproposalAdminView: React.FC<PreproposalAdminViewProps> = ({
                                                 ? !adminObservation.trim()
                                                 : !(sectionObservations.carrera.trim() || sectionObservations.titulo.trim() || sectionObservations.descripcion.trim() || sectionObservations.presupuesto.trim()))
                                         }
-                                        className="w-full flex items-center justify-center gap-2 bg-transparent hover:bg-error/10 text-error border border-error/30 hover:border-error/50 rounded-lg py-3 px-6 text-xs font-bold uppercase tracking-wider transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                                        className="w-full flex items-center justify-center gap-2 bg-transparent hover:bg-error/10 text-error border border-error/30 hover:border-error/50 rounded-lg py-3 px-4 text-[11px] xl:text-xs font-bold uppercase tracking-wider transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                                     >
-                                        <RotateCcw size={14} />
-                                        Devolver al Docente
+                                        <RotateCcw size={14} className="shrink-0" />
+                                        <span>Devolver al Docente</span>
                                     </button>
                                 </div>
                             </div>
@@ -651,10 +674,10 @@ export const PreproposalAdminView: React.FC<PreproposalAdminViewProps> = ({
                                         data-comment-anchor="general"
                                         onMouseEnter={() => setHoveredField('general')}
                                         onMouseLeave={() => setHoveredField(null)}
-                                        className={`space-y-1 transition-all rounded-md p-1.5 -ml-1.5 cursor-default ${activeField === 'general' ? 'bg-error/[0.05] ring-1 ring-error/20' : ''}`}
+                                        className={`space-y-1 rounded-md p-1.5 -ml-1.5 cursor-default ${activeField === 'general' ? 'bg-error/[0.05] ring-1 ring-error/20' : ''}`}
                                     >
                                         <span className="text-[10px] font-bold uppercase tracking-wider text-error flex items-center gap-1.5">
-                                            <span className={`w-1.5 h-1.5 rounded-full bg-error shrink-0 transition-transform ${activeField === 'general' ? 'scale-125' : ''}`} />
+                                            <span className={`w-1.5 h-1.5 rounded-full bg-error shrink-0 ${activeField === 'general' ? 'scale-125' : ''}`} />
                                             Observación General
                                         </span>
                                         <p className="text-xs text-text-main leading-relaxed pl-3 whitespace-pre-wrap">
@@ -687,10 +710,10 @@ export const PreproposalAdminView: React.FC<PreproposalAdminViewProps> = ({
                                                         data-comment-anchor={obs.key}
                                                         onMouseEnter={() => setHoveredField(obs.key)}
                                                         onMouseLeave={() => setHoveredField(null)}
-                                                        className={`space-y-1 transition-all rounded-md p-1.5 -ml-1.5 cursor-default ${activeField === obs.key ? 'bg-error/[0.05] ring-1 ring-error/20' : ''}`}
+                                                        className={`space-y-1 rounded-md p-1.5 -ml-1.5 cursor-default ${activeField === obs.key ? 'bg-error/[0.05] ring-1 ring-error/20' : ''}`}
                                                     >
                                                         <span className="text-[10px] font-bold uppercase tracking-wider text-text-main flex items-center gap-1.5">
-                                                            <span className={`w-1.5 h-1.5 rounded-full shrink-0 transition-transform ${activeField === obs.key ? 'bg-error scale-125' : 'bg-error'}`} />
+                                                            <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${activeField === obs.key ? 'bg-error scale-125' : 'bg-error'}`} />
                                                             {obs.label}
                                                         </span>
                                                         <p className="text-xs text-text-dim leading-relaxed pl-3 whitespace-pre-wrap">
@@ -714,7 +737,7 @@ export const PreproposalAdminView: React.FC<PreproposalAdminViewProps> = ({
                         />
                     </div>
                 </div>
-            </main>
-        </div>
+            </div>
+        </PageContainer>
     );
 };

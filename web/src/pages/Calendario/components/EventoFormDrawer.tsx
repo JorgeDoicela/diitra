@@ -97,7 +97,8 @@ export const EventoFormDrawer: React.FC<EventoFormDrawerProps> = ({
     formRolesVisibles = '',
     setFormRolesVisibles,
 }) => {
-    const { isAdmin } = useAuth();
+    const { isAdminView } = useAuth();
+    const isAdmin = isAdminView;
 
     const eventDraftData = useMemo(
         () => ({

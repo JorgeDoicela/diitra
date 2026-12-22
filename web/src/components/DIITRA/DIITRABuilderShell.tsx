@@ -10,6 +10,8 @@ import { BuilderFloatingTab } from './shell/components/BuilderFloatingTab';
 import { OutputSection } from './shell/components/OutputSection';
 import { useAuth } from '../../api/AuthContext';
 import { BlockClipboardWrapper, getSectionClipboardMeta } from '../../core/clipboard';
+import { isSectionTemplateLocked, getSectionTemplateLockReason } from '../../core/documents/templateLockPolicy';
+import { resolveCollaborationChatVisibility } from '../../core/cowork';
 
 export type { BuilderSection };
 
@@ -65,7 +67,8 @@ const DIITRABuilderShell: React.FC<DIITRABuilderShellProps> = (props) => {
         isUpgrading = false
     } = props;
 
-    const { isAdmin } = useAuth();
+    const { isAdminView } = useAuth();
+    const isAdmin = isAdminView;
     const { layout, autoSave, pdfAndSign, network } = useDIITRABuilderShell(props);
     const [showUpdateModal, setShowUpdateModal] = useState<boolean>(hasTemplateUpdate);
 
@@ -73,20 +76,41 @@ const DIITRABuilderShell: React.FC<DIITRABuilderShellProps> = (props) => {
         return templateCode !== 'OFICIO_APROBACION';
     }, [templateCode]);
 
+    const chatVisibility = useMemo(
+        () =>
+            resolveCollaborationChatVisibility({
+                isAdmin,
+                formData,
+                hasExistingChatMessages: layout.hasCollaborationComments,
+            }),
+        [isAdmin, formData, layout.hasCollaborationComments]
+    );
+
+    const isDirectAdminChannel = isAdmin && !chatVisibility.isCollaborative;
+
+    const activeSectionObj = useMemo(() => sections.find(s => s.id === layout.activeTab), [sections, layout.activeTab]);
+    const isActiveSectionTemplateLocked = useMemo(
+        () => isSectionTemplateLocked(activeSectionObj?.config, isAdmin),
+        [activeSectionObj?.config, isAdmin]
+    );
+    const activeSectionTemplateLockReason = useMemo(
+        () => getSectionTemplateLockReason(activeSectionObj?.config),
+        [activeSectionObj?.config]
+    );
+
     const shouldShowLockControl = useMemo(() => {
+        if (isActiveSectionTemplateLocked) return false;
         // 1. Si la sección está bloqueada, siempre se muestra para informar su estado a cualquier usuario
         if (layout.isSectionBlocked) return true;
         // 2. El Administrador siempre tiene disponible el control institucional de bloqueo en cualquier documento
         if (isAdmin) return true;
         // 3. El Director del Proyecto tiene control si el proyecto cuenta con equipo o es grupal
         if (layout.isDirectorOrAdmin) {
-            const hasMultipleResearchers = Array.isArray(formData?.Investigadores) && formData.Investigadores.length > 1;
-            const hasResearchGroup = formData?.GrupoInvestigacionTipo === 'SI' || formData?.TieneGrupoInvestigacion;
-            return hasMultipleResearchers || hasResearchGroup;
+            return chatVisibility.isCollaborative;
         }
         // 4. Miembros regulares no ven el control si la sección está abierta
         return false;
-    }, [isAdmin, layout.isDirectorOrAdmin, layout.isSectionBlocked, formData?.Investigadores, formData?.GrupoInvestigacionTipo, formData?.TieneGrupoInvestigacion]);
+    }, [isActiveSectionTemplateLocked, isAdmin, layout.isDirectorOrAdmin, layout.isSectionBlocked, chatVisibility.isCollaborative]);
 
     useEffect(() => {
         if (hasTemplateUpdate) {
@@ -104,15 +128,18 @@ const DIITRABuilderShell: React.FC<DIITRABuilderShellProps> = (props) => {
     const handleCloseSidebar = useCallback(() => layout.setIsSidebarOpen(false), [layout.setIsSidebarOpen]);
     const handleOpenSidebar = useCallback(() => layout.setIsSidebarOpen(true), [layout.setIsSidebarOpen]);
 
+    const metadataContextValue = useMemo(() => ({ readOnlyReason }), [readOnlyReason]);
+    const sectionLockContextValue = useMemo(() => ({
+        formData,
+        readOnly,
+        isDirectorOrAdmin: layout.isDirectorOrAdmin,
+        onUpdateField
+    }), [formData, readOnly, layout.isDirectorOrAdmin, onUpdateField]);
+
     return (
         <DocumentDataContext.Provider value={formData}>
-            <DocumentMetadataContext.Provider value={{ readOnlyReason }}>
-                <SectionLockContext.Provider value={{
-                    formData,
-                    readOnly,
-                    isDirectorOrAdmin: layout.isDirectorOrAdmin,
-                    onUpdateField
-                }}>
+            <DocumentMetadataContext.Provider value={metadataContextValue}>
+                <SectionLockContext.Provider value={sectionLockContextValue}>
                     <div className="fixed inset-0 z-[100] bg-bg-deep flex justify-center items-center p-0 md:p-0 backdrop-blur-sm">
                         <div className="bg-surface w-full h-full flex flex-col shadow-2xl overflow-hidden animate-fade-in">
                             {/* ── Header Universal ── */}
@@ -273,6 +300,18 @@ const DIITRABuilderShell: React.FC<DIITRABuilderShellProps> = (props) => {
                                                         </div>
                                                     )}
 
+                                                    {!readOnly && isActiveSectionTemplateLocked && (
+                                                        <div className="callout-vercel callout-vercel-warning mb-8 animate-fade-in">
+                                                            <Lock size={16} className="text-warning mt-0.5 shrink-0" />
+                                                            <div>
+                                                                <p className="callout-vercel-title">Sección protegida por plantilla institucional</p>
+                                                                <p className="callout-vercel-body">
+                                                                    {activeSectionTemplateLockReason || 'Los campos de esta sección han sido bloqueados desde la configuración de la plantilla y no admiten modificaciones.'}
+                                                                </p>
+                                                            </div>
+                                                        </div>
+                                                    )}
+
                                                     {readOnly && (
                                                         <div className="callout-vercel callout-vercel-warning mb-8 animate-fade-in">
                                                             <Shield size={16} className="text-warning mt-0.5 shrink-0" />
@@ -364,6 +403,9 @@ const DIITRABuilderShell: React.FC<DIITRABuilderShellProps> = (props) => {
                                                 onClose={handleCloseSidebar}
                                                 sectionStatuses={layout.sectionStatuses}
                                                 onSectionStatusChange={layout.setSectionStatus}
+                                                onSelectSection={layout.setActiveTab}
+                                                showChatTab={chatVisibility.visible}
+                                                isDirectAdminChannel={isDirectAdminChannel}
                                             />
                                         </div>
                                     </div>

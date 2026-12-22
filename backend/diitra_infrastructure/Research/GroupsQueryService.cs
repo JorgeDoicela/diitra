@@ -16,15 +16,18 @@ namespace diitra_infrastructure.Research
         private readonly DiitraContext _context;
         private readonly IAcademicPeriodService _academicPeriodService;
         private readonly ISigafiAcademicService _sigafiAcademicService;
+        private readonly IGroupCareerResolverService _careerResolver;
 
         public GroupsQueryService(
             DiitraContext context,
             IAcademicPeriodService? academicPeriodService = null,
-            ISigafiAcademicService? sigafiAcademicService = null)
+            ISigafiAcademicService? sigafiAcademicService = null,
+            IGroupCareerResolverService? careerResolver = null)
         {
             _context = context;
             _academicPeriodService = academicPeriodService ?? new AcademicPeriodService(context);
             _sigafiAcademicService = sigafiAcademicService ?? new SigafiAcademicService(context, _academicPeriodService);
+            _careerResolver = careerResolver ?? new GroupCareerResolverService(context, _academicPeriodService, _sigafiAcademicService);
         }
 
         public async Task<IEnumerable<GroupDto>> GetAllAsync(string? search = null, string? userSigafiId = null, bool isAdmin = false, string? memberCedula = null)
@@ -43,8 +46,13 @@ namespace diitra_infrastructure.Research
                 query = query.Where(g => g.Nombre.Contains(search) || g.Siglas!.Contains(search));
             }
 
-            if (!isAdmin && !string.IsNullOrEmpty(userSigafiId))
+            if (!isAdmin)
             {
+                if (string.IsNullOrWhiteSpace(userSigafiId))
+                {
+                    return Enumerable.Empty<GroupDto>();
+                }
+
                 var userSigafiTrim = userSigafiId.Trim();
                 query = query.Where(g => 
                     (g.IdCoordinadorNavigation != null && g.IdCoordinadorNavigation.IdSigafi == userSigafiTrim)
@@ -97,6 +105,7 @@ namespace diitra_infrastructure.Research
         public async Task<GroupDto?> GetByUuidAsync(string uuid)
         {
             var group = await _context.InvGruposInvestigacion
+                .AsNoTracking()
                 .Include(g => g.IdCoordinadorNavigation)
                 .Include(g => g.IdLineas)
                 .Include(g => g.IdCarreras)
@@ -116,51 +125,16 @@ namespace diitra_infrastructure.Research
                 .Select(m => m.IdUsuarioNavigation?.IdSigafi?.Trim())
                 .Where(c => !string.IsNullOrEmpty(c))
                 .Cast<string>()
+                .Distinct()
                 .ToList();
 
             IReadOnlyList<TeacherCareerLinkDto> teacherCareers = Array.Empty<TeacherCareerLinkDto>();
+            Dictionary<string, string> studentCareerNames = new(StringComparer.OrdinalIgnoreCase);
             if (memberCedulas.Any() && !string.IsNullOrEmpty(periodId))
             {
                 teacherCareers = await _sigafiAcademicService.GetTeacherCareersAsync(memberCedulas, periodId);
+                studentCareerNames = await _careerResolver.ResolveStudentCareerNamesByCedulaAsync(memberCedulas, periodId);
             }
-
-            var studentCareers = new List<AlumnosCarrera>();
-            if (memberCedulas.Any() && !string.IsNullOrEmpty(periodId))
-            {
-                var matriculas = await _context.Matriculas
-                    .Where(m => memberCedulas.Contains(m.IdAlumno.Trim()) && m.IdPeriodo == periodId && m.Valida == 1)
-                    .ToListAsync();
-                
-                var studentNiveles = matriculas.Select(m => (int?)m.IdNivel).ToList();
-                var studentsDirectNiveles = await _context.Alumnos
-                    .Where(s => memberCedulas.Contains(s.IdAlumno.Trim()) && s.IdNivel != null)
-                    .Select(s => new { s.IdAlumno, s.IdNivel })
-                    .ToListAsync();
-
-                var courses = await _context.Cursos.ToListAsync();
-
-                foreach (var cedula in memberCedulas)
-                {
-                    var sCedula = cedula.Trim();
-                    var mat = matriculas.FirstOrDefault(m => m.IdAlumno.Trim() == sCedula);
-                    var direct = studentsDirectNiveles.FirstOrDefault(s => s.IdAlumno.Trim() == sCedula);
-                    var idNivel = mat?.IdNivel ?? direct?.IdNivel;
-
-                    if (idNivel.HasValue)
-                    {
-                        var matchingCursos = courses.Where(c => c.IdNivel == idNivel.Value).ToList();
-                        foreach (var curso in matchingCursos)
-                        {
-                            studentCareers.Add(new AlumnosCarrera
-                            {
-                                IdAlumno = sCedula,
-                                IdCarrera = curso.IdCarrera
-                            });
-                        }
-                    }
-                }
-            }
-            var allCarreras = await _context.Carreras.ToListAsync();
 
             if (group.IdCoordinadorNavigation != null && !string.IsNullOrEmpty(group.IdCoordinadorNavigation.IdSigafi) && !string.IsNullOrEmpty(periodId))
             {
@@ -178,8 +152,49 @@ namespace diitra_infrastructure.Research
 
             var memberUserIds = group.InvGruposMiembros.Select(m => m.IdUsuario).ToList();
             var membersMetadata = await _context.InvUsuariosMetadata
+                .AsNoTracking()
                 .Where(m => memberUserIds.Contains(m.IdUsuario))
                 .ToListAsync();
+
+            // Precargar teléfonos faltantes de miembros en lote (evitar N+1 síncrono)
+            var profCedulasNeedPhone = group.InvGruposMiembros
+                .Where(m => string.IsNullOrEmpty(m.TelefonoContacto) && m.IdUsuarioNavigation?.TablaSigafi == "profesor" && !string.IsNullOrEmpty(m.IdUsuarioNavigation?.IdSigafi))
+                .Select(m => m.IdUsuarioNavigation!.IdSigafi!.Trim())
+                .Distinct()
+                .ToList();
+            var alumCedulasNeedPhone = group.InvGruposMiembros
+                .Where(m => string.IsNullOrEmpty(m.TelefonoContacto) && m.IdUsuarioNavigation?.TablaSigafi == "alumno" && !string.IsNullOrEmpty(m.IdUsuarioNavigation?.IdSigafi))
+                .Select(m => m.IdUsuarioNavigation!.IdSigafi!.Trim())
+                .Distinct()
+                .ToList();
+
+            var memberPhones = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            if (profCedulasNeedPhone.Any())
+            {
+                var profs = await _context.Profesores.AsNoTracking()
+                    .Where(p => profCedulasNeedPhone.Contains(p.IdProfesor))
+                    .Select(p => new { p.IdProfesor, Phone = p.Celular ?? p.Telefono ?? "" })
+                    .ToListAsync();
+                foreach (var p in profs)
+                {
+                    var ph = (p.Phone ?? "").Trim();
+                    if (ph.Length == 9 && ph.StartsWith("9")) ph = "0" + ph;
+                    memberPhones[p.IdProfesor.Trim()] = ph;
+                }
+            }
+            if (alumCedulasNeedPhone.Any())
+            {
+                var alums = await _context.Alumnos.AsNoTracking()
+                    .Where(a => alumCedulasNeedPhone.Contains(a.IdAlumno))
+                    .Select(a => new { a.IdAlumno, Phone = a.Celular ?? a.Telefono ?? "" })
+                    .ToListAsync();
+                foreach (var a in alums)
+                {
+                    var ph = (a.Phone ?? "").Trim();
+                    if (ph.Length == 9 && ph.StartsWith("9")) ph = "0" + ph;
+                    memberPhones[a.IdAlumno.Trim()] = ph;
+                }
+            }
 
             dto.Miembros = group.InvGruposMiembros.Select(m =>
             {
@@ -197,24 +212,16 @@ namespace diitra_infrastructure.Research
                     {
                         carreraNom = string.Join(", ", tCareers);
                     }
-                    else
+                    else if (studentCareerNames.TryGetValue(cedula, out var sCareer))
                     {
-                        var sCareerIds = studentCareers
-                            .Where(ac => ac.IdAlumno.Trim() == cedula)
-                            .Select(ac => ac.IdCarrera)
-                            .ToList();
-                        var sCareers = allCarreras
-                            .Where(c => sCareerIds.Contains(c.IdCarrera) && !string.IsNullOrEmpty(c.Carrera1))
-                            .Select(c => c.Carrera1!)
-                            .ToList();
-                        if (sCareers.Any())
-                        {
-                            carreraNom = string.Join(", ", sCareers);
-                        }
+                        carreraNom = sCareer;
                     }
                 }
 
                 var meta = membersMetadata.FirstOrDefault(x => x.IdUsuario == m.IdUsuario);
+                var resolvedPhone = !string.IsNullOrEmpty(m.TelefonoContacto)
+                    ? m.TelefonoContacto
+                    : (!string.IsNullOrEmpty(cedula) && memberPhones.TryGetValue(cedula, out var ph) ? ph : string.Empty);
 
                 return new GroupMemberDto
                 {
@@ -227,9 +234,7 @@ namespace diitra_infrastructure.Research
                     FechaInicio = m.FechaInicio,
                     FechaFin = m.FechaFin,
                     Carrera = carreraNom,
-                    TelefonoContacto = !string.IsNullOrEmpty(m.TelefonoContacto)
-                        ? m.TelefonoContacto
-                        : GroupsHelper.GetUserPhoneFromCatalog(_context, m.IdUsuarioNavigation?.IdSigafi, m.IdUsuarioNavigation?.TablaSigafi),
+                    TelefonoContacto = resolvedPhone,
                     OrcidId = meta?.OrcidId,
                     ScopusId = meta?.ScopusId,
                     GoogleScholarUrl = meta?.GoogleScholarUrl,
@@ -240,6 +245,7 @@ namespace diitra_infrastructure.Research
             }).ToList();
 
             var projects = await _context.InvProyectos
+                .AsNoTracking()
                 .Include(p => p.InvProyectoParticipantes)
                     .ThenInclude(pp => pp.IdUsuarioNavigation)
                 .Where(p => p.IdGrupo == group.IdGrupo && p.Activo == true)
@@ -286,6 +292,7 @@ namespace diitra_infrastructure.Research
         public async Task<IEnumerable<GroupDto>> GetPublicGroupsAsync(string? search = null)
         {
             var query = _context.InvGruposInvestigacion
+                .AsNoTracking()
                 .Include(g => g.IdCoordinadorNavigation)
                 .Include(g => g.IdLineas)
                 .Include(g => g.IdCarreras)
@@ -304,7 +311,7 @@ namespace diitra_infrastructure.Research
 
             return groups.Select(g => 
             {
-                var dto = GroupsHelper.MapToDto(_context, g);
+                var dto = GroupsHelper.MapToDto(null, g);
                 dto.LineasIds = g.IdLineas.Select(l => l.IdLinea).ToList();
                 dto.CarrerasIds = g.IdCarreras.Select(c => c.IdCarrera).ToList();
                 
@@ -360,6 +367,15 @@ namespace diitra_infrastructure.Research
             }
 
             return groupDto;
+        }
+
+        public async Task<string?> GetGroupUuidByMemberIdAsync(int memberId)
+        {
+            return await _context.InvGruposMiembros
+                .AsNoTracking()
+                .Where(m => m.IdGrupoMiembro == memberId)
+                .Select(m => m.IdGrupoNavigation.Uuid)
+                .FirstOrDefaultAsync();
         }
     }
 }

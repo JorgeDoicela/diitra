@@ -1,9 +1,9 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Shield, AlertCircle, FileText, ChevronRight, Layers } from 'lucide-react';
-import api from '../../../../../api/axios_config';
 import WorkspaceActivityPanel from '../WorkspaceActivityPanel';
 import { buildWorkspacePath, templateCodeToEditParam } from '../../../../../core/documents/templateUrl';
+import { useProjectDocumentSignatures } from './workflow/hooks/useProjectDocumentSignatures';
 
 interface WorkspaceSidebarProps {
     currentProject: {
@@ -31,135 +31,48 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
     isAdmin = false
 }) => {
     const location = useLocation();
-    const isMisProyectos = location.pathname.includes('/mis-proyectos');
+    const isMisProyectos = location.pathname.includes('/mis-proyectos') || !isAdmin;
+    const isInnovacionRoute = location.pathname.includes('/innovacion');
     const budgetPath = resolvedProjectUuid
-        ? (isMisProyectos
-            ? `/investigacion/mis-proyectos/presupuesto/${resolvedProjectUuid}`
-            : `/investigacion/presupuesto/${resolvedProjectUuid}`)
+        ? (isInnovacionRoute
+            ? (isMisProyectos
+                ? `/innovacion/mis-proyectos/presupuesto/${resolvedProjectUuid}`
+                : `/innovacion/presupuesto/${resolvedProjectUuid}`)
+            : (isMisProyectos
+                ? `/investigacion/mis-proyectos/presupuesto/${resolvedProjectUuid}`
+                : `/investigacion/presupuesto/${resolvedProjectUuid}`))
         : '#';
     const schedulePath = resolvedProjectUuid
-        ? (isMisProyectos
-            ? `/investigacion/mis-proyectos/cronograma/${resolvedProjectUuid}`
-            : `/investigacion/cronograma/${resolvedProjectUuid}`)
+        ? (isInnovacionRoute
+            ? (isMisProyectos
+                ? `/innovacion/mis-proyectos/cronograma/${resolvedProjectUuid}`
+                : `/innovacion/cronograma/${resolvedProjectUuid}`)
+            : (isMisProyectos
+                ? `/investigacion/mis-proyectos/cronograma/${resolvedProjectUuid}`
+                : `/investigacion/cronograma/${resolvedProjectUuid}`))
         : '#';
     const teamPath = resolvedProjectUuid
-        ? (isMisProyectos
-            ? `/investigacion/mis-proyectos/equipo/${resolvedProjectUuid}`
-            : `/investigacion/equipo/${resolvedProjectUuid}`)
+        ? (isInnovacionRoute
+            ? (isMisProyectos
+                ? `/innovacion/mis-proyectos/equipo/${resolvedProjectUuid}`
+                : `/innovacion/equipo/${resolvedProjectUuid}`)
+            : (isMisProyectos
+                ? `/investigacion/mis-proyectos/equipo/${resolvedProjectUuid}`
+                : `/investigacion/equipo/${resolvedProjectUuid}`))
         : '#';
-
-    const [asyncProtocoloSigned, setAsyncProtocoloSigned] = useState(false);
-    const [asyncPlanSigned, setAsyncPlanSigned] = useState(false);
-    const [asyncOficioSigned, setAsyncOficioSigned] = useState(false);
-    const [asyncFinalReportSigned, setAsyncFinalReportSigned] = useState(false);
 
     const isInnovacion = currentProject.modalidad === 'INNOVACION' || (currentProject.template_code || '').includes('INNOVACION') || currentProject.linea?.toLowerCase().includes('innov');
     const finalReportCode = isInnovacion ? 'INFORME_FINAL_INNOVACION' : 'INFORME_FINAL_INVESTIGACION';
 
-    const isDocValidlySigned = (doc: any): boolean => {
-        if (!doc) return false;
-        if (['Aprobado', 'En Ejecución', 'Finalizado'].includes(currentProject.status)) return true;
-        const hasSignedState = doc.state === 3 || doc.state === '3' || doc.state === 'Signed' || doc.estado === 'Firmado' || doc.is_signed === true || doc.isSigned === true;
-        const hasSignedFile = Boolean(doc.final_pdf_path || doc.finalPdfPath);
-        return hasSignedState || hasSignedFile;
-    };
+    const { isProtocoloSigned, isPlanAprendizajeSigned: isPlanSigned } = useProjectDocumentSignatures({
+        projectStatus: currentProject.status,
+        projectDocuments,
+        resolvedProjectUuid,
+        finalReportTemplateCode: finalReportCode,
+        treatLegacyProjectAsSigned: false
+    });
 
-    const derivedSignatures = useMemo(() => {
-        if (!projectDocuments || projectDocuments.length === 0) return null;
-        const protoDoc = projectDocuments.find(
-            (d: any) => d.template_code === 'PROTOCOLO_INVESTIGACION' || d.templateCode === 'PROTOCOLO_INVESTIGACION' ||
-                        d.template_code === 'PROTOCOLO_INNOVACION' || d.templateCode === 'PROTOCOLO_INNOVACION'
-        );
-        const planDoc = projectDocuments.find(
-            (d: any) => d.template_code === 'PLAN_APRENDIZAJE' || d.templateCode === 'PLAN_APRENDIZAJE'
-        );
-        const oficioDoc = projectDocuments.find(
-            (d: any) => d.template_code === 'OFICIO_APROBACION' || d.templateCode === 'OFICIO_APROBACION'
-        );
-        const isAnyFinalDocSigned = (docs: any[]): boolean => {
-            if (!docs || docs.length === 0) return false;
-            return docs.some((doc: any) => {
-                const isMatch = doc.template_code === finalReportCode || doc.templateCode === finalReportCode ||
-                    doc.template_code === 'INFORME_FINAL_INVESTIGACION' || doc.templateCode === 'INFORME_FINAL_INVESTIGACION' ||
-                    doc.template_code === 'INFORME_FINAL_INNOVACION' || doc.templateCode === 'INFORME_FINAL_INNOVACION' ||
-                    doc.template_code === 'INFORME_FINAL' || doc.templateCode === 'INFORME_FINAL';
-                if (!isMatch) return false;
-                return (
-                    doc.is_signed === true || doc.isSigned === true ||
-                    doc.state === 3 || doc.state === '3' || doc.state === 'Signed' ||
-                    doc.estado === 3 || doc.estado === '3' || doc.estado === 'Firmado' ||
-                    Boolean(doc.final_pdf_path || doc.finalPdfPath)
-                );
-            });
-        };
-
-        return {
-            isProtocoloSigned: isDocValidlySigned(protoDoc),
-            isPlanSigned: isDocValidlySigned(planDoc),
-            isOficioSigned: Boolean(oficioDoc && (oficioDoc.is_signed || oficioDoc.isSigned || oficioDoc.state === 3 || oficioDoc.state === 'Signed' || oficioDoc.estado === 'Firmado' || oficioDoc.final_pdf_path || oficioDoc.finalPdfPath)),
-            isFinalReportSigned: isAnyFinalDocSigned(projectDocuments)
-        };
-    }, [projectDocuments, currentProject.status, finalReportCode]);
-
-    const isProtocoloSigned = derivedSignatures ? derivedSignatures.isProtocoloSigned : asyncProtocoloSigned;
-    const isPlanSigned = derivedSignatures ? derivedSignatures.isPlanSigned : asyncPlanSigned;
-
-    useEffect(() => {
-        if (projectDocuments && projectDocuments.length > 0) return;
-        let isMounted = true;
-        const checkSignatures = async () => {
-            if (!resolvedProjectUuid) return;
-            try {
-                const res = await api.get(`/documents/instances/entity/${resolvedProjectUuid}`);
-                if (isMounted && Array.isArray(res.data)) {
-                    const protoDoc = res.data.find(
-                        (d: any) => d.template_code === 'PROTOCOLO_INVESTIGACION' || d.templateCode === 'PROTOCOLO_INVESTIGACION' ||
-                                    d.template_code === 'PROTOCOLO_INNOVACION' || d.templateCode === 'PROTOCOLO_INNOVACION'
-                    );
-                    setAsyncProtocoloSigned(isDocValidlySigned(protoDoc));
-
-                    const planDoc = res.data.find(
-                        (d: any) => d.template_code === 'PLAN_APRENDIZAJE' || d.templateCode === 'PLAN_APRENDIZAJE'
-                    );
-                    setAsyncPlanSigned(isDocValidlySigned(planDoc));
-
-                    const oficioDoc = res.data.find(
-                        (d: any) => d.template_code === 'OFICIO_APROBACION' || d.templateCode === 'OFICIO_APROBACION'
-                    );
-                    setAsyncOficioSigned(Boolean(oficioDoc && (oficioDoc.is_signed || oficioDoc.isSigned || oficioDoc.state === 3 || oficioDoc.state === 'Signed' || oficioDoc.estado === 'Firmado' || oficioDoc.final_pdf_path || oficioDoc.finalPdfPath)));
-
-                    const hasSignedFinal = res.data.some(
-                        (d: any) => {
-                            const isMatch = d.template_code === finalReportCode || d.templateCode === finalReportCode ||
-                                d.template_code === 'INFORME_FINAL_INVESTIGACION' || d.templateCode === 'INFORME_FINAL_INVESTIGACION' ||
-                                d.template_code === 'INFORME_FINAL_INNOVACION' || d.templateCode === 'INFORME_FINAL_INNOVACION' ||
-                                d.template_code === 'INFORME_FINAL' || d.templateCode === 'INFORME_FINAL';
-                            if (!isMatch) return false;
-                            return (
-                                d.is_signed === true || d.isSigned === true ||
-                                d.state === 3 || d.state === '3' || d.state === 'Signed' ||
-                                d.estado === 3 || d.estado === '3' || d.estado === 'Firmado' ||
-                                Boolean(d.final_pdf_path || d.finalPdfPath)
-                            );
-                        }
-                    );
-                    setAsyncFinalReportSigned(hasSignedFinal);
-                }
-            } catch {
-                // Silencioso
-            }
-        };
-
-        checkSignatures();
-        const onProjectsChanged = () => checkSignatures();
-        window.addEventListener('diitra-projects-changed', onProjectsChanged);
-        return () => {
-            isMounted = false;
-            window.removeEventListener('diitra-projects-changed', onProjectsChanged);
-        };
-    }, [resolvedProjectUuid, currentProject.status, projectDocuments, finalReportCode]);
-
-    const isAllFormulationSigned = isProtocoloSigned && isPlanSigned;
+    const isAllFormulationSigned = isInnovacion ? isProtocoloSigned : (isProtocoloSigned && isPlanSigned);
 
 
 
@@ -175,7 +88,9 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
                             <span className="section-label text-brand">Revisión Técnica Requerida</span>
                         </div>
                         <p className="text-xs text-text-dim leading-relaxed">
-                            El expediente completo (Protocolo y Plan de Aprendizaje) ha sido remitido por el Director para su revisión técnica.
+                            {isInnovacion
+                                ? 'El Protocolo de Innovación ha sido remitido por el Director para su revisión técnica.'
+                                : 'El expediente completo (Protocolo y Plan de Aprendizaje) ha sido remitido por el Director para su revisión técnica.'}
                         </p>
                     </div>
                     <div className="mt-4">
@@ -254,20 +169,22 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
                                     Cronograma de Actividades
                                 </h4>
                                 <p className="text-[11px] text-text-dim leading-relaxed">
-                                    Semanas (§7), hitos CACES y avance periódico
+                                    {isInnovacion
+                                        ? 'Semanas (§6), hitos clave y avance periódico'
+                                        : 'Semanas (§7), hitos CACES y avance periódico'}
                                 </p>
                             </div>
                             <ChevronRight size={14} className="text-text-muted group-hover:text-blue-500 group-hover:translate-x-0.5 transition-all shrink-0" />
                         </Link>
 
-                        {/* Herramienta 3: Equipo de Investigación */}
+                        {/* Herramienta 3: Equipo del Proyecto */}
                         <Link
                             to={teamPath}
                             className="px-4 py-3 flex items-center justify-between gap-3 hover:bg-surface-hover/50 transition-colors group no-underline text-text-main cursor-pointer"
                         >
                             <div className="min-w-0">
                                 <h4 className="text-xs font-semibold text-text-main group-hover:text-purple-400 transition-colors leading-snug">
-                                    Equipo de Investigación
+                                    {isInnovacion ? 'Equipo del Proyecto' : 'Equipo de Investigación'}
                                 </h4>
                                 <p className="text-[11px] text-text-dim leading-relaxed">
                                     Directores, integrantes, horas y relevo

@@ -37,6 +37,10 @@ const getPageTitle = (pathname: string): string => {
     if (pathname.includes('/mis-proyectos/workspace/')) return 'Mis Proyectos';
     if (pathname.includes('/investigacion/workspace/')) return 'Proyectos de investigación';
     if (pathname.includes('/innovacion/workspace/')) return 'Innovación';
+    if (pathname.includes('/innovacion/presupuesto/')) return 'Innovación';
+    if (pathname.includes('/innovacion/cronograma/')) return 'Innovación';
+    if (pathname.includes('/revisiones/presupuesto/')) return 'Revisiones por Pares';
+    if (pathname.includes('/revisiones/cronograma/')) return 'Revisiones por Pares';
     if (pathname.includes('/mis-proyectos/presupuesto/')) return 'Mis Proyectos';
     if (pathname.includes('/mis-proyectos/cronograma/')) return 'Mis Proyectos';
     if (pathname.includes('/mis-proyectos/equipo/')) return 'Mis Proyectos';
@@ -386,7 +390,7 @@ const DashboardLayout: React.FC<LayoutProps> = ({ children, theme, toggleTheme }
                         </button>
                         <Link to="/dashboard" className="flex items-center justify-center cursor-pointer">
                             <img
-                                src={theme === 'dark' ? `${import.meta.env.BASE_URL}logo_blanco.png` : `${import.meta.env.BASE_URL}logo_negro.png`}
+                                src={theme === 'dark' ? `${import.meta.env.BASE_URL}logo_blanco.webp` : `${import.meta.env.BASE_URL}logo_negro.webp`}
                                 alt="DIITRA"
                                 className="h-7 w-auto object-contain"
                             />

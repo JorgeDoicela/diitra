@@ -90,7 +90,10 @@ namespace Diitra.Infrastructure.Common.Documents.Engine
                     else if (seed.SupportsBlindMode          != template.SupportsBlindMode     ||
                              seed.RequiresLopdpClause        != template.RequiresLopdpClause   ||
                              seed.RequiresElectronicSignature!= template.RequiresElectronicSignature ||
-                             (!string.IsNullOrWhiteSpace(seed.RegulatoryCode) && seed.RegulatoryCode != template.RegulatoryCode))
+                             (!string.IsNullOrWhiteSpace(seed.RegulatoryCode) && seed.RegulatoryCode != template.RegulatoryCode) ||
+                             string.Equals(template.ScopeType, "ASIGNATURA", StringComparison.OrdinalIgnoreCase) ||
+                             (!string.Equals(seed.Cardinality, "SINGLE", StringComparison.OrdinalIgnoreCase) && string.Equals(template.Cardinality, "SINGLE", StringComparison.OrdinalIgnoreCase)) ||
+                             (!string.IsNullOrWhiteSpace(seed.InheritanceConfigJson) && string.IsNullOrWhiteSpace(template.InheritanceConfigJson)))
                     {
                         // Solo metadatos cambiaron
                         logger.LogInformation("DIITRA DocumentSeeder: Sincronizando metadatos/código normativo de plantilla [{Code}]...", seed.Code);

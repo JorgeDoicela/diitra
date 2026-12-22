@@ -1,6 +1,6 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Save, FileText, Pencil, Plus, Trash2, Loader2, Check } from 'lucide-react';
+import { X, Save, FileText, Pencil, Plus, Trash2, Loader2, Check, ArrowRight } from 'lucide-react';
 import { GeistSelect } from '../../../../components/Common/GeistSelect';
 import { GeistDatePicker } from '../../../../components/Common/GeistDatePicker';
 import { useAuth } from '../../../../api/AuthContext';
@@ -33,6 +33,8 @@ interface FormFieldErrors {
 interface ConvocatoriaFormModalProps {
     showModal: boolean;
     isEditing: boolean;
+    editingEstado?: Convocatoria['estado'];
+    returnToPublish?: boolean;
     formData: FormData;
     setFormData: React.Dispatch<React.SetStateAction<FormData>>;
     formFieldErrors: FormFieldErrors;
@@ -43,7 +45,7 @@ interface ConvocatoriaFormModalProps {
     convocatoriaDraft?: UseFormDraftResult;
     onDiscardDraft: () => void;
     handleCloseModal: () => void;
-    handleSave: (e: React.FormEvent) => void;
+    handleSave: (e: React.FormEvent, options?: { openPublishAfterSave?: boolean }) => void;
     onCreateTipo?: (nombre: string) => Promise<Catalogo | null>;
     onUpdateTipo?: (id: number, nombre: string) => Promise<Catalogo | null>;
     onDeleteTipo?: (id: number) => Promise<boolean>;
@@ -52,6 +54,8 @@ interface ConvocatoriaFormModalProps {
 export const ConvocatoriaFormModal = ({
     showModal,
     isEditing,
+    editingEstado,
+    returnToPublish = false,
     formData,
     setFormData,
     formFieldErrors,
@@ -73,6 +77,8 @@ export const ConvocatoriaFormModal = ({
     const [newTipoName, setNewTipoName] = useState('');
     const [isSavingTipo, setIsSavingTipo] = useState(false);
     const [editingTipoId, setEditingTipoId] = useState<number | null>(null);
+    const submitIntentRef = useRef<'save' | 'publish'>('publish');
+    const canOfferPublishOnSave = !isEditing || editingEstado === 'Borrador';
     const [editingTipoName, setEditingTipoName] = useState('');
     const [isUpdatingTipo, setIsUpdatingTipo] = useState(false);
     const [deletingTipoId, setDeletingTipoId] = useState<number | null>(null);
@@ -216,7 +222,18 @@ export const ConvocatoriaFormModal = ({
                     </button>
                 </div>
 
-                <form onSubmit={handleSave} className="modal-body space-y-6">
+                <form
+                    onSubmit={(e) => {
+                        const openPublish = returnToPublish
+                            ? true
+                            : canOfferPublishOnSave
+                                ? submitIntentRef.current === 'publish'
+                                : false;
+                        submitIntentRef.current = !isEditing || returnToPublish ? 'publish' : 'save';
+                        handleSave(e, { openPublishAfterSave: openPublish });
+                    }}
+                    className="modal-body space-y-6"
+                >
                     {convocatoriaDraft ? (
                         <DraftBanner
                             draft={convocatoriaDraft}
@@ -264,10 +281,10 @@ export const ConvocatoriaFormModal = ({
                         />
                     </div>
 
-                    {/* Fila 3: Periodo SIGAFI y Tipo de Convocatoria */}
+                    {/* Fila 3: Periodo Académico y Tipo de Convocatoria */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div className="space-y-2">
-                            <label className="text-[10px] font-bold text-text-dim uppercase tracking-widest ml-1">Periodo SIGAFI (Inicio)</label>
+                            <label className="text-[10px] font-bold text-text-dim uppercase tracking-widest ml-1">Periodo Académico (Inicio)</label>
                             <GeistSelect
                                 required
                                 value={formData.id_periodo}
@@ -281,7 +298,14 @@ export const ConvocatoriaFormModal = ({
                         </div>
                         <div ref={tiposContainerRef} className="space-y-2 relative">
                             <div className="flex items-center justify-between">
-                                <label className="text-[10px] font-bold text-text-dim uppercase tracking-widest ml-1">Tipo de Convocatoria</label>
+                                <div className="flex items-center gap-1.5 ml-1">
+                                    <label className="text-[10px] font-bold text-text-dim uppercase tracking-widest">Tipo de Convocatoria</label>
+                                    {formData.tipos_convocatoria_ids.length > 1 && (
+                                        <span className="text-[10px] font-mono font-semibold text-text-dim">
+                                            ({formData.tipos_convocatoria_ids.length})
+                                        </span>
+                                    )}
+                                </div>
                                 {canManageTipos && (
                                     <button
                                         type="button"
@@ -307,6 +331,7 @@ export const ConvocatoriaFormModal = ({
                             <GeistSelect
                                 multiple
                                 required
+                                hideMultipleCount
                                 values={formData.tipos_convocatoria_ids}
                                 options={tiposConv.map(t => ({
                                     value: t.id,
@@ -565,20 +590,49 @@ export const ConvocatoriaFormModal = ({
                         )}
                     </div>
 
-                    <div className="modal-footer">
+                    <div className="modal-footer flex-wrap gap-2">
                         <button
                             type="button"
                             onClick={handleCloseModal}
                             className="btn-vercel-secondary"
                         >
-                            Cancelar
+                            {returnToPublish ? 'Volver a difusión' : 'Cancelar'}
                         </button>
+
+                        {!returnToPublish && canOfferPublishOnSave && (
+                            <button
+                                type="submit"
+                                onClick={() => { submitIntentRef.current = 'save'; }}
+                                className="btn-vercel-secondary"
+                            >
+                                <Save size={14} />
+                                {isEditing ? 'Guardar cambios' : 'Guardar borrador'}
+                            </button>
+                        )}
+
                         <button
                             type="submit"
+                            onClick={() => {
+                                submitIntentRef.current = (returnToPublish || canOfferPublishOnSave) ? 'publish' : 'save';
+                            }}
                             className="btn-vercel-primary"
                         >
-                            <Save size={14} />
-                            {isEditing ? 'Actualizar Convocatoria' : 'Guardar Convocatoria'}
+                            {returnToPublish ? (
+                                <>
+                                    <Save size={14} />
+                                    Guardar y volver a difusión
+                                </>
+                            ) : canOfferPublishOnSave ? (
+                                <>
+                                    <span>Guardar y difundir</span>
+                                    <ArrowRight size={14} />
+                                </>
+                            ) : (
+                                <>
+                                    <Save size={14} />
+                                    Actualizar Convocatoria
+                                </>
+                            )}
                         </button>
                     </div>
                 </form>

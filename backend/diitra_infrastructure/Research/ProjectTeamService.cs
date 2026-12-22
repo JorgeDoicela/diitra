@@ -25,6 +25,7 @@ namespace diitra_infrastructure.Research
         private readonly IProjectTeamSyncService _teamSyncService;
         private readonly IAcademicPeriodService _academicPeriodService;
         private readonly ISigafiAcademicService _sigafiAcademicService;
+        private readonly IProjectTeamValidator _teamValidator;
 
         public ProjectTeamService(
             DiitraContext context,
@@ -35,7 +36,8 @@ namespace diitra_infrastructure.Research
             IProjectTeamSyncService teamSyncService,
             ILogger<ProjectTeamService> logger,
             IAcademicPeriodService? academicPeriodService = null,
-            ISigafiAcademicService? sigafiAcademicService = null)
+            ISigafiAcademicService? sigafiAcademicService = null,
+            IProjectTeamValidator? teamValidator = null)
         {
             _context = context;
             _authService = authService;
@@ -46,6 +48,7 @@ namespace diitra_infrastructure.Research
             _logger = logger;
             _academicPeriodService = academicPeriodService ?? new AcademicPeriodService(context);
             _sigafiAcademicService = sigafiAcademicService ?? new SigafiAcademicService(context, _academicPeriodService);
+            _teamValidator = teamValidator ?? new ProjectTeamValidator(context, authService, _academicPeriodService, _sigafiAcademicService, teamSyncService);
         }
 
         public Task<SyncResult> UpdateProjectTeamAsync(string uuid, List<InvestigadorDto> investigadores, string? grupoInvestigacion, bool? tieneGrupoInvestigacion)
@@ -63,22 +66,17 @@ namespace diitra_infrastructure.Research
 
             string beforeJson = project.MetadataCacesJson ?? "{}";
 
-            string resolvedModalidad;
-            if (!string.IsNullOrWhiteSpace(modalidadProyecto))
+            var activeCount = investigadores.Count(i => i.Activo != false && !string.IsNullOrWhiteSpace(i.Cedula));
+            var resolvedModalidad = _teamValidator.ResolveAndValidateModalidad(
+                modalidadProyecto,
+                tieneGrupoInvestigacion,
+                grupoInvestigacion,
+                activeCount,
+                out var modalidadError);
+
+            if (resolvedModalidad == null)
             {
-                resolvedModalidad = modalidadProyecto.Trim().ToUpperInvariant();
-            }
-            else if (tieneGrupoInvestigacion == true || (!string.IsNullOrWhiteSpace(grupoInvestigacion) && tieneGrupoInvestigacion != false))
-            {
-                resolvedModalidad = "GRUPO";
-            }
-            else if (investigadores.Count > 1)
-            {
-                resolvedModalidad = "EQUIPO";
-            }
-            else
-            {
-                resolvedModalidad = "INDIVIDUAL";
+                return new SyncResult { Success = false, Message = modalidadError ?? "Modalidad de equipo inválida." };
             }
 
             var isAssociativeRequested = resolvedModalidad == "GRUPO";
@@ -142,95 +140,10 @@ namespace diitra_infrastructure.Research
                 }
             }
 
-            var currentPeriod = await _academicPeriodService.GetActivePeriodAsync();
-
-            if (currentPeriod == null)
+            var validationError = await _teamValidator.ValidateTeamAsync(project.IdProyecto, resolvedModalidad, effectiveInvestigadores);
+            if (validationError != null)
             {
-                return new SyncResult { Success = false, Message = "No se ha configurado un período académico activo en el sistema." };
-            }
-
-            var researchHoursByCedula = await _sigafiAcademicService.GetTeachersWithResearchHoursAsync(currentPeriod.IdPeriodo);
-            var estadosConCarga = await _teamSyncService.GetEstadosConCargaHorariaAsync();
-
-            foreach (var inv in effectiveInvestigadores)
-            {
-                if (string.IsNullOrEmpty(inv.Cedula)) continue;
-
-                var cedulaTrim = inv.Cedula.Trim();
-                var persona = await _authService.GetOrProvisionUserByCedulaAsync(cedulaTrim);
-                if (persona == null) continue;
-                if (inv.Activo == false) continue;
-
-                var sigafiIdNormalizado = (persona.IdSigafi ?? "").Trim();
-                bool isStudent = persona.TablaSigafi == "alumno" ||
-                                 inv.Rol?.Contains("Semillerista", StringComparison.OrdinalIgnoreCase) == true ||
-                                 inv.Rol?.Contains("Estudiante", StringComparison.OrdinalIgnoreCase) == true;
-
-                if (isStudent)
-                {
-                    if (inv.EsDirector == true)
-                    {
-                        return new SyncResult
-                        {
-                            Success = false,
-                            Message = $"El estudiante {persona.Nombre} (C.I. {persona.IdSigafi}) no puede ser asignado como Director de Proyecto. La dirección de proyectos está reservada exclusivamente a docentes investigadores."
-                        };
-                    }
-
-                    // Regla Institucional: En equipos de investigación (no grupos), los estudiantes deben estar matriculados en el período actual
-                    if (!isAssociativeRequested)
-                    {
-                        var isEnrolled = await _context.Matriculas.AsNoTracking()
-                            .AnyAsync(m => m.IdAlumno == sigafiIdNormalizado &&
-                                           m.IdPeriodo == currentPeriod.IdPeriodo &&
-                                           m.Valida == 1 &&
-                                           (m.Retirado == null || m.Retirado == false));
-
-                        if (!isEnrolled)
-                        {
-                            return new SyncResult
-                            {
-                                Success = false,
-                                Message = $"El estudiante {persona.Nombre} (C.I. {persona.IdSigafi}) no registra matrícula activa en el período académico vigente ({currentPeriod.Detalle ?? currentPeriod.IdPeriodo}). Solo pueden participar estudiantes matriculados."
-                            };
-                        }
-                    }
-                    continue;
-                }
-
-                // Docente:
-                decimal proposedHours = inv.HorasSemanales ?? 0;
-
-                var availableHours = researchHoursByCedula.GetValueOrDefault(sigafiIdNormalizado, 0m);
-
-                // Regla Institucional: En equipos de investigación (no grupos), los docentes deben tener horas de investigación asignadas en el período actual
-                if (!isAssociativeRequested && availableHours <= 0)
-                {
-                    return new SyncResult
-                    {
-                        Success = false,
-                        Message = $"El docente {persona.Nombre} (C.I. {persona.IdSigafi}) no tiene horas de investigación asignadas en su distributivo académico para el período activo ({currentPeriod.Detalle ?? currentPeriod.IdPeriodo})."
-                    };
-                }
-
-                var otherProjectsHours = await _context.InvProyectoParticipantes
-                    .Where(pp => pp.TipoParticipante == "Docente" &&
-                                 pp.IdUsuario == persona.IdUsuario &&
-                                 pp.IdProyecto != project.IdProyecto &&
-                                 pp.Activo != false &&
-                                 pp.IdProyectoNavigation!.Activo != false &&
-                                 estadosConCarga.Contains(pp.IdProyectoNavigation.Estado))
-                    .SumAsync(pp => (decimal?)pp.HorasSemanales ?? 0);
-
-                var totalProposedHours = otherProjectsHours + proposedHours;
-                if (totalProposedHours > availableHours)
-                {
-                    return new SyncResult
-                    {
-                        Success = false,
-                        Message = $"El docente {persona.Nombre} (C.I. {persona.IdSigafi}) excede el límite de carga horaria de investigación para el período académico activo. Horas disponibles en distributivo: {availableHours}h. Horas asignadas en otros proyectos: {otherProjectsHours}h. Horas propuestas en este proyecto: {proposedHours}h. Total: {totalProposedHours}h."
-                    };
-                }
+                return validationError;
             }
 
             using var transaction = await _context.Database.BeginTransactionAsync();
@@ -244,7 +157,16 @@ namespace diitra_infrastructure.Research
                         var cleanedJson = Diitra.Infrastructure.Common.Documents.Engine.HandlebarsTemplateEngine.CleanAndNormalizeJson(project.MetadataCacesJson);
                         dto = System.Text.Json.JsonSerializer.Deserialize<ProyectoDto>(cleanedJson, ProyectoDto.DefaultDeserializerOptions);
                     }
-                    catch { }
+                    catch (Exception ex)
+                    {
+                        _logger.LogError(ex, "Error al deserializar MetadataCacesJson en UpdateProjectTeamAsync para proyecto UUID: {Uuid}", uuid);
+                        await transaction.RollbackAsync();
+                        return new SyncResult
+                        {
+                            Success = false,
+                            Message = "La metadata del proyecto presenta un formato JSON inválido y no puede actualizarse sin riesgo de pérdida de datos."
+                        };
+                    }
                 }
 
                 if (dto == null)
@@ -267,24 +189,29 @@ namespace diitra_infrastructure.Research
 
                     project.TieneGrupo = true;
                     project.IdGrupo = approvedGroup.IdGrupo;
+                    project.ModalidadEquipo = "GRUPO";
                     dto.TieneGrupoInvestigacion = true;
                     dto.GrupoInvestigacion = approvedGroup.Nombre;
                     dto.GrupoInvestigacionUuid = approvedGroup.Uuid;
                     dto.GrupoInvestigacionNombre = approvedGroup.Nombre;
                     dto.GrupoInvestigacionTipo = "SI";
+                    dto.ModalidadEquipo = "GRUPO";
                     dto.ModalidadProyecto = "GRUPO";
                     dto.Investigadores = effectiveInvestigadores;
                 }
                 else
                 {
+                    var nonGroupMod = resolvedModalidad == "INDIVIDUAL" ? "INDIVIDUAL" : "EQUIPO";
                     project.TieneGrupo = false;
                     project.IdGrupo = null;
+                    project.ModalidadEquipo = nonGroupMod;
                     dto.TieneGrupoInvestigacion = false;
                     dto.GrupoInvestigacion = null;
                     dto.GrupoInvestigacionUuid = null;
                     dto.GrupoInvestigacionNombre = null;
                     dto.GrupoInvestigacionTipo = "NO";
-                    dto.ModalidadProyecto = resolvedModalidad == "INDIVIDUAL" ? "INDIVIDUAL" : "EQUIPO";
+                    dto.ModalidadEquipo = nonGroupMod;
+                    dto.ModalidadProyecto = nonGroupMod;
                     dto.Investigadores = investigadores;
                 }
 
@@ -328,7 +255,8 @@ namespace diitra_infrastructure.Research
                                     merged["DirectorProyecto"] = directorMember.Nombre;
                                     merged["DirectorNombre"] = directorMember.Nombre;
                                 }
-                                merged["ModalidadProyecto"] = dto.ModalidadProyecto ?? (project.TieneGrupo == true ? "GRUPO" : "EQUIPO");
+                                merged["ModalidadEquipo"] = dto.ModalidadEquipo ?? (project.TieneGrupo == true ? "GRUPO" : "EQUIPO");
+                                merged["ModalidadProyecto"] = dto.ModalidadEquipo ?? (project.TieneGrupo == true ? "GRUPO" : "EQUIPO");
                                 merged["GrupoInvestigacionTipo"] = project.TieneGrupo == true ? "SI" : "NO";
                                 merged["GrupoInvestigacionNombre"] = dto.GrupoInvestigacion ?? "";
                                 merged["GrupoInvestigacionUuid"] = dto.GrupoInvestigacionUuid ?? "";
@@ -393,44 +321,36 @@ namespace diitra_infrastructure.Research
             string beforeJson = System.Text.Json.JsonSerializer.Serialize(beforeState);
 
             using var transaction = await _context.Database.BeginTransactionAsync();
+            int? previousDirectorUserId = null;
+            int? newDirectorUserId = null;
             try
             {
-                var currentDirector = project.InvProyectoParticipantes
-                    .FirstOrDefault(pp => pp.EsDirector == true && pp.Activo != false && pp.TipoParticipante == "Docente");
-
-                if (currentDirector != null)
-                {
-                    currentDirector.Activo = false;
-                    currentDirector.FechaFin = DateTime.Now;
-                    currentDirector.MotivoCambio = $"Relevado por: {request.Motivo}";
-                    currentDirector.EsDirector = false;
-
-                    await _notificationService.NotifyUserAsync(
-                        currentDirector.IdUsuario,
-                        "Relevo de Dirección de Proyecto",
-                        $"Has sido relevado como director en el proyecto: {project.Titulo}. Motivo: {request.Motivo}",
-                        "INVESTIGACION",
-                        $"/proyectos/{project.Uuid}",
-                        new Dictionary<string, string>
-                        {
-                            { "Proyecto", project.Titulo ?? "Sin título" },
-                            { "Rol Anterior", "Director de Proyecto" },
-                            { "Motivo del Relevo", request.Motivo },
-                            { "Fecha de Cambio", DateTime.Now.ToString("dd/MM/yyyy HH:mm") }
-                        }
-                    );
-                }
-
                 var nuevoDirectorUser = await _authService.GetOrProvisionUserByCedulaAsync(request.NuevoDirectorCedula.Trim());
                 if (nuevoDirectorUser == null)
                 {
+                    await transaction.RollbackAsync();
                     return new SyncResult { Success = false, Message = "No se pudo encontrar o registrar al nuevo director institucional." };
                 }
 
                 if (nuevoDirectorUser.TablaSigafi == "alumno")
                 {
+                    await transaction.RollbackAsync();
                     return new SyncResult { Success = false, Message = "Un estudiante no puede ser designado como Director de Proyecto. La dirección está reservada exclusivamente a docentes investigadores." };
                 }
+
+                var currentDirector = project.InvProyectoParticipantes
+                    .FirstOrDefault(pp => pp.EsDirector == true && pp.Activo != false && pp.TipoParticipante == "Docente");
+
+                if (currentDirector != null)
+                {
+                    previousDirectorUserId = currentDirector.IdUsuario;
+                    currentDirector.Activo = false;
+                    currentDirector.FechaFin = DateTime.Now;
+                    currentDirector.MotivoCambio = $"Relevado por: {request.Motivo}";
+                    currentDirector.EsDirector = false;
+                }
+
+                newDirectorUserId = nuevoDirectorUser.IdUsuario;
 
                 var existingProf = project.InvProyectoParticipantes
                     .FirstOrDefault(pp => pp.IdUsuario == nuevoDirectorUser.IdUsuario && pp.TipoParticipante == "Docente");
@@ -460,21 +380,6 @@ namespace diitra_infrastructure.Research
                         FechaInicio = DateTime.Now
                     });
                 }
-
-                await _notificationService.NotifyUserAsync(
-                    nuevoDirectorUser.IdUsuario,
-                    "Designación como Director de Proyecto",
-                    $"Has sido designado como el nuevo Director del proyecto: {project.Titulo}",
-                    "INVESTIGACION",
-                    $"/proyectos/{project.Uuid}",
-                    new Dictionary<string, string>
-                    {
-                        { "Proyecto", project.Titulo ?? "Sin título" },
-                        { "Nuevo Rol", "Director de Proyecto" },
-                        { "Motivo de Designación", request.Motivo },
-                        { "Fecha de Designación", DateTime.Now.ToString("dd/MM/yyyy HH:mm") }
-                    }
-                );
 
                 var trazabilidad = new InvTrazabilidadProyecto
                 {
@@ -512,7 +417,16 @@ namespace diitra_infrastructure.Research
                         var cleanedJson = Diitra.Infrastructure.Common.Documents.Engine.HandlebarsTemplateEngine.CleanAndNormalizeJson(project.MetadataCacesJson);
                         dto = System.Text.Json.JsonSerializer.Deserialize<ProyectoDto>(cleanedJson, ProyectoDto.DefaultDeserializerOptions);
                     }
-                    catch { }
+                    catch (Exception ex)
+                    {
+                        _logger.LogError(ex, "Error al deserializar MetadataCacesJson en TransferDirectorAsync para proyecto UUID: {Uuid}", uuid);
+                        await transaction.RollbackAsync();
+                        return new SyncResult
+                        {
+                            Success = false,
+                            Message = "La metadata del proyecto presenta un formato JSON inválido y no puede actualizarse sin riesgo de pérdida de datos."
+                        };
+                    }
                 }
 
                 if (dto == null)
@@ -593,11 +507,75 @@ namespace diitra_infrastructure.Research
                     EsDirector = false
                 })).ToList();
 
+                dto.DirectorProyecto = nuevoDirectorUser.Nombre;
                 project.MetadataCacesJson = System.Text.Json.JsonSerializer.Serialize(dto);
                 project.FechaModificacion = DateTime.Now;
 
+                var transferDocInstances = await _context.DocumentInstances
+                    .Where(di => di.EntityUuid == project.Uuid)
+                    .ToListAsync();
+                foreach (var docInstance in transferDocInstances)
+                {
+                    if (string.IsNullOrEmpty(docInstance.DataSnapshotJson)) continue;
+                    try
+                    {
+                        var options = new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+                        var snapshot = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, System.Text.Json.JsonElement>>(docInstance.DataSnapshotJson, options);
+                        if (snapshot != null)
+                        {
+                            var merged = new Dictionary<string, object>();
+                            foreach (var kvp in snapshot) merged[kvp.Key] = kvp.Value;
+                            merged["Investigadores"] = dto.Investigadores ?? new List<InvestigadorDto>();
+                            merged["DirectorProyecto"] = nuevoDirectorUser.Nombre ?? string.Empty;
+                            merged["DirectorNombre"] = nuevoDirectorUser.Nombre ?? string.Empty;
+                            docInstance.UpdateDataSnapshot(System.Text.Json.JsonSerializer.Serialize(merged));
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogError(ex, "Error al sincronizar instantánea de documento desde TransferDirectorAsync para proyecto UUID: {Uuid}", uuid);
+                    }
+                }
+
                 await _context.SaveChangesAsync();
                 await transaction.CommitAsync();
+
+                // Notificaciones únicamente después de confirmar la transacción en BD
+                if (previousDirectorUserId.HasValue && previousDirectorUserId.Value != newDirectorUserId)
+                {
+                    await _notificationService.NotifyUserAsync(
+                        previousDirectorUserId.Value,
+                        "Relevo de Dirección de Proyecto",
+                        $"Has sido relevado como director en el proyecto: {project.Titulo}. Motivo: {request.Motivo}",
+                        "INVESTIGACION",
+                        $"/proyectos/{project.Uuid}",
+                        new Dictionary<string, string>
+                        {
+                            { "Proyecto", project.Titulo ?? "Sin título" },
+                            { "Rol Anterior", "Director de Proyecto" },
+                            { "Motivo del Relevo", request.Motivo },
+                            { "Fecha de Cambio", DateTime.Now.ToString("dd/MM/yyyy HH:mm") }
+                        }
+                    );
+                }
+
+                if (newDirectorUserId.HasValue)
+                {
+                    await _notificationService.NotifyUserAsync(
+                        newDirectorUserId.Value,
+                        "Designación como Director de Proyecto",
+                        $"Has sido designado como el nuevo Director del proyecto: {project.Titulo}",
+                        "INVESTIGACION",
+                        $"/proyectos/{project.Uuid}",
+                        new Dictionary<string, string>
+                        {
+                            { "Proyecto", project.Titulo ?? "Sin título" },
+                            { "Nuevo Rol", "Director de Proyecto" },
+                            { "Motivo de Designación", request.Motivo },
+                            { "Fecha de Designación", DateTime.Now.ToString("dd/MM/yyyy HH:mm") }
+                        }
+                    );
+                }
 
                 var afterState = new
                 {

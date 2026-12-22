@@ -26,6 +26,7 @@ import {
     Check
 } from 'lucide-react';
 import { PageHeader } from '../../../../components/Common/PageHeader';
+import { PageContainer } from '../../../../components/Common/PageContainer';
 import type { DocumentTemplateDto } from '../types';
 
 interface OfficialTemplatesCatalogViewProps {
@@ -171,7 +172,7 @@ export const OfficialTemplatesCatalogView: React.FC<OfficialTemplatesCatalogView
     };
 
     return (
-        <main className="flex-1 bg-bg-deep p-4 md:px-10 md:py-8 flex flex-col h-full overflow-y-auto custom-scrollbar">
+        <PageContainer className="h-full" innerClassName="flex flex-col">
             {/* Cabecera Principal */}
             <div className="shrink-0 mb-6">
                 <PageHeader
@@ -369,7 +370,7 @@ export const OfficialTemplatesCatalogView: React.FC<OfficialTemplatesCatalogView
                     <span>Estructura y directrices oficiales copiadas</span>
                 </div>
             )}
-        </main>
+        </PageContainer>
     );
 };
 

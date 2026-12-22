@@ -1,6 +1,7 @@
 import React from 'react';
 import { Award } from 'lucide-react';
 import type { Domain, GroupFormData } from '../types';
+import { FEATURES } from '../../../../../core/config/features';
 
 interface BasicConfigSectionProps {
     formData: GroupFormData;
@@ -55,20 +56,22 @@ export const BasicConfigSection: React.FC<BasicConfigSectionProps> = ({
                     </select>
                 </div>
 
-                <div className="space-y-2">
-                    <label className="text-[10px] font-black text-text-dim uppercase tracking-widest block">Dominio Académico</label>
-                    <select
-                        required
-                        value={formData.id_dominio}
-                        onChange={(e) => setFormData(prev => ({ ...prev, id_dominio: e.target.value }))}
-                        className="w-full bg-bg-deep border border-border-thin rounded-lg p-3 text-sm text-text-main focus:outline-none transition-all font-medium"
-                    >
-                        <option value="">Seleccione Dominio...</option>
-                        {dominios.map(d => (
-                            <option key={d.id_dominio} value={d.id_dominio}>{d.nombre}</option>
-                        ))}
-                    </select>
-                </div>
+                {FEATURES.SHOW_ACADEMIC_DOMAINS && (
+                    <div className="space-y-2">
+                        <label className="text-[10px] font-black text-text-dim uppercase tracking-widest block">Dominio Académico</label>
+                        <select
+                            required
+                            value={formData.id_dominio}
+                            onChange={(e) => setFormData(prev => ({ ...prev, id_dominio: e.target.value }))}
+                            className="w-full bg-bg-deep border border-border-thin rounded-lg p-3 text-sm text-text-main focus:outline-none transition-all font-medium"
+                        >
+                            <option value="">Seleccione Dominio...</option>
+                            {dominios.map(d => (
+                                <option key={d.id_dominio} value={d.id_dominio}>{d.nombre}</option>
+                            ))}
+                        </select>
+                    </div>
+                )}
 
                 <div className="space-y-2">
                     <label className="text-[10px] font-black text-text-dim uppercase tracking-widest block">Etapa del grupo</label>

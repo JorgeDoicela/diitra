@@ -47,11 +47,77 @@ namespace diitra_infrastructure.Research
             var lineasNombres = group.IdLineas?.Select(l => l.NombreLinea).Where(n => !string.IsNullOrWhiteSpace(n)).ToList() ?? new List<string>();
             var carrerasNombres = group.IdCarreras?.Select(c => c.Carrera1 ?? c.AliasCarrera ?? "Carrera").Where(n => !string.IsNullOrWhiteSpace(n)).ToList() ?? new List<string>();
 
-            // Separar docentes y estudiantes
+            // Separar docentes y estudiantes (solo miembros activos)
+            var activeMembers = group.InvGruposMiembros.Where(m => m.Activo != false).ToList();
+
+            // Resolver carreras reales de estudiantes activos en lote
+            var studentCedulas = activeMembers
+                .Where(m =>
+                {
+                    var tabla = (m.IdUsuarioNavigation?.TablaSigafi ?? "").ToLowerInvariant();
+                    return tabla == "alumno" || (m.Rol != null && m.Rol.ToLowerInvariant().Contains("estudiante"));
+                })
+                .Select(m => m.IdUsuarioNavigation?.IdSigafi?.Trim())
+                .Where(c => !string.IsNullOrWhiteSpace(c))
+                .Cast<string>()
+                .Distinct()
+                .ToList();
+
+            var studentCareerByCedula = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            if (studentCedulas.Any())
+            {
+                var matriculas = await _context.Matriculas.AsNoTracking()
+                    .Where(m => studentCedulas.Contains(m.IdAlumno.Trim()) && m.Valida == 1)
+                    .OrderByDescending(m => m.IdPeriodo)
+                    .Select(m => new { IdAlumno = m.IdAlumno.Trim(), m.IdNivel })
+                    .ToListAsync(ct);
+
+                var directNiveles = await _context.Alumnos.AsNoTracking()
+                    .Where(a => studentCedulas.Contains(a.IdAlumno.Trim()) && a.IdNivel != null)
+                    .Select(a => new { IdAlumno = a.IdAlumno.Trim(), IdNivel = a.IdNivel!.Value })
+                    .ToListAsync(ct);
+
+                var nivelByStudent = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+                foreach (var ced in studentCedulas)
+                {
+                    var mat = matriculas.FirstOrDefault(m => m.IdAlumno.Equals(ced, StringComparison.OrdinalIgnoreCase));
+                    var dir = directNiveles.FirstOrDefault(a => a.IdAlumno.Equals(ced, StringComparison.OrdinalIgnoreCase));
+                    var idNivel = mat?.IdNivel ?? dir?.IdNivel;
+                    if (idNivel.HasValue) nivelByStudent[ced] = idNivel.Value;
+                }
+
+                var neededNiveles = nivelByStudent.Values.Distinct().ToList();
+                if (neededNiveles.Any())
+                {
+                    var cursos = await _context.Cursos.AsNoTracking()
+                        .Where(c => neededNiveles.Contains(c.IdNivel))
+                        .Select(c => new { c.IdNivel, c.IdCarrera })
+                        .ToListAsync(ct);
+
+                    var carreraIds = cursos.Select(c => c.IdCarrera).Distinct().ToList();
+                    var carrerasDict = await _context.Carreras.AsNoTracking()
+                        .Where(c => carreraIds.Contains(c.IdCarrera))
+                        .ToDictionaryAsync(c => c.IdCarrera, c => c.Carrera1 ?? c.AliasCarrera ?? "No especificada", ct);
+
+                    foreach (var kvp in nivelByStudent)
+                    {
+                        var names = cursos
+                            .Where(c => c.IdNivel == kvp.Value && carrerasDict.ContainsKey(c.IdCarrera))
+                            .Select(c => carrerasDict[c.IdCarrera])
+                            .Distinct()
+                            .ToList();
+                        if (names.Any())
+                        {
+                            studentCareerByCedula[kvp.Key] = string.Join(", ", names);
+                        }
+                    }
+                }
+            }
+
             var miembrosDocentes = new List<object>();
             var miembrosEstudiantes = new List<object>();
 
-            foreach (var m in group.InvGruposMiembros)
+            foreach (var m in activeMembers)
             {
                 var user = m.IdUsuarioNavigation;
                 var tablaSigafi = (user?.TablaSigafi ?? "").ToLowerInvariant();
@@ -60,11 +126,16 @@ namespace diitra_infrastructure.Research
 
                 if (isEstudiante)
                 {
+                    var ced = user?.IdSigafi?.Trim() ?? string.Empty;
+                    var studentCarrera = (!string.IsNullOrEmpty(ced) && studentCareerByCedula.TryGetValue(ced, out var resolved))
+                        ? resolved
+                        : "No especificada";
+
                     miembrosEstudiantes.Add(new
                     {
                         nombre = user?.Nombre ?? "Estudiante Semillerista",
                         cedula = user?.IdSigafi ?? "—",
-                        carrera = carrerasNombres.FirstOrDefault() ?? "No especificada",
+                        carrera = studentCarrera,
                         rol = rol
                     });
                 }

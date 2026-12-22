@@ -28,7 +28,7 @@ export const DirectorConsole: React.FC<DirectorConsoleProps> = ({
                         <div className="flex flex-col gap-1.5 mt-1.5">
                             {[
                                 { value: 'linea', label: 'Por Línea de Investigación' },
-                                { value: 'carga', label: 'Por Menor Carga Docente (SIGAFI)' },
+                                { value: 'carga', label: 'Por Menor Carga Docente' },
                                 { value: 'aleatorio', label: 'Asignación Aleatoria' }
                             ].map((crit) => (
                                 <button

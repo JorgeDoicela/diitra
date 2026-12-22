@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Trash2, ArrowUp, ArrowDown, RotateCcw, Pencil, Check, X, Layers, Layout, Target } from 'lucide-react';
+import { Plus, Trash2, ArrowUp, ArrowDown, RotateCcw, Pencil, Check, X, Layers, Layout, Target, Lock, Unlock } from 'lucide-react';
 import type { DocumentBlock, ImpactCategory } from '../../types';
 import { DEFAULT_IMPACT_CATEGORIES } from '../../types';
 
@@ -52,6 +52,11 @@ export const ImpactsProperties: React.FC<ImpactsPropertiesProps> = ({ block, onU
 
     const handleToggleEnabled = (id: string, enabled: boolean) => {
         const updated = categories.map(c => c.id === id ? { ...c, enabled } : c);
+        updateCategories(updated);
+    };
+
+    const handleToggleLocked = (id: string) => {
+        const updated = categories.map(c => c.id === id ? { ...c, locked: !c.locked } : c);
         updateCategories(updated);
     };
 
@@ -275,6 +280,9 @@ export const ImpactsProperties: React.FC<ImpactsPropertiesProps> = ({ block, onU
                                         <div className="flex items-center gap-1.5">
                                             <span className="text-[11px] font-bold text-text-main truncate">{cat.title}</span>
                                             <span className="text-[8px] font-mono bg-surface-hover text-text-dim px-1 rounded border border-border-thin">{cat.key}</span>
+                                            {cat.locked && (
+                                                <span className="text-[8px] font-bold text-amber-700 dark:text-amber-400 uppercase tracking-wider">Bloqueado</span>
+                                            )}
                                         </div>
                                         {cat.placeholder && (
                                             <span className="text-[8.5px] text-text-dim block truncate">{cat.placeholder}</span>
@@ -283,6 +291,16 @@ export const ImpactsProperties: React.FC<ImpactsPropertiesProps> = ({ block, onU
                                 </div>
 
                                 <div className="flex items-center gap-1 shrink-0">
+                                    <button
+                                        type="button"
+                                        onClick={() => handleToggleLocked(cat.id)}
+                                        className={`p-1 cursor-pointer transition-colors ${
+                                            cat.locked ? 'text-amber-600 dark:text-amber-400' : 'text-text-dim hover:text-text-main'
+                                        }`}
+                                        title={cat.locked ? 'Desbloquear apartado en Workspace' : 'Bloquear apartado para usuarios en Workspace'}
+                                    >
+                                        {cat.locked ? <Lock size={12} /> : <Unlock size={12} />}
+                                    </button>
                                     <button
                                         type="button"
                                         onClick={() => handleMove(index, 'up')}

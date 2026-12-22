@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import type { CoWorkHandle } from '../../../../core/cowork/types';
 import api from '../../../../api/axios_config';
 import { useAuth } from '../../../../api/AuthContext';
 import { formatDynamicSectionLabel } from '../../../../utils/sectionNumbering';
+import { hasConversationalChatMessages, isAuditCommentContent } from '../../../../core/cowork';
 
 export interface BuilderSection {
     id: string;
@@ -28,8 +29,8 @@ export const useBuilderLayout = ({
     readOnly = false,
     canSign = true
 }: UseBuilderLayoutProps) => {
-    const { isAdmin } = useAuth();
-    const navigate = useNavigate();
+    const { isAdminView } = useAuth();
+    const isAdmin = isAdminView;
     const location = useLocation();
     const queryParams = useMemo(() => new URLSearchParams(location.search), [location.search]);
 
@@ -45,10 +46,24 @@ export const useBuilderLayout = ({
         localStorage.setItem('theme', nextMode ? 'dark' : 'light');
     };
 
-    // ── Navegación de Secciones y URL ──
-    const sectionParam = queryParams.get('section');
+    // ── Navegación de Secciones y URL (estado local + replaceState sin re-renderizar React Router) ──
+    const urlSectionParam = queryParams.get('section');
+    const [selectedSection, setSelectedSection] = useState<string | null>(() => urlSectionParam);
+
+    // Sincronizar si otra parte de la app cambia explícitamente location.search
+    useEffect(() => {
+        if (urlSectionParam) {
+            setSelectedSection(urlSectionParam);
+        }
+    }, [urlSectionParam]);
+
     const defaultTab = (sections && sections.length > 0 && !readOnly) ? sections[0].id : 'output';
-    const activeTab = (readOnly && (sections.length === 0 || !sections.some(s => s.id === sectionParam))) ? 'output' : (sectionParam || defaultTab);
+    const isValidSelected = Boolean(
+        selectedSection && (selectedSection === 'output' || sections.some(s => s.id === selectedSection))
+    );
+    const activeTab = readOnly
+        ? (sections.length > 0 && sections.some(s => s.id === selectedSection) ? selectedSection! : 'output')
+        : (isValidSelected ? selectedSection! : defaultTab);
     const activeSectionIndex = sections.findIndex(s => s.id === activeTab);
     const activeSection = activeSectionIndex >= 0 ? sections[activeSectionIndex] : null;
     const activeSectionLabel = activeSection
@@ -57,11 +72,27 @@ export const useBuilderLayout = ({
     const isSectionBlocked = formData?.BlockedSections?.[activeTab] === true;
     const isDirectorOrAdmin = !!canSign || !!isAdmin;
 
+    const syncSectionQuerySilently = useCallback((tabId: string) => {
+        if (typeof window === 'undefined') return;
+        const url = new URL(window.location.href);
+        if (url.searchParams.get('section') !== tabId) {
+            url.searchParams.set('section', tabId);
+            window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+        }
+    }, []);
+
     const setActiveTab = useCallback((tabId: string) => {
-        const searchParams = new URLSearchParams(location.search);
-        searchParams.set('section', tabId);
-        navigate({ search: searchParams.toString() }, { replace: true });
-    }, [location.search, navigate]);
+        setSelectedSection(tabId);
+        syncSectionQuerySilently(tabId);
+    }, [syncSectionQuerySilently]);
+
+    // Sincronizar URL si el parámetro ?section= apunta a una sección inexistente o legacy
+    useEffect(() => {
+        if (selectedSection && sections.length > 0 && !isValidSelected && activeTab) {
+            setSelectedSection(activeTab);
+            syncSectionQuerySilently(activeTab);
+        }
+    }, [selectedSection, sections.length, isValidSelected, activeTab, syncSectionQuerySilently]);
 
     // Ref para evitar notificar la misma sección múltiples veces a CoWork
     const lastNotifiedTabRef = useRef<string | null>(null);
@@ -69,6 +100,7 @@ export const useBuilderLayout = ({
     const docId = cowork?.session?.documentId;
     const notifySectionActivity = cowork?.notifySectionActivity;
     const onSectionStatusUpdated = cowork?.onSectionStatusUpdated;
+    const onNewCommentReceived = cowork?.onNewCommentReceived;
 
     useEffect(() => {
         if (notifySectionActivity && docId && activeTab && !readOnly) {
@@ -79,8 +111,9 @@ export const useBuilderLayout = ({
         }
     }, [notifySectionActivity, docId, activeTab, readOnly]);
 
-    // ── Estados de Secciones en Tiempo Real (Status Dots) ──
+    // ── Estados de Secciones y Comentarios en Tiempo Real (Status Dots + Visibilidad de Chat) ──
     const [sectionStatuses, setSectionStatuses] = useState<Record<string, string>>({});
+    const [hasCollaborationComments, setHasCollaborationComments] = useState<boolean>(false);
     const lastFetchedPulseDocIdRef = useRef<string | null>(null);
 
     useEffect(() => {
@@ -91,6 +124,7 @@ export const useBuilderLayout = ({
         // Ejecutar pulse inicial únicamente una sola vez por documento para no saturar la red
         if (lastFetchedPulseDocIdRef.current !== normalizedUuid) {
             lastFetchedPulseDocIdRef.current = normalizedUuid;
+            setHasCollaborationComments(false);
             api.get(`/collaboration/${normalizedUuid}/pulse`)
                 .then(res => {
                     if (res.data?.statuses) {
@@ -99,6 +133,9 @@ export const useBuilderLayout = ({
                             mapped[key] = typeof val === 'string' ? val : (val?.estado || 'Borrador');
                         });
                         setSectionStatuses(mapped);
+                    }
+                    if (hasConversationalChatMessages(res.data?.comments)) {
+                        setHasCollaborationComments(true);
                     }
                 })
                 .catch(() => {});
@@ -114,7 +151,16 @@ export const useBuilderLayout = ({
                 }
             });
         }
-    }, [docId, onSectionStatusUpdated]);
+
+        if (onNewCommentReceived) {
+            onNewCommentReceived((comment: any) => {
+                const content = comment?.contenido ?? comment?.Contenido;
+                if (!isAuditCommentContent(content)) {
+                    setHasCollaborationComments(true);
+                }
+            });
+        }
+    }, [docId, onSectionStatusUpdated, onNewCommentReceived]);
 
     const setSectionStatus = useCallback((sectionName: string, status: string) => {
         setSectionStatuses(prev => ({
@@ -446,6 +492,7 @@ export const useBuilderLayout = ({
         setActiveTab,
         sectionStatuses,
         setSectionStatus,
+        hasCollaborationComments,
         leftSidebarWidth,
         rightSidebarWidth,
         isLeftSidebarOpen,

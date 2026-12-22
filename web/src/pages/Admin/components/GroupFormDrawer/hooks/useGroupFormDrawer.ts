@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import api from '../../../../../api/axios_config';
+import { useNotifications } from '../../../../../api/NotificationsContext';
 import type { GroupFormData, GroupFormDrawerProps } from '../types';
 import { useGroupFormDraft } from './useGroupFormDraft';
 import { useGroupMembers } from './useGroupMembers';
 import { formatNombre } from '../../../../../utils/textFormat';
+import { FEATURES } from '../../../../../core/config/features';
 
 export { formatNombre };
 
@@ -16,6 +18,7 @@ export function useGroupFormDrawer({
     onDraftCleared,
     restoreDraftOnOpen = false,
 }: GroupFormDrawerProps) {
+    const { addToast } = useNotifications();
     const [formData, setFormData] = useState<GroupFormData>({
         nombre: '',
         siglas: '',
@@ -73,19 +76,19 @@ export function useGroupFormDrawer({
         e.preventDefault();
 
         if (!formData.nombre.trim()) {
-            alert("El nombre de la propuesta es obligatorio.");
+            addToast('Validación', 'El nombre de la propuesta es obligatorio.', 'warning');
             return;
         }
         if (!formData.siglas.trim()) {
-            alert("El acrónimo o siglas del grupo es obligatorio.");
+            addToast('Validación', 'El acrónimo o siglas del grupo es obligatorio.', 'warning');
             return;
         }
-        if (!formData.id_dominio) {
-            alert("Debe seleccionar un dominio académico para la propuesta.");
+        if (FEATURES.SHOW_ACADEMIC_DOMAINS && !formData.id_dominio) {
+            addToast('Validación', 'Debe seleccionar un dominio académico para la propuesta.', 'warning');
             return;
         }
         if (formData.lineas_ids.length === 0) {
-            alert("Debe seleccionar al menos una línea de investigación vinculada.");
+            addToast('Validación', 'Debe seleccionar al menos una línea de investigación vinculada.', 'warning');
             return;
         }
 
@@ -105,32 +108,26 @@ export function useGroupFormDrawer({
             };
 
             await api.post('/Groups', payload);
+            addToast('Propuesta registrada', 'El grupo de investigación fue guardado con éxito.', 'success');
             draft.clearDraft();
             onClose();
             fetchData();
         } catch (error: any) {
             console.error('Error saving group:', error);
-            const detail = error.response?.data?.detail || error.response?.data?.message || '';
-            alert(`Error al guardar el grupo: ${error.message}${detail ? `\n\nDetalle: ${detail}` : ''}`);
+            const detail = error.response?.data?.detail || error.response?.data?.message || error.message || 'Error inesperado.';
+            addToast('Error al guardar el grupo', detail, 'error');
         }
     };
 
     const handleCloseModal = () => {
-        const hasChanges =
-            formData.nombre.trim() !== '' ||
-            formData.siglas.trim() !== '' ||
-            formData.objetivo_general.trim() !== '' ||
-            formData.mision.trim() !== '' ||
-            formData.vision.trim() !== '' ||
-            members.groupMembers.length > 0;
-
-        if (hasChanges) {
+        if (draft.formDraft.isDirty) {
             setConfirmDialog({
                 isOpen: true,
                 title: 'Salir del Formulario',
                 message: 'Sus cambios se conservarán automáticamente como borrador local para continuar más tarde.',
                 type: 'warning',
                 onConfirm: () => {
+                    draft.formDraft.flush();
                     onClose();
                     setConfirmDialog((prev: any) => ({ ...prev, isOpen: false }));
                 }

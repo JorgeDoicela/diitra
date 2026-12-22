@@ -13,6 +13,7 @@
 import React from 'react';
 import { useAuth } from '../../../api/AuthContext';
 import { PageHeader } from '../../../components/Common/PageHeader';
+import { PageContainer } from '../../../components/Common/PageContainer';
 import {
     FileCode2,
     Save,
@@ -57,7 +58,7 @@ const UNIQUE_BLOCK_TYPES: BlockType[] = [
 ];
 
 export const DocumentTemplatesPage: React.FC = () => {
-    const { isAdmin } = useAuth();
+    const { isAdminView } = useAuth();
     const {
         templates,
         selectedTemplate,
@@ -102,7 +103,7 @@ export const DocumentTemplatesPage: React.FC = () => {
     } = useDocumentTemplatesPage();
 
     // Si el usuario no es administrador (Docente / Estudiante / Revisor), renderizar el Catálogo Institucional de Formatos Oficiales
-    if (!isAdmin) {
+    if (!isAdminView) {
         return (
             <>
                 <OfficialTemplatesCatalogView
@@ -115,17 +116,22 @@ export const DocumentTemplatesPage: React.FC = () => {
                     isOpen={previewModalOpen}
                     onClose={handleClosePreview}
                     template={previewingTemplate || selectedTemplate}
-                    themeConfig={selectedTemplate?.themeConfigJson ? mergeWithDefaults(selectedTemplate.themeConfigJson) : undefined}
+                    themeConfig={mergeWithDefaults(selectedTemplate?.themeConfigJson, selectedTemplate?.code)}
                 />
             </>
         );
     }
 
     return (
-        <main className={`flex-1 bg-bg-deep p-4 md:px-10 md:pb-4 flex flex-col h-full overflow-hidden relative transition-[padding] duration-150 ease-out ${headerCollapsed
-            ? 'md:pt-3'
-            : 'md:pt-10'
-            }`}>
+        <PageContainer
+            padding="none"
+            size="full"
+            className={`p-4 md:px-10 md:pb-4 flex flex-col h-full !overflow-hidden relative transition-[padding] duration-150 ease-out ${headerCollapsed
+                ? 'md:pt-3'
+                : 'md:pt-10'
+                }`}
+            innerClassName="flex flex-col flex-1 min-h-0"
+        >
             {/* Cabecera Principal Colapsable */}
             <div className={`transition-[max-height,opacity,margin,padding] duration-150 ease-out origin-top shrink-0 relative ${headerCollapsed
                 ? 'max-h-0 opacity-0 mb-0 pb-0 pointer-events-none overflow-hidden'
@@ -341,9 +347,9 @@ export const DocumentTemplatesPage: React.FC = () => {
                 onClose={handleClosePreview}
                 template={previewingTemplate || selectedTemplate}
                 blocks={(previewingTemplate?.code === selectedTemplate?.code || !previewingTemplate) ? blocks : undefined}
-                themeConfig={selectedTemplate?.themeConfigJson ? mergeWithDefaults(selectedTemplate.themeConfigJson) : undefined}
+                themeConfig={mergeWithDefaults(selectedTemplate?.themeConfigJson, selectedTemplate?.code)}
             />
-        </main>
+        </PageContainer>
     );
 };
 

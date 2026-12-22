@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 
 import { PageHeader } from '../../../components/Common/PageHeader';
+import { PageContainer } from '../../../components/Common/PageContainer';
 
 import {
     useConvocatorias,
@@ -33,6 +34,7 @@ const ConvocatoriasPage = () => {
         loading,
         showModal,
         isEditing,
+        editingEstado,
         selectedUuid,
         formFieldErrors,
         setFormFieldErrors,
@@ -45,6 +47,7 @@ const ConvocatoriasPage = () => {
         proximasACerrar,
         publishDrawerTarget,
         isPublishDrawerOpen,
+        returnToPublish,
 
         // Handlers
         fetchConvocatorias,
@@ -55,6 +58,7 @@ const ConvocatoriasPage = () => {
         handleCloseModal,
         handleSave,
         handleEdit,
+        handleEditFromPublishDrawer,
         handleDelete,
         handleStatusChange,
         handleOpenPublishDrawer,
@@ -66,7 +70,7 @@ const ConvocatoriasPage = () => {
     } = useConvocatorias();
 
     return (
-        <main className="flex-1 bg-bg-deep p-4 md:p-10 overflow-y-auto">
+        <PageContainer>
             <style>{`
                 .row-last-active {
                     background-color: rgba(0, 112, 243, 0.05) !important;
@@ -164,6 +168,7 @@ const ConvocatoriasPage = () => {
                                             }}
                                             className="p-2 text-text-dim hover:text-success hover:bg-surface-hover rounded transition-colors cursor-pointer"
                                             title="Publicar y Difundir Convocatoria"
+                                            aria-label="Publicar y Difundir Convocatoria"
                                         >
                                             <CheckCircle size={18} />
                                         </button>
@@ -248,6 +253,8 @@ const ConvocatoriasPage = () => {
             <ConvocatoriaFormModal
                 showModal={showModal}
                 isEditing={isEditing}
+                editingEstado={editingEstado}
+                returnToPublish={returnToPublish}
                 formData={formData}
                 setFormData={setFormData}
                 formFieldErrors={formFieldErrors}
@@ -283,9 +290,9 @@ const ConvocatoriasPage = () => {
                 convocatoria={publishDrawerTarget}
                 tiposConv={tiposConv}
                 onPublishSuccess={handlePublishSuccess}
-                onEdit={handleEdit}
+                onEdit={handleEditFromPublishDrawer}
             />
-        </main>
+        </PageContainer>
     );
 };
 

@@ -67,7 +67,9 @@ export const OutputSection: React.FC<OutputSectionProps> = ({
     setIsSignedModalOpen,
     signedModalData
 }) => {
-    const { isAdmin, isSuperAdmin } = useAuth();
+    const { isAdminView, isSuperAdmin: rawIsSuperAdmin } = useAuth();
+    const isAdmin = isAdminView;
+    const isSuperAdmin = rawIsSuperAdmin && isAdminView;
     const navigate = useNavigate();
     const [signatures, setSignatures] = React.useState<any[]>([]);
     const [isProtocoloSigned, setIsProtocoloSigned] = React.useState<boolean | null>(null);
@@ -312,23 +314,15 @@ export const OutputSection: React.FC<OutputSectionProps> = ({
                                                 <Shield size={16} className="text-text-main" />
                                                 <h4 className="text-xs font-black uppercase tracking-wider text-text-main">Firma Institucional DIITRA</h4>
                                             </div>
-                                            <div className="space-y-1">
-                                                <label className="text-[10px] font-bold text-text-dim block">Contraseña Institucional</label>
-                                                <p className="text-[9px] text-text-dim">Por seguridad, confirme su contraseña de cuenta para firmar.</p>
-                                                <input
-                                                    type="password"
-                                                    placeholder="Contraseña de tu cuenta"
-                                                    value={institutionalPassword}
-                                                    onChange={(e) => setInstitutionalPassword(e.target.value)}
-                                                    className="w-full bg-surface border border-border-thin rounded-xl px-3 py-2 text-xs focus:border-text-main outline-none transition-all placeholder:text-text-dim/50"
-                                                />
-                                            </div>
+                                            <p className="text-[10px] text-text-dim leading-relaxed">
+                                                Aplica tu firma institucional registrada con la sesión activa de tu cuenta.
+                                            </p>
 
                                             <button
                                                 type="button"
                                                 onClick={handleSignDiitra}
-                                                disabled={isSigning || !institutionalPassword}
-                                                className={`w-full py-2.5 rounded-xl text-[10px] font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${(!institutionalPassword)
+                                                disabled={isSigning}
+                                                className={`w-full py-2.5 rounded-xl text-[10px] font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${isSigning
                                                     ? 'bg-surface border border-border-thin text-text-dim cursor-not-allowed'
                                                     : 'bg-text-main text-bg-deep hover:bg-text-main/90 shadow-sm'
                                                     }`}

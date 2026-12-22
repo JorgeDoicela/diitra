@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import type { MenuItem, SidebarProject } from '../types';
 import { useAuth } from '../../../../api/AuthContext';
+import { FEATURES } from '../../../../core/config/features';
 
 const ChevronRightIcon = ({ className = "w-3 h-3", size = 12 }: { className?: string; size?: number }) => (
     <svg
@@ -620,7 +621,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
                                 { name: 'Líneas de Investigación', path: '/parametros-normativos?tab=lineas', icon: BookOpen },
                                 { name: 'Períodos Académicos', path: '/parametros-normativos?tab=periodos', icon: Calendar },
                                 { name: 'Tipos de Producto', path: '/parametros-normativos?tab=productos', icon: Tag },
-                                { name: 'Dominios Académicos', path: '/parametros-normativos?tab=dominios', icon: Globe },
+                                ...(FEATURES.SHOW_ACADEMIC_DOMAINS ? [{ name: 'Dominios Académicos', path: '/parametros-normativos?tab=dominios', icon: Globe }] : []),
                                 { name: 'Indicadores CACES', path: '/parametros-normativos?tab=indicadores', icon: Activity }
                             ].map((subItem) => {
                                 const isSubActive = location.pathname === '/parametros-normativos' && (

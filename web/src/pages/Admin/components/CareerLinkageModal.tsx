@@ -75,13 +75,13 @@ export const CareerLinkageModal: React.FC<CareerLinkageModalProps> = ({
                                         <h4 className="text-xs font-black text-text-main uppercase truncate">
                                             {selectedCoordName || 'Coordinador Responsable'}
                                         </h4>
-                                        <span className="px-1.5 py-0.5 rounded text-[8px] font-black uppercase tracking-tighter bg-emerald-500/15 border border-emerald-500/20 text-emerald-400">
+                                        <span className="text-[9px] font-mono font-semibold uppercase tracking-wider text-success">
                                             Coordinador
                                         </span>
                                     </div>
                                     <p className="text-[9px] font-mono text-text-dim">C.I. {formData.id_profesor_coordinador}</p>
                                 </div>
-                                <div className="flex flex-wrap gap-1.5 shrink-0 max-w-[280px]">
+                                <div className="shrink-0 max-w-[280px] md:text-right">
                                     {(() => {
                                         const cleanCareers = selectedCoordCareer
                                             ? selectedCoordCareer.split(',').map(c => c.trim()).filter(c => {
@@ -90,13 +90,13 @@ export const CareerLinkageModal: React.FC<CareerLinkageModalProps> = ({
                                             })
                                             : [];
                                         if (cleanCareers.length > 0) {
-                                            return cleanCareers.map((c, i) => (
-                                                <span key={i} className="badge-vercel badge-vercel-info text-[8px] py-0.5 px-2 font-bold uppercase truncate">
-                                                    {formatCareerName(c)}
-                                                </span>
-                                            ));
+                                            return (
+                                                <p className="text-[11px] font-medium text-text-dim leading-relaxed">
+                                                    {cleanCareers.map(formatCareerName).join(' · ')}
+                                                </p>
+                                            );
                                         }
-                                        return <span className="text-[9px] font-bold text-text-dim uppercase italic">Sin carrera registrada</span>;
+                                        return <span className="text-[10px] font-medium text-text-dim italic">Sin carrera registrada</span>;
                                     })()}
                                 </div>
                             </div>
@@ -113,13 +113,13 @@ export const CareerLinkageModal: React.FC<CareerLinkageModalProps> = ({
                                         <h4 className="text-xs font-black text-text-main uppercase truncate">
                                             {member.nombre_completo}
                                         </h4>
-                                        <span className="px-1.5 py-0.5 rounded text-[8px] font-black uppercase tracking-tighter bg-blue-500/15 border border-blue-500/20 text-blue-400">
+                                        <span className="text-[9px] font-mono font-semibold uppercase tracking-wider text-brand">
                                             {member.rol}
                                         </span>
                                     </div>
                                     <p className="text-[9px] font-mono text-text-dim">C.I. {member.cedula || 'S/D'}</p>
                                 </div>
-                                <div className="flex flex-wrap gap-1.5 shrink-0 max-w-[280px]">
+                                <div className="shrink-0 max-w-[280px] md:text-right">
                                     {(() => {
                                         const cleanCareers = member.carrera
                                             ? member.carrera.split(',').map(c => c.trim()).filter(c => {
@@ -128,13 +128,13 @@ export const CareerLinkageModal: React.FC<CareerLinkageModalProps> = ({
                                             })
                                             : [];
                                         if (cleanCareers.length > 0) {
-                                            return cleanCareers.map((c, i) => (
-                                                <span key={i} className="badge-vercel badge-vercel-info text-[8px] py-0.5 px-2 font-bold uppercase truncate">
-                                                    {formatCareerName(c)}
-                                                </span>
-                                            ));
+                                            return (
+                                                <p className="text-[11px] font-medium text-text-dim leading-relaxed">
+                                                    {cleanCareers.map(formatCareerName).join(' · ')}
+                                                </p>
+                                            );
                                         }
-                                        return <span className="text-[9px] font-bold text-text-dim uppercase italic">Sin carrera registrada</span>;
+                                        return <span className="text-[10px] font-medium text-text-dim italic">Sin carrera registrada</span>;
                                     })()}
                                 </div>
                             </div>

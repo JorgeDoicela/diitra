@@ -57,8 +57,8 @@ const UserFeedbackPage        = lazy(() => import('./pages/Feedback/UserFeedback
 const SolicitudesPage         = lazy(() => import('./pages/Solicitudes/SolicitudesPage'));
 
 const FeedbackPageRouter = () => {
-    const { isSuperAdmin } = useAuth();
-    return isSuperAdmin ? <Navigate to="/admin/incidencias" replace /> : <UserFeedbackPage />;
+    const { isSuperAdmin, isAdminView } = useAuth();
+    return (isSuperAdmin && isAdminView) ? <Navigate to="/admin/incidencias" replace /> : <UserFeedbackPage />;
 };
 
 // ─── Fallback de carga ────────────────────────────────────────────────────────
@@ -110,22 +110,34 @@ const AuthenticatedRedirect = ({ children }: { children: React.ReactNode }) => {
 };
 
 const SuperAdminRoute = ({ children }: { children: React.ReactNode }) => {
-    const { isAuthenticated, isLoading, isSuperAdmin } = useAuth();
+    const { isAuthenticated, isLoading, isSuperAdmin, isAdminView } = useAuth();
     if (isLoading) return null;
 
-    if (!isAuthenticated || !isSuperAdmin) {
+    if (!isAuthenticated || !isSuperAdmin || !isAdminView) {
         return <Navigate to="/dashboard" replace />;
     }
     return <>{children}</>;
 };
 
 const AdminRoute = ({ children }: { children: React.ReactNode }) => {
-    const { isAuthenticated, isLoading, isAdmin } = useAuth();
+    const { isAuthenticated, isLoading, isAdmin, isAdminView } = useAuth();
+    const location = useLocation();
     if (isLoading) return null;
 
     if (!isAuthenticated || !isAdmin) {
         return <Navigate to="/dashboard" replace />;
     }
+
+    if (!isAdminView) {
+        if (location.pathname === '/investigacion') {
+            return <Navigate to="/investigacion/mis-proyectos" replace />;
+        }
+        if (/^\/(investigacion|innovacion|revisiones)\/(presupuesto|cronograma|equipo|informes-avance)\//.test(location.pathname)) {
+            return <Navigate to={location.pathname.replace(/^\/investigacion\//, '/investigacion/mis-proyectos/') + location.search} replace />;
+        }
+        return <Navigate to="/dashboard" replace />;
+    }
+
     return <>{children}</>;
 };
 
@@ -166,7 +178,8 @@ const RoleRoute = ({ children, allowedRoles }: { children: React.ReactNode; allo
 };
 
 const ResearcherRoute = ({ children }: { children: React.ReactNode }) => {
-    const { isAuthenticated, isLoading, isAdmin } = useAuth();
+    const { isAuthenticated, isLoading, isAdminView } = useAuth();
+    const location = useLocation();
 
     if (isLoading) {
         return <PageLoader />;
@@ -174,40 +187,44 @@ const ResearcherRoute = ({ children }: { children: React.ReactNode }) => {
 
     if (!isAuthenticated) return <Navigate to="/login" replace />;
 
-    // Si es Administrador, lo redirigimos a la consola institucional de administración
-    if (isAdmin) {
-        return <Navigate to="/investigacion" replace />;
+    // En Modo Gestión, el Administrador se redirige a la consola institucional preservando la sub-ruta del proyecto;
+    // en Modo Investigador puede acceder libremente a sus proyectos propios.
+    if (isAdminView) {
+        const target = location.pathname === '/investigacion/mis-proyectos'
+            ? '/investigacion'
+            : location.pathname.replace(/^\/investigacion\/mis-proyectos/, '/investigacion');
+        return <Navigate to={`${target}${location.search}`} replace />;
     }
 
     return <>{children}</>;
 };
 
 const ConvocatoriaRoute = () => {
-    const { isAdmin, isEstudiante } = useAuth();
+    const { isAdminView, isEstudiante } = useAuth();
     if (isEstudiante) {
         return <Navigate to="/dashboard" replace />;
     }
-    return isAdmin ? <ConvocatoriasPage /> : <PublicConvocatoriasPage />;
+    return isAdminView ? <ConvocatoriasPage /> : <PublicConvocatoriasPage />;
 };
 
 const NavigateToProjectDetail = () => {
     const { projectUuid } = useParams();
-    const { isAdmin } = useAuth();
-    const prefix = isAdmin ? '/investigacion' : '/investigacion/mis-proyectos';
+    const { isAdminView } = useAuth();
+    const prefix = isAdminView ? '/investigacion' : '/investigacion/mis-proyectos';
     return <Navigate to={buildWorkspacePath('PROTOCOLO_INVESTIGACION', projectUuid!, '', prefix)} replace />;
 };
 
 
 const NavigateToWorkspaceDetail = () => {
     const { projectUuid } = useParams();
-    const { isAdmin } = useAuth();
-    const prefix = isAdmin ? '/investigacion' : '/investigacion/mis-proyectos';
+    const { isAdminView } = useAuth();
+    const prefix = isAdminView ? '/investigacion' : '/investigacion/mis-proyectos';
     return <Navigate to={buildWorkspacePath('PROTOCOLO_INVESTIGACION', projectUuid!, '', prefix)} replace />;
 };
 
 const NavigateToResearchProjects = () => {
-    const { isAdmin } = useAuth();
-    const target = isAdmin ? '/investigacion' : '/investigacion/mis-proyectos';
+    const { isAdminView } = useAuth();
+    const target = isAdminView ? '/investigacion' : '/investigacion/mis-proyectos';
     return <Navigate to={target} replace />;
 };
 
@@ -341,6 +358,12 @@ function App() {
                             
                             {/* Innovation Context */}
                             <Route path="/innovacion/workspace/:templateCode/:projectUuid" element={<ProtectedRoute><ProjectWorkspace /></ProtectedRoute>} />
+                            <Route path="/innovacion/presupuesto/:projectUuid" element={<AdminRoute><ProjectBudgetPage /></AdminRoute>} />
+                            <Route path="/innovacion/mis-proyectos/presupuesto/:projectUuid" element={<ResearcherRoute><ProjectBudgetPage /></ResearcherRoute>} />
+                            <Route path="/innovacion/cronograma/:projectUuid" element={<AdminRoute><ProjectSchedulePage /></AdminRoute>} />
+                            <Route path="/innovacion/mis-proyectos/cronograma/:projectUuid" element={<ResearcherRoute><ProjectSchedulePage /></ResearcherRoute>} />
+                            <Route path="/innovacion/equipo/:projectUuid" element={<AdminRoute><ProjectTeamPage /></AdminRoute>} />
+                            <Route path="/innovacion/mis-proyectos/equipo/:projectUuid" element={<ResearcherRoute><ProjectTeamPage /></ResearcherRoute>} />
 
                             {/* Researcher Context (Docentes, Estudiantes, Externos) */}
                             <Route path="/investigacion/mis-proyectos" element={<ResearcherRoute><MyProjectsPage /></ResearcherRoute>} />
@@ -355,6 +378,8 @@ function App() {
                             <Route path="/convocatorias" element={<ConvocatoriaRoute />} />
                             <Route path="/revisiones" element={<PeerReviewPage />} />
                             <Route path="/revisiones/:revisionUuid" element={<EvaluacionPage />} />
+                            <Route path="/revisiones/presupuesto/:projectUuid" element={<ProtectedRoute><ProjectBudgetPage /></ProtectedRoute>} />
+                            <Route path="/revisiones/cronograma/:projectUuid" element={<ProtectedRoute><ProjectSchedulePage /></ProtectedRoute>} />
                             <Route path="/evaluacion-pares" element={<AdminRoute><ArbitrajePage /></AdminRoute>} />
                             <Route path="/evaluacion-pares/proyecto/:projectUuid" element={<AdminRoute><ArbitrajeProyecto /></AdminRoute>} />
                             <Route path="/arbitraje/proyecto/:projectUuid" element={<NavigateToArbitrajeProyecto />} />

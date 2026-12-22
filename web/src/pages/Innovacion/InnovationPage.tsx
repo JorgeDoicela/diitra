@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { PageHeader } from '../../components/Common/PageHeader';
+import { PageContainer } from '../../components/Common/PageContainer';
 import { Plus, Sparkles } from 'lucide-react';
 import { useAuth } from '../../api/AuthContext';
 import { CreateProjectModal } from '../../components/DIITRA/CreateProjectModal';
@@ -17,7 +18,7 @@ const InnovationPage: React.FC = () => {
     );
 
     return (
-        <main className="flex-1 bg-bg-deep p-4 md:p-10 overflow-y-auto space-y-8 animate-fade-up">
+        <PageContainer spacing="lg" innerClassName="animate-fade-up">
             {/* Header del Módulo */}
             <PageHeader
                 kicker="Módulo Institucional ISTPET"
@@ -76,7 +77,7 @@ const InnovationPage: React.FC = () => {
                     }}
                 />
             )}
-        </main>
+        </PageContainer>
     );
 };
 

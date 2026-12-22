@@ -19,7 +19,8 @@ import {
 import type { CalendarEventExtended, Evento } from '../types/calendarioTypes';
 
 export const useCalendarioEvents = (fetchStickyNotesRefetch?: () => void) => {
-    const { isAdmin } = useAuth();
+    const { isAdminView } = useAuth();
+    const isAdmin = isAdminView;
     const [loading, setLoading] = useState(true);
     const [eventos, setEventos] = useState<CalendarEventExtended[]>([]);
     const [currentDate, setCurrentDate] = useState<Date>(new Date());

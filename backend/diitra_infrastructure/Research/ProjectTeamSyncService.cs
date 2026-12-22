@@ -85,18 +85,20 @@ namespace diitra_infrastructure.Research
                 }
             }
 
-            // Regla Institucional CACES: Si existen integrantes activos pero ninguno tiene asignado el rol de Director
-            // (por ejemplo, porque el Director fue eliminado), se transfiere automáticamente la dirección al primer integrante elegible (priorizando docentes).
+            // Regla Institucional CACES: Si existen integrantes activos pero ninguno tiene asignado el rol de Director,
+            // se asigna automáticamente la dirección al primer DOCENTE elegible (nunca a un estudiante).
             var activeInvestigadores = investigadores.Where(i => i.Activo != false && !string.IsNullOrEmpty(i.Cedula)).ToList();
             if (activeInvestigadores.Count > 0 && !activeInvestigadores.Any(i => diitra_domain.Research.ResearchRoles.IsProjectDirector(i.Rol) || i.EsDirector == true))
             {
                 var candidate = activeInvestigadores.FirstOrDefault(i =>
                     !string.Equals(i.NivelAcademico, "Pregrado", StringComparison.OrdinalIgnoreCase) &&
-                    !diitra_domain.Research.ResearchRoles.IsStudentRole(i.Rol))
-                    ?? activeInvestigadores.First();
+                    !diitra_domain.Research.ResearchRoles.IsStudentRole(i.Rol));
 
-                candidate.Rol = diitra_domain.Research.ResearchRoles.Project.Director;
-                candidate.EsDirector = true;
+                if (candidate != null)
+                {
+                    candidate.Rol = diitra_domain.Research.ResearchRoles.Project.Director;
+                    candidate.EsDirector = true;
+                }
             }
 
             var investigatorsToNotify = new List<InvestigadorDto>();
@@ -110,23 +112,14 @@ namespace diitra_infrastructure.Research
                 var persona = await _authService.GetOrProvisionUserByCedulaAsync(cedulaTrim);
                 if (persona == null) continue;
 
-                bool esDirector = inv.Activo != false && diitra_domain.Research.ResearchRoles.IsProjectDirector(inv.Rol);
-                if (esDirector)
-                {
-                    if (!hasAssignedDirector)
-                    {
-                        hasAssignedDirector = true;
-                    }
-                    else
-                    {
-                        // Regla Institucional CACES: Solo puede existir un único Director de Proyecto en el equipo
-                        esDirector = false;
-                        inv.Rol = diitra_domain.Research.ResearchRoles.Project.CoInvestigador;
-                    }
-                }
-
                 if (persona.TablaSigafi == "alumno")
                 {
+                    // Regla Institucional: Un estudiante nunca puede ser Director ni consumir el cupo de Director
+                    if (inv.EsDirector == true || diitra_domain.Research.ResearchRoles.IsProjectDirector(inv.Rol))
+                    {
+                        inv.EsDirector = false;
+                        inv.Rol = diitra_domain.Research.ResearchRoles.Project.Semillerista;
+                    }
                     var existingAlum = currentAlums.FirstOrDefault(pa => pa.IdUsuario == persona.IdUsuario);
                     if (existingAlum != null)
                     {
@@ -215,6 +208,22 @@ namespace diitra_infrastructure.Research
                 }
                 else
                 {
+                    bool esDirector = inv.Activo != false && (inv.EsDirector == true || diitra_domain.Research.ResearchRoles.IsProjectDirector(inv.Rol));
+                    if (esDirector)
+                    {
+                        if (!hasAssignedDirector)
+                        {
+                            hasAssignedDirector = true;
+                        }
+                        else
+                        {
+                            // Regla Institucional CACES: Solo puede existir un único Director de Proyecto en el equipo
+                            esDirector = false;
+                            inv.Rol = diitra_domain.Research.ResearchRoles.Project.CoInvestigador;
+                            inv.EsDirector = false;
+                        }
+                    }
+
                     var existingProf = currentProfs.FirstOrDefault(pp => pp.IdUsuario == persona.IdUsuario);
                     if (existingProf != null)
                     {
@@ -353,6 +362,7 @@ namespace diitra_infrastructure.Research
                     Rol = coordRole,
                     NivelAcademico = "Tercer Nivel",
                     Telefono = phone,
+                    Carrera = coordIncoming?.Carrera,
                     Activo = true,
                     HorasSemanales = coordHours,
                     FechaInicio = DateTime.Now,
@@ -386,6 +396,7 @@ namespace diitra_infrastructure.Research
                     Rol = mappedRole,
                     NivelAcademico = user.TablaSigafi == "alumno" ? "Pregrado" : "Tercer Nivel",
                     Telefono = phone,
+                    Carrera = memberIncoming?.Carrera,
                     Activo = true,
                     HorasSemanales = memberHours,
                     FechaInicio = DateTime.Now,
@@ -393,15 +404,30 @@ namespace diitra_infrastructure.Research
                 });
             }
 
-            foreach (var p in participantes)
+            // Resolver carreras en lote para docentes del grupo sin carrera asignada (preservando carreras participantes)
+            var activePeriod = await new AcademicPeriodService(_context).GetActivePeriodAsync();
+            if (activePeriod != null && participantes.Any(p => string.IsNullOrWhiteSpace(p.Carrera) && !string.IsNullOrWhiteSpace(p.Cedula)))
             {
-                if (string.IsNullOrWhiteSpace(p.Cedula)) continue;
-                var phone = await ProjectHelper.GetUserPhoneFromCatalogAsync(_context, p.Cedula, p.NivelAcademico == "Pregrado" ? "alumno" : "profesor");
-                if (!string.IsNullOrEmpty(phone))
+                var missingCedulas = participantes
+                    .Where(p => string.IsNullOrWhiteSpace(p.Carrera) && !string.IsNullOrWhiteSpace(p.Cedula))
+                    .Select(p => p.Cedula!.Trim())
+                    .Distinct()
+                    .ToList();
+
+                var teacherCareers = await _sigafiAcademicService.GetTeacherCareersAsync(missingCedulas, activePeriod.IdPeriodo);
+                foreach (var p in participantes.Where(x => string.IsNullOrWhiteSpace(x.Carrera) && !string.IsNullOrWhiteSpace(x.Cedula)))
                 {
-                    p.Telefono = phone;
+                    var ced = p.Cedula!.Trim();
+                    var careers = teacherCareers
+                        .Where(tc => tc.IdProfesor.Equals(ced, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(tc.NombreCarrera))
+                        .Select(tc => tc.NombreCarrera)
+                        .Distinct()
+                        .ToList();
+                    if (careers.Any())
+                    {
+                        p.Carrera = string.Join(", ", careers);
+                    }
                 }
-                p.Carrera = null;
             }
 
             return participantes

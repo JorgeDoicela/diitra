@@ -102,7 +102,7 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
                             </button>
                         </div>
                         {syncState === 'completed' && (
-                            <p className="text-success text-[7.5px] md:text-[8px] font-sans leading-none">✓ Evidencias y distributivos sincronizados con SIGAFI.</p>
+                            <p className="text-success text-[7.5px] md:text-[8px] font-sans leading-none">✓ Evidencias y distributivos sincronizados.</p>
                         )}
                     </div>
                 </div>

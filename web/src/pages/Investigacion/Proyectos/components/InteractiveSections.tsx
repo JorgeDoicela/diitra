@@ -4,6 +4,7 @@ import { TimelineSection } from '../../../../components/DIITRA/sections/Timeline
 import { BlockClipboardWrapper } from '../../../../core/clipboard';
 import { DocumentDataContext } from '../../../../core/documents/context/DocumentDataContext';
 import type { CoWorkHandle } from '../../../../core/cowork/types';
+import { FEATURES } from '../../../../core/config/features';
 
 const stripHtml = (html: unknown): string => {
     if (!html || typeof html !== 'string') return '';
@@ -197,10 +198,12 @@ export const InteractiveSections: React.FC<InteractiveSectionsProps> = ({
                             {/* DOMINIO Y LÍNEAS */}
                             <BlockClipboardWrapper
                                 role="reviewer"
-                                title="Dominio y Líneas de Investigación"
+                                title={FEATURES.SHOW_ACADEMIC_DOMAINS ? 'Dominio y Líneas de Investigación' : 'Líneas de Investigación'}
                                 fieldKey="dominio_linea"
                                 instructions="Verificar correspondencia del objeto de estudio con las líneas prioritarias institucionales."
-                                currentContent={`Dominio: ${project.dominio || docSnapshot.Dominio || 'N/D'} | Línea: ${project.linea || docSnapshot.LineaInvestigacion || 'N/D'} | Sublínea: ${docSnapshot.SublineaInvestigacion || 'N/D'}`}
+                                currentContent={FEATURES.SHOW_ACADEMIC_DOMAINS
+                                    ? `Dominio: ${project.dominio || docSnapshot.Dominio || 'N/D'} | Línea: ${project.linea || docSnapshot.LineaInvestigacion || 'N/D'} | Sublínea: ${docSnapshot.SublineaInvestigacion || 'N/D'}`
+                                    : `Línea: ${project.linea || docSnapshot.LineaInvestigacion || 'N/D'} | Sublínea: ${docSnapshot.SublineaInvestigacion || 'N/D'}`}
                             >
                                 <div 
                                     id="field-card-dominio_linea"
@@ -209,16 +212,20 @@ export const InteractiveSections: React.FC<InteractiveSectionsProps> = ({
                                 >
                                     <div className="flex justify-between items-center border-b border-border-thin/20 pb-1.5">
                                         <div className="flex items-center gap-2">
-                                            <span className="text-[8px] font-bold text-text-dim uppercase tracking-wider">DOMINIO Y LÍNEAS DE INVESTIGACIÓN</span>
+                                            <span className="text-[8px] font-bold text-text-dim uppercase tracking-wider">
+                                                {FEATURES.SHOW_ACADEMIC_DOMAINS ? 'DOMINIO Y LÍNEAS DE INVESTIGACIÓN' : 'LÍNEAS DE INVESTIGACIÓN'}
+                                            </span>
                                             {renderFieldStatusBadge('dominio_linea')}
                                         </div>
-                                        {renderCommentButton('dominio_linea', 'Dominio y Líneas')}
+                                        {renderCommentButton('dominio_linea', FEATURES.SHOW_ACADEMIC_DOMAINS ? 'Dominio y Líneas' : 'Líneas de Investigación')}
                                     </div>
-                                    <div className="grid grid-cols-3 gap-3 select-text">
-                                        <div>
-                                            <span className="text-[8px] font-bold text-text-dim uppercase tracking-widest">Dominio Académico</span>
-                                            <p className="text-xs font-medium text-text-main mt-0.5 truncate">{stripHtml(project.dominio) || stripHtml(docSnapshot.Dominio) || 'No especificado'}</p>
-                                        </div>
+                                    <div className={`grid ${FEATURES.SHOW_ACADEMIC_DOMAINS ? 'grid-cols-3' : 'grid-cols-2'} gap-3 select-text`}>
+                                        {FEATURES.SHOW_ACADEMIC_DOMAINS && (
+                                            <div>
+                                                <span className="text-[8px] font-bold text-text-dim uppercase tracking-widest">Dominio Académico</span>
+                                                <p className="text-xs font-medium text-text-main mt-0.5 truncate">{stripHtml(project.dominio) || stripHtml(docSnapshot.Dominio) || 'No especificado'}</p>
+                                            </div>
+                                        )}
                                         <div>
                                             <span className="text-[8px] font-bold text-text-dim uppercase tracking-widest">Línea de Investigación</span>
                                             <p className="text-xs font-medium text-text-main mt-0.5 truncate">{stripHtml(project.linea) || stripHtml(docSnapshot.LineaInvestigacion) || 'No definida'}</p>

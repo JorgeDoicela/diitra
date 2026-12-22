@@ -25,8 +25,7 @@ namespace diitra_infrastructure.Research
         private readonly IServiceScopeFactory _scopeFactory;
         private readonly ILogger<GroupsWorkflowService> _logger;
         private readonly IMediator _mediator;
-        private readonly IAcademicPeriodService _academicPeriodService;
-        private readonly ISigafiAcademicService _sigafiAcademicService;
+        private readonly IGroupCareerResolverService _careerResolver;
 
         public GroupsWorkflowService(
             DiitraContext context,
@@ -35,8 +34,7 @@ namespace diitra_infrastructure.Research
             IServiceScopeFactory scopeFactory,
             ILogger<GroupsWorkflowService> logger,
             IMediator mediator,
-            IAcademicPeriodService? academicPeriodService = null,
-            ISigafiAcademicService? sigafiAcademicService = null)
+            IGroupCareerResolverService? careerResolver = null)
         {
             _context = context;
             _auditService = auditService;
@@ -44,8 +42,7 @@ namespace diitra_infrastructure.Research
             _scopeFactory = scopeFactory;
             _logger = logger;
             _mediator = mediator;
-            _academicPeriodService = academicPeriodService ?? new AcademicPeriodService(context);
-            _sigafiAcademicService = sigafiAcademicService ?? new SigafiAcademicService(context, _academicPeriodService);
+            _careerResolver = careerResolver ?? new GroupCareerResolverService(context);
         }
 
         private void DispatchNotificationsInBackground(Func<IServiceProvider, Task> work)
@@ -71,11 +68,35 @@ namespace diitra_infrastructure.Research
 
         public async Task<GroupDto> UpdateAsync(string uuid, CreateGroupDto dto, string? solicitanteNombre = null)
         {
+            if (string.IsNullOrWhiteSpace(dto.Nombre))
+            {
+                throw new InvalidOperationException("El nombre del grupo de investigación es obligatorio.");
+            }
+
+            var tipoNormalizado = (dto.TipoGrupo ?? "Investigación").Trim();
+            if (!string.Equals(tipoNormalizado, "Investigación", StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(tipoNormalizado, "Semillero", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException($"Tipo de grupo inválido: \"{dto.TipoGrupo}\". Valores permitidos: Investigación o Semillero.");
+            }
+            dto.TipoGrupo = string.Equals(tipoNormalizado, "Semillero", StringComparison.OrdinalIgnoreCase) ? "Semillero" : "Investigación";
+
+            if (!string.IsNullOrWhiteSpace(dto.LinkWhatsapp))
+            {
+                var trimmedLink = dto.LinkWhatsapp.Trim();
+                if (!Uri.TryCreate(trimmedLink, UriKind.Absolute, out var uri) ||
+                    (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp))
+                {
+                    throw new InvalidOperationException("El enlace de WhatsApp debe ser una URL válida con esquema http:// o https://.");
+                }
+                dto.LinkWhatsapp = trimmedLink;
+            }
+
             var group = await _context.InvGruposInvestigacion
                 .Include(g => g.IdLineas)
                 .FirstOrDefaultAsync(g => g.Uuid == uuid);
 
-            if (group == null) throw new Exception("Grupo no encontrado");
+            if (group == null) throw new KeyNotFoundException("Grupo no encontrado");
 
             var beforeState = new
             {
@@ -118,16 +139,9 @@ namespace diitra_infrastructure.Research
             if (!string.IsNullOrEmpty(dto.Estado))
             {
                 group.Estado = dto.Estado;
-                if (dto.Estado == "Pendiente")
-                {
-                    group.Activo = false;
-                    group.ResolucionAprobacion = null;
-                }
-                else
-                {
-                    group.Activo = true;
-                    group.ResolucionAprobacion = dto.ResolucionAprobacion;
-                }
+                var isApprovedState = string.Equals(dto.Estado, "Aprobado", StringComparison.OrdinalIgnoreCase);
+                group.Activo = isApprovedState;
+                group.ResolucionAprobacion = isApprovedState ? dto.ResolucionAprobacion : null;
             }
             else
             {
@@ -145,70 +159,28 @@ namespace diitra_infrastructure.Research
             currentGroupWithCarreras?.IdCarreras.Clear();
             var uniqueCarreraIds = new HashSet<int>(dto.CarrerasIds);
 
-            var currentPeriod = await _academicPeriodService.GetActivePeriodAsync();
-
-            if (currentPeriod != null)
+            var memberCedulas = new List<string>();
+            if (!string.IsNullOrEmpty(dto.IdProfesorCoordinador))
             {
-                var teacherCedulas = new List<string>();
-                if (!string.IsNullOrEmpty(dto.IdProfesorCoordinador))
-                {
-                    teacherCedulas.Add(dto.IdProfesorCoordinador.Trim());
-                }
-                if (dto.Miembros != null && dto.Miembros.Any())
-                {
-                    foreach (var memberDto in dto.Miembros)
-                    {
-                        if (!string.IsNullOrEmpty(memberDto.Cedula))
-                        {
-                            teacherCedulas.Add(memberDto.Cedula.Trim());
-                        }
-                    }
-                }
+                memberCedulas.Add(dto.IdProfesorCoordinador.Trim());
+            }
+            if (dto.Miembros != null && dto.Miembros.Any())
+            {
+                memberCedulas.AddRange(dto.Miembros
+                    .Where(m => !string.IsNullOrWhiteSpace(m.Cedula))
+                    .Select(m => m.Cedula!.Trim()));
+            }
 
-                var activeMemberCedulas = await _context.InvGruposMiembros
-                    .Where(m => m.IdGrupo == group.IdGrupo && m.Activo == true && m.IdUsuarioNavigation != null && m.IdUsuarioNavigation.IdSigafi != null)
-                    .Select(m => m.IdUsuarioNavigation!.IdSigafi!.Trim())
-                    .ToListAsync();
+            var activeMemberCedulas = await _context.InvGruposMiembros.AsNoTracking()
+                .Where(m => m.IdGrupo == group.IdGrupo && m.Activo == true && m.IdUsuarioNavigation != null && m.IdUsuarioNavigation.IdSigafi != null)
+                .Select(m => m.IdUsuarioNavigation!.IdSigafi!.Trim())
+                .ToListAsync();
+            memberCedulas.AddRange(activeMemberCedulas);
 
-                teacherCedulas.AddRange(activeMemberCedulas);
-                teacherCedulas = teacherCedulas.Distinct().ToList();
-
-                if (teacherCedulas.Any())
-                {
-                    var profCareers = (await _sigafiAcademicService.GetTeacherCareersAsync(
-                        teacherCedulas, currentPeriod.IdPeriodo)).Select(c => c.IdCarrera).ToList();
-                    foreach (var idCarrera in profCareers)
-                    {
-                        uniqueCarreraIds.Add(idCarrera);
-                    }
-
-                    var matriculas = await _context.Matriculas
-                        .Where(m => teacherCedulas.Contains(m.IdAlumno.Trim()) && m.IdPeriodo == currentPeriod.IdPeriodo && m.Valida == 1)
-                        .ToListAsync();
-                    var studentNiveles = matriculas.Select(m => (int?)m.IdNivel).ToList();
-                    var studentsDirectNiveles = await _context.Alumnos
-                        .Where(s => teacherCedulas.Contains(s.IdAlumno.Trim()) && s.IdNivel != null)
-                        .Select(s => s.IdNivel!.Value)
-                        .ToListAsync();
-                    var allStudentNiveles = studentNiveles
-                        .Where(n => n.HasValue)
-                        .Select(n => n!.Value)
-                        .Concat(studentsDirectNiveles)
-                        .Distinct()
-                        .ToList();
-                    if (allStudentNiveles.Any())
-                    {
-                        var studentCareersFromCursos = await _context.Cursos
-                            .Where(c => allStudentNiveles.Contains(c.IdNivel))
-                            .Select(c => c.IdCarrera)
-                            .Distinct()
-                            .ToListAsync();
-                        foreach (var idCarrera in studentCareersFromCursos)
-                        {
-                            uniqueCarreraIds.Add(idCarrera);
-                        }
-                    }
-                }
+            if (memberCedulas.Any())
+            {
+                var resolvedCareers = await _careerResolver.ResolveCareerIdsForCedulasAsync(memberCedulas);
+                uniqueCarreraIds.UnionWith(resolvedCareers);
             }
 
             if (uniqueCarreraIds.Any())
@@ -313,6 +285,44 @@ namespace diitra_infrastructure.Research
             return true;
         }
 
+        public async Task<bool> ReactivateAsync(string uuid)
+        {
+            var group = await _context.InvGruposInvestigacion.FirstOrDefaultAsync(g => g.Uuid == uuid);
+            if (group == null) return false;
+
+            if (!string.Equals(group.Estado, "Aprobado", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException("Solo se pueden reactivar grupos de investigación en estado Aprobado.");
+            }
+
+            var beforeState = new
+            {
+                Nombre = group.Nombre,
+                Siglas = group.Siglas,
+                TipoGrupo = group.TipoGrupo,
+                Activo = group.Activo,
+                Estado = group.Estado
+            };
+            string beforeJson = System.Text.Json.JsonSerializer.Serialize(beforeState);
+
+            group.Activo = true;
+            await _context.SaveChangesAsync();
+
+            var afterState = new
+            {
+                Nombre = group.Nombre,
+                Siglas = group.Siglas,
+                TipoGrupo = group.TipoGrupo,
+                Activo = group.Activo,
+                Estado = group.Estado
+            };
+            string afterJson = System.Text.Json.JsonSerializer.Serialize(afterState);
+
+            await _auditService.LogActionAsync(null, "REACTIVAR_GRUPO", $"Reactivación del grupo {group.Nombre}", "INVESTIGACION", beforeJson, afterJson);
+
+            return true;
+        }
+
         public async Task<bool> AddMemberAsync(string groupUuid, GroupMemberDto memberDto)
         {
             var group = await _context.InvGruposInvestigacion
@@ -353,50 +363,17 @@ namespace diitra_infrastructure.Research
 
             if (!string.IsNullOrEmpty(memberDto.Cedula))
             {
-                var currentPeriod = await _academicPeriodService.GetActivePeriodAsync();
-
-                if (currentPeriod != null)
+                var mergedCareers = await _careerResolver.ResolveCareerIdsForCedulasAsync(new[] { memberDto.Cedula });
+                if (mergedCareers.Any())
                 {
-                    var profCareers = (await _sigafiAcademicService.GetTeacherCareersAsync(
-                        new[] { memberDto.Cedula }, currentPeriod.IdPeriodo)).Select(c => c.IdCarrera).ToList();
-
-                    var studentCareers = new List<int>();
-                    var matriculas = await _context.Matriculas
-                        .Where(m => m.IdAlumno.Trim() == memberDto.Cedula.Trim() && m.IdPeriodo == currentPeriod.IdPeriodo && m.Valida == 1)
+                    var newCarreras = await _context.Carreras
+                        .Where(c => mergedCareers.Contains(c.IdCarrera) && !group.IdCarreras.Any(gc => gc.IdCarrera == c.IdCarrera))
                         .ToListAsync();
-                    var studentNiveles = matriculas.Select(m => (int?)m.IdNivel).ToList();
-                    var studentsDirectNiveles = await _context.Alumnos
-                        .Where(s => s.IdAlumno.Trim() == memberDto.Cedula.Trim() && s.IdNivel != null)
-                        .Select(s => s.IdNivel!.Value)
-                        .ToListAsync();
-                    var allStudentNiveles = studentNiveles
-                        .Where(n => n.HasValue)
-                        .Select(n => n!.Value)
-                        .Concat(studentsDirectNiveles)
-                        .Distinct()
-                        .ToList();
-                    if (allStudentNiveles.Any())
+                    foreach (var carrera in newCarreras)
                     {
-                        studentCareers = await _context.Cursos
-                            .Where(c => allStudentNiveles.Contains(c.IdNivel))
-                            .Select(c => c.IdCarrera)
-                            .Distinct()
-                            .ToListAsync();
+                        group.IdCarreras.Add(carrera);
                     }
-
-                    var mergedCareers = profCareers.Concat(studentCareers).Distinct().ToList();
-
-                    if (mergedCareers.Any())
-                    {
-                        var newCarreras = await _context.Carreras
-                            .Where(c => mergedCareers.Contains(c.IdCarrera) && !group.IdCarreras.Any(gc => gc.IdCarrera == c.IdCarrera))
-                            .ToListAsync();
-                        foreach (var carrera in newCarreras)
-                        {
-                            group.IdCarreras.Add(carrera);
-                        }
-                        await _context.SaveChangesAsync();
-                    }
+                    await _context.SaveChangesAsync();
                 }
             }
 
@@ -444,68 +421,28 @@ namespace diitra_infrastructure.Research
 
             if (group != null)
             {
-                group.IdCarreras.Clear();
-                var currentPeriod = await _academicPeriodService.GetActivePeriodAsync();
-
-                var teacherCedulas = new List<string>();
+                var memberCedulas = new List<string>();
                 if (group.IdCoordinadorNavigation != null && !string.IsNullOrEmpty(group.IdCoordinadorNavigation.IdSigafi))
                 {
-                    teacherCedulas.Add(group.IdCoordinadorNavigation.IdSigafi.Trim());
+                    memberCedulas.Add(group.IdCoordinadorNavigation.IdSigafi.Trim());
                 }
-                else
+                else if (group.IdCoordinador.HasValue)
                 {
-                    var coordUser = await _context.Users.FirstOrDefaultAsync(u => u.IdUsuario == group.IdCoordinador);
+                    var coordUser = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.IdUsuario == group.IdCoordinador);
                     if (coordUser != null && !string.IsNullOrEmpty(coordUser.IdSigafi))
                     {
-                        teacherCedulas.Add(coordUser.IdSigafi.Trim());
+                        memberCedulas.Add(coordUser.IdSigafi.Trim());
                     }
                 }
 
-                var activeMemberCedulas = await _context.InvGruposMiembros
+                var activeMemberCedulas = await _context.InvGruposMiembros.AsNoTracking()
                     .Where(m => m.IdGrupo == group.IdGrupo && m.Activo == true && m.IdUsuarioNavigation != null && m.IdUsuarioNavigation.IdSigafi != null)
                     .Select(m => m.IdUsuarioNavigation!.IdSigafi!.Trim())
                     .ToListAsync();
+                memberCedulas.AddRange(activeMemberCedulas);
 
-                teacherCedulas.AddRange(activeMemberCedulas);
-                teacherCedulas = teacherCedulas.Distinct().ToList();
-
-                var uniqueCarreraIds = new HashSet<int>();
-                if (currentPeriod != null && teacherCedulas.Any())
-                {
-                    var profCareers = (await _sigafiAcademicService.GetTeacherCareersAsync(
-                        teacherCedulas, currentPeriod.IdPeriodo)).Select(c => c.IdCarrera).ToList();
-                    foreach (var idCarrera in profCareers)
-                    {
-                        uniqueCarreraIds.Add(idCarrera);
-                    }
-
-                    var matriculas = await _context.Matriculas
-                        .Where(m => teacherCedulas.Contains(m.IdAlumno.Trim()) && m.IdPeriodo == currentPeriod.IdPeriodo && m.Valida == 1)
-                        .ToListAsync();
-                    var studentNiveles = matriculas.Select(m => (int?)m.IdNivel).ToList();
-                    var studentsDirectNiveles = await _context.Alumnos
-                        .Where(s => teacherCedulas.Contains(s.IdAlumno.Trim()) && s.IdNivel != null)
-                        .Select(s => s.IdNivel!.Value)
-                        .ToListAsync();
-                    var allStudentNiveles = studentNiveles
-                        .Where(n => n.HasValue)
-                        .Select(n => n!.Value)
-                        .Concat(studentsDirectNiveles)
-                        .Distinct()
-                        .ToList();
-                    if (allStudentNiveles.Any())
-                    {
-                        var studentCareersFromCursos = await _context.Cursos
-                            .Where(c => allStudentNiveles.Contains(c.IdNivel))
-                            .Select(c => c.IdCarrera)
-                            .Distinct()
-                            .ToListAsync();
-                        foreach (var idCarrera in studentCareersFromCursos)
-                        {
-                            uniqueCarreraIds.Add(idCarrera);
-                        }
-                    }
-                }
+                var uniqueCarreraIds = await _careerResolver.ResolveCareerIdsForCedulasAsync(memberCedulas);
+                group.IdCarreras.Clear();
 
                 if (uniqueCarreraIds.Any())
                 {
@@ -749,19 +686,27 @@ namespace diitra_infrastructure.Research
             var group = await _context.InvGruposInvestigacion.FirstOrDefaultAsync(g => g.Uuid == uuid);
             if (group == null) return false;
 
-            if (group.Estado != "En Evaluación")
+            if (group.Estado == "En Evaluación")
             {
-                var beforeState = new { Estado = group.Estado };
-                string beforeJson = System.Text.Json.JsonSerializer.Serialize(beforeState);
-
-                group.Estado = "En Evaluación";
-                await _context.SaveChangesAsync();
-
-                var afterState = new { Estado = group.Estado };
-                string afterJson = System.Text.Json.JsonSerializer.Serialize(afterState);
-
-                await _auditService.LogActionAsync(null, "INICIAR_EVALUACION_GRUPO", $"Inicio de evaluación para el grupo {group.Nombre}", "INVESTIGACION", beforeJson, afterJson);
+                return true;
             }
+
+            if (group.Estado != "Pendiente")
+            {
+                throw new InvalidOperationException($"No se puede iniciar la evaluación de un grupo en estado \"{group.Estado}\". Solo se permiten propuestas en estado Pendiente.");
+            }
+
+            var beforeState = new { Estado = group.Estado };
+            string beforeJson = System.Text.Json.JsonSerializer.Serialize(beforeState);
+
+            group.Estado = "En Evaluación";
+            group.Activo = false;
+            await _context.SaveChangesAsync();
+
+            var afterState = new { Estado = group.Estado };
+            string afterJson = System.Text.Json.JsonSerializer.Serialize(afterState);
+
+            await _auditService.LogActionAsync(null, "INICIAR_EVALUACION_GRUPO", $"Inicio de evaluación para el grupo {group.Nombre}", "INVESTIGACION", beforeJson, afterJson);
 
             return true;
         }
@@ -771,19 +716,27 @@ namespace diitra_infrastructure.Research
             var group = await _context.InvGruposInvestigacion.FirstOrDefaultAsync(g => g.Uuid == uuid);
             if (group == null) return false;
 
-            if (group.Estado == "En Evaluación")
+            if (group.Estado == "Pendiente")
             {
-                var beforeState = new { Estado = group.Estado };
-                string beforeJson = System.Text.Json.JsonSerializer.Serialize(beforeState);
-
-                group.Estado = "Pendiente";
-                await _context.SaveChangesAsync();
-
-                var afterState = new { Estado = group.Estado };
-                string afterJson = System.Text.Json.JsonSerializer.Serialize(afterState);
-
-                await _auditService.LogActionAsync(null, "CANCELAR_EVALUACION_GRUPO", $"Cancelación de evaluación para el grupo {group.Nombre}", "INVESTIGACION", beforeJson, afterJson);
+                return true;
             }
+
+            if (group.Estado != "En Evaluación")
+            {
+                throw new InvalidOperationException($"No se puede cancelar la evaluación de un grupo en estado \"{group.Estado}\".");
+            }
+
+            var beforeState = new { Estado = group.Estado };
+            string beforeJson = System.Text.Json.JsonSerializer.Serialize(beforeState);
+
+            group.Estado = "Pendiente";
+            group.Activo = false;
+            await _context.SaveChangesAsync();
+
+            var afterState = new { Estado = group.Estado };
+            string afterJson = System.Text.Json.JsonSerializer.Serialize(afterState);
+
+            await _auditService.LogActionAsync(null, "CANCELAR_EVALUACION_GRUPO", $"Cancelación de evaluación para el grupo {group.Nombre}", "INVESTIGACION", beforeJson, afterJson);
 
             return true;
         }

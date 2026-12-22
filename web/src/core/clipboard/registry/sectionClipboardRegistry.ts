@@ -1,4 +1,5 @@
 import { stripHtml } from '../utils/promptClipboardEngine';
+import { FEATURES } from '../../config/features';
 
 /** Tipo interno para registros de datos del documento */
 type DataRecord = Record<string, unknown>;
@@ -30,7 +31,7 @@ export const serializeGeneralSection = (data: unknown): string => {
     if (carrera) lines.push(`• CARRERA / UNIDAD ACADÉMICA: ${String(carrera)}`);
 
     const dominio = fd.Dominio || fd.dominio;
-    if (dominio) lines.push(`• DOMINIO ACADÉMICO: ${String(dominio)}`);
+    if (FEATURES.SHOW_ACADEMIC_DOMAINS && dominio) lines.push(`• DOMINIO ACADÉMICO: ${String(dominio)}`);
 
     const linea = fd.LineaInvestigacion || fd.linea_investigacion;
     if (linea) lines.push(`• LÍNEA DE INVESTIGACIÓN: ${String(linea)}`);
@@ -230,8 +231,12 @@ export function getSectionClipboardMeta(
             return {
                 title: label || '1. IDENTIFICACIÓN DEL PROYECTO',
                 fieldKey: 'identificacion',
-                instructions: 'Verificar que el tema de investigación sea claro, conciso, delimitado temporal y espacialmente, y articulado con la línea, sublínea y dominio académico institucional. Asegurar la asignación correcta de carrera y tipo de investigación según la normativa ISTPET.',
-                requirementText: 'Nombre del proyecto en mayúsculas, asignación precisa de carrera, dominio, línea y tipo de investigación ISTPET.',
+                instructions: FEATURES.SHOW_ACADEMIC_DOMAINS
+                    ? 'Verificar que el tema de investigación sea claro, conciso, delimitado temporal y espacialmente, y articulado con la línea, sublínea y dominio académico institucional. Asegurar la asignación correcta de carrera y tipo de investigación según la normativa ISTPET.'
+                    : 'Verificar que el tema de investigación sea claro, conciso, delimitado temporal y espacialmente, y articulado con la línea y sublínea de investigación institucional. Asegurar la asignación correcta de carrera y tipo de investigación según la normativa ISTPET.',
+                requirementText: FEATURES.SHOW_ACADEMIC_DOMAINS
+                    ? 'Nombre del proyecto en mayúsculas, asignación precisa de carrera, dominio, línea y tipo de investigación ISTPET.'
+                    : 'Nombre del proyecto en mayúsculas, asignación precisa de carrera, línea y tipo de investigación ISTPET.',
                 currentContent: rawFd,
                 contentSerializer: serializeGeneralSection
             };

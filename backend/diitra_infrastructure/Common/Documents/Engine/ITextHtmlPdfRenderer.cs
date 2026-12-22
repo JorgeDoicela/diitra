@@ -231,8 +231,14 @@ namespace Diitra.Infrastructure.Common.Documents.Engine
             cleanedHtmlContent = System.Text.RegularExpressions.Regex.Replace(cleanedHtmlContent, @"\\%", "%");
 
             // ── Detección de orientación global del documento (A4 Landscape) ──
-            bool isDocumentGloballyLandscape = 
-                mergedCss.Contains("size: A4 landscape", StringComparison.OrdinalIgnoreCase) ||
+            // Evaluar únicamente la regla @page raíz (excluyendo reglas nombradas como @page landscape-page)
+            bool hasGlobalLandscapePageRule = System.Text.RegularExpressions.Regex.IsMatch(
+                mergedCss,
+                @"@page\s*\{[^}]*size\s*:\s*A4\s+landscape",
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Singleline);
+
+            bool isDocumentGloballyLandscape =
+                hasGlobalLandscapePageRule ||
                 cleanedHtmlContent.Contains("data-document-orientation=\"landscape\"", StringComparison.OrdinalIgnoreCase) ||
                 cleanedHtmlContent.Contains("data-document-orientation='landscape'", StringComparison.OrdinalIgnoreCase);
 
@@ -335,6 +341,8 @@ namespace Diitra.Infrastructure.Common.Documents.Engine
                 isDraft: metadata.IsDraft,
                 stationaryImageBase64: metadata.StationaryImageBase64,
                 stationaryImageData: metadata.StationaryImageData,
+                stationaryLandscapeImageData: metadata.StationaryLandscapeImageData,
+                allowPortraitFallbackOnLandscape: metadata.AllowPortraitFallbackOnLandscape,
                 verificationBaseUrl: metadata.VerificationBaseUrl,
                 cronogramaPage: cronogramaPage,
                 isBlindMode: metadata.IsBlindMode,
@@ -378,17 +386,29 @@ namespace Diitra.Infrastructure.Common.Documents.Engine
                 );
             }
 
-            // Sincronizar regla @page size en CSS con la orientación explícita de esta parte
+            // Sincronizar regla @page raíz en CSS con la orientación explícita de esta parte
             bool isPartLandscape = defaultPageSize.GetWidth() > defaultPageSize.GetHeight();
             string targetOrientation = isPartLandscape ? "landscape" : "portrait";
-            string oppositeOrientation = isPartLandscape ? "portrait" : "landscape";
 
             customCss = System.Text.RegularExpressions.Regex.Replace(
                 customCss ?? "",
-                $@"size\s*:\s*A4\s+{oppositeOrientation}",
-                $"size: A4 {targetOrientation}",
-                System.Text.RegularExpressions.RegexOptions.IgnoreCase
+                @"(@page\s*\{[^}]*size\s*:\s*A4\s+)(?:portrait|landscape)",
+                $"$1{targetOrientation}",
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Singleline
             );
+
+            // Al renderizar cada parte en un PdfDocument independiente, un page-break-before/after
+            // en el div raíz (.landscape-section / .portrait-section) genera páginas en blanco fantasma.
+            htmlPart = System.Text.RegularExpressions.Regex.Replace(
+                htmlPart,
+                @"(<div\b[^>]*class\s*=\s*[""'][^""']*(?:landscape-section|portrait-section)[^""']*[""'][^>]*style\s*=\s*[""'][^""']*?)page-break-(?:before|after)\s*:\s*always\s*;?",
+                "$1",
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            htmlPart = System.Text.RegularExpressions.Regex.Replace(
+                htmlPart,
+                @"(<div\b[^>]*class\s*=\s*[""'][^""']*(?:landscape-section|portrait-section)[^""']*[""'][^>]*style\s*=\s*[""'][^""']*?)page-break-(?:before|after)\s*:\s*always\s*;?",
+                "$1",
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
             var fullHtml = WrapInFullHtmlDocument(htmlPart, customCss);
 
@@ -402,6 +422,8 @@ namespace Diitra.Infrastructure.Common.Documents.Engine
                 isDraft: metadata.IsDraft,
                 stationaryImageBase64: metadata.StationaryImageBase64,
                 stationaryImageData: metadata.StationaryImageData,
+                stationaryLandscapeImageData: metadata.StationaryLandscapeImageData,
+                allowPortraitFallbackOnLandscape: metadata.AllowPortraitFallbackOnLandscape,
                 verificationBaseUrl: metadata.VerificationBaseUrl,
                 cronogramaPage: -999,
                 pageOffset: pageOffset,
@@ -706,6 +728,8 @@ namespace Diitra.Infrastructure.Common.Documents.Engine
         public string? LopdpClause { get; set; }
         public string? StationaryImageBase64 { get; set; }
         public iText.IO.Image.ImageData? StationaryImageData { get; set; }
+        public iText.IO.Image.ImageData? StationaryLandscapeImageData { get; set; }
+        public bool AllowPortraitFallbackOnLandscape { get; set; } = true;
         public string? VerificationBaseUrl { get; set; }
         public bool IsBlindMode { get; set; } = false;
         public string? DocumentCode { get; set; }

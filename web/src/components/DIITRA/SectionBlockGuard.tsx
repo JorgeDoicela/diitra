@@ -3,6 +3,7 @@ import { Lock, Unlock } from 'lucide-react';
 import { SectionGuardContext, SectionLockContext } from '../../core/documents/context/DocumentDataContext';
 import { useAuth } from '../../api/AuthContext';
 import { BlockClipboardWrapper } from '../../core/clipboard/components/BlockClipboardWrapper';
+import { resolveProjectCollaborationProfile } from '../../core/cowork';
 
 interface SectionBlockGuardProps {
     id: string;
@@ -14,6 +15,9 @@ interface SectionBlockGuardProps {
     fieldKey?: string;
     /** Serializador explícito para el contenido estructurado de esta sección. */
     contentSerializer?: (data: unknown) => string;
+    /** Bloqueo normativo impuesto desde la configuración de la plantilla. */
+    forceReadOnly?: boolean;
+    forceLockReason?: string;
 }
 
 export const SectionBlockGuard: React.FC<SectionBlockGuardProps> = ({
@@ -24,10 +28,15 @@ export const SectionBlockGuard: React.FC<SectionBlockGuardProps> = ({
     instructions,
     requirementText,
     fieldKey,
-    contentSerializer
+    contentSerializer,
+    forceReadOnly = false,
+    forceLockReason,
 }) => {
-    const { isAdmin } = useAuth();
+    const { isAdminView } = useAuth();
+    const isAdmin = isAdminView;
     const lockContext = useContext(SectionLockContext);
+    const outerGuard = useContext(SectionGuardContext);
+    const effectiveForceReadOnly = forceReadOnly || outerGuard.readOnly;
 
     /**
      * IMPORTANTE: useMemo se declara ANTES del early return para cumplir con
@@ -41,9 +50,7 @@ export const SectionBlockGuard: React.FC<SectionBlockGuardProps> = ({
         if (isBlocked) return true;
         if (isAdmin) return true;
         if (isDirectorOrAdmin) {
-            const hasMultipleResearchers = Array.isArray(fd?.Investigadores) && fd.Investigadores.length > 1;
-            const hasResearchGroup = fd?.GrupoInvestigacionTipo === 'SI' || fd?.TieneGrupoInvestigacion;
-            return hasMultipleResearchers || hasResearchGroup;
+            return resolveProjectCollaborationProfile(fd).isCollaborative;
         }
         return false;
     }, [lockContext, id, isAdmin]);
@@ -55,8 +62,8 @@ export const SectionBlockGuard: React.FC<SectionBlockGuardProps> = ({
 
     const { formData, readOnly, isDirectorOrAdmin, onUpdateField } = lockContext;
 
-    const isBlocked = formData?.BlockedSections?.[id] === true;
-    const isReadOnlyForUser = readOnly || (isBlocked && !isDirectorOrAdmin);
+    const isBlocked = effectiveForceReadOnly || formData?.BlockedSections?.[id] === true;
+    const isReadOnlyForUser = readOnly || effectiveForceReadOnly || (formData?.BlockedSections?.[id] === true && !isDirectorOrAdmin);
 
     const handleToggleLock = () => {
         if (onUpdateField) {
@@ -84,7 +91,15 @@ export const SectionBlockGuard: React.FC<SectionBlockGuardProps> = ({
                 requirementText={requirementText}
                 contentSerializer={contentSerializer}
             >
-                {showInlineLock && !readOnly && shouldShowLock && (
+                {effectiveForceReadOnly && !readOnly && (
+                    <div className="mb-3 flex items-center gap-2 text-xs text-text-dim select-none">
+                        <Lock size={13} className="text-amber-600 dark:text-amber-400 shrink-0" />
+                        <span className="font-semibold text-text-main">
+                            {forceLockReason || 'Apartado protegido por configuración de la plantilla institucional.'}
+                        </span>
+                    </div>
+                )}
+                {showInlineLock && !readOnly && !effectiveForceReadOnly && shouldShowLock && (
                     <div className="flex justify-end mb-2 select-none">
                         <div className="flex items-center gap-2 bg-surface/50 border border-border-thin px-3 py-1 rounded-full animate-fade-in text-[9px] font-bold uppercase tracking-wider">
                             {isBlocked ? (

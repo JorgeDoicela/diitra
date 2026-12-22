@@ -7,7 +7,9 @@
 --   - Unifica la administración en un único rol: diitra_admin (sin super_admin).
 --   - Preserva los idRol y las asignaciones existentes en rbac_usuario_rol.
 --   - Corrige permisos excesivos en diitra_docente (revoca aprobar y asignar).
---   - No modifica roles, módulos ni permisos de otros sistemas de SIGAFI.
+--   - Tablas RBAC compartidas en sigafi_es (rbac_sistema, rbac_rol, rbac_modulo,
+--     rbac_operacion, rbac_usuario_rol): este script opera únicamente sobre el
+--     sistema 'diitra' sin duplicar tablas ni afectar a 'dosier' ni otros sistemas.
 -- =============================================================================
 
 SET SQL_SAFE_UPDATES = 0;

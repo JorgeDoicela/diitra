@@ -1,7 +1,9 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useMemo } from 'react';
 import { GeistSelect } from '../../../../../components/Common/GeistSelect';
+import { useConfirm } from '../../../../../api/ConfirmContext';
 
 import WorkspaceHeader from './WorkspaceHeader';
+import { PageContainer } from '../../../../../components/Common/PageContainer';
 import { ProjectTraceabilitySection } from './ProjectTraceabilitySection';
 import { ObservationConnectors } from './ObservationConnectors';
 import { parseObservation, formatCurrency } from '../hooks/usePreproposalState';
@@ -11,6 +13,7 @@ interface PreproposalAuthorViewProps {
     currentProject: any;
     isSidebarCollapsed: boolean;
     urlPrefix: string;
+    templateCode?: string;
     editTitulo: string;
     setEditTitulo: (val: string) => void;
     editDescripcion: string;
@@ -31,6 +34,7 @@ export const PreproposalAuthorView: React.FC<PreproposalAuthorViewProps> = ({
     currentProject,
     isSidebarCollapsed,
     urlPrefix,
+    templateCode,
     editTitulo,
     setEditTitulo,
     editDescripcion,
@@ -47,10 +51,20 @@ export const PreproposalAuthorView: React.FC<PreproposalAuthorViewProps> = ({
     authorEditDraft,
 }) => {
     const mainContainerRef = useRef<HTMLDivElement>(null);
+    const confirm = useConfirm();
     const [hoveredField, setHoveredField] = useState<string | null>(null);
     const [focusedField, setFocusedField] = useState<string | null>(null);
 
     const activeField = focusedField || hoveredField;
+
+    const isInnovacion = Boolean(
+        String(currentProject.modalidad || currentProject.modalidad_proyecto || '').toUpperCase() === 'INNOVACION' ||
+        String(currentProject.template_code || currentProject.templateCode || templateCode || '').toUpperCase().includes('INNOVACION')
+    );
+    const tipoLabel = isInnovacion ? 'Innovación' : 'Investigación';
+    const direccionLabel = `Dirección de ${tipoLabel}`;
+    const tituloFieldLabel = `Tema / Título de la ${tipoLabel}`;
+    const resolvedTemplateCode = templateCode || (isInnovacion ? 'PROTOCOLO_INNOVACION' : 'PROTOCOLO_INVESTIGACION');
 
     const isRejected = currentProject.status === 'Prepropuesta Rechazada';
 
@@ -61,33 +75,123 @@ export const PreproposalAuthorView: React.FC<PreproposalAuthorViewProps> = ({
     };
 
     // La última observación técnica de revisión emitida por la Coordinación (omitiendo logs de reversión)
-    const revisionTecnicaPrevia = isRejected && !isLoadingTrazabilidad
-        ? trazabilidad.find(t => 
+    const ultimaObservacion = useMemo(() => {
+        if (!isRejected || isLoadingTrazabilidad) return '';
+        const revisionTecnicaPrevia = trazabilidad.find(t =>
             (t.estadoNuevo === 'Prepropuesta Rechazada' || t.EstadoNuevo === 'Prepropuesta Rechazada') &&
             !isSystemReversion(t.observacion ?? t.Observacion)
-          )
-        : null;
+        );
+        return revisionTecnicaPrevia
+            ? String(revisionTecnicaPrevia.observacion ?? revisionTecnicaPrevia.Observacion ?? '')
+            : '';
+    }, [isRejected, isLoadingTrazabilidad, trazabilidad]);
 
-    const ultimaObservacion = revisionTecnicaPrevia
-        ? (revisionTecnicaPrevia.observacion ?? revisionTecnicaPrevia.Observacion ?? '')
-        : '';
+    const parsedObs = useMemo(
+        () => (isRejected && ultimaObservacion ? parseObservation(ultimaObservacion) : {}),
+        [isRejected, ultimaObservacion]
+    );
 
-    const parsedObs = isRejected && ultimaObservacion ? parseObservation(ultimaObservacion) : {};
+    const carreraOptions = useMemo(
+        () =>
+            docenteCarreras.map((c: Record<string, unknown>) => ({
+                value: Number(c.idCarrera ?? c.id_carrera ?? 0),
+                label: String(c.carrera1 ?? c.nombre_carrera ?? c.carrera ?? 'Sin Nombre').toUpperCase(),
+            })),
+        [docenteCarreras]
+    );
+
+    const focusFieldFromComment = (fieldKey: string) => {
+        const container = mainContainerRef.current;
+        if (!container) return;
+        const anchor = container.querySelector<HTMLElement>(`[data-field-anchor="${fieldKey}"]`);
+        const fieldWrapper = anchor?.parentElement;
+        const focusable = fieldWrapper?.querySelector<HTMLElement>('textarea, input, button, [tabindex="0"]');
+        if (focusable) {
+            focusable.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            focusable.focus();
+        }
+    };
+
+    const handleConfirmReenviar = async () => {
+        const selectedCarrera = docenteCarreras.find(
+            (c: Record<string, unknown>) => Number(c.idCarrera ?? c.id_carrera ?? 0) === Number(editIdCarrera)
+        ) as Record<string, unknown> | undefined;
+        const carreraResumen = selectedCarrera
+            ? String(selectedCarrera.carrera1 ?? selectedCarrera.nombre_carrera ?? selectedCarrera.carrera ?? currentProject.carrera ?? 'No definida')
+            : (currentProject.carrera || 'No definida');
+
+        const confirmed = await confirm({
+            title: 'Confirmar Reenvío de Prepropuesta',
+            position: 'right',
+            variant: 'primary',
+            confirmText: 'Sí, Enviar a Revisión',
+            cancelText: 'Seguir Editando',
+            message: (
+                <div className="space-y-5">
+                    <p className="text-xs text-text-dim leading-relaxed">
+                        Estás a punto de enviar las correcciones de tu prepropuesta a la {direccionLabel}. Una vez enviada, pasará a estado <span className="font-semibold text-text-main">En Revisión</span> y no podrás modificarla hasta recibir un nuevo dictamen.
+                    </p>
+
+                    <div className="rounded-xl border border-border-thin divide-y divide-border-thin">
+                        <div className="p-3.5 space-y-1">
+                            <span className="block text-[10px] font-bold text-text-dim uppercase tracking-widest">
+                                Carrera / Unidad Postulante
+                            </span>
+                            <p className="text-xs font-semibold text-text-main uppercase">
+                                {carreraResumen}
+                            </p>
+                        </div>
+                        <div className="p-3.5 space-y-1">
+                            <span className="block text-[10px] font-bold text-text-dim uppercase tracking-widest">
+                                {tituloFieldLabel}
+                            </span>
+                            <p className="text-xs font-semibold text-text-main uppercase whitespace-pre-wrap break-words">
+                                {editTitulo.trim()}
+                            </p>
+                        </div>
+                        <div className="p-3.5 space-y-1">
+                            <span className="block text-[10px] font-bold text-text-dim uppercase tracking-widest">
+                                Descripción / Justificación Detallada
+                            </span>
+                            <p className="text-xs text-text-main leading-relaxed whitespace-pre-wrap break-words">
+                                {editDescripcion.trim()}
+                            </p>
+                        </div>
+                        <div className="p-3.5 space-y-1">
+                            <span className="block text-[10px] font-bold text-text-dim uppercase tracking-widest">
+                                Presupuesto Estimado (USD)
+                            </span>
+                            <p className="text-xs font-bold font-mono text-text-main">
+                                {formatCurrency(editPresupuesto)} USD
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            ),
+        });
+
+        if (!confirmed) return;
+        await handleGuardarYReenviar(editTitulo, editDescripcion, editPresupuesto, editIdCarrera);
+    };
 
 
 
     return (
-        <div className="h-screen w-full flex flex-col bg-bg-deep overflow-y-auto pb-20 selection:bg-text-main selection:text-bg-deep">
+        <PageContainer
+            spacing="md"
+            className="w-full pb-20"
+        >
             <WorkspaceHeader
                 currentProject={currentProject}
                 isSidebarCollapsed={isSidebarCollapsed}
                 isPublishingDSpace={false}
                 urlPrefix={urlPrefix}
+                templateCode={resolvedTemplateCode}
                 onExportCaces={() => { }}
                 onPublishDSpace={() => { }}
             />
 
-            <main ref={mainContainerRef} className="max-w-[1600px] mx-auto p-4 sm:p-6 md:p-8 lg:p-10 w-full grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 relative">
+            <div ref={mainContainerRef} className="w-full grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 relative">
                 <ObservationConnectors
                     containerRef={mainContainerRef}
                     observations={parsedObs}
@@ -118,10 +222,10 @@ export const PreproposalAuthorView: React.FC<PreproposalAuthorViewProps> = ({
                             />
                         )}
 
-                        {/* Observación General */}
+                        {/* Observación General (solo visible inline en pantallas < lg; en escritorio se muestra en el panel derecho) */}
                         {parsedObs.general && (
                             <div
-                                className="space-y-1"
+                                className="lg:hidden space-y-1"
                                 data-field-anchor="general"
                                 onMouseEnter={() => setHoveredField('general')}
                                 onMouseLeave={() => setHoveredField(null)}
@@ -131,8 +235,8 @@ export const PreproposalAuthorView: React.FC<PreproposalAuthorViewProps> = ({
                                         <span className="w-1.5 h-1.5 rounded-full bg-error shrink-0" />
                                         Observación General
                                     </span>
-                                    <span className={`text-[9px] font-bold uppercase tracking-wider transition-all duration-200 px-2 py-0.5 rounded ${activeField === 'general'
-                                        ? 'bg-error/10 border border-error/25 text-error shadow-sm'
+                                    <span className={`text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded ${activeField === 'general'
+                                        ? 'bg-error/10 border border-error/25 text-error'
                                         : 'text-error border border-transparent'
                                         }`}>
                                         Observado
@@ -156,8 +260,8 @@ export const PreproposalAuthorView: React.FC<PreproposalAuthorViewProps> = ({
                                 >
                                     <label className="text-[10px] font-bold text-text-dim uppercase tracking-widest ml-1">Carrera / Unidad Postulante</label>
                                     {parsedObs.carrera && (
-                                        <span className={`text-[9px] font-bold uppercase tracking-wider transition-all duration-200 px-2 py-0.5 rounded ${activeField === 'carrera'
-                                            ? 'bg-error/10 border border-error/25 text-error shadow-sm'
+                                        <span className={`text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded ${activeField === 'carrera'
+                                            ? 'bg-error/10 border border-error/25 text-error'
                                             : 'text-error border border-transparent'
                                             }`}>
                                             Observado
@@ -172,16 +276,13 @@ export const PreproposalAuthorView: React.FC<PreproposalAuthorViewProps> = ({
                                         onBlur={() => setFocusedField(null)}
                                         placeholder="Seleccione una carrera..."
                                         className={`!text-xs !font-bold uppercase ${parsedObs.carrera ? '!border-error/40 !ring-1 !ring-error/20 shadow-sm' : ''}`}
-                                        options={docenteCarreras.map((c: any) => ({
-                                            value: Number(c.idCarrera ?? c.id_carrera ?? 0),
-                                            label: String(c.carrera1 ?? c.nombre_carrera ?? c.carrera ?? 'Sin Nombre').toUpperCase()
-                                        }))}
+                                        options={carreraOptions}
                                     />
                                 ) : (
                                     <div className={`input-vercel opacity-70 bg-bg-deep select-none ${parsedObs.carrera ? 'border-error/40 ring-1 ring-error/20' : ''}`}>{currentProject.carrera || 'No definida'}</div>
                                 )}
                                 {parsedObs.carrera && (
-                                    <div className="mt-1.5 text-xs text-error font-medium ml-1">
+                                    <div className="lg:hidden mt-1.5 text-xs text-error font-medium ml-1">
                                         <span className="font-bold">Observación:</span> {parsedObs.carrera}
                                     </div>
                                 )}
@@ -196,10 +297,10 @@ export const PreproposalAuthorView: React.FC<PreproposalAuthorViewProps> = ({
                                     className="flex justify-between items-center cursor-default"
                                     data-field-anchor="titulo"
                                 >
-                                    <label className="text-[10px] font-bold text-text-dim uppercase tracking-widest ml-1">Tema / Título de la Investigación</label>
+                                    <label className="text-[10px] font-bold text-text-dim uppercase tracking-widest ml-1">{tituloFieldLabel}</label>
                                     {parsedObs.titulo && (
-                                        <span className={`text-[9px] font-bold uppercase tracking-wider transition-all duration-200 px-2 py-0.5 rounded ${activeField === 'titulo'
-                                            ? 'bg-error/10 border border-error/25 text-error shadow-sm'
+                                        <span className={`text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded ${activeField === 'titulo'
+                                            ? 'bg-error/10 border border-error/25 text-error'
                                             : 'text-error border border-transparent'
                                             }`}>
                                             Observado
@@ -218,7 +319,7 @@ export const PreproposalAuthorView: React.FC<PreproposalAuthorViewProps> = ({
                                     <div className={`input-vercel opacity-80 bg-bg-deep whitespace-pre-wrap break-words leading-relaxed select-none min-h-[50px] !h-auto font-bold uppercase ${parsedObs.titulo ? 'border-error/40 ring-1 ring-error/20' : ''}`}>{currentProject.title}</div>
                                 )}
                                 {parsedObs.titulo && (
-                                    <div className="mt-1.5 text-xs text-error font-medium ml-1">
+                                    <div className="lg:hidden mt-1.5 text-xs text-error font-medium ml-1">
                                         <span className="font-bold">Observación:</span> {parsedObs.titulo}
                                     </div>
                                 )}
@@ -235,8 +336,8 @@ export const PreproposalAuthorView: React.FC<PreproposalAuthorViewProps> = ({
                                 >
                                     <label className="text-[10px] font-bold text-text-dim uppercase tracking-widest ml-1">Descripción / Justificación detallada</label>
                                     {parsedObs.descripcion && (
-                                        <span className={`text-[9px] font-bold uppercase tracking-wider transition-all duration-200 px-2 py-0.5 rounded ${activeField === 'descripcion'
-                                            ? 'bg-error/10 border border-error/25 text-error shadow-sm'
+                                        <span className={`text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded ${activeField === 'descripcion'
+                                            ? 'bg-error/10 border border-error/25 text-error'
                                             : 'text-error border border-transparent'
                                             }`}>
                                             Observado
@@ -257,7 +358,7 @@ export const PreproposalAuthorView: React.FC<PreproposalAuthorViewProps> = ({
                                     <div className={`input-vercel opacity-80 bg-bg-deep whitespace-pre-wrap break-words leading-relaxed select-none min-h-[100px] !h-auto text-xs ${parsedObs.descripcion ? 'border-error/40 ring-1 ring-error/20' : ''}`}>{currentProject.descripcion || 'Sin descripción ingresada.'}</div>
                                 )}
                                 {parsedObs.descripcion && (
-                                    <div className="mt-1.5 text-xs text-error font-medium ml-1">
+                                    <div className="lg:hidden mt-1.5 text-xs text-error font-medium ml-1">
                                         <span className="font-bold">Observación:</span> {parsedObs.descripcion}
                                     </div>
                                 )}
@@ -274,8 +375,8 @@ export const PreproposalAuthorView: React.FC<PreproposalAuthorViewProps> = ({
                                 >
                                     <label className="text-[10px] font-bold text-text-dim uppercase tracking-widest ml-1">Presupuesto Estimado (USD)</label>
                                     {parsedObs.presupuesto && (
-                                        <span className={`text-[9px] font-bold uppercase tracking-wider transition-all duration-200 px-2 py-0.5 rounded ${activeField === 'presupuesto'
-                                            ? 'bg-error/10 border border-error/25 text-error shadow-sm'
+                                        <span className={`text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded ${activeField === 'presupuesto'
+                                            ? 'bg-error/10 border border-error/25 text-error'
                                             : 'text-error border border-transparent'
                                             }`}>
                                             Observado
@@ -302,7 +403,7 @@ export const PreproposalAuthorView: React.FC<PreproposalAuthorViewProps> = ({
                                                 }}
                                                 onBlur={() => setFocusedField(null)}
                                                 placeholder="15000.00"
-                                                className={`input-vercel !pl-7 !font-bold !text-xs ${parsedObs.presupuesto ? 'border-error/40 ring-1 ring-error/20 shadow-sm' : ''}`}
+                                                className={`input-vercel !pl-7 !font-bold !text-xs [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${parsedObs.presupuesto ? 'border-error/40 ring-1 ring-error/20 shadow-sm' : ''}`}
                                                 required
                                             />
                                         </div>
@@ -314,7 +415,7 @@ export const PreproposalAuthorView: React.FC<PreproposalAuthorViewProps> = ({
                                     </div>
                                 )}
                                 {parsedObs.presupuesto && (
-                                    <div className="mt-1.5 text-xs text-error font-medium ml-1">
+                                    <div className="lg:hidden mt-1.5 text-xs text-error font-medium ml-1">
                                         <span className="font-bold">Observación:</span> {parsedObs.presupuesto}
                                     </div>
                                 )}
@@ -324,11 +425,12 @@ export const PreproposalAuthorView: React.FC<PreproposalAuthorViewProps> = ({
                         {currentProject.status === 'Prepropuesta Rechazada' && currentProject.puedeEditar && (
                             <div className="pt-4 border-t border-border flex justify-end">
                                 <button
-                                    onClick={() => handleGuardarYReenviar(editTitulo, editDescripcion, editPresupuesto, editIdCarrera)}
+                                    type="button"
+                                    onClick={handleConfirmReenviar}
                                     disabled={isSavingPreproposal || !editDescripcion.trim() || !editTitulo.trim() || !editPresupuesto.trim()}
-                                    className="btn-vercel-primary py-2.5 px-6 disabled:opacity-50 disabled:cursor-not-allowed"
+                                    className="btn-vercel-primary py-2.5 px-6 shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
-                                    {isSavingPreproposal ? "Guardando..." : "Corregir y Reenviar Prepropuesta"}
+                                    {isSavingPreproposal ? "Enviando a Revisión..." : "Enviar Correcciones a Revisión"}
                                 </button>
                             </div>
                         )}
@@ -343,7 +445,7 @@ export const PreproposalAuthorView: React.FC<PreproposalAuthorViewProps> = ({
                                 <h3 className="text-sm font-black text-text-main uppercase tracking-widest">En Revisión</h3>
                             </div>
                             <p className="text-xs text-text-dim leading-relaxed">
-                                Su propuesta de idea de investigación está bajo análisis de la Dirección de Investigación. Se le notificará en cuanto sea aprobada para proceder con el protocolo completo.
+                                Su propuesta de idea de {tipoLabel.toLowerCase()} está bajo análisis de la {direccionLabel}. Se le notificará en cuanto sea aprobada para proceder con el protocolo completo.
                             </p>
                         </div>
                     )}
@@ -365,10 +467,10 @@ export const PreproposalAuthorView: React.FC<PreproposalAuthorViewProps> = ({
                                         data-comment-anchor="general"
                                         onMouseEnter={() => setHoveredField('general')}
                                         onMouseLeave={() => setHoveredField(null)}
-                                        className={`space-y-1 transition-all rounded-md p-1.5 -ml-1.5 cursor-default ${activeField === 'general' ? 'bg-error/[0.05] ring-1 ring-error/20' : ''}`}
+                                        className={`space-y-1 rounded-md p-1.5 -ml-1.5 cursor-default ${activeField === 'general' ? 'bg-error/[0.05] ring-1 ring-error/20' : ''}`}
                                     >
                                         <span className="text-[10px] font-bold uppercase tracking-wider text-error flex items-center gap-1.5">
-                                            <span className={`w-1.5 h-1.5 rounded-full bg-error shrink-0 transition-transform ${activeField === 'general' ? 'scale-125' : ''}`} />
+                                            <span className={`w-1.5 h-1.5 rounded-full bg-error shrink-0 ${activeField === 'general' ? 'scale-125' : ''}`} />
                                             Observación General
                                         </span>
                                         <p className="text-xs text-text-main leading-relaxed pl-3 whitespace-pre-wrap">
@@ -399,12 +501,13 @@ export const PreproposalAuthorView: React.FC<PreproposalAuthorViewProps> = ({
                                                     <div
                                                         key={obs.key}
                                                         data-comment-anchor={obs.key}
+                                                        onClick={() => focusFieldFromComment(obs.key)}
                                                         onMouseEnter={() => setHoveredField(obs.key)}
                                                         onMouseLeave={() => setHoveredField(null)}
-                                                        className={`space-y-1 transition-all rounded-md p-1.5 -ml-1.5 cursor-default ${activeField === obs.key ? 'bg-error/[0.05] ring-1 ring-error/20' : ''}`}
+                                                        className={`space-y-1 rounded-md p-1.5 -ml-1.5 cursor-pointer ${activeField === obs.key ? 'bg-error/[0.05] ring-1 ring-error/20' : 'hover:bg-surface-hover/60'}`}
                                                     >
                                                         <span className="text-[10px] font-bold uppercase tracking-wider text-text-main flex items-center gap-1.5">
-                                                            <span className={`w-1.5 h-1.5 rounded-full shrink-0 transition-transform ${activeField === obs.key ? 'bg-error scale-125' : 'bg-error'}`} />
+                                                            <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${activeField === obs.key ? 'bg-error scale-125' : 'bg-error'}`} />
                                                             {obs.label}
                                                         </span>
                                                         <p className="text-xs text-text-dim leading-relaxed pl-3 whitespace-pre-wrap">
@@ -425,7 +528,7 @@ export const PreproposalAuthorView: React.FC<PreproposalAuthorViewProps> = ({
                         isLoadingTrazabilidad={isLoadingTrazabilidad}
                     />
                 </div>
-            </main>
-        </div>
+            </div>
+        </PageContainer>
     );
 };

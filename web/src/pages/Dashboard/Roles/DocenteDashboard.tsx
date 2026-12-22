@@ -48,7 +48,7 @@ export const DocenteDashboard: React.FC = () => {
         const startTime = Date.now();
         try {
             const [statsRes, projectsRes] = await Promise.all([
-                api.get('/projects/stats'),
+                api.get('/projects/stats?scope=my'),
                 api.get('/projects/my?modalidad=INVESTIGACION')
             ]);
             setStats(statsRes.data);

@@ -48,24 +48,24 @@ public class DiitraInternalSignerSubservice : IDiitraInternalSignerSubservice
         string userAgent,
         SignDocumentDto dto)
     {
-        // 1. Verificar contraseña DIITRA (re-autenticación para no repudio)
+        // 1. Verificar usuario y re-autenticación opcional (si se proporciona contraseña)
         var user = await _context.Users.FirstOrDefaultAsync(u => u.IdUsuario == idUsuario)
             ?? throw new UnauthorizedAccessException("Usuario no encontrado.");
 
         var skipAuth = _config.GetValue<bool>("Firma:SkipCertificateValidation");
-
         if (skipAuth)
         {
             var env = _config["ASPNETCORE_ENVIRONMENT"] ?? _config["Environment"] ?? "Production";
             if (!env.Equals("Development", StringComparison.OrdinalIgnoreCase))
             {
-                _logger.LogError("[DIITRA Firma] CRÍTICO: Firma:SkipCertificateValidation=true en entorno '{Env}'. La re-autenticación está desactivada.", env);
+                _logger.LogError("[DIITRA Firma] CRÍTICO: Firma:SkipCertificateValidation=true en entorno '{Env}'.", env);
                 throw new InvalidOperationException("Configuración de seguridad inválida en producción. Contacte al administrador del sistema.");
             }
-            _logger.LogWarning("[DIITRA Firma] ADVERTENCIA: Firma:SkipCertificateValidation=true — modo de desarrollo, sin verificación de contraseña.");
+            _logger.LogWarning("[DIITRA Firma] ADVERTENCIA: Firma:SkipCertificateValidation=true en entorno Development.");
         }
 
-        if (!skipAuth)
+        // Si se suministra contraseña, validarla formalmente; si se omite, se autoriza por sesión JWT activa.
+        if (!skipAuth && !string.IsNullOrWhiteSpace(dto.Password))
         {
             if (string.IsNullOrWhiteSpace(user.Contrasenia))
                 throw new UnauthorizedAccessException("El usuario no tiene contraseña configurada.");
@@ -73,29 +73,21 @@ public class DiitraInternalSignerSubservice : IDiitraInternalSignerSubservice
             bool isPasswordCorrect = false;
             try
             {
-                if (BCrypt.Net.BCrypt.Verify(dto.Password, user.Contrasenia))
-                {
-                    isPasswordCorrect = true;
-                }
+                isPasswordCorrect = BCrypt.Net.BCrypt.Verify(dto.Password, user.Contrasenia);
             }
-            catch
+            catch (BCrypt.Net.SaltParseException)
             {
                 if (user.Contrasenia == dto.Password)
                 {
                     isPasswordCorrect = true;
-                    try
-                    {
-                        user.Contrasenia = BCrypt.Net.BCrypt.HashPassword(dto.Password, 11);
-                    }
-                    catch { /* ignorar fallos de hash en caliente */ }
+                    user.Contrasenia = BCrypt.Net.BCrypt.HashPassword(dto.Password, 11);
                 }
             }
 
             if (!isPasswordCorrect)
             {
                 _logger.LogWarning("[DIITRA Firma] Intento de firma fallido — contraseña incorrecta. Usuario {Id}", idUsuario);
-
-                var failAudit = new InvAuditAdmin
+                _context.InvAuditAdmin.Add(new InvAuditAdmin
                 {
                     IdUsuarioAdmin = idUsuario,
                     IdUsuarioAfectado = idUsuario,
@@ -105,8 +97,7 @@ public class DiitraInternalSignerSubservice : IDiitraInternalSignerSubservice
                     IpOrigen = ipAddress,
                     UserAgent = userAgent,
                     Fecha = DateTime.UtcNow
-                };
-                _context.InvAuditAdmin.Add(failAudit);
+                });
                 await _context.SaveChangesAsync();
 
                 throw new UnauthorizedAccessException("Contraseña incorrecta. La firma requiere verificación de identidad.");
@@ -202,27 +193,51 @@ public class DiitraInternalSignerSubservice : IDiitraInternalSignerSubservice
         var hmacHash = _hashService.GenerateHmac(
             docHash, firmanteIdStr, firmadoEn, firmaCode);
 
-        // 8. Obtener perfil para estampar la imagen de firma
-        var perfil = await _context.DocUserSignaturePerfiles
-            .AsNoTracking()
-            .FirstOrDefaultAsync(p => p.IdUsuario == idUsuario);
+        // 8. Resolver perfil efectivo vía ISignatureProfileSubservice (SSOT de elegibilidad RBAC de sello oficial)
+        var profileSubservice = _serviceProvider.GetService<ISignatureProfileSubservice>();
+        var effectiveProfile = profileSubservice != null
+            ? await profileSubservice.GetProfileAsync(idUsuario)
+            : null;
 
-        var firmaImagenB64 = await GetFirmaBase64Async(perfil?.FirmaImagenB64);
+        string? cargoPerfil = effectiveProfile?.Cargo;
+        string? deptoPerfil = effectiveProfile?.Departamento;
+        string? rawTipoSello = effectiveProfile?.TipoSello;
+        string? firmaImagenB64 = effectiveProfile?.FirmaImagenB64;
 
-        // 9. Estampar el bloque visual en el PDF
+        if (effectiveProfile == null)
+        {
+            var perfil = await _context.DocUserSignaturePerfiles
+                .AsNoTracking()
+                .FirstOrDefaultAsync(p => p.IdUsuario == idUsuario);
+
+            cargoPerfil = perfil?.Cargo;
+            deptoPerfil = perfil?.Departamento;
+            rawTipoSello = perfil?.TipoSello;
+            firmaImagenB64 = await GetFirmaBase64Async(perfil?.FirmaImagenB64);
+        }
+
+        var estiloSello = SignatureStamper.ResolveEffectiveStampStyle(
+            rawTipoSello,
+            dto.RolFirmante,
+            !string.IsNullOrWhiteSpace(firmaImagenB64));
+
+        // 9. Estampar firmas válidas previas de otros roles (cascada) y luego la firma actual en el PDF
         var verificationUrl = _appUrlService.BuildFrontendUrl($"/verificacion/{firmaCode}");
 
+        var pdfBaseConPrevias = await ReapplyPreviousValidSignaturesAsync(instancia.Uuid, pdfBytes);
+
         var pdfFirmado = _stamper.StampSignatureBlock(
-            pdfBytes: pdfBytes,
+            pdfBytes: pdfBaseConPrevias,
             nombreFirmante: nombreUsuario,
             cedula: cedulaUsuario,
-            cargo: perfil?.Cargo ?? dto.RolFirmante,
-            departamento: perfil?.Departamento,
+            cargo: cargoPerfil ?? dto.RolFirmante,
+            departamento: deptoPerfil,
             rolEnDocumento: dto.RolFirmante,
             firmaCode: firmaCode,
             firmaImagenB64: firmaImagenB64,
             verificationUrl: verificationUrl,
-            firmadoEn: firmadoEn);
+            firmadoEn: firmadoEn,
+            estiloSello: estiloSello);
 
         // 10. Iniciar transacción explícita de EF Core
         using var transaction = await _context.Database.BeginTransactionAsync();
@@ -241,10 +256,11 @@ public class DiitraInternalSignerSubservice : IDiitraInternalSignerSubservice
             {
                 nombre = nombreUsuario,
                 cedula = cedulaUsuario,
-                cargo = perfil?.Cargo,
-                departamento = perfil?.Departamento,
+                cargo = cargoPerfil,
+                departamento = deptoPerfil,
                 rol = dto.RolFirmante,
                 metodo = "DIITRA_BASIC_V1",
+                tipo_sello = estiloSello,
             });
 
             var registroFirma = new InvDocumentoFirma
@@ -376,6 +392,94 @@ public class DiitraInternalSignerSubservice : IDiitraInternalSignerSubservice
             FirmadoEn = firmadoEn,
             VerificationUrl = verificationUrl,
         };
+    }
+
+    private async Task<byte[]> ReapplyPreviousValidSignaturesAsync(string instanciaUuid, byte[] basePdfBytes)
+    {
+        var previousFirmas = await _context.InvDocumentoFirmas
+            .AsNoTracking()
+            .Where(f => f.DocumentoUuid == instanciaUuid && f.EsValida)
+            .OrderBy(f => f.FechaFirma)
+            .ToListAsync();
+
+        if (previousFirmas.Count == 0)
+            return basePdfBytes;
+
+        var currentBytes = basePdfBytes;
+        var profileSubservice = _serviceProvider.GetService<ISignatureProfileSubservice>();
+
+        foreach (var prev in previousFirmas)
+        {
+            string nombre = prev.FirmanteId;
+            string? cedula = null;
+            string? cargo = prev.FirmanteRol;
+            string? departamento = null;
+            string estiloSello = "completo";
+            bool hasTipoSelloInMetadata = false;
+
+            if (!string.IsNullOrWhiteSpace(prev.FirmaMetadata))
+            {
+                try
+                {
+                    using var meta = JsonDocument.Parse(prev.FirmaMetadata);
+                    if (meta.RootElement.TryGetProperty("nombre", out var n) && !string.IsNullOrWhiteSpace(n.GetString()))
+                        nombre = n.GetString()!;
+                    if (meta.RootElement.TryGetProperty("cedula", out var c))
+                        cedula = c.GetString();
+                    if (meta.RootElement.TryGetProperty("cargo", out var cg) && !string.IsNullOrWhiteSpace(cg.GetString()))
+                        cargo = cg.GetString();
+                    if (meta.RootElement.TryGetProperty("departamento", out var dp))
+                        departamento = dp.GetString();
+                    if (meta.RootElement.TryGetProperty("tipo_sello", out var ts) && !string.IsNullOrWhiteSpace(ts.GetString()))
+                    {
+                        estiloSello = ts.GetString()!;
+                        hasTipoSelloInMetadata = true;
+                    }
+                }
+                catch (JsonException)
+                {
+                    // Metadatos legados no JSON: continuar con fallback
+                }
+            }
+
+            string? firmaImagenB64 = null;
+            int prevUid = 0;
+            if (prev.FirmanteId.StartsWith("USR-", StringComparison.OrdinalIgnoreCase))
+                int.TryParse(prev.FirmanteId[4..], out prevUid);
+            else
+                int.TryParse(prev.FirmanteId, out prevUid);
+
+            if (prevUid > 0 && profileSubservice != null)
+            {
+                var prevProfile = await profileSubservice.GetProfileAsync(prevUid);
+                if (prevProfile != null)
+                {
+                    firmaImagenB64 = prevProfile.FirmaImagenB64;
+                    if (!hasTipoSelloInMetadata && !string.IsNullOrWhiteSpace(prevProfile.TipoSello))
+                        estiloSello = prevProfile.TipoSello;
+                    cargo ??= prevProfile.Cargo;
+                    departamento ??= prevProfile.Departamento;
+                }
+            }
+
+            var prevCode = prev.FirmaCode ?? string.Empty;
+            var prevVerifyUrl = _appUrlService.BuildFrontendUrl($"/verificacion/{prevCode}");
+
+            currentBytes = _stamper.StampSignatureBlock(
+                pdfBytes: currentBytes,
+                nombreFirmante: nombre,
+                cedula: cedula,
+                cargo: cargo,
+                departamento: departamento,
+                rolEnDocumento: prev.FirmanteRol,
+                firmaCode: prevCode,
+                firmaImagenB64: firmaImagenB64,
+                verificationUrl: prevVerifyUrl,
+                firmadoEn: prev.FechaFirma,
+                estiloSello: estiloSello);
+        }
+
+        return currentBytes;
     }
 
     private async Task<byte[]> GetPdfBytesFromInstanceAsync(Diitra.Domain.Common.Documents.DocumentInstance instancia)

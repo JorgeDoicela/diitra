@@ -33,6 +33,9 @@ namespace diitra_infrastructure.Research
         public Task<bool> DeactivateAsync(string uuid)
             => _workflowService.DeactivateAsync(uuid);
 
+        public Task<bool> ReactivateAsync(string uuid)
+            => _workflowService.ReactivateAsync(uuid);
+
         public Task<bool> DeleteAsync(string uuid, string? userIdRef = null)
             => _workflowService.DeleteAsync(uuid, userIdRef);
 
@@ -62,5 +65,8 @@ namespace diitra_infrastructure.Research
 
         public Task<GroupDto?> GetPublicGroupByUuidAsync(string uuid)
             => _queryService.GetPublicGroupByUuidAsync(uuid);
+
+        public Task<string?> GetGroupUuidByMemberIdAsync(int memberId)
+            => _queryService.GetGroupUuidByMemberIdAsync(memberId);
     }
 }

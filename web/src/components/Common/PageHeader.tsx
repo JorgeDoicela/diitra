@@ -23,7 +23,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
                     {title}
                 </h1>
                 {description && (
-                    <div className="text-xs text-text-dim font-medium leading-relaxed">
+                    <div className="text-[13px] sm:text-sm text-text-dim font-medium leading-relaxed">
                         {description}
                     </div>
                 )}

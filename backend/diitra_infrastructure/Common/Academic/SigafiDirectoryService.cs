@@ -129,7 +129,9 @@ public sealed class SigafiDirectoryService : ISigafiDirectoryService
                 p.PrimerApellido,
                 p.SegundoApellido,
                 p.EmailInstitucional,
-                p.Email
+                p.Email,
+                p.Tipo,
+                p.FechaRetiro
             })
             .ToListAsync(ct);
 
@@ -162,7 +164,7 @@ public sealed class SigafiDirectoryService : ISigafiDirectoryService
 
         var careerLinks = await _context.ProfesoresCarrerasPeriodos
             .AsNoTracking()
-            .Where(pc => profCedulas.Contains(pc.IdProfesor))
+            .Where(pc => (pc.EsActivo == 1 || pc.EsActivo == null) && profCedulas.Contains(pc.IdProfesor))
             .Select(pc => new
             {
                 IdProfesor = pc.IdProfesor,
@@ -172,7 +174,10 @@ public sealed class SigafiDirectoryService : ISigafiDirectoryService
 
         var linkedUsers = await _context.Users
             .AsNoTracking()
-            .Where(u => u.Activo && u.IdSigafi != null && profCedulas.Contains(u.IdSigafi))
+            .Where(u => u.Activo
+                        && u.IdSigafi != null
+                        && (u.TablaSigafi == null || u.TablaSigafi != "alumno")
+                        && profCedulas.Contains(u.IdSigafi))
             .Select(u => new
             {
                 u.IdUsuario,
@@ -217,10 +222,11 @@ public sealed class SigafiDirectoryService : ISigafiDirectoryService
             var hasDrivingSchoolContract = personContracts.Any(IsDrivingSchoolContract);
             var hasIstpetCareer = personCareers?.Any(c => c.EsInstituto == null || c.EsInstituto == 1) ?? false;
             var hasDrivingSchoolCareer = personCareers?.Any(c => c.EsInstituto == 0) ?? false;
+            var isDrivingSchoolInstructorType = string.Equals(prof.Tipo?.Trim(), "I", StringComparison.OrdinalIgnoreCase);
 
             // Exclusión estricta: si solo pertenece a Escuela de Conducción sin ningún vínculo ISTPET, queda fuera de DIITRA
             var isOnlyDrivingSchool =
-                (hasDrivingSchoolContract || hasDrivingSchoolCareer) &&
+                (hasDrivingSchoolContract || hasDrivingSchoolCareer || isDrivingSchoolInstructorType) &&
                 !hasIstpetContract &&
                 !hasIstpetCareer &&
                 researchHours <= 0m;
@@ -230,23 +236,26 @@ public sealed class SigafiDirectoryService : ISigafiDirectoryService
                 continue;
             }
 
+            // Exclusión de personal retirado que no conserva contrato activo ni horas de investigación vigentes
+            if (personContracts.Count == 0 && prof.FechaRetiro.HasValue && researchHours <= 0m)
+            {
+                continue;
+            }
+
             var istpetContracts = personContracts.Where(c => !IsDrivingSchoolContract(c)).ToList();
-            var primaryContract = SelectPrimaryContract(istpetContracts.Count > 0 ? istpetContracts : personContracts);
+            var primaryContract = SelectPrimaryContract(istpetContracts);
 
             var hasTeachingContract = istpetContracts.Any(IsTeachingContract);
             var hasAdminContract = istpetContracts.Any(IsAdministrativeContract);
-            var isAuthority = istpetContracts.Any(IsAuthorityOrManagementContract) || (linkedUser?.Administrador ?? false);
+            var isAuthority = istpetContracts.Any(IsAuthorityOrManagementContract);
 
             var esDocenteIstpet = hasTeachingContract || hasIstpetCareer || researchHours > 0m;
             var esAdministrativoIstpet = hasAdminContract || isAuthority;
 
-            // Si no tiene contrato clasificado pero existe en `profesores` con usuario activo y sin ser conducción,
-            // respetar el comportamiento histórico de planta institucional
+            // No promover automáticamente a Administrativos a cuentas sin contrato activo, sin vínculo docente y sin rol administrador
             if (!esDocenteIstpet && !esAdministrativoIstpet)
             {
-                if (personContracts.Count == 0 && linkedUser == null)
-                    continue;
-                esAdministrativoIstpet = true;
+                continue;
             }
 
             var matchesScope = scope switch
@@ -262,6 +271,17 @@ public sealed class SigafiDirectoryService : ISigafiDirectoryService
             if (!matchesScope)
                 continue;
 
+            var displayContract = scope switch
+            {
+                SigafiDirectoryScope.Administrativos =>
+                    SelectPrimaryContract(istpetContracts.Where(IsAdministrativeContract)) ?? primaryContract,
+                SigafiDirectoryScope.AutoridadesYDepartamentos =>
+                    SelectPrimaryContract(istpetContracts.Where(IsAuthorityOrManagementContract)) ?? primaryContract,
+                SigafiDirectoryScope.Docentes or SigafiDirectoryScope.DocentesConHorasInvestigacion =>
+                    SelectPrimaryContract(istpetContracts.Where(IsTeachingContract)) ?? primaryContract,
+                _ => primaryContract
+            };
+
             var fullName = string.Join(" ", new[]
             {
                 prof.PrimerNombre,
@@ -276,9 +296,9 @@ public sealed class SigafiDirectoryService : ISigafiDirectoryService
                 IdUsuario = linkedUser?.IdUsuario,
                 NombreCompleto = fullName,
                 Email = ResolveContactEmail(prof.EmailInstitucional, prof.Email, linkedUser?.EmailInstitucional),
-                Departamento = primaryContract?.Departamento,
-                CargoInstituto = primaryContract?.CargoInstituto,
-                TipoContrato = primaryContract?.TipoContrato,
+                Departamento = displayContract?.Departamento,
+                CargoInstituto = displayContract?.CargoInstituto,
+                TipoContrato = displayContract?.TipoContrato,
                 EsDocenteIstpet = esDocenteIstpet,
                 EsAdministrativoIstpet = esAdministrativoIstpet,
                 EsAutoridadOGestion = isAuthority,

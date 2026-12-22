@@ -1,6 +1,8 @@
 using Diitra.Application.Common.Documents;
 using Diitra.Infrastructure.Common.Documents;
+using Diitra.Infrastructure.Common.Documents.Engine;
 using Diitra.Infrastructure.Common.Documents.Templates.Investigacion;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
 using diitra_infrastructure.Collaboration;
@@ -44,6 +46,26 @@ namespace diitra_api.Controllers
         {
             return User.IsInRole(diitra_domain.Identity.Enums.RbacRoles.Admin) ||
                    User.FindFirst("es_admin")?.Value == "true";
+        }
+
+        /// <summary>
+        /// Sirve imágenes institucionales por defecto desde Common/Documents/Resources/Images/
+        /// como única fuente de verdad compartida entre el generador PDF (backend) y el editor web (frontend).
+        /// </summary>
+        [AllowAnonymous]
+        [HttpGet("default-images/{fileName}")]
+        public async Task<IActionResult> GetDefaultImage(string fileName)
+        {
+            if (string.IsNullOrWhiteSpace(fileName))
+                return BadRequest();
+
+            var loader = new ImageResourceLoader(_environment);
+            var raw = await loader.LoadRawAsync(fileName);
+            if (raw == null)
+                return NotFound();
+
+            Response.Headers["Cache-Control"] = "public, max-age=86400";
+            return File(raw.Value.Bytes, raw.Value.ContentType);
         }
 
         /// <summary>
@@ -118,6 +140,12 @@ namespace diitra_api.Controllers
                 t.SupportsBlindMode,
                 RequiresElectronicSignature = t.RequiresElectronicSignature,
                 SignatureType = t.SignatureType,
+                t.ScopeType,
+                t.Cardinality,
+                t.WorkflowConfigJson,
+                t.SignaturePolicyJson,
+                t.InheritanceConfigJson,
+                t.FilenamePattern,
                 t.ThemeConfigJson,
                 t.UpdatedAt,
                 t.UpdatedBy
@@ -166,11 +194,61 @@ namespace diitra_api.Controllers
                 template.SupportsBlindMode,
                 RequiresElectronicSignature = template.RequiresElectronicSignature,
                 SignatureType = template.SignatureType,
+                template.ScopeType,
+                template.Cardinality,
+                template.WorkflowConfigJson,
+                template.SignaturePolicyJson,
+                template.InheritanceConfigJson,
+                template.FilenamePattern,
                 template.CollaborativeFieldsJson,
                 template.ThemeConfigJson,
                 HtmlContent = effectiveHtml,
                 CustomCss = effectiveCss,
                 template.UpdatedAt
+            });
+        }
+
+        /// <summary>
+        /// Actualiza los metadatos declarativos multi-documento de una plantilla
+        /// (ámbito, cardinalidad, workflow, política de firmas y herencia padre -> hijo).
+        /// </summary>
+        [HttpPut("{code}/declarative-config")]
+        public async Task<IActionResult> UpdateDeclarativeConfig(
+            string code,
+            [FromBody] UpdateDeclarativeConfigRequest request,
+            CancellationToken ct)
+        {
+            if (!IsAdminUser())
+                return Forbid();
+
+            var template = await _db.DocumentTemplates
+                .FirstOrDefaultAsync(t => t.Code == code && t.IsActive, ct);
+
+            if (template == null)
+                return NotFound(new { error = $"Plantilla '{code}' no encontrada." });
+
+            var updatedBy = User.Identity?.Name ?? "admin";
+            template.UpdateDeclarativeConfig(
+                request.ScopeType,
+                request.Cardinality,
+                request.WorkflowConfigJson,
+                request.SignaturePolicyJson,
+                request.InheritanceConfigJson,
+                request.FilenamePattern,
+                updatedBy);
+
+            await _db.SaveChangesAsync(ct);
+
+            return Ok(new
+            {
+                message = "Configuración declarativa actualizada.",
+                template.Code,
+                template.ScopeType,
+                template.Cardinality,
+                template.WorkflowConfigJson,
+                template.SignaturePolicyJson,
+                template.InheritanceConfigJson,
+                template.FilenamePattern
             });
         }
 
@@ -542,6 +620,27 @@ namespace diitra_api.Controllers
                 }
             };
         }
+    }
+
+    public class UpdateDeclarativeConfigRequest
+    {
+        [JsonPropertyName("scope_type")]
+        public string? ScopeType { get; set; }
+
+        [JsonPropertyName("cardinality")]
+        public string? Cardinality { get; set; }
+
+        [JsonPropertyName("workflow_config_json")]
+        public string? WorkflowConfigJson { get; set; }
+
+        [JsonPropertyName("signature_policy_json")]
+        public string? SignaturePolicyJson { get; set; }
+
+        [JsonPropertyName("inheritance_config_json")]
+        public string? InheritanceConfigJson { get; set; }
+
+        [JsonPropertyName("filename_pattern")]
+        public string? FilenamePattern { get; set; }
     }
 
     public class RenderTemplatePreviewRequest
