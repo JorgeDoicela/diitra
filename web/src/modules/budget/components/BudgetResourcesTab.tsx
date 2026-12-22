@@ -710,21 +710,21 @@ export const BudgetResourcesTab: React.FC<BudgetResourcesTabProps> = ({
                 </div>
               </div>
 
-              <label htmlFor="budget-resource-capital" className="flex items-center gap-2.5 p-3 rounded-lg border border-border-thin bg-surface-hover/30 cursor-pointer">
+              <div className="flex items-center gap-2.5 p-3 rounded-lg border border-border-thin bg-surface-hover/30">
                 <input
                   id="budget-resource-capital"
                   type="checkbox"
                   checked={esGastoCapital}
                   onChange={(e) => setEsGastoCapital(e.target.checked)}
-                  className="w-4 h-4 rounded accent-brand"
+                  className="w-4 h-4 rounded accent-brand cursor-pointer"
                 />
-                <div>
+                <label htmlFor="budget-resource-capital" className="cursor-pointer">
                   <span className="font-semibold text-text-main block">Bien de Capital / Activo Fijo Inventariable</span>
-                  <span className="text-[10px] text-text-dim">
+                  <span className="text-[10px] text-text-dim block">
                     Marcar si corresponde a equipamiento o bienes sujetos a Acta de Entrega-Recepción ISTPET.
                   </span>
-                </div>
-              </label>
+                </label>
+              </div>
 
               <div className="p-3 rounded-lg bg-surface-hover/50 border border-border-thin flex items-center justify-between">
                 <span className="text-[10px] font-bold text-text-dim uppercase tracking-wider">Costo Subtotal:</span>

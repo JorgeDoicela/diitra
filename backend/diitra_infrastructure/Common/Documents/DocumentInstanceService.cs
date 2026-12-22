@@ -15,6 +15,7 @@ namespace Diitra.Infrastructure.Common.Documents
 {
     public class DocumentInstanceService : IDocumentInstanceService
     {
+        private static readonly JsonSerializerOptions CaseInsensitiveJsonOptions = new() { PropertyNameCaseInsensitive = true };
         private readonly DiitraContext _context;
         private readonly IFileStorageService _storageService;
         private readonly IServiceProvider _serviceProvider;
@@ -1025,7 +1026,7 @@ namespace Diitra.Infrastructure.Common.Documents
             {
                 config = JsonSerializer.Deserialize<InheritanceConfigModel>(
                     childTemplate.InheritanceConfigJson!,
-                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                    CaseInsensitiveJsonOptions);
             }
             catch
             {

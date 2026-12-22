@@ -88,7 +88,7 @@ namespace diitra_infrastructure.Research
                 foreach (var p in profs)
                 {
                     var ph = (p.Phone ?? "").Trim();
-                    if (ph.Length == 9 && ph.StartsWith("9")) ph = "0" + ph;
+                    if (ph.Length == 9 && ph.StartsWith('9')) ph = "0" + ph;
                     phonesDict[p.IdProfesor.Trim()] = ph;
                 }
             }
@@ -169,7 +169,7 @@ namespace diitra_infrastructure.Research
                 .ToList();
 
             var memberPhones = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            if (profCedulasNeedPhone.Any())
+            if (profCedulasNeedPhone.Count > 0)
             {
                 var profs = await _context.Profesores.AsNoTracking()
                     .Where(p => profCedulasNeedPhone.Contains(p.IdProfesor))
@@ -178,11 +178,11 @@ namespace diitra_infrastructure.Research
                 foreach (var p in profs)
                 {
                     var ph = (p.Phone ?? "").Trim();
-                    if (ph.Length == 9 && ph.StartsWith("9")) ph = "0" + ph;
+                    if (ph.Length == 9 && ph.StartsWith('9')) ph = "0" + ph;
                     memberPhones[p.IdProfesor.Trim()] = ph;
                 }
             }
-            if (alumCedulasNeedPhone.Any())
+            if (alumCedulasNeedPhone.Count > 0)
             {
                 var alums = await _context.Alumnos.AsNoTracking()
                     .Where(a => alumCedulasNeedPhone.Contains(a.IdAlumno))
@@ -191,7 +191,7 @@ namespace diitra_infrastructure.Research
                 foreach (var a in alums)
                 {
                     var ph = (a.Phone ?? "").Trim();
-                    if (ph.Length == 9 && ph.StartsWith("9")) ph = "0" + ph;
+                    if (ph.Length == 9 && ph.StartsWith('9')) ph = "0" + ph;
                     memberPhones[a.IdAlumno.Trim()] = ph;
                 }
             }

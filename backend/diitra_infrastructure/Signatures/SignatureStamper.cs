@@ -33,6 +33,8 @@ public class SignatureStamper
     private static readonly Color BorderColor  = new DeviceRgb(203, 213, 225); // Slate-300 (#CBD5E1)
     private static readonly Color TextDark     = new DeviceRgb(30, 41, 59);    // Slate-800 (#1E293B)
     private static readonly Color TextGray     = new DeviceRgb(100, 116, 139); // Slate-500 (#64748B)
+    private static readonly float[] BodyTableWithImageWidths = { 1.9f, 5.2f, 2.3f };
+    private static readonly float[] BodyTableNoImageWidths = { 2.6f, 6.8f };
 
     /// <summary>
     /// Determina si un estilo corresponde a un sello circular oficial del ISTPET.
@@ -435,7 +437,7 @@ public class SignatureStamper
                 .SetMultipliedLeading(0.80f)));
 
         var qrImg = GenerateQrImage(verificationUrl, pdf);
-        var bodyTable = new Table(imgData != null ? new float[] { 1.9f, 5.2f, 2.3f } : new float[] { 2.6f, 6.8f })
+        var bodyTable = new Table(imgData != null ? BodyTableWithImageWidths : BodyTableNoImageWidths)
             .UseAllAvailableWidth()
             .SetMarginTop(0)
             .SetBackgroundColor(LightGray);

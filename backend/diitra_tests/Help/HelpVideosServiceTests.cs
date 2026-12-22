@@ -13,8 +13,12 @@ using diitra_infrastructure.data.models;
 
 namespace diitra_tests.Help;
 
+[Trait("Category", "Unit")]
 public sealed class HelpVideosServiceTests : IDisposable
 {
+    private static readonly string[] DocenteRoles = { "docente" };
+    private static readonly string[] RevisorRoles = { "revisor" };
+    private static readonly string[] AdminRoles = { "diitra_admin" };
     private readonly string _tempUploadsRoot;
     private readonly DiitraContext _context;
     private readonly HelpVideosService _service;
@@ -60,14 +64,14 @@ public sealed class HelpVideosServiceTests : IDisposable
             Roles = new List<string> { "revisor" }
         });
 
-        var forDocente = await _service.GetVideosByRouteAsync("/dashboard", new[] { "docente" });
+        var forDocente = await _service.GetVideosByRouteAsync("/dashboard", DocenteRoles);
         Assert.Single(forDocente);
         Assert.Equal("Video General DIITRA", forDocente[0].Title);
 
-        var forRevisor = await _service.GetVideosByRouteAsync("/dashboard", new[] { "revisor" });
+        var forRevisor = await _service.GetVideosByRouteAsync("/dashboard", RevisorRoles);
         Assert.Equal(2, forRevisor.Count);
 
-        var forAdmin = await _service.GetVideosByRouteAsync("/dashboard", new[] { "diitra_admin" });
+        var forAdmin = await _service.GetVideosByRouteAsync("/dashboard", AdminRoles);
         Assert.Equal(2, forAdmin.Count);
 
         var configRow = await _context.InvConfigsGenerales

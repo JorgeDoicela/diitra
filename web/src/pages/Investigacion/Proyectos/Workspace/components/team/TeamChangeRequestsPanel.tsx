@@ -147,7 +147,7 @@ export const TeamChangeRequestsPanel: React.FC<TeamChangeRequestsPanelProps> = (
                             <DraftBanner draft={teamChangeDraft} variant="inline" contextText="de la solicitud de cambio" />
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div className="flex flex-col gap-1.5">
-                                    <label className="text-[10px] font-semibold text-text-dim uppercase tracking-wider">Tipo de Solicitud</label>
+                                    <span className="text-[10px] font-semibold text-text-dim uppercase tracking-wider">Tipo de Solicitud</span>
                                     <GeistSelect<string>
                                         value={teamChangeForm.tipo}
                                         onChange={val => {
@@ -164,8 +164,9 @@ export const TeamChangeRequestsPanel: React.FC<TeamChangeRequestsPanelProps> = (
                                 </div>
 
                                 <div className="flex flex-col gap-1.5">
-                                    <label className="text-[10px] font-semibold text-text-dim uppercase tracking-wider">Referencia Acta / Memo (Opcional)</label>
+                                    <label htmlFor="team-change-resolucion" className="text-[10px] font-semibold text-text-dim uppercase tracking-wider">Referencia Acta / Memo (Opcional)</label>
                                     <input
+                                        id="team-change-resolucion"
                                         type="text"
                                         value={teamChangeForm.resolucionReferencia}
                                         onChange={e => setTeamChangeForm(prev => ({ ...prev, resolucionReferencia: e.target.value }))}
@@ -178,7 +179,7 @@ export const TeamChangeRequestsPanel: React.FC<TeamChangeRequestsPanelProps> = (
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
                                 {teamChangeForm.tipo === 'ALTA' && !tieneGrupo && (
                                     <div className="flex flex-col gap-1.5">
-                                        <label className="text-[10px] font-semibold text-text-dim uppercase tracking-wider">Rol Propuesto</label>
+                                        <span className="text-[10px] font-semibold text-text-dim uppercase tracking-wider">Rol Propuesto</span>
                                         <GeistSelect<string>
                                             value={teamChangeForm.rolPropuesto}
                                             onChange={val => {
@@ -197,12 +198,12 @@ export const TeamChangeRequestsPanel: React.FC<TeamChangeRequestsPanelProps> = (
                                 )}
 
                                 <div className={`flex flex-col gap-1.5 ${teamChangeForm.tipo === 'ALTA' && !tieneGrupo ? '' : 'md:col-span-2'}`}>
-                                    <label className="text-[10px] font-semibold text-text-dim uppercase tracking-wider">
+                                    <span className="text-[10px] font-semibold text-text-dim uppercase tracking-wider">
                                         {teamChangeForm.tipo === 'ALTA' && 'Personal a Vincular'}
                                         {teamChangeForm.tipo === 'BAJA' && 'Personal a dar de Baja'}
                                         {teamChangeForm.tipo === 'CAMBIO_DIRECTOR' && 'Nuevo Director Propuesto'}
                                         {teamChangeForm.tipo === 'CAMBIO_GRUPO' && 'Grupo de Investigación Destino'}
-                                    </label>
+                                    </span>
 
                                     {teamChangeForm.tipo === 'CAMBIO_GRUPO' ? (
                                         <GeistSelect<string>
@@ -289,7 +290,12 @@ export const TeamChangeRequestsPanel: React.FC<TeamChangeRequestsPanelProps> = (
                                                     )}
                                                     {showRequestSearchResults && (
                                                         <>
-                                                            <div className="fixed inset-0 z-20" onClick={() => setShowRequestSearchResults(false)} />
+                                                            <button
+                                                                type="button"
+                                                                aria-label="Cerrar resultados de búsqueda"
+                                                                className="fixed inset-0 z-20 w-full h-full border-0 bg-transparent cursor-default"
+                                                                onClick={() => setShowRequestSearchResults(false)}
+                                                            />
                                                             <div className="absolute left-0 right-0 top-full mt-1.5 popover-vercel z-30 custom-scrollbar">
                                                                 {!requestSearchQuery.trim() || requestSearchQuery.length < 2 ? (
                                                                     <>
@@ -376,8 +382,9 @@ export const TeamChangeRequestsPanel: React.FC<TeamChangeRequestsPanelProps> = (
                             </div>
 
                             <div className="flex flex-col gap-1.5">
-                                <label className="text-[10px] font-semibold text-text-dim uppercase tracking-wider">Motivo Formal del Cambio</label>
+                                <label htmlFor="team-change-motivo" className="text-[10px] font-semibold text-text-dim uppercase tracking-wider">Motivo Formal del Cambio</label>
                                 <textarea
+                                    id="team-change-motivo"
                                     value={teamChangeForm.motivo}
                                     onChange={e => setTeamChangeForm(prev => ({ ...prev, motivo: e.target.value }))}
                                     placeholder="Describa detalladamente el motivo de esta solicitud..."
