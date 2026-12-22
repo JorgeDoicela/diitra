@@ -199,7 +199,7 @@ public class ConvocatoriaService : IConvocatoriaService
         if (string.IsNullOrWhiteSpace(dto.Anio))
             throw new InvalidOperationException("El año calendario es obligatorio.");
 
-        var anioRegex = new System.Text.RegularExpressions.Regex(@"^(?:19|20|21)\d{2}(?:\s*[-\/]\s*(?:19|20|21)\d{2})?$");
+        var anioRegex = new System.Text.RegularExpressions.Regex(@"^(?:19|20|21)\d{2}(?:\s*[-\/]\s*(?:19|20|21)\d{2})?$", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(2));
         if (!anioRegex.IsMatch(dto.Anio.Trim()))
             throw new InvalidOperationException("El año calendario debe ser un año de 4 dígitos (ej: 2026) o un rango de años válido (ej: 2026 - 2027).");
 

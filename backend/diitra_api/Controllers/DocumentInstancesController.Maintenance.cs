@@ -46,7 +46,7 @@ namespace diitra_api.Controllers
             var blocksJson = "";
             if (!string.IsNullOrEmpty(effectiveHtml))
             {
-                var match = System.Text.RegularExpressions.Regex.Match(effectiveHtml, @"<!-- DIITRA_SECTIONS_JSON: (.*?) -->");
+                var match = System.Text.RegularExpressions.Regex.Match(effectiveHtml, @"<!-- DIITRA_SECTIONS_JSON: (.*?) -->", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(2));
                 if (match.Success && match.Groups.Count > 1)
                 {
                     try
@@ -142,7 +142,7 @@ namespace diitra_api.Controllers
             var blocksJson = "";
             if (!string.IsNullOrEmpty(effectiveHtml))
             {
-                var match = System.Text.RegularExpressions.Regex.Match(effectiveHtml, @"<!-- DIITRA_SECTIONS_JSON: (.*?) -->");
+                var match = System.Text.RegularExpressions.Regex.Match(effectiveHtml, @"<!-- DIITRA_SECTIONS_JSON: (.*?) -->", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(2));
                 if (match.Success && match.Groups.Count > 1)
                 {
                     try

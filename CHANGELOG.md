@@ -2,6 +2,23 @@
 
 Todas las notas de las versiones de este proyecto se documentan aquí.
 
+## [0.4.1] - 2026-12-22
+
+### Cambiado
+- Restricción de carga de videos de ayuda a roles administrativos con justificación explícita de límite de 85 MB (`S5693`, #23).
+- Aislamiento de IDs y bases de datos InMemory en pruebas unitarias de convocatorias, wizard y administración (#24).
+
+## [0.4.0] - 2026-12-22
+
+### Incorporado
+- Centralización del directorio institucional SIGAFI (`ISigafiDirectoryService`) y horas de investigación (`ISigafiAcademicService`), convocatorias N:M (`inv_convocatoria_tipos`) y validación visual Geist (#18).
+- Modernización del motor de firmas digitales, sellos institucionales (`InstitutionalStampGenerator`), alineación en tablas DIITRA y reordenamiento simplificado del perfil de firma (#19).
+- Herramientas refactorizadas de presupuesto y cronograma por roles con reporte global, motor documental versionado con portafolio/trazabilidad, modo dual gestión-investigador y codificación institucional (#19).
+
+### Cambiado
+- Alineación del flujo de innovación y proyectos CACES, bloqueo de plantillas y consolidación de flujos de equipo y grupos con validaciones de dominio y pruebas unitarias (#19).
+- Migración de logos web a WebP y corrección de recursos embebidos `cid` en bitácora de correos (#19).
+
 ## [0.3.0] - 2026-12-15
 
 ### Incorporado
